@@ -2726,6 +2726,12 @@
       "ckb": "بەشێک لە پێکهاتەی ئێستا",
       "ku": "Beşek ji tevliheviya niha",
       "az-Arab": "ایندیکی قارېشیغین بیر حیصه‌سی"
+    },
+    "صفحهٔ فعال · سقف صفحات هم‌زمان:": {
+      "en": "active pages · concurrent page limit:",
+      "ckb": "پەڕەی چالاک · سنووری پەڕەی هاوکات:",
+      "ku": "rûpelên çalak · sînorê rûpelên hevdem:",
+      "az-Arab": "فعال صفحه · پارالل صفحه حدّی:"
     }
   }
 }
