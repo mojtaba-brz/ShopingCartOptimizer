@@ -71,7 +71,7 @@ function render() {
   $('source-badge').textContent = state.source === 'demo' ? 'نمونه · قیمت‌های ساختگی' : `${state.source} snapshot`;
   $('source-badge').classList.toggle('demo', state.source === 'demo');
   $('snapshot-time').textContent = `Captured ${new Date(state.captured_at).toLocaleString()}`;
-  $('items').innerHTML = state.items.length ? state.items.map((item, i) => `<div class="item-row"><span class="item-number">${new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2}).format(i+1)}</span><div class="item-name"><strong dir="auto">${escapeHTML(item.name)}</strong><small>${state.offers.filter((o) => o.item_id === item.id).length} گزینه مرتبط</small></div><input type="number" class="item-quantity" min="1" max="50" value="${item.quantity}" data-quantity="${escapeHTML(item.id)}" aria-label="تعداد ${escapeHTML(item.name)}"><button class="icon-button" data-remove-item="${escapeHTML(item.id)}" aria-label="حذف ${escapeHTML(item.name)}">×</button></div>`).join('') : '<div class="empty"><span class="empty-icon">＋</span><h3>خرید بعدی را از اینجا شروع کنید.</h3><p>اولین کالا را بنویسید؛ مثلاً شیر کم‌چرب یک لیتر.</p></div>';
+  $('items').innerHTML = state.items.length ? state.items.map((item, i) => `<div class="item-row"><span class="item-number">${new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2}).format(i+1)}</span><div class="item-name"><input type="text" class="item-name-input" maxlength="300" required value="${escapeHTML(item.name)}" data-name="${escapeHTML(item.id)}" aria-label="نام ${escapeHTML(item.name)}" dir="auto"><small>${state.offers.filter((o) => o.item_id === item.id).length} گزینه مرتبط</small></div><input type="number" class="item-quantity" min="1" max="50" value="${item.quantity}" data-quantity="${escapeHTML(item.id)}" aria-label="تعداد ${escapeHTML(item.name)}"><button class="icon-button" type="button" data-remove-item="${escapeHTML(item.id)}" aria-label="حذف ${escapeHTML(item.name)}">×</button></div>`).join('') : '<div class="empty"><span class="empty-icon">＋</span><h3>خرید بعدی را از اینجا شروع کنید.</h3><p>اولین کالا را بنویسید؛ مثلاً شیر کم‌چرب یک لیتر.</p></div>';
   selectOptions($('offer-item'), state.items, 'name');
   ['offer-store','coupon-store','store-edit'].forEach((key) => selectOptions($(key), state.stores, 'name'));
   if (!dirty.has('store-form')) fillStore();
@@ -161,6 +161,21 @@ document.addEventListener('click', (event) => {
   if (data.removeCoupon) { state.coupons = state.coupons.filter((c) => c.id !== data.removeCoupon); clearForm('coupon-form'); save(); }
 });
 document.addEventListener('change', (event) => {
+  if (event.target.dataset.name) {
+    const item = state.items.find((row) => row.id === event.target.dataset.name);
+    const value = String(event.target.value || '').trim();
+    if (!item) return;
+    if (!value || value.length > 300) {
+      event.target.value = item.name;
+      message('نام کالا را وارد کنید.', true);
+      return;
+    }
+    if (value === item.name) return;
+    item.name = value;
+    window.dispatchEvent(new CustomEvent('cartwise:item-renamed', {detail: {id: item.id, name: value}}));
+    save();
+    return;
+  }
   if (event.target.dataset.quantity) {
     const value = Number(event.target.value);
     if (!Number.isInteger(value) || value < 1 || value > 50) { message('تعداد باید بین ۱ و ۵۰ باشد.', true); render(); return; }
