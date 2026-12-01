@@ -14,10 +14,17 @@ final class SearchBudget {
     static int pressureLimit(long freeMb,boolean lowMemory){
         return lowMemory||freeMb<256?1:freeMb<384?2:30;
     }
-    static int pressureLimit(Context context){
+    static int adaptiveLimit(long freeMb,int cpu,boolean lowMemory,int current){
+        int ceiling=(int)Math.min(30,Math.max(1,cpu)*2L);
+        int pressure=pressureLimit(freeMb,lowMemory);
+        if(pressure<current)return pressure;
+        if(freeMb>=640&&!lowMemory)return Math.min(ceiling,current+1);
+        return Math.min(current,ceiling);
+    }
+    static int adaptiveLimit(Context context,int current){
         ActivityManager manager=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();manager.getMemoryInfo(memory);
-        return pressureLimit(memory.availMem/1048576,manager.isLowRamDevice()||memory.lowMemory);
+        return adaptiveLimit(memory.availMem/1048576,Runtime.getRuntime().availableProcessors(),manager.isLowRamDevice()||memory.lowMemory,current);
     }
     static boolean trimRequiresReduction(int level){
         return level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
