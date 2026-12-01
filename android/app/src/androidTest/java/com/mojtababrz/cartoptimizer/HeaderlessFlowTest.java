@@ -57,8 +57,7 @@ public class HeaderlessFlowTest {
     }
     private void read(DigikalaActivity a) {
         InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
-            ViewGroup root=(ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
-            ((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();
+            a.findViewById(R.id.retailer_read).performClick();
         });
     }
     private void continueChoice() throws Exception {

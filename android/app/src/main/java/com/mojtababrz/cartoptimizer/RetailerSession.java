@@ -100,6 +100,8 @@ final class RetailerSession {
     static boolean mode(String value) { return "scheduled".equals(value)||"on_demand".equals(value); }
     static boolean coordinatesMatch(String point){return DeliveryChoice.sameCoordinates(point,catalogLocation);}
     static String observedMode() { return observedMode; }
+    // Explicit navigation must supersede any pending asynchronous router callback.
+    static void cancelPendingNavigation(WebView view){if(tab==view)navigationId++;}
     static void navigate(WebView view,String url) {
         final int requestId=++navigationId;
         String current=view.getUrl();

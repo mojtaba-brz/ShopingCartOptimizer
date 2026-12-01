@@ -22,17 +22,29 @@ public class AccountSessionTest {
     private String eval(WebView view,String js)throws Exception{CountDownLatch done=new CountDownLatch(1);AtomicReference<String> value=new AtomicReference<>();InstrumentationRegistry.getInstrumentation().runOnMainSync(()->view.evaluateJavascript(js,x->{value.set(x);done.countDown();}));assertTrue(done.await(10,TimeUnit.SECONDS));return value.get();}
     private void waitFor(WebView w,String js)throws Exception{for(int n=0;n<150;n++){if("true".equals(eval(w,js)))return;Thread.sleep(100);}fail("Account condition timed out: "+js);}
     @After public void clean(){InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{JetAccount.save(ApplicationProvider.getApplicationContext(),"disconnected");RetailerSession.discard();android.webkit.WebStorage.getInstance().deleteAllData();new DeliveryChoice(ApplicationProvider.getApplicationContext()).clear();});}
+    @Test public void unansweredAccountCartReturnsWithinDeadline()throws Exception{
+        android.content.Context context=ApplicationProvider.getApplicationContext();
+        new DeliveryChoice(context).rememberJet("ارسال به ونک","35.75|51.4");
+        JetAccount.save(context,"signed_in");
+        try(ActivityScenario<DigikalaActivity> a=ActivityScenario.launchActivityForResult(new Intent(context,DigikalaActivity.class).putExtra("account_quote",true))){
+            a.onActivity(x->RetailerFixtures.load(RetailerFixtures.browser(x),"https://www.digikalajet.com/checkout/cart","<div id='root'><p>در حال بارگیری</p></div>"));
+            for(int n=0;n<260&&a.getState()!=Lifecycle.State.DESTROYED;n++)Thread.sleep(100);
+            assertEquals("Account read cannot wait indefinitely",Lifecycle.State.DESTROYED,a.getState());
+            org.json.JSONObject data=new org.json.JSONObject(a.getResult().getResultData().getStringExtra("account_data"));
+            assertFalse(data.has("checkout"));assertFalse(data.optString("notice").isEmpty());
+        }
+    }
     @Test public void loginPersistsAndLogoutClearsOnlyRetailerStorage()throws Exception{
         android.content.Context context=ApplicationProvider.getApplicationContext();JetAccount.save(context,"disconnected");
         Intent login=new Intent(context,DigikalaActivity.class).putExtra("account_login",true);
         try(ActivityScenario<DigikalaActivity> a=ActivityScenario.launchActivityForResult(login)){
             AtomicReference<WebView> ref=new AtomicReference<>();a.onActivity(x->{ref.set(RetailerFixtures.browser(x));RetailerFixtures.load(ref.get(),"https://www.digikalajet.com/user/login","<div id='root'><input type='tel' value='fixture-only'><button>ادامه</button></div>");});
             waitFor(ref.get(),"Boolean(document.querySelector('input[type=tel]'))");
-            a.onActivity(x->{ViewGroup root=(ViewGroup)((ViewGroup)x.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});Thread.sleep(300);
+            a.onActivity(x->{x.findViewById(R.id.retailer_read).performClick();});Thread.sleep(300);
             assertNotEquals("Unfinished login stays open",Lifecycle.State.DESTROYED,a.getState());assertEquals("disconnected",JetAccount.status(context));
             a.onActivity(x->RetailerFixtures.load(ref.get(),"https://www.digikalajet.com/profile","<div id='root'><button>خروج از حساب</button></div><script>localStorage.setItem('fixture-session','private-fixture')</script>"));
             waitFor(ref.get(),"document.body.innerText.includes('خروج از حساب')");
-            a.onActivity(x->{ViewGroup root=(ViewGroup)((ViewGroup)x.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});
+            a.onActivity(x->{x.findViewById(R.id.retailer_read).performClick();});
             for(int n=0;n<100&&a.getState()!=Lifecycle.State.DESTROYED;n++)Thread.sleep(100);
             assertEquals(Lifecycle.State.DESTROYED,a.getState());assertEquals("signed_in",JetAccount.status(context));assertFalse(a.getResult().getResultData().getStringExtra("account_data").contains("private-fixture"));
         }

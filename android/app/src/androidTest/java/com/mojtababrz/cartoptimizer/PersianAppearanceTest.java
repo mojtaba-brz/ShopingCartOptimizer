@@ -14,6 +14,27 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class PersianAppearanceTest {
+    @Test public void nativeRetailerActionsFollowThemeAndRemainBelowContent()throws Exception{
+        android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);
+        String oldTheme=AppAppearance.theme(c);boolean oldNight=AppAppearance.night(c);
+        try{
+            for(String theme:new String[]{"simple","modern","traditional"})for(boolean night:new boolean[]{false,true}){
+                prefs.edit().putString("theme",theme).putBoolean("night",night).commit();
+                try(ActivityScenario<DigikalaActivity> s=ActivityScenario.launch(new android.content.Intent(c,DigikalaActivity.class).putExtra("account_login",true))){
+                    s.onActivity(a->{
+                        android.widget.Button back=a.findViewById(R.id.retailer_back),read=a.findViewById(R.id.retailer_read);
+                        assertFalse(back.isAllCaps());assertEquals(AppAppearance.accent(a),back.getCurrentTextColor());
+                        assertTrue(back.getBackground() instanceof android.graphics.drawable.RippleDrawable);
+                        assertTrue(back.getMinimumHeight()>=AppAppearance.dp(a,48));
+                        android.view.ViewGroup root=(android.view.ViewGroup)((android.view.ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);
+                        assertTrue("Action footer follows the browser content",root.getChildAt(root.getChildCount()-1)==((android.view.ViewGroup)back.getParent()).getParent());
+                        assertTrue(read.getBackground() instanceof android.graphics.drawable.RippleDrawable);
+                    });
+                }
+            }
+        }finally{prefs.edit().putString("theme",oldTheme).putBoolean("night",oldNight).commit();}
+    }
     private String eval(ActivityScenario<MainActivity> scenario,String js)throws Exception{
         CountDownLatch done=new CountDownLatch(1);AtomicReference<String> result=new AtomicReference<>();
         scenario.onActivity(a->{WebView web=(WebView)((ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);web.evaluateJavascript(js,v->{result.set(v);done.countDown();});});

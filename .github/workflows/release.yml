@@ -56,7 +56,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: windows
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 45
     permissions:
       contents: write
       actions: read
@@ -71,12 +71,12 @@ jobs:
       - name: Prepare and publish both downloads
         env:
           GH_TOKEN: ${{ github.token }}
-          ANDROID_RUN: '43915730499'
-          APK_SHA256: '3623e1e92ed768955edf474ab8df8c9bde4347a387707ca6e4042eb702fa91da'
         run: |
           set -euo pipefail
           version=$(python3 -c 'import json; print(json.load(open("cartoptimizer/release.json"))["version"])')
           tag="v$version"
+          channel=$(python3 -c 'import json; print(json.load(open("cartoptimizer/release.json"))["channel"])')
+          case "$channel" in stable) prerelease=false ;; preview) prerelease=true ;; *) exit 1 ;; esac
           draft_exists=false
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish > existing-release.json 2>/dev/null; then
             if [ "$(jq -r .isDraft existing-release.json)" != true ]; then
@@ -86,31 +86,42 @@ jobs:
             test "$(jq -r .targetCommitish existing-release.json)" = "$GITHUB_SHA"
             draft_exists=true
           fi
+          # Require the Android workflow from this exact main commit; never reuse an old APK.
+          ANDROID_RUN=""
+          for attempt in $(seq 1 80); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/android.yml/runs?head_sha=$GITHUB_SHA&branch=main&event=push&per_page=20")
+            run=$(jq -c --arg sha "$GITHUB_SHA" '[.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main")] | sort_by(.created_at) | last // empty' <<<"$runs")
+            if [ -n "$run" ] && [ "$(jq -r .status <<<"$run")" = completed ]; then
+              test "$(jq -r .conclusion <<<"$run")" = success
+              ANDROID_RUN=$(jq -r .id <<<"$run")
+              break
+            fi
+            sleep 30
+          done
+          test -n "$ANDROID_RUN"
           artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ANDROID_RUN/artifacts" --jq '.artifacts[] | select(.name == "Cartwise-Android-APK" and .expired == false) | .id')
           test -n "$artifact"
           gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > android.zip
           unzip -q android.zip -d android-download
           cp "android-download/Cartwise-Android-$version-debug.apk" "release-assets/Sabadchin-Android-$version.apk"
-          echo "$APK_SHA256  release-assets/Sabadchin-Android-$version.apk" | sha256sum --check
+          (cd android-download && sha256sum --check SHA256SUMS.txt)
+          cmp "android-download/Cartwise-Android-$version-debug.apk" "release-assets/Sabadchin-Android-$version.apk"
           python3 release/verify-release.py "release-assets/Sabadchin-Android-$version.apk"
           (cd release-assets && sha256sum *.apk *.exe > SHA256SUMS.txt)
           cat > release-notes.md <<'NOTES'
-          نسخهٔ آزمایشی سبدچین ۰٫۲۰٫۰
+          سبدچین ۰٫۲۱٫۰ — دریافت از GitHub
 
-          - اتصال اختیاری حساب از صفحهٔ رسمی جت؛ نگهداری نشست در فضای خصوصی همین دستگاه و استفادهٔ دوباره در جست‌وجوهای بعدی. رمز، کد ورود و دادهٔ نشست وارد رابط یا فایل پشتیبان نمی‌شوند.
-          - خواندن هزینه‌های سبد موجود حساب بدون افزودن یا حذف کالا؛ تأیید مبلغ فقط با تطبیق کالاها، تعداد و نشانی. قطع اتصال حساب، لیست‌ها و نشانی را نگه می‌دارد.
-          - تأمین یک قلم از چند محصول یا برند: مثلاً دو تن ماهی شگفت‌انگیز متفاوت و یک تن ماهی تخفیف‌دار. قیمت واحد میانگین برای کل همان درخواست محاسبه می‌شود.
-          - رعایت تعداد داخل پک‌ها بدون خرید اضافه در درخواست‌های عددی، سهمیهٔ مشترک شگفت‌انگیز، قیمت تخفیف‌دار پس از سهمیه، محدودیت تعداد فروشگاه‌ها و هزینهٔ هر سفارش.
-          - نمایش تمام اجزای ترکیب با تعداد، فروشگاه، تصویر و قیمت؛ حفظ انتخاب دستی تا بازنشانی با انتخاب کاربر.
+          - حرکت لحظه‌ای نقشه و زوم دو انگشتی، کنترل‌های هماهنگ با تم و اصلاح جانمایی دکمه‌ها.
+          - مدیریت تطبیقی صفحات جست‌وجو در اندروید، نمایش تایپی فهرست فعالیت‌ها و مهلت مستقل بررسی سبد.
+          - انتخاب کالا بر اساس قیمت واحد و مقایسه سبدها با احتساب ارسال، خدمات و دیگر هزینه‌های مشاهده‌شده.
+          - حفظ نشانی، لیست خرید، محدودیت تعداد و سهمیه تخفیف؛ هزینه‌های نامعلوم قطعی فرض نمی‌شوند.
 
-          آزمون‌های صفحات نمونه، ماندگاری و انقضای نشست و پاک‌کردن آن را بررسی می‌کنند؛ ورود واقعی و هزینه‌های حساب شخصی هنوز به آزمون روی دستگاه با حساب مالک نیاز دارند. برنامه سبد حساب را خودش پر نمی‌کند، سفارش یا پرداخت ثبت نمی‌کند و هزینه‌های ناخوانده را صفر فرض نمی‌کند. در مسائل بزرگ، محاسبه محدود به بودجهٔ زمانی/سخت‌افزار است و کامل‌نشدن بررسی نمایش داده می‌شود.
-
-          ویندوز به Chrome یا Edge نیاز دارد. داده‌های فعلی در پوشهٔ خصوصی برنامه با تعویض EXE حفظ می‌شوند؛ برای خروج، پنجرهٔ کنسول برنامه را ببندید.
-          این APK امضای آزمایشی موقت دارد و ممکن است روی APK آزمایشی قبلی نصب نشود. قبل از حذف نسخهٔ قبلی پشتیبان بگیرید؛ پشتیبان نسخه‌های پیشین ممکن است فقط لیست باز را شامل شود، پس هر لیست موردنیاز را جدا ذخیره کنید.
-          EXE امضای ناشر ویندوز ندارد. این خروجی‌ها نسخهٔ رسمی بازار یا Google Play نیستند.
+          این فایل APK امضای آزمایشی دارد؛ تأیید کامل داده‌های زنده و هزینه‌های حساب به بررسی روی دستگاه نیاز دارد. ویندوز به Chrome یا Edge نیاز دارد. APK امضای آزمایشی دارد و ممکن است روی نسخه قبلی نصب نشود؛ قبل از حذف نسخه قبلی پشتیبان بگیرید. EXE امضای ناشر ندارد. این خروجی‌ها نسخه رسمی بازار یا Google Play نیستند.
           NOTES
+          existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)
+          if [ -n "$existing_tag" ]; then test "$existing_tag" = "$GITHUB_SHA"; fi
           if [ "$draft_exists" = false ]; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sabadchin $version" --notes-file release-notes.md --draft --prerelease
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sabadchin $version" --notes-file release-notes.md --draft --prerelease="$prerelease"
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber release-assets/*.apk release-assets/*.exe release-assets/SHA256SUMS.txt
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$prerelease"
