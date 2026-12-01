@@ -6,7 +6,8 @@
  function project(lat,lon,z){const n=256*2**z,r=clamp(lat,-85,85)*Math.PI/180;return {x:(lon+180)/360*n,y:(1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};}
  function unproject(x,y,z){const n=256*2**z;return {latitude:clamp(Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI,-85,85),longitude:((x/n*360)%360+360)%360-180};}
  function mount(element,point,onChange){
-  let latitude=Number.isFinite(point?.latitude)?clamp(point.latitude,-85,85):35.6892,longitude=Number.isFinite(point?.longitude)?point.longitude:51.389,z=14,closed=false,frame=0,lastPoint='';
+  const valid=Number.isFinite(point?.latitude)&&Number.isFinite(point?.longitude)&&Math.abs(point.latitude)<=90&&Math.abs(point.longitude)<=180;
+  let latitude=valid?clamp(point.latitude,-85,85):35.6892,longitude=valid?point.longitude:51.389,z=14,closed=false,frame=0,lastPoint='';
   const pointers=new Map(),visible=new Map();
   element.classList.add('app-map');element.setAttribute('role','application');element.setAttribute('aria-label','نقشهٔ انتخاب موقعیت');element.tabIndex=0;
   const tiles=document.createElement('div');tiles.className='map-tiles';const marker=document.createElement('span');marker.className='map-marker';marker.textContent='📍';const controls=document.createElement('div');controls.className='map-controls';

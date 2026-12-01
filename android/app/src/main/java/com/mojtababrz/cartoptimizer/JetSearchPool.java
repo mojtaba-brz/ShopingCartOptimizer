@@ -38,7 +38,7 @@ final class JetSearchPool {
         this(activity,parent,items,coordinates,init,listener,a->new WebView(a));
     }
     JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory) throws Exception {
-        this(activity,parent,items,coordinates,init,listener,factory,SearchBudget.read(activity),()->SearchBudget.read(activity).optInt("workers",1));
+        this(activity,parent,items,coordinates,init,listener,factory,SearchBudget.read(activity),()->SearchBudget.pressureLimit(activity));
     }
     JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory,JSONObject budget,java.util.function.IntSupplier availableWorkers) throws Exception {
         this.requested=items;this.activity=activity;this.parent=parent;this.listener=listener;this.factory=factory;this.availableWorkers=availableWorkers;this.coordinates=coordinates;this.init=read("retail-types.js")+read("jet-catalog.js")+init;resources=new JSONObject(budget.toString());resources.put("workers",Math.max(1,Math.min(30,resources.optInt("workers",1))));
@@ -54,6 +54,7 @@ final class JetSearchPool {
     private String read(String name)throws Exception{try(java.io.InputStream in=activity.getAssets().open(name)){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] bytes=new byte[4096];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);return out.toString("UTF-8");}}
     void start(){if(stopped)return;documentStart=WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);for(int i=0;i<resources.optInt("workers",1);i++){Worker w=new Worker();workers.add(w);w.open();if(stopped)return;}nextCheck=android.os.SystemClock.uptimeMillis()+2000;handler.postDelayed(this::checkResources,2000);}
     void stop(){if(stopped)return;stopped=true;handler.removeCallbacksAndMessages(null);for(Worker w:workers)w.close();workers.clear();queue.clear();}
+    int workerLimit(){return resources.optInt("workers",1);}
     void conserveMemory(){reduceWorkers(1);}
     private void reduceWorkers(int limit){if(stopped||limit>=resources.optInt("workers",1))return;try{resources.put("workers",Math.max(1,limit));}catch(Exception ignored){}retireIdle();report("کاهش خودکار جست‌وجوی موازی برای روان ماندن دستگاه");}
     private void retireIdle(){for(int i=resources.optInt("workers",1);i<workers.size();i++){Worker w=workers.get(i);if(w.task==null)w.close();}}

@@ -497,7 +497,7 @@ public final class DigikalaActivity extends Activity {
             if(DeliveryChoice.validCoordinates(point)){
                 final String fixedPoint=point;addressFallback.setVisibility(android.view.View.GONE);
                 try{searchPool=new JetSearchPool(this,(ViewGroup)shop.getParent(),autoItems,fixedPoint,withDeliveryPoint(preference("restore")),new JetSearchPool.Listener(){
-                    public void progress(int done,int products,int stores,int active,String detail){autoIndex=done;showProgress(AppLanguage.text(DigikalaActivity.this,"جست‌وجوی موازی"),detail);progressCount.setText(fa(done)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم · ")+fa(products)+AppLanguage.text(DigikalaActivity.this," کالا · ")+fa(stores)+AppLanguage.text(DigikalaActivity.this," فروشگاه · ")+fa(active)+AppLanguage.text(DigikalaActivity.this," صفحهٔ هم‌زمان"));}
+                    public void progress(int done,int products,int stores,int active,String detail){autoIndex=done;showProgress(AppLanguage.text(DigikalaActivity.this,"جست‌وجوی موازی"),detail);progressCount.setText(fa(done)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم · ")+fa(products)+AppLanguage.text(DigikalaActivity.this," کالا · ")+fa(stores)+AppLanguage.text(DigikalaActivity.this," فروشگاه · ")+fa(active)+AppLanguage.text(DigikalaActivity.this," صفحهٔ فعال · سقف صفحات هم‌زمان: ")+fa(searchPool.workerLimit()));}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
                     public void tasks(JSONArray tasks){StringBuilder text=new StringBuilder();for(int i=0;i<tasks.length();i++){JSONObject t=tasks.optJSONObject(i);text.append("● ").append(t.optString("name")).append(" · ").append(t.optString("store").isEmpty()?AppLanguage.text(DigikalaActivity.this,"شناسایی فروشگاه‌ها"):t.optString("store")).append(" · ").append(fa(t.optInt("products"))).append(AppLanguage.text(DigikalaActivity.this," کالا\n"));}progressTasks.setText(text.toString());}
                     public void failed(String error){finishAutoError(error);}
@@ -711,7 +711,7 @@ public final class DigikalaActivity extends Activity {
         try{setResult(RESULT_OK,SearchResult.pack(this,json));finish();}
         catch(Exception e){setResult(RESULT_CANCELED);finish();}
     }
-    @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(searchPool!=null&&level>=android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)searchPool.conserveMemory();}
+    @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(searchPool!=null&&SearchBudget.trimRequiresReduction(level))searchPool.conserveMemory();}
     @Override protected void onPause() {super.onPause();CookieManager.getInstance().flush();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);

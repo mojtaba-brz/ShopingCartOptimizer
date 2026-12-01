@@ -24,12 +24,19 @@ public class ParallelSearchTest {
     private String asset(android.content.Context context,String name)throws Exception{try(java.io.InputStream in=context.getAssets().open(name)){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}}
     @Test public void productionWorkerLimitReservesMemoryAndHonorsCpuAndPressure(){
         assertEquals(1,SearchBudget.workerLimit(512,8,false));
-        assertEquals(1,SearchBudget.workerLimit(2047,8,false));
-        assertEquals(2,SearchBudget.workerLimit(2048,8,false));
-        assertEquals(6,SearchBudget.workerLimit(4096,8,false));
+        assertEquals(2,SearchBudget.workerLimit(768,8,false));
+        assertEquals(3,SearchBudget.workerLimit(1024,8,false));
+        assertEquals(8,SearchBudget.workerLimit(2048,8,false));
         assertEquals(2,SearchBudget.workerLimit(8192,1,false));
         assertEquals(30,SearchBudget.workerLimit(32768,32,false));
         assertEquals(1,SearchBudget.workerLimit(8192,8,true));
+        assertEquals(30,SearchBudget.pressureLimit(512,false));
+        assertEquals(2,SearchBudget.pressureLimit(320,false));
+        assertEquals(1,SearchBudget.pressureLimit(255,false));
+        assertEquals(1,SearchBudget.pressureLimit(8192,true));
+        assertFalse(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN));
+        assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
+        assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL));
     }
     @Test public void independentWorkersReadBothItemsAndAllStorePages()throws Exception{runPool(false,false);}
     @Test public void memoryPressureRetiresWorkersWithoutDroppingStoreTasks()throws Exception{runPool(true,false);}
