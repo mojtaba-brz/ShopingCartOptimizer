@@ -113,7 +113,7 @@
      else warnings.push('شناسهٔ فروشگاه «'+name+'» تأیید نشد.');
     }
    }catch(e){
-    if(e.message==='location'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت جت تغییر کرد؛ جست‌وجو متوقف شد.':'جت درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
+    if(e.message==='location'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.':'سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
     else if(e.message!=='cancelled')warnings.push(e.message==='budget'?'بودجهٔ زمانی جست‌وجو تمام شد؛ نتایج بررسی‌شده نمایش داده می‌شوند.':'خواندن بخشی از صفحه کامل نشد.');
    }finally{
     state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,error:[...new Set(warnings)].join('؛ ')||null};state.done=true;

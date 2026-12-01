@@ -81,11 +81,11 @@
       "ku": "Kirîna bi hesab, li gorî te",
       "az-Arab": "سلیقه‌نیزه اویغون آلیش"
     },
-    "سوپرمارکت دیجی‌کالاجت": {
-      "en": "Digikala Jet supermarket",
-      "ckb": "سوپەرمارکێتی دیجی‌کاڵاجێت",
-      "ku": "Supermarketa Digikala Jet",
-      "az-Arab": "دیجی‌کالاجت سوپرمارکتی"
+    "سوپرمارکت دیجی‌کالا": {
+      "en": "Digikala Supermarket",
+      "ckb": "سوپەرمارکێتی دیجی‌کاڵا",
+      "ku": "Supermarketa Digikala",
+      "az-Arab": "دیجی‌کالا سوپرمارکتی"
     },
     "همراه خرید روزمره شما": {
       "en": "Your everyday shopping companion",
@@ -249,11 +249,11 @@
       "ku": "Navnîşan nehat dîtin; bajar û kolanê zêde bike.",
       "az-Arab": "آدرس تاپیلمادی؛ شهر و کوچه‌نی تام یازین."
     },
-    "در حال تأیید خدمات جت در این موقعیت…": {
-      "en": "Checking Jet service at this location…",
-      "ckb": "پشکنینی خزمەتگوزاریی جێت لەم شوێنە…",
-      "ku": "Xizmeta Jet li vî cihî tê kontrolkirin…",
-      "az-Arab": "بو یئرده جت خیدمتی یوخلانیر…"
+    "در حال تأیید خدمات سوپرمارکت دیجی‌کالا در این موقعیت…": {
+      "en": "Checking Digikala Supermarket service at this location…",
+      "ckb": "پشکنینی خزمەتگوزاریی دیجی‌کاڵا لەم شوێنە…",
+      "ku": "Xizmeta Digikala Supermarket li vî cihî tê kontrolkirin…",
+      "az-Arab": "بو یئرده دیجی‌کالا خیدمتی یوخلانیر…"
     },
     "در حال بررسی موقعیت…": {
       "en": "Checking location…",
@@ -291,11 +291,11 @@
       "ku": "Pêşveçûna lêgerînê",
       "az-Arab": "آختاریشین گئدیشی"
     },
-    "جست‌وجوی دیجی‌کالاجت": {
-      "en": "Searching Digikala Jet",
-      "ckb": "گەڕان لە دیجی‌کاڵاجێت",
-      "ku": "Li Digikala Jet digere",
-      "az-Arab": "دیجی‌کالاجت آختاریشی"
+    "جست‌وجوی سوپرمارکت دیجی‌کالا": {
+      "en": "Searching Digikala Supermarket",
+      "ckb": "گەڕان لە دیجی‌کاڵا",
+      "ku": "Li Digikala Supermarket digere",
+      "az-Arab": "دیجی‌کالا آختاریشی"
     },
     "آماده‌سازی جست‌وجو…": {
       "en": "Preparing search…",
@@ -315,23 +315,23 @@
       "ku": "Geroka lêgerînê vedike…",
       "az-Arab": "آختاریش براوزری آچیلیر…"
     },
-    "در حال آماده‌سازی موقعیت و صفحه‌های جت…": {
-      "en": "Preparing Jet location and pages…",
-      "ckb": "ئامادەکردنی شوێن و پەڕەکانی جێت…",
-      "ku": "Cih û rûpelên Jet amade dike…",
-      "az-Arab": "جت یئری و صفحه‌لری حاضیرلانیر…"
+    "در حال آماده‌سازی موقعیت و صفحه‌های سوپرمارکت دیجی‌کالا…": {
+      "en": "Preparing Digikala Supermarket location and pages…",
+      "ckb": "ئامادەکردنی شوێن و پەڕەکانی دیجی‌کاڵا…",
+      "ku": "Cih û rûpelên Digikala Supermarket amade dike…",
+      "az-Arab": "دیجی‌کالا یئری و صفحه‌لری حاضیرلانیر…"
     },
-    "بارگیری صفحهٔ جت": {
-      "en": "Loading Jet page",
-      "ckb": "بارکردنی پەڕەی جێت",
-      "ku": "Rûpela Jet bar dike",
-      "az-Arab": "جت صفحه‌سی یوکلنیر"
+    "بارگیری صفحهٔ سوپرمارکت دیجی‌کالا": {
+      "en": "Loading Digikala Supermarket page",
+      "ckb": "بارکردنی پەڕەی دیجی‌کاڵا",
+      "ku": "Rûpela Digikala Supermarket bar dike",
+      "az-Arab": "دیجی‌کالا صفحه‌سی یوکلنیر"
     },
-    "در انتظار آماده شدن صفحهٔ جت": {
-      "en": "Waiting for Jet to load",
-      "ckb": "چاوەڕێی ئامادەبوونی جێت",
-      "ku": "Li benda amadekirina Jet e",
-      "az-Arab": "جت صفحه‌سینین حاضیرلانماسینی گؤزلَییر"
+    "در انتظار آماده شدن صفحهٔ سوپرمارکت دیجی‌کالا": {
+      "en": "Waiting for Digikala Supermarket to load",
+      "ckb": "چاوەڕێی ئامادەبوونی دیجی‌کاڵا",
+      "ku": "Li benda amadekirina Digikala Supermarket e",
+      "az-Arab": "دیجی‌کالا صفحه‌سینین حاضیرلانماسینی گؤزلَییر"
     },
     "تلاش دوباره برای راه‌اندازی": {
       "en": "Retrying startup",
@@ -339,11 +339,11 @@
       "ku": "Destpêkirinê dîsa diceribîne",
       "az-Arab": "باشلاتما یئنی‌دن یوخلانیر"
     },
-    "صفحهٔ جت آمادهٔ جست‌وجو است.": {
-      "en": "Jet is ready to search.",
-      "ckb": "جێت بۆ گەڕان ئامادەیە.",
-      "ku": "Jet ji bo lêgerînê amade ye.",
-      "az-Arab": "جت آختاریشا حاضیردیر."
+    "صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.": {
+      "en": "Digikala Supermarket is ready to search.",
+      "ckb": "دیجی‌کاڵا بۆ گەڕان ئامادەیە.",
+      "ku": "Digikala Supermarket ji bo lêgerînê amade ye.",
+      "az-Arab": "دیجی‌کالا آختاریشا حاضیردیر."
     },
     "مقایسه آماده است.": {
       "en": "Comparison ready.",
@@ -531,11 +531,11 @@
       "ku": "Bihayê texmînî bi lêçûnên zanîn",
       "az-Arab": "بیلینن خَرجلرله تخمینی قییمت"
     },
-    "مبلغ سبد مطابق دیجی‌کالاجت": {
-      "en": "Matched Jet basket total",
-      "ckb": "کۆی سەبەتەی هاوتای جێت",
-      "ku": "Tevahiya sepeta Jet a hevhatî",
-      "az-Arab": "جت سبدي ایله اویغون جمع"
+    "مبلغ سبد مطابق سوپرمارکت دیجی‌کالا": {
+      "en": "Matched Digikala Supermarket basket total",
+      "ckb": "کۆی سەبەتەی هاوتای دیجی‌کاڵا",
+      "ku": "Tevahiya sepeta Digikala Supermarket a hevhatî",
+      "az-Arab": "دیجی‌کالا سبدي ایله اویغون جمع"
     },
     "جمع اقلام قابل مقایسه": {
       "en": "Comparable items total",
@@ -705,7 +705,7 @@
       "ku": "Derbarê Sabadçîn",
       "az-Arab": "سبدچین حاققیندا"
     },
-    "همراه مستقل برنامه‌ریزی خرید؛ وابسته به دیجی‌کالاجت نیست. مبلغ و موجودی نهایی را فروشگاه تعیین می‌کند. برنامه سفارش یا پرداختی ثبت نمی‌کند.": {
+    "همراه مستقل برنامه‌ریزی خرید؛ وابسته به سوپرمارکت دیجی‌کالا نیست. مبلغ و موجودی نهایی را فروشگاه تعیین می‌کند. برنامه سفارش یا پرداختی ثبت نمی‌کند.": {
       "en": "An independent shopping planner. Final prices and stock come from the shop. This app does not place orders or payments.",
       "ckb": "بەرنامەیەکی سەربەخۆی کڕینە. نرخ و کۆگای کۆتایی لەلایەن فرۆشگاوە دیاری دەکرێت. داوا و پارەدان تۆمار ناکات.",
       "ku": "Planerê kirînê yê serbixwe ye. Biha û stokê dawî dikan diyar dike. Sipariş an dravdanê tomar nake.",
@@ -881,7 +881,7 @@
     },
     "واحد با درخواست شما سازگار نیست": {
       "en": "Unit does not match your request",
-      "ckb": "یەکە لەگەڵ داواکاریی تۆ ناگونجێت",
+      "ckb": "یەکە لەگەڵ داواکاریی تۆ ناگوندیجی‌کاڵا",
       "ku": "Yekîne bi daxwaza te re nagunce",
       "az-Arab": "واحد ایسته‌یینیزه اویغون دئییل"
     },
@@ -1557,11 +1557,11 @@
       "ku": "Lîste, navnîşan û mîhengên vê amûrê paqij bibin?",
       "az-Arab": "بو دستگاهین لیستی، آدرسی و تنظیملری سیلینسین؟"
     },
-    "لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست دیجی‌کالاجت از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند.": {
-      "en": "Clear the list, address, settings and Jet session? Backup files are kept.",
-      "ckb": "لیست، ناونیشان، ڕێکخستن و دانیشتنی جێت بسڕێنەوە؟ فایلە پاشەکەوتەکان دەمێننەوە.",
-      "ku": "Lîste, navnîşan, mîheng û daniştina Jet paqij bibin? Kopiyên ewle tên parastin.",
-      "az-Arab": "لیست، آدرس، تنظیملر و جت نشست سیلینسین؟ یئدک فایللار قالیر."
+    "لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست سوپرمارکت دیجی‌کالا از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند.": {
+      "en": "Clear the list, address, settings and Digikala Supermarket session? Backup files are kept.",
+      "ckb": "لیست، ناونیشان، ڕێکخستن و دانیشتنی دیجی‌کاڵا بسڕێنەوە؟ فایلە پاشەکەوتەکان دەمێننەوە.",
+      "ku": "Lîste, navnîşan, mîheng û daniştina Digikala Supermarket paqij bibin? Kopiyên ewle tên parastin.",
+      "az-Arab": "لیست، آدرس، تنظیملر و دیجی‌کالا نشست سیلینسین؟ یئدک فایللار قالیر."
     },
     "انتخاب مرکز نقشه و بررسی نشانی": {
       "en": "Use map centre and check address",
@@ -1695,11 +1695,11 @@
       "ku": "Navnîşana navenda nexşeyê kontrol dike…",
       "az-Arab": "خریطه مرکزینین آدرسی یوخلانیر…"
     },
-    "در حال جست‌وجوی نشانی در جت…": {
-      "en": "Finding addresses in Jet…",
-      "ckb": "گەڕان بۆ ناونیشان لە جێت…",
-      "ku": "Li navnîşanê di Jet de digere…",
-      "az-Arab": "جتده آدرس آختاریلیر…"
+    "در حال جست‌وجوی نشانی در سوپرمارکت دیجی‌کالا…": {
+      "en": "Finding addresses in Digikala Supermarket…",
+      "ckb": "گەڕان بۆ ناونیشان لە دیجی‌کاڵا…",
+      "ku": "Li navnîşanê di Digikala Supermarket de digere…",
+      "az-Arab": "دیجی‌کالاده آدرس آختاریلیر…"
     },
     "نشانی پیدا نشد؛ نام شهر و خیابان را کامل‌تر بنویسید.": {
       "en": "No address found. Add the city and street.",
@@ -1713,23 +1713,23 @@
       "ku": "Hilbijartina te:",
       "az-Arab": "سیزین سئچیمینیز:"
     },
-    "پاسخی از جت دریافت نشد؛ دوباره جست‌وجو کنید یا از نقشه استفاده کنید.": {
-      "en": "No response from Jet. Search again or use the map.",
-      "ckb": "جێت وەڵامی نەدایەوە؛ دووبارە بگەڕێ یان نەخشە بەکاربهێنە.",
-      "ku": "Jet bersiv neda; dîsa bigere an nexşeyê bi kar bîne.",
-      "az-Arab": "جت جواب وئرمه‌دی؛ یئنی‌دن آختارین یا خریطه‌دن ایستیفاده ائدین."
+    "پاسخی از سوپرمارکت دیجی‌کالا دریافت نشد؛ دوباره جست‌وجو کنید یا از نقشه استفاده کنید.": {
+      "en": "No response from Digikala Supermarket. Search again or use the map.",
+      "ckb": "دیجی‌کاڵا وەڵامی نەدایەوە؛ دووبارە بگەڕێ یان نەخشە بەکاربهێنە.",
+      "ku": "Digikala Supermarket bersiv neda; dîsa bigere an nexşeyê bi kar bîne.",
+      "az-Arab": "دیجی‌کالا جواب وئرمه‌دی؛ یئنی‌دن آختارین یا خریطه‌دن ایستیفاده ائدین."
     },
-    "در حال بررسی خدمات جت در این موقعیت…": {
-      "en": "Checking Jet service at this location…",
-      "ckb": "پشکنینی خزمەتگوزاریی جێت لەم شوێنە…",
-      "ku": "Xizmeta Jet li vî cihî tê kontrolkirin…",
-      "az-Arab": "بو یئرده جت خیدمتی یوخلانیر…"
+    "در حال بررسی خدمات سوپرمارکت دیجی‌کالا در این موقعیت…": {
+      "en": "Checking Digikala Supermarket service at this location…",
+      "ckb": "پشکنینی خزمەتگوزاریی دیجی‌کاڵا لەم شوێنە…",
+      "ku": "Xizmeta Digikala Supermarket li vî cihî tê kontrolkirin…",
+      "az-Arab": "بو یئرده دیجی‌کالا خیدمتی یوخلانیر…"
     },
-    "جت این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید.": {
-      "en": "Jet does not serve this location. Choose another address.",
-      "ckb": "جێت لەم شوێنە خزمەت ناکات؛ ناونیشانێکی تر هەڵبژێرە.",
-      "ku": "Jet li vî cihî xizmet nake; navnîşaneke din hilbijêre.",
-      "az-Arab": "جت بو یئرده خیدمت گؤسترمیر؛ باشقا آدرس سئچین."
+    "سوپرمارکت دیجی‌کالا این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید.": {
+      "en": "Digikala Supermarket does not serve this location. Choose another address.",
+      "ckb": "دیجی‌کاڵا لەم شوێنە خزمەت ناکات؛ ناونیشانێکی تر هەڵبژێرە.",
+      "ku": "Digikala Supermarket li vî cihî xizmet nake; navnîşaneke din hilbijêre.",
+      "az-Arab": "دیجی‌کالا بو یئرده خیدمت گؤسترمیر؛ باشقا آدرس سئچین."
     },
     "بررسی موقعیت کامل نشد؛ دوباره تأیید کنید یا نشانی دیگری انتخاب کنید.": {
       "en": "Location check did not finish. Retry or choose another address.",
@@ -1821,11 +1821,11 @@
       "ku": "Navnîşana radestkirinê",
       "az-Arab": "تحویل آدرسی"
     },
-    "آدرس نمایش‌داده‌شده در دیجی‌کالاجت": {
-      "en": "Address shown in Jet",
-      "ckb": "ناونیشانی نیشاندراوی جێت",
-      "ku": "Navnîşana di Jet de",
-      "az-Arab": "جتده گؤستریلن آدرس"
+    "آدرس نمایش‌داده‌شده در سوپرمارکت دیجی‌کالا": {
+      "en": "Address shown in Digikala Supermarket",
+      "ckb": "ناونیشانی نیشاندراوی دیجی‌کاڵا",
+      "ku": "Navnîşana di Digikala Supermarket de",
+      "az-Arab": "دیجی‌کالاده گؤستریلن آدرس"
     },
     "ثبت آدرس تحویل": {
       "en": "Save delivery address",
@@ -1887,17 +1887,11 @@
       "ku": "Cihê telefonê bi kar bîne",
       "az-Arab": "تلفونون یئریندن ایستیفاده ائت"
     },
-    "بررسی موقعیت جت": {
-      "en": "Checking Jet location",
-      "ckb": "پشکنینی شوێنی جێت",
-      "ku": "Cihê Jet kontrol dike",
-      "az-Arab": "جت یئری یوخلانیر"
-    },
-    "بررسی موقعیت دیجی‌کالاجت": {
-      "en": "Checking Jet location",
-      "ckb": "پشکنینی شوێنی جێت",
-      "ku": "Cihê Jet kontrol dike",
-      "az-Arab": "جت یئری یوخلانیر"
+    "بررسی موقعیت سوپرمارکت دیجی‌کالا": {
+      "en": "Checking Digikala Supermarket location",
+      "ckb": "پشکنینی شوێنی دیجی‌کاڵا",
+      "ku": "Cihê Digikala Supermarket kontrol dike",
+      "az-Arab": "دیجی‌کالا یئری یوخلانیر"
     },
     "تأیید موقعیت انتخاب‌شده": {
       "en": "Confirming selected location",
@@ -1941,29 +1935,29 @@
       "ku": "Cih nehat tomarkirin; navnîşanê dîsa hilbijêre.",
       "az-Arab": "یئر ساقلانمادی؛ آدرسی یئنی‌دن سئچین."
     },
-    "پاسخ جت برای ثبت موقعیت نرسید؛ دوباره تلاش کنید.": {
-      "en": "Jet did not confirm the location. Try again.",
-      "ckb": "جێت شوێنی پشتڕاست نەکردەوە؛ دووبارە هەوڵ بدە.",
-      "ku": "Jet cih piştrast nekir; dîsa biceribîne.",
-      "az-Arab": "جت یئری تصدیق ائتمه‌دی؛ یئنی‌دن یوخلایین."
+    "پاسخ سوپرمارکت دیجی‌کالا برای ثبت موقعیت نرسید؛ دوباره تلاش کنید.": {
+      "en": "Digikala Supermarket did not confirm the location. Try again.",
+      "ckb": "دیجی‌کاڵا شوێنی پشتڕاست نەکردەوە؛ دووبارە هەوڵ بدە.",
+      "ku": "Digikala Supermarket cih piştrast nekir; dîsa biceribîne.",
+      "az-Arab": "دیجی‌کالا یئری تصدیق ائتمه‌دی؛ یئنی‌دن یوخلایین."
     },
-    "جت موقعیت را ذخیره نکرد؛ دوباره انتخاب کنید.": {
-      "en": "Jet did not save the location. Choose it again.",
-      "ckb": "جێت شوێنی پاشەکەوت نەکرد؛ دووبارە هەڵبژێرە.",
-      "ku": "Jet cih tomar nekir; dîsa hilbijêre.",
-      "az-Arab": "جت یئری ساخلامادی؛ یئنی‌دن سئچین."
+    "سوپرمارکت دیجی‌کالا موقعیت را ذخیره نکرد؛ دوباره انتخاب کنید.": {
+      "en": "Digikala Supermarket did not save the location. Choose it again.",
+      "ckb": "دیجی‌کاڵا شوێنی پاشەکەوت نەکرد؛ دووبارە هەڵبژێرە.",
+      "ku": "Digikala Supermarket cih tomar nekir; dîsa hilbijêre.",
+      "az-Arab": "دیجی‌کالا یئری ساخلامادی؛ یئنی‌دن سئچین."
     },
-    "در حال ثبت و بررسی موقعیت انتخاب‌شده در جت…": {
-      "en": "Saving and checking the Jet location…",
-      "ckb": "پاشەکەوت و پشکنینی شوێنی جێت…",
-      "ku": "Cihê Jet tomar û kontrol dike…",
-      "az-Arab": "جت یئری ساقلانیر و یوخلانیر…"
+    "در حال ثبت و بررسی موقعیت انتخاب‌شده در سوپرمارکت دیجی‌کالا…": {
+      "en": "Saving and checking the Digikala Supermarket location…",
+      "ckb": "پاشەکەوت و پشکنینی شوێنی دیجی‌کاڵا…",
+      "ku": "Cihê Digikala Supermarket tomar û kontrol dike…",
+      "az-Arab": "دیجی‌کالا یئری ساقلانیر و یوخلانیر…"
     },
-    "در حال بررسی موقعیت ثبت‌شده در جت…": {
-      "en": "Checking the saved Jet location…",
+    "در حال بررسی موقعیت ثبت‌شده در سوپرمارکت دیجی‌کالا…": {
+      "en": "Checking the saved Digikala Supermarket location…",
       "ckb": "پشکنینی شوێنی پاشەکەوتکراو…",
-      "ku": "Cihê tomarkirî yê Jet kontrol dike…",
-      "az-Arab": "ساقلانان جت یئری یوخلانیر…"
+      "ku": "Cihê tomarkirî yê Digikala Supermarket kontrol dike…",
+      "az-Arab": "ساقلانان دیجی‌کالا یئری یوخلانیر…"
     },
     "موقعیت ثبت‌شده پیدا شد؛ در حال تأیید…": {
       "en": "Saved location found; confirming…",
@@ -1971,11 +1965,11 @@
       "ku": "Cihê tomarkirî hat dîtin; piştrast dike…",
       "az-Arab": "ساقلانان یئر تاپیلدی؛ تصدیق اولونور…"
     },
-    "منتظر اطلاعات آدرس انتخاب‌شده در جت…": {
-      "en": "Waiting for the selected Jet address…",
-      "ckb": "چاوەڕێی ناونیشانی هەڵبژێردراوی جێت…",
-      "ku": "Li benda navnîşana Jet a hilbijartî ye…",
-      "az-Arab": "سئچیلن جت آدرسی گؤزلنیر…"
+    "منتظر اطلاعات آدرس انتخاب‌شده در سوپرمارکت دیجی‌کالا…": {
+      "en": "Waiting for the selected Digikala Supermarket address…",
+      "ckb": "چاوەڕێی ناونیشانی هەڵبژێردراوی دیجی‌کاڵا…",
+      "ku": "Li benda navnîşana Digikala Supermarket a hilbijartî ye…",
+      "az-Arab": "سئچیلن دیجی‌کالا آدرسی گؤزلنیر…"
     },
     "اطلاعات موقعیت دریافت شد؛ در حال تأیید پایداری انتخاب…": {
       "en": "Location received; confirming the saved choice…",
@@ -1989,23 +1983,23 @@
       "ku": "Berî lêgerînê cih tê vegerandin û kontrolkirin…",
       "az-Arab": "آختاریشدان اؤنجه یئر قایتاریلیر و یوخلانیر…"
     },
-    "جت خدمات این نقطه را تأیید کرده است؛ در حال آماده‌سازی جست‌وجو…": {
-      "en": "Jet serves this location; preparing search…",
-      "ckb": "جێت لەم شوێنە خزمەت دەکات؛ ئامادەکردنی گەڕان…",
-      "ku": "Jet li vî cihî xizmet dike; lêgerîn amade dike…",
-      "az-Arab": "جت بو یئرده خیدمت گؤستریر؛ آختاریش حاضیرلانیر…"
+    "سوپرمارکت دیجی‌کالا خدمات این نقطه را تأیید کرده است؛ در حال آماده‌سازی جست‌وجو…": {
+      "en": "Digikala Supermarket serves this location; preparing search…",
+      "ckb": "دیجی‌کاڵا لەم شوێنە خزمەت دەکات؛ ئامادەکردنی گەڕان…",
+      "ku": "Digikala Supermarket li vî cihî xizmet dike; lêgerîn amade dike…",
+      "az-Arab": "دیجی‌کالا بو یئرده خیدمت گؤستریر؛ آختاریش حاضیرلانیر…"
     },
-    "اتصال به جت کامل نشد. نشانی انتخاب‌شده هنوز در برنامه تأیید نشده است.": {
-      "en": "Jet connection failed. The address is not confirmed yet.",
-      "ckb": "پەیوەندیی جێت سەرکەوتوو نەبوو؛ ناونیشان هێشتا پشتڕاست نەکراوەتەوە.",
-      "ku": "Têkiliya Jet çênebû; navnîşan hê ne piştrast e.",
-      "az-Arab": "جت باغلانتیسی آلینمادی؛ آدرس هله تصدیق اولونماییب."
+    "اتصال به سوپرمارکت دیجی‌کالا کامل نشد. نشانی انتخاب‌شده هنوز در برنامه تأیید نشده است.": {
+      "en": "Digikala Supermarket connection failed. The address is not confirmed yet.",
+      "ckb": "پەیوەندیی دیجی‌کاڵا سەرکەوتوو نەبوو؛ ناونیشان هێشتا پشتڕاست نەکراوەتەوە.",
+      "ku": "Têkiliya Digikala Supermarket çênebû; navnîşan hê ne piştrast e.",
+      "az-Arab": "دیجی‌کالا باغلانتیسی آلینمادی؛ آدرس هله تصدیق اولونماییب."
     },
-    "اتصال به دیجی‌کالاجت برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید.": {
-      "en": "Could not connect to Jet. Check the connection and retry.",
-      "ckb": "پەیوەندی بە جێتەوە نەکرا؛ پەیوەندی بپشکنە و دووبارە هەوڵ بدە.",
-      "ku": "Têkilî bi Jet re çênebû; girêdanê kontrol bike û dîsa biceribîne.",
-      "az-Arab": "جت باغلانتیسی آلینمادی؛ باغلانتی‌نی یوخلایین و یئنی‌دن چالیشین."
+    "اتصال به سوپرمارکت دیجی‌کالا برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید.": {
+      "en": "Could not connect to Digikala Supermarket. Check the connection and retry.",
+      "ckb": "پەیوەندی بە دیجی‌کاڵاەوە نەکرا؛ پەیوەندی بپشکنە و دووبارە هەوڵ بدە.",
+      "ku": "Têkilî bi Digikala Supermarket re çênebû; girêdanê kontrol bike û dîsa biceribîne.",
+      "az-Arab": "دیجی‌کالا باغلانتیسی آلینمادی؛ باغلانتی‌نی یوخلایین و یئنی‌دن چالیشین."
     },
     "بررسی موقعیت پیش از شروع جست‌وجوی کالاها": {
       "en": "Checking delivery location before product search",
@@ -2013,35 +2007,35 @@
       "ku": "Berî lêgerînê cihê radestkirinê kontrol dike",
       "az-Arab": "مال آختاریشیندان اؤنجه تحویل یئری یوخلانیر"
     },
-    "آدرس و روش ارسال را در دیجی‌کالاجت انتخاب کنید و «ثبت موقعیت» را بزنید.": {
-      "en": "Choose the Jet address and delivery method, then save the location.",
+    "آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید و «ثبت موقعیت» را بزنید.": {
+      "en": "Choose the Digikala Supermarket address and delivery method, then save the location.",
       "ckb": "ناونیشان و شێوازی گەیاندن هەڵبژێرە، پاشان شوێن پاشەکەوت بکە.",
       "ku": "Navnîşan û awayê radestkirinê hilbijêre, paşê cih tomar bike.",
-      "az-Arab": "جت آدرسی و چاتدیرما اصولونو سئچین، سونرا یئری ساخلا‌یین."
+      "az-Arab": "دیجی‌کالا آدرسی و چاتدیرما اصولونو سئچین، سونرا یئری ساخلا‌یین."
     },
-    "آدرس و روش ارسال را در دیجی‌کالاجت انتخاب کنید. جست‌وجوی آدرس و نقشه در دسترس است.": {
-      "en": "Choose your Jet address and delivery method. Address search and map are available.",
+    "آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید. جست‌وجوی آدرس و نقشه در دسترس است.": {
+      "en": "Choose your Digikala Supermarket address and delivery method. Address search and map are available.",
       "ckb": "ناونیشان و شێوازی گەیاندن هەڵبژێرە؛ گەڕان و نەخشە بەردەستن.",
       "ku": "Navnîşan û awayê radestkirinê hilbijêre; lêgerîn û nexşe hene.",
-      "az-Arab": "جت آدرسی و چاتدیرما اصولونو سئچین؛ آدرس آختاریشی و خریطه مووجوددور."
+      "az-Arab": "دیجی‌کالا آدرسی و چاتدیرما اصولونو سئچین؛ آدرس آختاریشی و خریطه مووجوددور."
     },
-    "نشست دیجی‌کالاجت حفظ شده است؛ فقط برای تغییر آدرس، «تغییر موقعیت» را بزنید.": {
-      "en": "Your Jet location is remembered. Use Change location to update it.",
-      "ckb": "شوێنی جێت پارێزراوە؛ بۆ گۆڕینی، گۆڕینی شوێن هەڵبژێرە.",
-      "ku": "Cihê Jet hatiye parastin; ji bo nûvekirinê Cih biguherîne hilbijêre.",
-      "az-Arab": "جت یئری ساقلانیر؛ یئنیله‌مک اوچون یئری دَییش دۆیمه‌سینی وورون."
+    "نشست سوپرمارکت دیجی‌کالا حفظ شده است؛ فقط برای تغییر آدرس، «تغییر موقعیت» را بزنید.": {
+      "en": "Your Digikala Supermarket location is remembered. Use Change location to update it.",
+      "ckb": "شوێنی دیجی‌کاڵا پارێزراوە؛ بۆ گۆڕینی، گۆڕینی شوێن هەڵبژێرە.",
+      "ku": "Cihê Digikala Supermarket hatiye parastin; ji bo nûvekirinê Cih biguherîne hilbijêre.",
+      "az-Arab": "دیجی‌کالا یئری ساقلانیر؛ یئنیله‌مک اوچون یئری دَییش دۆیمه‌سینی وورون."
     },
-    "آدرس در دیجی‌کالاجت حفظ می‌شود؛ برای عوض کردن آن «تغییر موقعیت» را بزنید.": {
-      "en": "Your Jet address is remembered. Use Change location to update it.",
-      "ckb": "ناونیشانی جێت پارێزراوە؛ بۆ گۆڕینی، گۆڕینی شوێن هەڵبژێرە.",
-      "ku": "Navnîşana Jet hatiye parastin; ji bo nûvekirinê Cih biguherîne hilbijêre.",
-      "az-Arab": "جت آدرسی ساقلانیر؛ یئنیله‌مک اوچون یئری دَییش دۆیمه‌سینی وورون."
+    "آدرس در سوپرمارکت دیجی‌کالا حفظ می‌شود؛ برای عوض کردن آن «تغییر موقعیت» را بزنید.": {
+      "en": "Your Digikala Supermarket address is remembered. Use Change location to update it.",
+      "ckb": "ناونیشانی دیجی‌کاڵا پارێزراوە؛ بۆ گۆڕینی، گۆڕینی شوێن هەڵبژێرە.",
+      "ku": "Navnîşana Digikala Supermarket hatiye parastin; ji bo nûvekirinê Cih biguherîne hilbijêre.",
+      "az-Arab": "دیجی‌کالا آدرسی ساقلانیر؛ یئنیله‌مک اوچون یئری دَییش دۆیمه‌سینی وورون."
     },
-    "پس از ثبت موقعیت در جت، برنامه آن را خودکار می‌خواند.": {
-      "en": "The app reads your saved Jet location automatically.",
-      "ckb": "بەرنامە شوێنی پاشەکەوتکراوی جێت خۆکار دەخوێنێتەوە.",
-      "ku": "Sepan cihê tomarkirî yê Jet bixweber dixwîne.",
-      "az-Arab": "پروقرام ساقلانان جت یئرینی اوتوماتیک اوخویور."
+    "پس از ثبت موقعیت در سوپرمارکت دیجی‌کالا، برنامه آن را خودکار می‌خواند.": {
+      "en": "The app reads your saved Digikala Supermarket location automatically.",
+      "ckb": "بەرنامە شوێنی پاشەکەوتکراوی دیجی‌کاڵا خۆکار دەخوێنێتەوە.",
+      "ku": "Sepan cihê tomarkirî yê Digikala Supermarket bixweber dixwîne.",
+      "az-Arab": "پروقرام ساقلانان دیجی‌کالا یئرینی اوتوماتیک اوخویور."
     },
     "نشانی را بدون GPS جست‌وجو کنید؛ موقعیت در همین گوشی نگهداری می‌شود.": {
       "en": "Find the address without GPS; the location stays on this phone.",
@@ -2055,11 +2049,11 @@
       "ku": "Navnîşanê carekê hilbijêre; lêgerînên paşîn dîsa bi kar tînin.",
       "az-Arab": "آدرسی بیر دفعه سئچین؛ سونراکی آختاریشلاردا ساقلانیر."
     },
-    "جت مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید.": {
-      "en": "Jet rejected these coordinates. Update the location.",
-      "ckb": "جێت ئەم کۆئۆردیناتانە پەسەند ناکات؛ شوێن نوێ بکەرەوە.",
-      "ku": "Jet van koordînatan qebûl nake; cih nûve bike.",
-      "az-Arab": "جت بو مختصاتلاری قبول ائتمه‌دی؛ یئری یئنیله‌یین."
+    "سوپرمارکت دیجی‌کالا مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید.": {
+      "en": "Digikala Supermarket rejected these coordinates. Update the location.",
+      "ckb": "دیجی‌کاڵا ئەم کۆئۆردیناتانە پەسەند ناکات؛ شوێن نوێ بکەرەوە.",
+      "ku": "Digikala Supermarket van koordînatan qebûl nake; cih nûve bike.",
+      "az-Arab": "دیجی‌کالا بو مختصاتلاری قبول ائتمه‌دی؛ یئری یئنیله‌یین."
     },
     "بررسی هزینه‌ها و اصلاحات سبد": {
       "en": "Checking basket fees and updates",
@@ -2073,17 +2067,17 @@
       "ku": "Lêgerîna tiştan qediya; tevahî û agahdarî tên kontrolkirin.",
       "az-Arab": "مال آختاریشی بیتدی؛ جمع و سبد پیاملاری یوخلانیر."
     },
-    "در حال بررسی هزینه ارسال و پیام‌های سبد دیجی‌کالاجت…": {
-      "en": "Checking Jet delivery fees and basket updates…",
-      "ckb": "پشکنینی تێچووی گەیاندن و گۆڕانکاریی جێت…",
-      "ku": "Lêçûna radestkirinê û nûvekirinên Jet kontrol dike…",
-      "az-Arab": "جت چاتدیرما خَرجی و سبد پیاملاری یوخلانیر…"
+    "در حال بررسی هزینه ارسال و پیام‌های سبد سوپرمارکت دیجی‌کالا…": {
+      "en": "Checking Digikala Supermarket delivery fees and basket updates…",
+      "ckb": "پشکنینی تێچووی گەیاندن و گۆڕانکاریی دیجی‌کاڵا…",
+      "ku": "Lêçûna radestkirinê û nûvekirinên Digikala Supermarket kontrol dike…",
+      "az-Arab": "دیجی‌کالا چاتدیرما خَرجی و سبد پیاملاری یوخلانیر…"
     },
-    "سبد دیجی‌کالاجت را باز کنید؛ قیمت‌ها، هزینه‌ها و پیام‌های اصلاح خوانده می‌شوند. برنامه خریدی ثبت نمی‌کند.": {
-      "en": "Open the Jet basket to read prices, fees and changes. No purchase is placed.",
-      "ckb": "سەبەتەی جێت بکەرەوە بۆ خوێندنەوەی نرخ و تێچوو و گۆڕانکاری. کڕین تۆمار ناکرێت.",
-      "ku": "Sepeta Jet veke ji bo xwendina biha, lêçûn û guherînan. Kirîn nayê tomarkirin.",
-      "az-Arab": "قییمت، خَرج و دَییشیکلیکلری اوخوماق اوچون جت سبدینی آچین. آلیش ثبت اولونمور."
+    "سبد سوپرمارکت دیجی‌کالا را باز کنید؛ قیمت‌ها، هزینه‌ها و پیام‌های اصلاح خوانده می‌شوند. برنامه خریدی ثبت نمی‌کند.": {
+      "en": "Open the Digikala Supermarket basket to read prices, fees and changes. No purchase is placed.",
+      "ckb": "سەبەتەی دیجی‌کاڵا بکەرەوە بۆ خوێندنەوەی نرخ و تێچوو و گۆڕانکاری. کڕین تۆمار ناکرێت.",
+      "ku": "Sepeta Digikala Supermarket veke ji bo xwendina biha, lêçûn û guherînan. Kirîn nayê tomarkirin.",
+      "az-Arab": "قییمت، خَرج و دَییشیکلیکلری اوخوماق اوچون دیجی‌کالا سبدینی آچین. آلیش ثبت اولونمور."
     },
     "جست‌وجوی کالا آماده است.": {
       "en": "Product search is ready.",
@@ -2163,11 +2157,11 @@
       "ku": "Awayê radestkirina niha",
       "az-Arab": "ایندیکی چاتدیرما اصولو"
     },
-    "روش ارسال فعلی دیجی‌کالاجت را انتخاب کنید.": {
-      "en": "Choose the current Jet delivery method.",
-      "ckb": "شێوازی گەیاندنی ئێستای جێت هەڵبژێرە.",
-      "ku": "Awayê radestkirina niha yê Jet hilbijêre.",
-      "az-Arab": "ایندیکی جت چاتدیرما اصولونو سئچین."
+    "روش ارسال فعلی سوپرمارکت دیجی‌کالا را انتخاب کنید.": {
+      "en": "Choose the current Digikala Supermarket delivery method.",
+      "ckb": "شێوازی گەیاندنی ئێستای دیجی‌کاڵا هەڵبژێرە.",
+      "ku": "Awayê radestkirina niha yê Digikala Supermarket hilbijêre.",
+      "az-Arab": "ایندیکی دیجی‌کالا چاتدیرما اصولونو سئچین."
     },
     "کدام روش ارسال در فروشگاه انتخاب شده است؟": {
       "en": "Which delivery method is selected at the shop?",
@@ -2175,11 +2169,11 @@
       "ku": "Di dikanê de kîjan awayê radestkirinê hatiye hilbijartin?",
       "az-Arab": "ماغازادا هانسی چاتدیرما اصولو سئچیلیب؟"
     },
-    "است؛ همان گزینه را انتخاب کنید یا ابتدا آن را در دیجی‌کالاجت تغییر دهید.": {
-      "en": "is active; select it or change it in Jet first.",
-      "ckb": "چالاکە؛ هەمانی هەڵبژێرە یان سەرەتا لە جێت بیگۆڕە.",
-      "ku": "çalak e; wê hilbijêre an pêşî di Jet de biguherîne.",
-      "az-Arab": "فعال‌دیر؛ اونو سئچین یا اؤنجه جتده دَییشین."
+    "است؛ همان گزینه را انتخاب کنید یا ابتدا آن را در سوپرمارکت دیجی‌کالا تغییر دهید.": {
+      "en": "is active; select it or change it in Digikala Supermarket first.",
+      "ckb": "چالاکە؛ هەمانی هەڵبژێرە یان سەرەتا لە دیجی‌کاڵا بیگۆڕە.",
+      "ku": "çalak e; wê hilbijêre an pêşî di Digikala Supermarket de biguherîne.",
+      "az-Arab": "فعال‌دیر؛ اونو سئچین یا اؤنجه دیجی‌کالاده دَییشین."
     },
     "اطلاعات کالا خوانده نشد؛ دوباره جست‌وجو کنید.": {
       "en": "Product data could not be read. Search again.",
@@ -2199,11 +2193,11 @@
       "ku": "Xwendina berheman ne amade ye; vegere lîsteyê.",
       "az-Arab": "مال اوخوما مومکون دئییل؛ لیسته قایدین."
     },
-    "مرورگر دیجی‌کالاجت بسته شد؛ به برنامه برگردید و دوباره تلاش کنید. لیست خرید شما ذخیره است.": {
-      "en": "The Jet browser closed. Return and retry; your list is saved.",
-      "ckb": "وێبگەڕی جێت داخرا؛ بگەڕێوە و دووبارە هەوڵ بدە. لیستەکەت پارێزراوە.",
-      "ku": "Geroka Jet hat girtin; vegere û dîsa biceribîne. Lîsteya te tomarkirî ye.",
-      "az-Arab": "جت براوزری باغلاندی؛ قایدین و یئنی‌دن یوخلایین. لیستینیز ساقلانیر."
+    "مرورگر سوپرمارکت دیجی‌کالا بسته شد؛ به برنامه برگردید و دوباره تلاش کنید. لیست خرید شما ذخیره است.": {
+      "en": "The Digikala Supermarket browser closed. Return and retry; your list is saved.",
+      "ckb": "وێبگەڕی دیجی‌کاڵا داخرا؛ بگەڕێوە و دووبارە هەوڵ بدە. لیستەکەت پارێزراوە.",
+      "ku": "Geroka Digikala Supermarket hat girtin; vegere û dîsa biceribîne. Lîsteya te tomarkirî ye.",
+      "az-Arab": "دیجی‌کالا براوزری باغلاندی؛ قایدین و یئنی‌دن یوخلایین. لیستینیز ساقلانیر."
     },
     "انتخاب آدرس را تمام کنید؛ سپس به کالاها برگردید.": {
       "en": "Finish choosing the address, then return to products.",
@@ -2211,11 +2205,11 @@
       "ku": "Hilbijartina navnîşanê temam bike, paşê vegere berheman.",
       "az-Arab": "آدرس سئچیمینی تامام‌لایین، سونرا ماللارا قایدین."
     },
-    "این پیوند خارج از دیجی‌کالاجت است؛ برای خواندن قیمت‌ها به سوپرمارکت برگردید.": {
-      "en": "This link is outside Jet. Return to the supermarket to read prices.",
-      "ckb": "ئەم بەستەرە لە دەرەوەی جێتە؛ بۆ نرخ بگەڕێوە بۆ سوپەرمارکێت.",
-      "ku": "Ev girêdan li derveyî Jet e; ji bo biha vegere supermarketê.",
-      "az-Arab": "بو لینک جتدن کناردادیر؛ قییمتلری اوخوماق اوچون سوپرمارکته قایدین."
+    "این پیوند خارج از سوپرمارکت دیجی‌کالا است؛ برای خواندن قیمت‌ها به سوپرمارکت برگردید.": {
+      "en": "This link is outside Digikala Supermarket. Return to the supermarket to read prices.",
+      "ckb": "ئەم بەستەرە لە دەرەوەی دیجی‌کاڵاە؛ بۆ نرخ بگەڕێوە بۆ سوپەرمارکێت.",
+      "ku": "Ev girêdan li derveyî Digikala Supermarket e; ji bo biha vegere supermarketê.",
+      "az-Arab": "بو لینک دیجی‌کالادن کناردادیر؛ قییمتلری اوخوماق اوچون سوپرمارکته قایدین."
     },
     "برای بازکردن پیوندها یک مرورگر نصب کنید.": {
       "en": "Install a browser to open links.",
@@ -2265,11 +2259,11 @@
       "ku": "Ji Sabadçîn derkeve? Lîsteya kirînê li ser vê telefonê dimîne.",
       "az-Arab": "سبدچیندن چیخیرسینیز؟ آلیش لیستی بو تلفوندا قالیر."
     },
-    "موقعیت گوشی با دیجی‌کالاجت به اشتراک گذاشته شود؟ این دسترسی اختیاری است؛ از «بستن نقشه» می‌توانید نشانی را بدون GPS انتخاب کنید.": {
-      "en": "Share phone location with Jet? This is optional; close the map to choose an address without GPS.",
-      "ckb": "شوێنی مۆبایل لەگەڵ جێت هاوبەش بکرێت؟ ئارەزوومەندانەیە؛ نەخشە دابخە بۆ هەڵبژاردنی ناونیشان بێ GPS.",
-      "ku": "Cihê telefonê bi Jet re were parvekirin? Ev ne mecbûrî ye; nexşeyê bigire û navnîşanê bê GPS hilbijêre.",
-      "az-Arab": "تلفونون یئری جتله پایلاشیل‌سین؟ اختیاری‌دیر؛ GPS‌سیز آدرس سئچمک اوچون خریطه‌نی باغلایین."
+    "موقعیت گوشی با سوپرمارکت دیجی‌کالا به اشتراک گذاشته شود؟ این دسترسی اختیاری است؛ از «بستن نقشه» می‌توانید نشانی را بدون GPS انتخاب کنید.": {
+      "en": "Share phone location with Digikala Supermarket? This is optional; close the map to choose an address without GPS.",
+      "ckb": "شوێنی مۆبایل لەگەڵ دیجی‌کاڵا هاوبەش بکرێت؟ ئارەزوومەندانەیە؛ نەخشە دابخە بۆ هەڵبژاردنی ناونیشان بێ GPS.",
+      "ku": "Cihê telefonê bi Digikala Supermarket re were parvekirin? Ev ne mecbûrî ye; nexşeyê bigire û navnîşanê bê GPS hilbijêre.",
+      "az-Arab": "تلفونون یئری دیجی‌کالاله پایلاشیل‌سین؟ اختیاری‌دیر؛ GPS‌سیز آدرس سئچمک اوچون خریطه‌نی باغلایین."
     },
     "نام شهر و خیابان را جست‌وجو کنید. اگر نقشه یا GPS پاسخ نداد، «بستن نقشه» را بزنید و نشانی را بدون آن انتخاب کنید.": {
       "en": "Search the city and street. If the map or GPS fails, close the map and choose an address directly.",
@@ -2301,7 +2295,7 @@
       "ku": "Wêne ne li ber dest e",
       "az-Arab": "شکیل یوخدور"
     },
-    "آدرس قبلی از نشست و انتخاب‌گر دیجی‌کالاجت بازیابی می‌شود.": {
+    "آدرس قبلی از نشست و انتخاب‌گر سوپرمارکت دیجی‌کالا بازیابی می‌شود.": {
       "en": "Your previous delivery address is restored automatically.",
       "ckb": "ناونیشانی پێشووت خۆکارانە دەگەڕێتەوە.",
       "ku": "Navnîşana te ya berê bixwe tê vegerandin.",
@@ -2337,7 +2331,7 @@
       "ku": "Navnîşan hat tomarkirin. Niha li lîsteya kirînê bigere.",
       "az-Arab": "آدرس ساخ لاندی؛ ایندی آلیش لیستینی آختارین."
     },
-    "آدرس را با جست‌وجو یا نقشه دیجی‌کالاجت انتخاب کنید.": {
+    "آدرس را با جست‌وجو یا نقشه سوپرمارکت دیجی‌کالا انتخاب کنید.": {
       "en": "Choose your delivery address with search or the map.",
       "ckb": "ناونیشانی گەیاندن بە گەڕان یان نەخشە هەڵبژێرە.",
       "ku": "Navnîşana gihandinê bi lêgerînê an nexşeyê hilbijêre.",
@@ -2541,17 +2535,17 @@
       "ku": "Ji firoşgeha ku te sepan jê saz kiriye nûve bike.",
       "az-Arab": "اوْیغولامانی قوراشدیردیغینیز ماغازادان گۆنجل‌له‌یین."
     },
-    "حساب دیجی‌کالاجت": {
-      "en": "Digikala Jet account",
-      "ckb": "هەژماری دیجی‌کاڵاجێت",
-      "ku": "Hesabê Digikala Jet",
-      "az-Arab": "دیجی‌کالاجت حسابی"
+    "حساب سوپرمارکت دیجی‌کالا": {
+      "en": "Digikala Supermarket account",
+      "ckb": "هەژماری دیجی‌کاڵا",
+      "ku": "Hesabê Digikala Supermarket",
+      "az-Arab": "دیجی‌کالا حسابی"
     },
-    "ورود به جت": {
-      "en": "Sign in to Jet",
-      "ckb": "چوونەژوورەوەی جێت",
-      "ku": "Têkeve Jet",
-      "az-Arab": "جته گیریش"
+    "ورود به سوپرمارکت دیجی‌کالا": {
+      "en": "Sign in to Digikala Supermarket",
+      "ckb": "چوونەژوورەوەی دیجی‌کاڵا",
+      "ku": "Têkeve Digikala Supermarket",
+      "az-Arab": "دیجی‌کالاه گیریش"
     },
     "بررسی سبد حساب": {
       "en": "Check account basket",
@@ -2565,35 +2559,35 @@
       "ku": "Di vê sepanê de derkeve",
       "az-Arab": "بو اویغولامادا حسابدان چیخ"
     },
-    "حساب جت متصل نشده است.": {
-      "en": "No Jet account session is saved.",
-      "ckb": "دانیشتنی هەژماری جێت پاشەکەوت نەکراوە.",
-      "ku": "Rûniştina hesabê Jet nehatiye tomarkirin.",
-      "az-Arab": "جت حسابینین اوتورومو ساخالانماییب."
+    "حساب سوپرمارکت دیجی‌کالا متصل نشده است.": {
+      "en": "No Digikala Supermarket account session is saved.",
+      "ckb": "دانیشتنی هەژماری دیجی‌کاڵا پاشەکەوت نەکراوە.",
+      "ku": "Rûniştina hesabê Digikala Supermarket nehatiye tomarkirin.",
+      "az-Arab": "دیجی‌کالا حسابینین اوتورومو ساخالانماییب."
     },
-    "نشست جت روی این دستگاه ذخیره شده است؛ ورود هنگام خواندن سبد دوباره بررسی می‌شود.": {
-      "en": "A Jet session is saved on this device; sign-in is checked again when reading the basket.",
-      "ckb": "دانیشتنی جێت لەم ئامێرە پاشەکەوت کراوە؛ لە خوێندنەوەی سەبەددا چوونەژوورەوە دووبارە دەپشکنرێت.",
-      "ku": "Rûniştina Jet li vê amûrê hatiye tomarkirin; dema xwendina sepetê têketin dîsa tê kontrolkirin.",
-      "az-Arab": "جت اوتورومو بو جیهازدا ساخالانیب؛ سبد اوخونارکن گیریش یئنی‌دن یوخلانیر."
+    "نشست سوپرمارکت دیجی‌کالا روی این دستگاه ذخیره شده است؛ ورود هنگام خواندن سبد دوباره بررسی می‌شود.": {
+      "en": "A Digikala Supermarket session is saved on this device; sign-in is checked again when reading the basket.",
+      "ckb": "دانیشتنی دیجی‌کاڵا لەم ئامێرە پاشەکەوت کراوە؛ لە خوێندنەوەی سەبەددا چوونەژوورەوە دووبارە دەپشکنرێت.",
+      "ku": "Rûniştina Digikala Supermarket li vê amûrê hatiye tomarkirin; dema xwendina sepetê têketin dîsa tê kontrolkirin.",
+      "az-Arab": "دیجی‌کالا اوتورومو بو جیهازدا ساخالانیب؛ سبد اوخونارکن گیریش یئنی‌دن یوخلانیر."
     },
-    "ورود به حساب جت در صفحهٔ رسمی تأیید شد.": {
-      "en": "Sign-in was confirmed on Jet’s official page.",
-      "ckb": "چوونەژوورەوە لە پەڕەی فەرمی جێت پشتڕاست کرایەوە.",
-      "ku": "Têketin li rûpela fermî ya Jet hat piştrastkirin.",
-      "az-Arab": "جتین رسمی صفحه‌سینده گیریش تصدیقلندی."
+    "ورود به حساب سوپرمارکت دیجی‌کالا در صفحهٔ رسمی تأیید شد.": {
+      "en": "Sign-in was confirmed on Digikala Supermarket’s official page.",
+      "ckb": "چوونەژوورەوە لە پەڕەی فەرمی دیجی‌کاڵا پشتڕاست کرایەوە.",
+      "ku": "Têketin li rûpela fermî ya Digikala Supermarket hat piştrastkirin.",
+      "az-Arab": "دیجی‌کالاین رسمی صفحه‌سینده گیریش تصدیقلندی."
     },
-    "نشست جت منقضی شده؛ دوباره وارد شوید.": {
-      "en": "Your Jet session expired. Sign in again.",
-      "ckb": "دانیشتنی جێت بەسەرچووە؛ دووبارە بچۆ ژوورەوە.",
-      "ku": "Rûniştina Jet qediya; dîsa têkeve.",
-      "az-Arab": "جت اوتورومونون واختی بیتیب؛ یئنی‌دن گیریش ائدین."
+    "نشست سوپرمارکت دیجی‌کالا منقضی شده؛ دوباره وارد شوید.": {
+      "en": "Your Digikala Supermarket session expired. Sign in again.",
+      "ckb": "دانیشتنی دیجی‌کاڵا بەسەرچووە؛ دووبارە بچۆ ژوورەوە.",
+      "ku": "Rûniştina Digikala Supermarket qediya; dîsa têkeve.",
+      "az-Arab": "دیجی‌کالا اوتورومونون واختی بیتیب؛ یئنی‌دن گیریش ائدین."
     },
-    "برای خواندن هزینه‌های سبد حساب، یک‌بار در صفحهٔ رسمی جت وارد شوید. نشست فقط در همین دستگاه نگهداری می‌شود.": {
-      "en": "Sign in once on Jet’s official page to read account-basket fees. The session stays on this device.",
-      "ckb": "بۆ خوێندنەوەی تێچووی سەبەد، جارێک لە پەڕەی فەرمی جێت بچۆ ژوورەوە. دانیشتن تەنها لەم ئامێرە دەمێنێتەوە.",
-      "ku": "Ji bo xwendina lêçûnên sepetê carekê li rûpela fermî ya Jet têkeve. Rûniştin li vê amûrê dimîne.",
-      "az-Arab": "حساب سبدینین خرجلرینی اوخوماق اوچون بیر دفعه جتین رسمی صفحه‌سینه گیریش ائدین. اوتوروم یالنیز بو جیهازدا ساخالانیر."
+    "برای خواندن هزینه‌های سبد حساب، یک‌بار در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید. نشست فقط در همین دستگاه نگهداری می‌شود.": {
+      "en": "Sign in once on Digikala Supermarket’s official page to read account-basket fees. The session stays on this device.",
+      "ckb": "بۆ خوێندنەوەی تێچووی سەبەد، جارێک لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە. دانیشتن تەنها لەم ئامێرە دەمێنێتەوە.",
+      "ku": "Ji bo xwendina lêçûnên sepetê carekê li rûpela fermî ya Digikala Supermarket têkeve. Rûniştin li vê amûrê dimîne.",
+      "az-Arab": "حساب سبدینین خرجلرینی اوخوماق اوچون بیر دفعه دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین. اوتوروم یالنیز بو جیهازدا ساخالانیر."
     },
     "برنامه سبد فعلی را تغییر نمی‌دهد. مبلغ حساب فقط در صورت تطابق کالاها، تعداد و نشانی تأیید می‌شود.": {
       "en": "The existing basket is left intact. Its total is verified only when products, quantities and delivery address match.",
@@ -2601,11 +2595,11 @@
       "ku": "Sepeta heyî nayê guherandin. Tevahî tenê heke hilber, hejmar û navnîşan hev bigirin tê piştrastkirin.",
       "az-Arab": "ایندیکی سبد دَییشدیریلمیر. مبلغ یالنیز مال، سای و اونوان اویغون گلنده تصدیقلنیر."
     },
-    "در صفحهٔ رسمی جت وارد شوید؛ پس از ورود به برنامه برگردید.": {
-      "en": "Sign in on Jet’s official page, then return to the app.",
-      "ckb": "لە پەڕەی فەرمی جێت بچۆ ژوورەوە، پاشان بگەڕێوە بۆ ئەپەکە.",
-      "ku": "Li rûpela fermî ya Jet têkeve, paşê vegere sepanê.",
-      "az-Arab": "جتین رسمی صفحه‌سینه گیریش ائدین، سونرا اویغولامایا قاییدین."
+    "در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ پس از ورود به برنامه برگردید.": {
+      "en": "Sign in on Digikala Supermarket’s official page, then return to the app.",
+      "ckb": "لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە، پاشان بگەڕێوە بۆ ئەپەکە.",
+      "ku": "Li rûpela fermî ya Digikala Supermarket têkeve, paşê vegere sepanê.",
+      "az-Arab": "دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین، سونرا اویغولامایا قاییدین."
     },
     "در حال خواندن سبد حساب…": {
       "en": "Reading account basket…",
@@ -2613,11 +2607,11 @@
       "ku": "Sepeta hesabê tê xwendin…",
       "az-Arab": "حساب سبدی اوخونور…"
     },
-    "در حال پاک‌کردن نشست جت…": {
-      "en": "Clearing Jet session…",
-      "ckb": "سڕینەوەی دانیشتنی جێت…",
-      "ku": "Rûniştina Jet tê jêbirin…",
-      "az-Arab": "جت اوتورومو سیلینیر…"
+    "در حال پاک‌کردن نشست سوپرمارکت دیجی‌کالا…": {
+      "en": "Clearing Digikala Supermarket session…",
+      "ckb": "سڕینەوەی دانیشتنی دیجی‌کاڵا…",
+      "ku": "Rûniştina Digikala Supermarket tê jêbirin…",
+      "az-Arab": "دیجی‌کالا اوتورومو سیلینیر…"
     },
     "ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.": {
       "en": "Stop the current operation or wait for it to finish.",
@@ -2655,11 +2649,11 @@
       "ku": "Sepeta hesabê vala ye.",
       "az-Arab": "حساب سبدی بوشدور."
     },
-    "ابتدا یک‌بار وارد حساب جت شوید.": {
-      "en": "Sign in to Jet once first.",
-      "ckb": "سەرەتا جارێک بچۆ ژوورەوەی هەژماری جێت.",
-      "ku": "Pêşî carekê têkeve hesabê Jet.",
-      "az-Arab": "اؤنجە بیر دفعه جت حسابینا گیریش ائدین."
+    "ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.": {
+      "en": "Sign in to Digikala Supermarket once first.",
+      "ckb": "سەرەتا جارێک بچۆ ژوورەوەی هەژماری دیجی‌کاڵا.",
+      "ku": "Pêşî carekê têkeve hesabê Digikala Supermarket.",
+      "az-Arab": "اؤنجە بیر دفعه دیجی‌کالا حسابینا گیریش ائدین."
     },
     "ورود انجام شد": {
       "en": "I have signed in",
@@ -2673,17 +2667,17 @@
       "ku": "Vegere sepanê",
       "az-Arab": "اویغولامایا قاییت"
     },
-    "در صفحهٔ رسمی جت وارد شوید؛ سپس «ورود انجام شد» را بزنید.": {
-      "en": "Sign in on Jet’s official page, then tap “I have signed in”.",
-      "ckb": "لە پەڕەی فەرمی جێت بچۆ ژوورەوە، پاشان «چوومە ژوورەوە» بکە.",
-      "ku": "Li rûpela fermî ya Jet têkeve, paşê “Min têket” hilbijêre.",
-      "az-Arab": "جتین رسمی صفحه‌سینه گیریش ائدین، سونرا «گیریش ائتدیم» دویمه‌سینی باسین."
+    "در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ سپس «ورود انجام شد» را بزنید.": {
+      "en": "Sign in on Digikala Supermarket’s official page, then tap “I have signed in”.",
+      "ckb": "لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە، پاشان «چوومە ژوورەوە» بکە.",
+      "ku": "Li rûpela fermî ya Digikala Supermarket têkeve, paşê “Min têket” hilbijêre.",
+      "az-Arab": "دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین، سونرا «گیریش ائتدیم» دویمه‌سینی باسین."
     },
-    "ورود هنوز کامل نشده است؛ ادامه را در صفحهٔ جت انجام دهید.": {
-      "en": "Sign-in is not complete. Continue on Jet’s page.",
-      "ckb": "چوونەژوورەوە تەواو نەبووە؛ لە پەڕەی جێت بەردەوام بە.",
-      "ku": "Têketin temam nebûye; li rûpela Jet bidomîne.",
-      "az-Arab": "گیریش هله تاماملانماییب؛ جت صفحه‌سینده داوام ائدین."
+    "ورود هنوز کامل نشده است؛ ادامه را در صفحهٔ سوپرمارکت دیجی‌کالا انجام دهید.": {
+      "en": "Sign-in is not complete. Continue on Digikala Supermarket’s page.",
+      "ckb": "چوونەژوورەوە تەواو نەبووە؛ لە پەڕەی دیجی‌کاڵا بەردەوام بە.",
+      "ku": "Têketin temam nebûye; li rûpela Digikala Supermarket bidomîne.",
+      "az-Arab": "گیریش هله تاماملانماییب؛ دیجی‌کالا صفحه‌سینده داوام ائدین."
     },
     "خواندن هزینه‌ها بدون تغییر سبد…": {
       "en": "Reading fees without changing the basket…",
