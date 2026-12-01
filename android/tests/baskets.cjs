@@ -18,7 +18,11 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  const missingTax={...quote('a',0),unknown_fields:['tax_fee']};
  const uncertain=await basket.solve(sameItem,sameRows,[missingTax]);assert.equal(uncertain.unit.carts[0].extra_fees.tax_fee,null);assert.ok(uncertain.unit.unknown_fees);
  const unknown=await basket.solve(items,results,[]);assert.ok(unknown.best.unknown_fees>0);assert.equal(unknown.best.carts[0].delivery_fee,null);
- const stale=quote('a');stale.captured_at=new Date(Date.now()-3600000).toISOString();assert.ok((await basket.solve(items,results,[stale])).best.unknown_fees);
+ // Store fee observations have a seven-day lifetime; cart observations have a separate shorter lifetime.
+ const recent=quote('a');recent.captured_at=new Date(Date.now()-3600000).toISOString();
+ const recentPlan=await basket.solve(items,results,[recent]);assert.equal(recentPlan.best.unknown_fees,0);assert.equal(recentPlan.best.carts[0].delivery_fee,200);
+ const stale=quote('a');stale.captured_at=new Date(Date.now()-8*86400000).toISOString();
+ const expired=await basket.solve(items,results,[stale]);assert.ok(expired.best.unknown_fees);assert.ok(expired.best.carts.every(c=>c.delivery_fee===null),'Expired store fees must not contribute to payable totals');
  const many=Array.from({length:35},(_,n)=>product('شیر 1 لیتر نمونه '+n,'a',n===34?10:1000));
  assert.equal((await basket.solve([items[0]],[{id:'m',products:many}],[quote('a',0)])).best.total,10,'No top-20 truncation');
  const four=[item('a','شیر'),item('b','نان'),item('c','پنیر'),item('d','ماست')],separate=four.map(i=>({id:i.id,products:[product(i.name,i.id,100)]}));
