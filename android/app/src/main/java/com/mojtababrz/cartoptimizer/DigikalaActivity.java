@@ -656,7 +656,12 @@ public final class DigikalaActivity extends Activity {
     private void onCartTimeout(){
         if(isFinishing()||isDestroyed()||resultReturned)return;
         if(accountQuote)returnAccountCart(null,CART_UNVERIFIED);
-        else if(cartReadStarted&&scanning){accountNotice=CART_UNVERIFIED;finishAuto();}
+        else if(cartReadStarted&&scanning){
+            String current=RetailerSession.deliveryCoordinates(),mode=RetailerSession.deliveryMode();
+            if(DeliveryChoice.validCoordinates(current)&&DeliveryChoice.validCoordinates(scanCoordinates)&&!DeliveryChoice.sameCoordinates(current,scanCoordinates)
+                ||!mode.isEmpty()&&!mode.equals(scanMode)){finishAutoError("آدرس یا روش ارسال هنگام خواندن سبد تغییر کرد؛ دوباره جست‌وجو کنید.");return;}
+            accountNotice=CART_UNVERIFIED;finishAuto();
+        }
     }
     private void armCartTimeout(){
         cartDeadline=android.os.SystemClock.elapsedRealtime()+CART_TIMEOUT_MS;
