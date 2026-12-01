@@ -24,7 +24,7 @@ final class SearchBudget {
     static int adaptiveLimit(Context context,int current){
         ActivityManager manager=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();manager.getMemoryInfo(memory);
-        return adaptiveLimit(memory.availMem/1048576,Runtime.getRuntime().availableProcessors(),manager.isLowRamDevice()||memory.lowMemory,current);
+        return adaptiveLimit(memory.availMem/1048576,Runtime.getRuntime().availableProcessors(),memory.lowMemory,current);
     }
     static boolean trimRequiresReduction(int level){
         return level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW

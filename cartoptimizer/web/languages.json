@@ -2732,6 +2732,30 @@
       "ckb": "پەڕەی چالاک · سنووری پەڕەی هاوکات:",
       "ku": "rûpelên çalak · sînorê rûpelên hevdem:",
       "az-Arab": "فعال صفحه · پارالل صفحه حدّی:"
+    },
+    "در حال بررسی کالا": {
+      "en": "Checking item",
+      "ckb": "پشکنینی کاڵا",
+      "ku": "Kontrolkirina berhemê",
+      "az-Arab": "مال یوخلانیر"
+    },
+    "در حال ادامهٔ بررسی کالاهای لیست خرید…": {
+      "en": "Continuing to check your shopping list…",
+      "ckb": "بەردەوامبوون لە پشکنینی لیستی کڕین…",
+      "ku": "Kontrolkirina lîsteya kirînê berdewam e…",
+      "az-Arab": "آلیش لیستی یوخلانیر…"
+    },
+    "در حال آماده‌سازی جست‌وجو در فروشگاه‌های بیشتر…": {
+      "en": "Preparing to search more stores…",
+      "ckb": "ئامادەکردنی گەڕان لە فرۆشگای زیاتر…",
+      "ku": "Amadekirina lêgerînê li zêdetir dikanan…",
+      "az-Arab": "داها چوخ ماغازادا آختاریش حاضیرلانیر…"
+    },
+    "بررسی این کالا کامل نشد؛ ادامهٔ بررسی لیست خرید…": {
+      "en": "This item could not be fully checked; continuing with your list…",
+      "ckb": "پشکنینی ئەم کاڵایە تەواو نەبوو؛ بەردەوامبوون لە لیستی کڕین…",
+      "ku": "Kontrola vê berhemê temam nebû; lîste berdewam e…",
+      "az-Arab": "بو مال تام یوخلانمادی؛ لیستین قالانینی یوخلاییر…"
     }
   }
 }

@@ -58,10 +58,10 @@ public final class DigikalaActivity extends Activity {
     private Button addressFallback;
 
     private boolean cartOnly, cartReadStarted,accountOnly,accountQuote;
-    private String accountScript,accountNotice="";private boolean accountReadPending,resultReturned;private long cartDeadline;
+    private String accountScript,accountNotice="";private boolean accountReadPending,resultReturned,activityResumed;private long cartDeadline;
     private static final long CART_TIMEOUT_MS=20000;
     private static final String CART_UNVERIFIED="خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.";
-    private final Runnable cartTimeout=()->{if(isFinishing()||isDestroyed()||resultReturned)return;if(accountQuote)returnAccountCart(null,CART_UNVERIFIED);else if(cartReadStarted&&scanning){accountNotice=CART_UNVERIFIED;finishAuto();}};
+    private final Runnable cartTimeout=this::onCartTimeout;
     private String checkoutUrl="";
     private final JSONArray checkoutQuotes=new JSONArray();
     private String itemId;
@@ -503,7 +503,7 @@ public final class DigikalaActivity extends Activity {
                     public void progress(int done,int products,int stores,int active,String detail){autoIndex=done;showProgress("search",detail);}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
                     public void failed(String error){finishAutoError(error);}
-                });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(hasWindowFocus());searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی موازی ناموفق بود.");}
+                });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(activityResumed);searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی موازی ناموفق بود.");}
             }else scanHandler.postDelayed(this::nextSearch,500);return;
         }
         data.put("checkout_only",cartOnly);
@@ -653,6 +653,11 @@ public final class DigikalaActivity extends Activity {
         String url=quote.optString("cart_url","");
         if(validCartUrl(url)) {checkoutUrl=url;getSharedPreferences("digikala-delivery",MODE_PRIVATE).edit().putString("cart-url",url).apply();}
     }
+    private void onCartTimeout(){
+        if(isFinishing()||isDestroyed()||resultReturned)return;
+        if(accountQuote)returnAccountCart(null,CART_UNVERIFIED);
+        else if(cartReadStarted&&scanning){accountNotice=CART_UNVERIFIED;finishAuto();}
+    }
     private void armCartTimeout(){
         cartDeadline=android.os.SystemClock.elapsedRealtime()+CART_TIMEOUT_MS;
         scanHandler.removeCallbacks(cartTimeout);scanHandler.postDelayed(cartTimeout,CART_TIMEOUT_MS);
@@ -740,8 +745,8 @@ public final class DigikalaActivity extends Activity {
         catch(Exception e){setResult(RESULT_CANCELED);finish();}
     }
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(searchPool!=null&&SearchBudget.trimRequiresReduction(level))searchPool.conserveMemory();}
-    @Override protected void onResume(){super.onResume();if(searchPool!=null)searchPool.setForeground(true);if(cartDeadline>0&&!resultReturned)cartExpired();}
-    @Override protected void onPause() {if(searchPool!=null)searchPool.setForeground(false);super.onPause();CookieManager.getInstance().flush();}
+    @Override protected void onResume(){super.onResume();activityResumed=true;if(searchPool!=null)searchPool.setForeground(true);if(cartDeadline>0&&!resultReturned)cartExpired();}
+    @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(false);super.onPause();CookieManager.getInstance().flush();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);
         if(code==LOCATION_REQUEST && locationCallback!=null) {
