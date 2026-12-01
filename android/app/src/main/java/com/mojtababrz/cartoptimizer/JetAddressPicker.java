@@ -56,16 +56,16 @@ final class JetAddressPicker {
     private void search(){
         if(closed||verifying)return;main.removeCallbacks(delayedSearch);String text=DeliveryChoice.label(query.getText().toString());
         if(text.length()<2||text.length()>200){message.setText(AppLanguage.text(activity,"نام شهر و خیابان را وارد کنید."));return;}
-        int ticket=++generation;selected=null;confirm.setEnabled(false);results.removeAllViews();progress.setVisibility(View.VISIBLE);message.setText(AppLanguage.text(activity,"در حال جست‌وجوی نشانی در جت…"));
+        int ticket=++generation;selected=null;confirm.setEnabled(false);results.removeAllViews();progress.setVisibility(View.VISIBLE);message.setText(AppLanguage.text(activity,"در حال جست‌وجوی نشانی در سوپرمارکت دیجی‌کالا…"));
         io.execute(()->{try{List<JetAddressClient.Point> points=client.search(text);main.post(()->{
             if(!current(ticket))return;progress.setVisibility(View.GONE);message.setText(points.isEmpty()?AppLanguage.text(activity,"نشانی پیدا نشد؛ نام شهر و خیابان را کامل‌تر بنویسید."):AppLanguage.text(activity,"نشانی موردنظر را انتخاب کنید."));
             for(JetAddressClient.Point point:points){Button row=button(point.title+"\n"+point.label,View.NO_ID);row.setAllCaps(false);results.addView(row);row.setOnClickListener(v->{if(verifying)return;selected=point;confirm.setEnabled(true);message.setText(AppLanguage.text(activity,"انتخاب شما: ")+point.label);android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)activity.getSystemService(Activity.INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.hideSoftInputFromWindow(query.getWindowToken(),0);});}
-        });}catch(Exception e){main.post(()->{if(current(ticket)){progress.setVisibility(View.GONE);message.setText(AppLanguage.text(activity,"پاسخی از جت دریافت نشد؛ دوباره جست‌وجو کنید یا از نقشه استفاده کنید."));}});}});
+        });}catch(Exception e){main.post(()->{if(current(ticket)){progress.setVisibility(View.GONE);message.setText(AppLanguage.text(activity,"پاسخی از سوپرمارکت دیجی‌کالا دریافت نشد؛ دوباره جست‌وجو کنید یا از نقشه استفاده کنید."));}});}});
     }
     private void verify(){
-        if(closed||verifying||selected==null)return;JetAddressClient.Point choice=selected;int ticket=++generation;verifying=true;query.setEnabled(false);search.setEnabled(false);confirm.setEnabled(false);progress.setVisibility(View.VISIBLE);message.setText(AppLanguage.text(activity,"در حال بررسی خدمات جت در این موقعیت…"));
+        if(closed||verifying||selected==null)return;JetAddressClient.Point choice=selected;int ticket=++generation;verifying=true;query.setEnabled(false);search.setEnabled(false);confirm.setEnabled(false);progress.setVisibility(View.VISIBLE);message.setText(AppLanguage.text(activity,"در حال بررسی خدمات سوپرمارکت دیجی‌کالا در این موقعیت…"));
         io.execute(()->{try{JetAddressClient.Verified result=client.verify(choice);main.post(()->{
-            if(!current(ticket))return;idle();if(!result.inService){message.setText(AppLanguage.text(activity,"جت این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید."));return;}
+            if(!current(ticket))return;idle();if(!result.inService){message.setText(AppLanguage.text(activity,"سوپرمارکت دیجی‌کالا این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید."));return;}
             dismiss();listener.selected(result);
         });}catch(Exception e){main.post(()->{if(current(ticket)){idle();message.setText(AppLanguage.text(activity,"بررسی موقعیت کامل نشد؛ دوباره تأیید کنید یا نشانی دیگری انتخاب کنید."));}});}});
     }

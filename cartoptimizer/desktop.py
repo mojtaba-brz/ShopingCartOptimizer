@@ -119,9 +119,9 @@ class DesktopService:
             self._ensure_idle()
             if importlib.util.find_spec('playwright') is None:raise ValidationError('اتصال دسکتاپ نصب نیست؛ Chrome یا Edge و بستهٔ live برنامه را نصب کنید.')
             if kind=='cart' and self._account()['status'] not in ('saved','signed_in'):
-                raise ValidationError('ابتدا یک‌بار وارد حساب جت شوید.')
+                raise ValidationError('ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.')
             if kind=='cart' and not self.location:raise ValidationError('ابتدا موقعیت تحویل را انتخاب کنید.')
-            key=uuid.uuid4().hex;self.jobs={key:{'id':key,'state':'running','detail':'در حال اتصال به جت…'}}
+            key=uuid.uuid4().hex;self.jobs={key:{'id':key,'state':'running','detail':'در حال اتصال به سوپرمارکت دیجی‌کالا…'}}
             threading.Thread(target=self._run_account,args=(key,kind),daemon=True).start()
             return {'id':key}
 
@@ -149,7 +149,7 @@ class DesktopService:
             # Never return browser tracebacks or page content from an account operation.
             with self.lock:
                 if self.jobs.get(key,{}).get('state')=='running':
-                    self.jobs[key].update(state='error',error=str(exc) if isinstance(exc,ValidationError) else 'ارتباط با حساب جت کامل نشد؛ دوباره تلاش کنید.')
+                    self.jobs[key].update(state='error',error=str(exc) if isinstance(exc,ValidationError) else 'ارتباط با حساب سوپرمارکت دیجی‌کالا کامل نشد؛ دوباره تلاش کنید.')
 
         finally:
             with self.lock:self.closing=False
@@ -192,7 +192,7 @@ class DesktopService:
         reply = public_json('/map/reverse/no-modal/?' + urlencode({
             'latitude': selected['latitude'], 'longitude': selected['longitude']}))
         if not isinstance(reply, dict) or reply.get('is_in_service_range') is not True:
-            raise ValidationError('جت پوشش خدمات در این نقطه را تأیید نکرد؛ نشانی دیگری انتخاب کنید.')
+            raise ValidationError('سوپرمارکت دیجی‌کالا پوشش خدمات در این نقطه را تأیید نکرد؛ نشانی دیگری انتخاب کنید.')
         label=reply.get('approximate_address') or reply.get('address')
         if isinstance(label,str) and 1<=len(label.strip())<=300:selected['address']=label.strip()
         with self.lock:
@@ -224,7 +224,7 @@ class DesktopService:
             self.jobs = {}  # Retain only the current result, not search history.
             key = uuid.uuid4().hex
             job = {'id': key, 'state': 'running', 'completed': 0, 'total': len(items),
-                   'detail': 'آماده‌سازی جست‌وجوی جت…', 'products': 0, 'stores': 0}
+                   'detail': 'آماده‌سازی جست‌وجوی سوپرمارکت دیجی‌کالا…', 'products': 0, 'stores': 0}
             self.jobs[key] = job
             location = dict(self.location)
             threading.Thread(target=self._run, args=(key, items, location, fee_cache), daemon=True).start()
@@ -252,7 +252,7 @@ class DesktopService:
                 if self.jobs.get(key, {}).get('state') == 'running':
                     detail = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
                     self.jobs[key].update(state='error', error=str(exc) if isinstance(exc, ValidationError) else
-                                         f'جست‌وجوی جت کامل نشد ({type(exc).__name__}): {detail[:500]}')
+                                         f'جست‌وجوی سوپرمارکت دیجی‌کالا کامل نشد ({type(exc).__name__}): {detail[:500]}')
 
         finally:
             with self.lock:self.closing=False
@@ -361,7 +361,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             from .account import open_context
             try:
                 context=await open_context(engine,session_directory,channel=None if session_channel=='chromium' else session_channel,options=browser_options)
-            except Exception as exc:raise ValidationError('مرورگر نشست جت باز نشد؛ پنجرهٔ ورود را ببندید یا دوباره به حساب متصل شوید.') from exc
+            except Exception as exc:raise ValidationError('مرورگر نشست سوپرمارکت دیجی‌کالا باز نشد؛ پنجرهٔ ورود را ببندید یا دوباره به حساب متصل شوید.') from exc
             cleanup.push_async_callback(context.close)
             await context.set_geolocation({k:location[k] for k in ('latitude','longitude')})
         else:
@@ -375,7 +375,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                 raise ValidationError('مرورگر جست‌وجو در دسترس نیست. Chrome یا Edge نصب کنید، یا اجرا کنید: py -m playwright install chromium')
             cleanup.push_async_callback(browser.close)
             context = await asyncio.wait_for(browser.new_context(geolocation={k:location[k] for k in ('latitude','longitude')}), timeout=15)
-        progress('در حال آماده‌سازی موقعیت و صفحه‌های جت…')
+        progress('در حال آماده‌سازی موقعیت و صفحه‌های سوپرمارکت دیجی‌کالا…')
         await context.grant_permissions(['geolocation'], origin=HOME)
         await context.add_init_script(script=metadata_script+f'({sources["preference"]})("restore",{json.dumps(saved,ensure_ascii=False)})')
         async def lightweight(route):
@@ -409,7 +409,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                     for attempt in range(2 if number == 0 else 1):
                         try:
                             boot = f'boot-{number}'
-                            task_states[boot] = {'id':boot,'name':f'مرورگر {number+1}','kind':'startup','products':0,'detail':'بارگیری صفحهٔ جت' if not attempt else 'تلاش دوباره برای راه‌اندازی'}
+                            task_states[boot] = {'id':boot,'name':f'مرورگر {number+1}','kind':'startup','products':0,'detail':'بارگیری صفحهٔ سوپرمارکت دیجی‌کالا' if not attempt else 'تلاش دوباره برای راه‌اندازی'}
                             progress(task_states[boot]['detail'])
                             page = await asyncio.wait_for(context.new_page(), timeout=15); page.set_default_timeout(10000)
                             if page_setup:
@@ -417,8 +417,8 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                                 if inspect.isawaitable(value): await value
                             response = await page.goto(HOME+'user/add-address', wait_until='domcontentloaded', timeout=30000)
                             if response and response.status >= 400:
-                                raise ValidationError(f'صفحهٔ جت پاسخ HTTP {response.status} داد؛ دسترسی به سرویس برقرار نشد.')
-                            task_states[boot]['detail'] = 'در انتظار آماده شدن صفحهٔ جت'
+                                raise ValidationError(f'صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP {response.status} داد؛ دسترسی به سرویس برقرار نشد.')
+                            task_states[boot]['detail'] = 'در انتظار آماده شدن صفحهٔ سوپرمارکت دیجی‌کالا'
                             progress(task_states[boot]['detail'])
                             await page.locator('#root input[placeholder]').first.wait_for(state='attached', timeout=20000)
                             await page.evaluate(adapters + worker_script)
@@ -430,9 +430,9 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                                 progress('راه‌اندازی یک صفحه کامل نشد؛ جست‌وجو با صفحه‌های آماده ادامه دارد.')
                                 return
                             if attempt:
-                                raise ValidationError('راه‌اندازی صفحهٔ جت کامل نشد: '+str(exc).splitlines()[0][:400]) from exc
+                                raise ValidationError('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '+str(exc).splitlines()[0][:400]) from exc
                 task_states.pop(f'boot-{number}', None)
-                progress('صفحهٔ جت آمادهٔ جست‌وجو است.')
+                progress('صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.')
                 while number < budget['workers']:
                     try:
                         task = await asyncio.wait_for(queue.get(), timeout=1)

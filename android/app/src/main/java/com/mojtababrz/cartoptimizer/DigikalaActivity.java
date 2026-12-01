@@ -133,14 +133,14 @@ public final class DigikalaActivity extends Activity {
         if(accountOnly||accountQuote){home.setVisibility(android.view.View.GONE);back.setText(AppLanguage.text(this,"بازگشت به برنامه"));}
         root.addView(toolbar);
         status = new TextView(this); status.setPadding(16,8,16,8);
-        status.setText(RetailerSession.mode(deliveryChoice.mode()) ? AppLanguage.text(DigikalaActivity.this,"نشست دیجی‌کالاجت حفظ شده است؛ فقط برای تغییر آدرس، «تغییر موقعیت» را بزنید.") : AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در دیجی‌کالاجت انتخاب کنید. جست‌وجوی آدرس و نقشه در دسترس است.")); root.addView(status);
+        status.setText(RetailerSession.mode(deliveryChoice.mode()) ? AppLanguage.text(DigikalaActivity.this,"نشست سوپرمارکت دیجی‌کالا حفظ شده است؛ فقط برای تغییر آدرس، «تغییر موقعیت» را بزنید.") : AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید. جست‌وجوی آدرس و نقشه در دسترس است.")); root.addView(status);
         if(locationOnly && !automated()) RetailerSession.changingLocation();
         shop = RetailerSession.acquire(this);
         updateStatus();
         FrameLayout content=new FrameLayout(this);content.addView(shop,new FrameLayout.LayoutParams(-1,-1));
         root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         buildProgress(content);
-        if(automated())showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت دیجی‌کالاجت"),AppLanguage.text(DigikalaActivity.this,"پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…"));
+        if(automated())showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),AppLanguage.text(DigikalaActivity.this,"پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…"));
         WebSettings s = shop.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
@@ -164,12 +164,12 @@ public final class DigikalaActivity extends Activity {
                 if(isFinishing()||isDestroyed())return true;
                 if(autoItems!=null){finishAutoError("مرورگر فروشگاه بسته شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
                 if(automated()) {setResult(RESULT_CANCELED);finish();return true;}
-                status.setText(AppLanguage.text(DigikalaActivity.this,"مرورگر دیجی‌کالاجت بسته شد؛ به برنامه برگردید و دوباره تلاش کنید. لیست خرید شما ذخیره است."));return true;
+                status.setText(AppLanguage.text(DigikalaActivity.this,"مرورگر سوپرمارکت دیجی‌کالا بسته شد؛ به برنامه برگردید و دوباره تلاش کنید. لیست خرید شما ذخیره است."));return true;
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return false;
                 if (retailer(request.getUrl())) {RetailerSession.noticeNavigation(request.getUrl());return false;}
-                status.setText(AppLanguage.text(DigikalaActivity.this,"این پیوند خارج از دیجی‌کالاجت است؛ برای خواندن قیمت‌ها به سوپرمارکت برگردید."));
+                status.setText(AppLanguage.text(DigikalaActivity.this,"این پیوند خارج از سوپرمارکت دیجی‌کالا است؛ برای خواندن قیمت‌ها به سوپرمارکت برگردید."));
                 return true;
             }
             @Override public void onPageFinished(WebView view, String url) {
@@ -184,7 +184,7 @@ public final class DigikalaActivity extends Activity {
                 if(locationOnly&&!scanning)restartLocationPolling();
             }
             @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest req, android.webkit.WebResourceError error) {
-                if (view==shop&&!isFinishing()&&!isDestroyed()&&req.isForMainFrame()) status.setText(AppLanguage.text(DigikalaActivity.this,"اتصال به دیجی‌کالاجت برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید."));
+                if (view==shop&&!isFinishing()&&!isDestroyed()&&req.isForMainFrame()) status.setText(AppLanguage.text(DigikalaActivity.this,"اتصال به سوپرمارکت دیجی‌کالا برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید."));
             }
         });
         shop.setWebChromeClient(new WebChromeClient() {
@@ -194,7 +194,7 @@ public final class DigikalaActivity extends Activity {
                     callback.invoke(origin,true,true);return;
                 }
                 finishGeolocation(false);locationCallback=callback;locationOrigin=origin;
-                geolocationDialog=new AlertDialog.Builder(DigikalaActivity.this).setMessage(AppLanguage.text(DigikalaActivity.this,"موقعیت گوشی با دیجی‌کالاجت به اشتراک گذاشته شود؟ این دسترسی اختیاری است؛ از «بستن نقشه» می‌توانید نشانی را بدون GPS انتخاب کنید."))
+                geolocationDialog=new AlertDialog.Builder(DigikalaActivity.this).setMessage(AppLanguage.text(DigikalaActivity.this,"موقعیت گوشی با سوپرمارکت دیجی‌کالا به اشتراک گذاشته شود؟ این دسترسی اختیاری است؛ از «بستن نقشه» می‌توانید نشانی را بدون GPS انتخاب کنید."))
                     .setPositiveButton(AppLanguage.text(DigikalaActivity.this,"استفاده از موقعیت گوشی"), (d,w) -> {
                         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {deliveryChoice.approveLocation();finishGeolocation(true);}
                         else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
@@ -227,9 +227,9 @@ public final class DigikalaActivity extends Activity {
             url=HOME+"checkout/cart";
             String saved=getSharedPreferences("digikala-delivery",MODE_PRIVATE).getString("cart-url","");
             if(validCartUrl(saved))url=saved;
-            status.setText(AppLanguage.text(DigikalaActivity.this,"سبد دیجی‌کالاجت را باز کنید؛ قیمت‌ها، هزینه‌ها و پیام‌های اصلاح خوانده می‌شوند. برنامه خریدی ثبت نمی‌کند."));
+            status.setText(AppLanguage.text(DigikalaActivity.this,"سبد سوپرمارکت دیجی‌کالا را باز کنید؛ قیمت‌ها، هزینه‌ها و پیام‌های اصلاح خوانده می‌شوند. برنامه خریدی ثبت نمی‌کند."));
         }
-        if(accountOnly){url=HOME+"user/login";status.setText(AppLanguage.text(this,"در صفحهٔ رسمی جت وارد شوید؛ سپس «ورود انجام شد» را بزنید."));}
+        if(accountOnly){url=HOME+"user/login";status.setText(AppLanguage.text(this,"در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ سپس «ورود انجام شد» را بزنید."));}
         if(accountQuote){scanLocation=deliveryChoice.location();scanMode=deliveryChoice.mode();read.setVisibility(android.view.View.GONE);showProgress(AppLanguage.text(this,"بررسی سبد حساب"),AppLanguage.text(this,"خواندن هزینه‌ها بدون تغییر سبد…"));}
         manualLocationChange=locationOnly&&!automated();
         locationBaseline=deliveryChoice.coordinates();
@@ -311,10 +311,10 @@ public final class DigikalaActivity extends Activity {
             final int epoch=locationEpoch;scanHandler.postDelayed(()->{
                 if(epoch==locationEpoch&&applyingPickedAddress&&!isFinishing()){
                     ++locationEpoch;addressToApply=null;applyingPickedAddress=false;shop.stopLoading();
-                    status.setText(AppLanguage.text(DigikalaActivity.this,"پاسخ جت برای ثبت موقعیت نرسید؛ دوباره تلاش کنید."));showProgress(AppLanguage.text(DigikalaActivity.this,"ثبت موقعیت کامل نشد"),AppLanguage.text(DigikalaActivity.this,"اتصال به جت کامل نشد. نشانی انتخاب‌شده هنوز در برنامه تأیید نشده است."));addressFallback.setVisibility(android.view.View.VISIBLE);
+                    status.setText(AppLanguage.text(DigikalaActivity.this,"پاسخ سوپرمارکت دیجی‌کالا برای ثبت موقعیت نرسید؛ دوباره تلاش کنید."));showProgress(AppLanguage.text(DigikalaActivity.this,"ثبت موقعیت کامل نشد"),AppLanguage.text(DigikalaActivity.this,"اتصال به سوپرمارکت دیجی‌کالا کامل نشد. نشانی انتخاب‌شده هنوز در برنامه تأیید نشده است."));addressFallback.setVisibility(android.view.View.VISIBLE);
                 }
             },22000);
-            status.setText(AppLanguage.text(DigikalaActivity.this,"در حال ثبت و بررسی موقعیت انتخاب‌شده در جت…"));showProgress(AppLanguage.text(DigikalaActivity.this,"تأیید موقعیت انتخاب‌شده"),AppLanguage.text(DigikalaActivity.this,"جت خدمات این نقطه را تأیید کرده است؛ در حال آماده‌سازی جست‌وجو…"));
+            status.setText(AppLanguage.text(DigikalaActivity.this,"در حال ثبت و بررسی موقعیت انتخاب‌شده در سوپرمارکت دیجی‌کالا…"));showProgress(AppLanguage.text(DigikalaActivity.this,"تأیید موقعیت انتخاب‌شده"),AppLanguage.text(DigikalaActivity.this,"سوپرمارکت دیجی‌کالا خدمات این نقطه را تأیید کرده است؛ در حال آماده‌سازی جست‌وجو…"));
             shop.stopLoading();shop.loadUrl(HOME+"user/add-address");
         }catch(Exception e){status.setText(AppLanguage.text(DigikalaActivity.this,"ثبت موقعیت کامل نشد؛ نشانی را دوباره انتخاب کنید."));beginLocationChange();}
     }
@@ -328,7 +328,7 @@ public final class DigikalaActivity extends Activity {
                 addressToApply=null;if(locationHandler!=null){locationHandler.remove();locationHandler=null;}
                 manualLocationChange=false;
                 if(applied.optBoolean("already_loaded")){applyingPickedAddress=false;restartLocationPolling();}else shop.reload();
-            }catch(Exception e){addressToApply=null;applyingPickedAddress=false;status.setText(AppLanguage.text(DigikalaActivity.this,"جت موقعیت را ذخیره نکرد؛ دوباره انتخاب کنید."));beginLocationChange();}
+            }catch(Exception e){addressToApply=null;applyingPickedAddress=false;status.setText(AppLanguage.text(DigikalaActivity.this,"سوپرمارکت دیجی‌کالا موقعیت را ذخیره نکرد؛ دوباره انتخاب کنید."));beginLocationChange();}
         });
     }
     private boolean stableLocation(String location,String point){
@@ -374,11 +374,11 @@ public final class DigikalaActivity extends Activity {
                             }
                         }
                     }
-                    if(manualLocationChange){status.setText(configured?AppLanguage.text(DigikalaActivity.this,"موقعیت ثبت‌شده پیدا شد؛ در حال تأیید…"):editing?AppLanguage.text(DigikalaActivity.this,"پس از ثبت موقعیت در جت، برنامه آن را خودکار می‌خواند."):AppLanguage.text(DigikalaActivity.this,"در حال بررسی موقعیت ثبت‌شده در جت…"));}
+                    if(manualLocationChange){status.setText(configured?AppLanguage.text(DigikalaActivity.this,"موقعیت ثبت‌شده پیدا شد؛ در حال تأیید…"):editing?AppLanguage.text(DigikalaActivity.this,"پس از ثبت موقعیت در سوپرمارکت دیجی‌کالا، برنامه آن را خودکار می‌خواند."):AppLanguage.text(DigikalaActivity.this,"در حال بررسی موقعیت ثبت‌شده در سوپرمارکت دیجی‌کالا…"));}
                     else if(automated()){
                         if(!configured&&attempts>=5&&deliveryChoice.location().isEmpty()){beginLocationChange();return;}
                         boolean invalid=p.optBoolean("invalid_address");
-                        showProgress(invalid?AppLanguage.text(DigikalaActivity.this,"موقعیت نیاز به اصلاح دارد"):configured?AppLanguage.text(DigikalaActivity.this,"تأیید موقعیت ثبت‌شده"):AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت جت"),invalid?AppLanguage.text(DigikalaActivity.this,"جت مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید."):configured?AppLanguage.text(DigikalaActivity.this,"اطلاعات موقعیت دریافت شد؛ در حال تأیید پایداری انتخاب…"):AppLanguage.text(DigikalaActivity.this,"منتظر اطلاعات آدرس انتخاب‌شده در جت…"));
+                        showProgress(invalid?AppLanguage.text(DigikalaActivity.this,"موقعیت نیاز به اصلاح دارد"):configured?AppLanguage.text(DigikalaActivity.this,"تأیید موقعیت ثبت‌شده"):AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),invalid?AppLanguage.text(DigikalaActivity.this,"سوپرمارکت دیجی‌کالا مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید."):configured?AppLanguage.text(DigikalaActivity.this,"اطلاعات موقعیت دریافت شد؛ در حال تأیید پایداری انتخاب…"):AppLanguage.text(DigikalaActivity.this,"منتظر اطلاعات آدرس انتخاب‌شده در سوپرمارکت دیجی‌کالا…"));
                         if(invalid||attempts>=12||deliveryChoice.location().isEmpty())addressFallback.setVisibility(android.view.View.VISIBLE);
                     }
                 }
@@ -408,7 +408,7 @@ public final class DigikalaActivity extends Activity {
                 if (data.toString().getBytes(StandardCharsets.UTF_8).length>500_000) throw new IllegalArgumentException();
                 JSONObject registered=data.optJSONObject("delivery_preference");
                 if(registered!=null&&registered.optBoolean("invalid_address")){
-                    captureNotice=true;status.setText(AppLanguage.text(DigikalaActivity.this,"جت مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید."));return;
+                    captureNotice=true;status.setText(AppLanguage.text(DigikalaActivity.this,"سوپرمارکت دیجی‌کالا مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید."));return;
                 }
                 if(registered!=null&&registered.optBoolean("configured")&&!registered.optBoolean("map_open")&&!registered.optBoolean("picker_open"))data.put("location_editing",false);
                 if(data.optBoolean("location_editing",false)) {
@@ -436,7 +436,7 @@ public final class DigikalaActivity extends Activity {
                 final String selectedLocation=location;
                 final String currentMode=observed;
                 LinearLayout form=new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(32,8,32,8);
-                TextView label=new TextView(this); label.setText(AppLanguage.text(DigikalaActivity.this,"آدرس نمایش‌داده‌شده در دیجی‌کالاجت:\n")+location+AppLanguage.text(DigikalaActivity.this,"\n\nکدام روش ارسال در فروشگاه انتخاب شده است؟")); form.addView(label);
+                TextView label=new TextView(this); label.setText(AppLanguage.text(DigikalaActivity.this,"آدرس نمایش‌داده‌شده در سوپرمارکت دیجی‌کالا:\n")+location+AppLanguage.text(DigikalaActivity.this,"\n\nکدام روش ارسال در فروشگاه انتخاب شده است؟")); form.addView(label);
                 android.widget.RadioGroup modes=new android.widget.RadioGroup(this);
                 android.widget.RadioButton instant=new android.widget.RadioButton(this); instant.setText(AppLanguage.text(DigikalaActivity.this,"ارسال فوری")); instant.setId(R.id.delivery_instant); modes.addView(instant);
                 android.widget.RadioButton scheduled=new android.widget.RadioButton(this); scheduled.setText(AppLanguage.text(DigikalaActivity.this,"ارسال زمان‌دار")); scheduled.setId(R.id.delivery_scheduled); modes.addView(scheduled); form.addView(modes);
@@ -445,11 +445,11 @@ public final class DigikalaActivity extends Activity {
                 AlertDialog dialog=new AlertDialog.Builder(this).setTitle(locationOnly ? AppLanguage.text(DigikalaActivity.this,"ثبت آدرس تحویل") : AppLanguage.text(DigikalaActivity.this,"خواندن قیمت‌های روز"))
                     .setView(form).setPositiveButton(AppLanguage.text(DigikalaActivity.this,"ادامه"),null).setNegativeButton(AppLanguage.text(DigikalaActivity.this,"انصراف"),null).create();
                 dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
-                    if (modes.getCheckedRadioButtonId()==-1) { label.setText(AppLanguage.text(DigikalaActivity.this,"روش ارسال فعلی دیجی‌کالاجت را انتخاب کنید.\n")+selectedLocation); return; }
+                    if (modes.getCheckedRadioButtonId()==-1) { label.setText(AppLanguage.text(DigikalaActivity.this,"روش ارسال فعلی سوپرمارکت دیجی‌کالا را انتخاب کنید.\n")+selectedLocation); return; }
                     try {
                         String selectedMode=modes.getCheckedRadioButtonId()==R.id.delivery_instant?"on_demand":"scheduled";
                         if(RetailerSession.mode(currentMode) && !currentMode.equals(selectedMode)) {
-                            label.setText(AppLanguage.text(DigikalaActivity.this,"روش ارسال فعلی فروشگاه ")+("scheduled".equals(currentMode)?AppLanguage.text(DigikalaActivity.this,"زمان‌دار"):AppLanguage.text(DigikalaActivity.this,"فوری"))+AppLanguage.text(DigikalaActivity.this," است؛ همان گزینه را انتخاب کنید یا ابتدا آن را در دیجی‌کالاجت تغییر دهید."));return;
+                            label.setText(AppLanguage.text(DigikalaActivity.this,"روش ارسال فعلی فروشگاه ")+("scheduled".equals(currentMode)?AppLanguage.text(DigikalaActivity.this,"زمان‌دار"):AppLanguage.text(DigikalaActivity.this,"فوری"))+AppLanguage.text(DigikalaActivity.this," است؛ همان گزینه را انتخاب کنید یا ابتدا آن را در سوپرمارکت دیجی‌کالا تغییر دهید."));return;
                         }
                         deliveryChoice.remember(selectedLocation,selectedMode);
                         completeCapture(data,selectedMode);dialog.dismiss();
@@ -462,7 +462,7 @@ public final class DigikalaActivity extends Activity {
         if(scanning || captureNotice) return;
         String location=RetailerSession.deliveryLocation();
         if(!location.isEmpty()) status.setText(AppLanguage.text(DigikalaActivity.this,"آدرس تحویل: ")+location+" · "+("scheduled".equals(RetailerSession.deliveryMode())?AppLanguage.text(DigikalaActivity.this,"زمان‌دار"):AppLanguage.text(DigikalaActivity.this,"فوری"))+AppLanguage.text(DigikalaActivity.this,"؛ جست‌وجوی کالا آماده است."));
-        else status.setText(locationOnly?AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در دیجی‌کالاجت انتخاب کنید و «ثبت موقعیت» را بزنید."):AppLanguage.text(DigikalaActivity.this,"آدرس در دیجی‌کالاجت حفظ می‌شود؛ برای عوض کردن آن «تغییر موقعیت» را بزنید."));
+        else status.setText(locationOnly?AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید و «ثبت موقعیت» را بزنید."):AppLanguage.text(DigikalaActivity.this,"آدرس در سوپرمارکت دیجی‌کالا حفظ می‌شود؛ برای عوض کردن آن «تغییر موقعیت» را بزنید."));
     }
     private void buildProgress(FrameLayout parent) {
         progressLayer=new LinearLayout(this);progressLayer.setOrientation(LinearLayout.VERTICAL);progressLayer.setGravity(android.view.Gravity.CENTER);progressLayer.setPadding(36,32,36,32);
@@ -672,7 +672,7 @@ public final class DigikalaActivity extends Activity {
     private void finishAuto() {
         if(JetAccount.enabled(this)&&checkoutUrl.isEmpty())checkoutUrl=HOME+"checkout/cart";
         if(!cartReadStarted&&!checkoutUrl.isEmpty()&&checkoutScript!=null) {
-            cartReadStarted=true;showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی هزینه‌ها و اصلاحات سبد"),AppLanguage.text(DigikalaActivity.this,"جست‌وجوی اقلام تمام شد؛ اکنون مبلغ و پیام‌های سبد بررسی می‌شوند."));status.setText(AppLanguage.text(DigikalaActivity.this,"در حال بررسی هزینه ارسال و پیام‌های سبد دیجی‌کالاجت…"));
+            cartReadStarted=true;showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی هزینه‌ها و اصلاحات سبد"),AppLanguage.text(DigikalaActivity.this,"جست‌وجوی اقلام تمام شد؛ اکنون مبلغ و پیام‌های سبد بررسی می‌شوند."));status.setText(AppLanguage.text(DigikalaActivity.this,"در حال بررسی هزینه ارسال و پیام‌های سبد سوپرمارکت دیجی‌کالا…"));
             RetailerSession.navigate(shop,checkoutUrl);scanHandler.postDelayed(()->readAutomaticCart(0),900);return;
         }
         try {JSONObject result=new JSONObject();result.put("source","digikala-automatic");result.put("location",scanLocation);result.put("coordinates",RetailerSession.deliveryCoordinates());result.put("shipment_type",scanMode);result.put("captured_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(new java.util.Date()));result.put("items",autoResults);result.put("resources",searchResources==null?SearchBudget.read(this):searchResources);result.put("account_status",JetAccount.status(this));result.put("account_notice",accountNotice);result.put("checkout_quotes",checkoutQuotes);result.put("fee_checks",searchResources==null?new JSONArray():searchResources.optJSONArray("fee_checks"));returnAuto(result);}
@@ -682,7 +682,7 @@ public final class DigikalaActivity extends Activity {
         if(shop==null||accountScript==null||!retailer(Uri.parse(shop.getUrl()==null?"":shop.getUrl())))return;
         shop.evaluateJavascript("("+accountScript+")()",raw->{if(isFinishing())return;try{
             JSONObject info=new JSONObject(raw);String status=info.optString("status");
-            if(status.equals("login_required")){this.status.setText(AppLanguage.text(this,"ورود هنوز کامل نشده است؛ ادامه را در صفحهٔ جت انجام دهید."));return;}
+            if(status.equals("login_required")){this.status.setText(AppLanguage.text(this,"ورود هنوز کامل نشده است؛ ادامه را در صفحهٔ سوپرمارکت دیجی‌کالا انجام دهید."));return;}
             JetAccount.save(this,status.equals("signed_in")?"signed_in":"saved");CookieManager.getInstance().flush();
             setResult(RESULT_OK,new Intent().putExtra("account_data",JetAccount.json(this)));finish();
         }catch(Exception e){this.status.setText(AppLanguage.text(this,"بررسی نشست کامل نشد؛ دوباره تلاش کنید."));}});
@@ -694,11 +694,11 @@ public final class DigikalaActivity extends Activity {
     }catch(Exception e){setResult(RESULT_CANCELED);finish();}}
     private void captureAccountCart(){
         if(!accountQuote||shop==null||isFinishing()||isDestroyed())return;
-        if(!JetAccount.enabled(this)){returnAccountCart(null,"ابتدا یک‌بار وارد حساب جت شوید.");return;}
+        if(!JetAccount.enabled(this)){returnAccountCart(null,"ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.");return;}
         if(++accountAttempts>20){returnAccountCart(null,"خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.");return;}
         shop.evaluateJavascript(pageScript(),raw->{if(isFinishing())return;try{
             JSONObject data=new JSONObject(raw),info=data.optJSONObject("account"),q=data.optJSONObject("checkout");
-            if(info!=null&&info.optString("status").equals("login_required")){JetAccount.save(this,"login_required");returnAccountCart(null,"نشست جت منقضی شده؛ دوباره وارد شوید.");return;}
+            if(info!=null&&info.optString("status").equals("login_required")){JetAccount.save(this,"login_required");returnAccountCart(null,"نشست سوپرمارکت دیجی‌کالا منقضی شده؛ دوباره وارد شوید.");return;}
             if(q!=null&&"cart".equals(q.optString("page_kind"))&&q.optJSONObject("fields")!=null&&!q.getJSONObject("fields").isNull("total")){
                 q.put("delivery_verified",info!=null&&DeliveryChoice.usableLabel(info.optString("location"))&&DeliveryChoice.label(info.optString("location")).equals(DeliveryChoice.label(scanLocation)));
                 returnAccountCart(q,"");return;

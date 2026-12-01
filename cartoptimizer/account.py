@@ -50,16 +50,16 @@ async def _connect(directory,report,*,preferred,options,setup,headless):
             if setup:await setup(page)
             await page.goto(LOGIN,wait_until='domcontentloaded',timeout=30000)
             for _ in range(1200):
-                report(detail='در صفحهٔ رسمی جت وارد شوید؛ پس از ورود پنجره را ببندید.')
+                report(detail='در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ پس از ورود پنجره را ببندید.')
                 if closed.is_set() or page.is_closed():
-                    if last=='login_required':raise ValidationError('ورود کامل نشد؛ دوباره «ورود به جت» را بزنید.')
+                    if last=='login_required':raise ValidationError('ورود کامل نشد؛ دوباره «ورود به سوپرمارکت دیجی‌کالا» را بزنید.')
                     return {'status':'saved','channel':chosen}
                 try:last=(await page.evaluate('('+inspect+')()')).get('status','unknown')
                 except Exception:
                     if not closed.is_set():last='unknown'
                 if last=='signed_in':return {'status':'signed_in','channel':chosen}
                 await asyncio.sleep(.5)
-            raise ValidationError('زمان ورود تمام شد؛ دوباره «ورود به جت» را بزنید.')
+            raise ValidationError('زمان ورود تمام شد؛ دوباره «ورود به سوپرمارکت دیجی‌کالا» را بزنید.')
         finally:
             if not closed.is_set():await context.close()
 
