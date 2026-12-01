@@ -154,7 +154,15 @@ public final class DigikalaActivity extends Activity {
                 RetailerSession.observe(request);return null;
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
-                RetailerSession.discard();shop=null;read.setEnabled(false);
+                RetailerSession.rendererGone(view);
+                if(view!=shop)return true;
+                shop=null;scanning=false;++locationEpoch;
+                scanHandler.removeCallbacksAndMessages(null);
+                if(searchPool!=null)searchPool.stop();
+                locationCallback=null;locationOrigin=null;finishGeolocation(false);
+                read.setEnabled(false);
+                if(isFinishing()||isDestroyed())return true;
+                if(autoItems!=null){finishAutoError("مرورگر فروشگاه بسته شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
                 if(automated()) {setResult(RESULT_CANCELED);finish();return true;}
                 status.setText(AppLanguage.text(DigikalaActivity.this,"مرورگر دیجی‌کالاجت بسته شد؛ به برنامه برگردید و دوباره تلاش کنید. لیست خرید شما ذخیره است."));return true;
             }
@@ -165,6 +173,7 @@ public final class DigikalaActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView view, String url) {
+                if(view!=shop||isFinishing()||isDestroyed())return;
                 CookieManager.getInstance().flush();
                 if (!retailer(Uri.parse(url))) return;
                 if(addressToApply!=null){writePickedAddress();return;}
@@ -175,7 +184,7 @@ public final class DigikalaActivity extends Activity {
                 if(locationOnly&&!scanning)restartLocationPolling();
             }
             @Override public void onReceivedError(WebView view, android.webkit.WebResourceRequest req, android.webkit.WebResourceError error) {
-                if (req.isForMainFrame()) status.setText(AppLanguage.text(DigikalaActivity.this,"اتصال به دیجی‌کالاجت برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید."));
+                if (view==shop&&!isFinishing()&&!isDestroyed()&&req.isForMainFrame()) status.setText(AppLanguage.text(DigikalaActivity.this,"اتصال به دیجی‌کالاجت برقرار نشد؛ اینترنت را بررسی و دوباره تلاش کنید."));
             }
         });
         shop.setWebChromeClient(new WebChromeClient() {
@@ -469,7 +478,7 @@ public final class DigikalaActivity extends Activity {
     }
     private String fa(int n){return AppLanguage.number(this,n);}
     private void showProgress(String title,String detail) {
-        if(!automated()||progressLayer==null)return;
+        if(!automated()||progressLayer==null||shop==null||isFinishing()||isDestroyed())return;
         progressLayer.setVisibility(android.view.View.VISIBLE);shop.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         progressTitle.setText(AppLanguage.text(this,title));progressDetail.setText(AppLanguage.text(this,detail));progressBar.setProgress(autoIndex);
         int count=collectedProducts==null?0:collectedProducts.length();java.util.HashSet<String> stores=new java.util.HashSet<>();

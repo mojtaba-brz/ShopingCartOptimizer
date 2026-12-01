@@ -34,7 +34,7 @@ public final class MainActivity extends Activity {
     private static final String HOST = "appassets.androidplatform.net";
     private WebView webView;
     private String pendingExport;
-    private boolean preflightStarted;
+    private boolean preflightStarted, resumed, rendererLost, plannerReady;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -49,6 +49,10 @@ public final class MainActivity extends Activity {
             for (String name : new String[]{"qwen2.5-1.5b-int8.litertlm", "qwen3-1.7b-int4.litertlm", "qwen3-0.6b-mixed-int4.litertlm", "offline-model.download"})
                 new java.io.File(getFilesDir(), name).delete();
         });
+    }
+
+    private void createPlanner() {
+        plannerReady=false;
         FrameLayout frame = new FrameLayout(this);frame.setLayoutDirection(AppLanguage.direction(this));
         frame.setBackgroundColor(AppAppearance.paper(this));
         webView = new WebView(this);webView.setBackgroundColor(AppAppearance.paper(this));
@@ -77,9 +81,20 @@ public final class MainActivity extends Activity {
         webView.addJavascriptInterface(new Bridge(), "CartwiseAndroid");
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view,String url){
-                if(preflightStarted||!trusted(Uri.parse(url))||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
-                preflightStarted=true;
-                view.postDelayed(()->{if(!isFinishing()&&!isDestroyed())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);},700);
+                if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
+                plannerReady=true;
+                rendererLost=false;
+                schedulePreflight();
+            }
+            @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
+                if(view!=webView)return true;
+                webView=null;plannerReady=false;rendererLost=true;
+                // A terminated renderer cannot be reused. Do not call methods on it other than destroy.
+                if(view.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup)view.getParent()).removeView(view);
+                view.destroy();
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(MainActivity.this::recoverPlanner);
+                return true;
             }
 
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
@@ -109,6 +124,33 @@ public final class MainActivity extends Activity {
             }
         });
         webView.loadUrl("https://" + HOST + "/assets/index.html");
+    }
+
+    private void schedulePreflight() {
+        final WebView view=webView;
+        if(!resumed||!plannerReady||preflightStarted||view==null||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
+        view.postDelayed(()->{
+            if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed())return;
+            preflightStarted=true;
+            startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
+        },700);
+    }
+
+    private void recoverPlanner() {
+        if(!resumed||!rendererLost||webView!=null||isFinishing()||isDestroyed())return;
+        createPlanner();
+        toast(AppLanguage.text(this,"مرورگر برنامه دوباره راه‌اندازی شد. لیست ذخیره‌شده را بررسی کنید و در صورت نیاز جست‌وجو را تکرار کنید."));
+    }
+    @Override protected void onResume() {
+        super.onResume();resumed=true;
+        recoverPlanner();
+        if(webView!=null)webView.onResume();
+        schedulePreflight();
+    }
+    @Override protected void onPause() {
+        resumed=false;
+        if(webView!=null)webView.onPause();
+        super.onPause();
     }
 
     private boolean trusted(Uri uri) {
@@ -151,10 +193,10 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
                 .setMessage(AppLanguage.text(MainActivity.this,"لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست دیجی‌کالاجت از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"پاک شود"),(dialog,which)->{
-                    android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();webView.clearCache(true);
+                    android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
                     SearchResult.clear(MainActivity.this);getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().clear().apply();
                     RetailerSession.discard();JetAccount.save(MainActivity.this,"disconnected");new DeliveryChoice(MainActivity.this).clear();
-                    android.webkit.CookieManager.getInstance().removeAllCookies(ok->{android.webkit.WebStorage.getInstance().deleteAllData();webView.evaluateJavascript("localStorage.clear();location.reload()",null);});
+                    android.webkit.CookieManager.getInstance().removeAllCookies(ok->{android.webkit.WebStorage.getInstance().deleteAllData();if(webView!=null&&!isDestroyed())webView.evaluateJavascript("localStorage.clear();location.reload()",null);});
                 }).setNegativeButton(AppLanguage.text(MainActivity.this,"انصراف"),null).show());
         }
         @JavascriptInterface public void openDigikala(String itemId, String query, boolean locationOnly) {
@@ -197,10 +239,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        // An in-flight job belongs to the old JS document; never send it to a replacement planner.
+        if(requestCode!=EXPORT_JSON&&(webView==null||rendererLost||isDestroyed()))return;
         if (requestCode == AUTO_DIGIKALA) {
+            final WebView target=webView;
             if(resultCode==RESULT_OK&&data!=null){files.execute(()->{
-                try{String json=SearchResult.read(MainActivity.this,data);runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&webView!=null)webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:"+JSONObject.quote(json)+"}));",null);});}
-                catch(Exception e){runOnUiThread(()->{if(webView!=null&&!isDestroyed())webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);});}
+                try{String json=SearchResult.read(MainActivity.this,data);runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&webView==target)target.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:"+JSONObject.quote(json)+"}));",null);});}
+                catch(Exception e){runOnUiThread(()->{if(webView==target&&!isDestroyed())target.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);});}
             });}else webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);
             return;
         }
@@ -253,7 +298,10 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("delivery-preflight-started",preflightStarted);super.onSaveInstanceState(out);}
     private void handleBack() {
-        webView.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return 'dialog';}return document.querySelector('.nav.active').dataset.tab})()", value -> {
+        final WebView target=webView;
+        if(target==null){recoverPlanner();return;}
+        target.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return 'dialog';}return document.querySelector('.nav.active').dataset.tab})()", value -> {
+            if(target!=webView||isFinishing()||isDestroyed())return;
             if("\"dialog\"".equals(value))return;
             if (!"\"list\"".equals(value)) webView.evaluateJavascript("document.querySelector('[data-tab=list]').click()", null);
             else new AlertDialog.Builder(this).setMessage(AppLanguage.text(MainActivity.this,"از سبدچین خارج می‌شوید؟ لیست خرید روی این گوشی ذخیره می‌ماند."))
@@ -262,6 +310,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
+        resumed=false;plannerReady=false;
         files.shutdown();
         if (webView != null) {
             // WebView.destroy requires removal from the view system first.

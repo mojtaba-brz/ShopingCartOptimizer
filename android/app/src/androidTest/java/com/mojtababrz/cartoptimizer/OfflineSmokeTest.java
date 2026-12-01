@@ -32,6 +32,36 @@ public class OfflineSmokeTest {
         }
         throw new AssertionError("UI condition timed out: " + condition);
     }
+    @Test public void savedEditedItemSurvivesBackgroundAndPlannerRendererLoss() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            waitFor(scenario,"Boolean(window.CartwiseEngine && document.getElementById('items'))");
+            eval(scenario,"localStorage.clear();state=initialState();state.items=[{id:'chocolate',name:'شکلات',quantity:1}];save();state.items[0].name='شکلات تلخ';save();true");
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
+            scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
+            waitFor(scenario,"state.items[0].name==='شکلات تلخ'");
+            AtomicReference<WebView> old=new AtomicReference<>();
+            scenario.onActivity(a->{
+                WebView web=RetailerFixtures.browser(a);old.set(web);
+                assertTrue(web.getWebViewClient().onRenderProcessGone(web,null));
+            });
+            waitFor(scenario,"Boolean(window.CartwiseEngine && state.items[0] && state.items[0].name==='شکلات تلخ')");
+            scenario.onActivity(a->assertTrue(old.get()!=RetailerFixtures.browser(a)));
+        }
+    }
+    @Test public void detachedRetailerRendererIsReplaced() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            scenario.onActivity(a->{
+                RetailerSession.discard();
+                WebView old=RetailerSession.acquire(a);
+                RetailerSession.release(a,old);
+                assertTrue(old.getWebViewClient().onRenderProcessGone(old,null));
+                WebView next=RetailerSession.acquire(a);
+                assertTrue(old!=next);
+                RetailerSession.release(a,next);
+                RetailerSession.discard();
+            });
+        }
+    }
     @Test public void demoWorksOfflineAndWorkspaceSurvivesRecreation() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario, "Boolean(window.CartwiseEngine && document.getElementById('demo'))");

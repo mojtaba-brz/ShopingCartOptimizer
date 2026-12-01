@@ -58,6 +58,7 @@ final class RetailerSession {
             context=new MutableContextWrapper(activity.getApplicationContext());
             tab=new WebView(context);
         }
+        navigationId++;
         if(tab.getParent() instanceof ViewGroup) ((ViewGroup)tab.getParent()).removeView(tab);
         context.setBaseContext(activity);
         owner=new WeakReference<>(activity);
@@ -108,16 +109,17 @@ final class RetailerSession {
         if(current!=null && DigikalaActivity.retailer(Uri.parse(current))
             && Uri.parse(current).getHost().equals(Uri.parse(url).getHost())) {
             view.evaluateJavascript("Boolean(document.getElementById('root'))",ready->{
-                if(requestId!=navigationId) return;
+                if(requestId!=navigationId||tab!=view) return;
                 if("true".equals(ready)) {
                     if(navigationScript==null){view.loadUrl(url);return;}
-                    view.evaluateJavascript("("+navigationScript+")("+org.json.JSONObject.quote(url)+")",changed->{if(requestId==navigationId&&!"true".equals(changed))view.loadUrl(url);});
+                    view.evaluateJavascript("("+navigationScript+")("+org.json.JSONObject.quote(url)+")",changed->{if(requestId==navigationId&&tab==view&&!"true".equals(changed))view.loadUrl(url);});
                 } else view.loadUrl(url);
             });
         } else view.loadUrl(url);
     }
     static void release(Activity activity,WebView view) {
         if(tab!=view || owner.get()!=activity) return;
+        navigationId++;
         CookieManager.getInstance().flush();
         if(view.getParent() instanceof ViewGroup) ((ViewGroup)view.getParent()).removeView(view);
         view.onPause();
@@ -130,9 +132,20 @@ final class RetailerSession {
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r) {
                 observe(r);return null;
             }
+            @Override public boolean onRenderProcessGone(WebView v,android.webkit.RenderProcessGoneDetail detail) {
+                rendererGone(v);return true;
+            }
         });
         view.setWebChromeClient(new WebChromeClient());
         context.setBaseContext(activity.getApplicationContext());owner.clear();
+    }
+    // Renderer failure is not a request to erase delivery or account state.
+    static void rendererGone(WebView view) {
+        if(tab!=view)return;
+        navigationId++;
+        tab=null;context=null;owner.clear();
+        if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
+        view.destroy();
     }
     static void discard() {
         navigationId++;
