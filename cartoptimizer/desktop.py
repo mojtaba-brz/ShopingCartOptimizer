@@ -354,7 +354,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     except asyncio.TimeoutError as exc:
         with suppress(Exception):
             await asyncio.wait_for(driver.__aexit__(), timeout=5)
-        raise ValidationError('موتور مرورگر ظرف ۲۰ ثانیه پاسخ نداد؛ راه‌اندازی جست‌وجو متوقف شد.') from exc
+        raise ValidationError('آماده‌سازی جست‌وجو ظرف ۲۰ ثانیه کامل نشد؛ دوباره تلاش کنید.') from exc
     async with AsyncExitStack() as cleanup:
         cleanup.push_async_callback(engine.stop)
         if session_directory:
