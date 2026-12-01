@@ -86,7 +86,7 @@
    const options=[];
    for(const v of pricing.variants(c.picks,type,sensitive)){
     if(minimum!==undefined&&v.subtotal<minimum)continue;
-    const lines=v.picks.map(p=>p.line),matchedQuote=split?null:observations.filter(q=>checkout.reconcile(q,lines).verified).pop(),matched=matchedQuote?checkout.reconcile(matchedQuote,lines):null,amounts={...fields,...matchedQuote?.fields};
+    const lines=v.picks.map(p=>p.line),matchedQuote=split?null:observations.filter(q=>checkout.reconcile(q,lines).verified).pop(),matched=matchedQuote?checkout.reconcile(matchedQuote,lines):null,amounts={...fields,...matchedQuote?.fields};for(const k of matchedQuote?.unknown_fields||[])delete amounts[k];
     let delivery=amounts.delivery_fee?.value??null;if(!matchedQuote?.fields.delivery_fee&&free!==undefined&&v.subtotal>=free)delivery=0;
     const service=amounts.service_fee?.value??null,extra={};for(const key of ['packaging_fee','processing_fee','tax_fee']){if(amounts[key])extra[key]=amounts[key].value;else if(unknownByMerchant.get(c.id)?.has(key)||matchedQuote?.unknown_fields?.includes(key))extra[key]=null;}
     options.push({...c,...v,unit_score:score(v.picks),lines,extra_fees:extra,delivery_fee:delivery,service_fee:service,minimum_order:minimum??null,free_delivery_over:free??null,verified:!!matched,unknown_fees:!matched&&(delivery===null||service===null||Object.values(extra).some(v=>v===null)),price_unknown:v.price_unknown,known_total:matched?matched.total:v.subtotal+(delivery??0)+(service??0)+Object.values(extra).reduce((n,v)=>n+(v??0),0)});
