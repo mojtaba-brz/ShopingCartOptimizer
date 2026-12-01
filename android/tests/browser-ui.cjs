@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=','base64');
  await context.route('**/assets/product-image?**',r=>r.fulfill({contentType:'image/png',body:png}));
- await page.addInitScript(()=>{window.CartwiseAndroid={findAutomatically:()=>{},readCheckout:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'scheduled'}),openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
+ await page.addInitScript(()=>{window.__autoSearchCalls=[];window.CartwiseAndroid={findAutomatically:raw=>window.__autoSearchCalls.push(JSON.parse(raw)),readCheckout:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'scheduled'}),openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelector('#live-card'));
  await page.evaluate(()=>Promise.all([document.fonts.load('16px Amiri','سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px Amiri','سبدچین')]));assert.ok(await page.evaluate(()=>document.fonts.check('16px Amiri')&&document.fonts.check('700 16px Amiri')));assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/Vazirmatn/);
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.match(await page.locator('#live-location').innerText(),/انقلاب/);
@@ -28,7 +28,43 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  }
  await page.reload();await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelectorAll('.item-row').length===2);assert.equal(await page.locator('html').getAttribute('data-theme'),'traditional');
  await page.click('[data-tab=settings]');assert.ok(await page.locator('#tab-settings').isVisible());
- await page.click('[data-tab=list]');await page.click('#optimize');
+ await page.click('[data-tab=list]');
+ await page.evaluate(()=>{
+  window.__autoSearchCalls=[];window.__solveCalls=0;window.__originalBasketSolve=CartwiseBasket.solve;
+  CartwiseBasket.solve=async(...args)=>{window.__solveCalls++;return window.__originalBasketSolve(...args);};
+  state=initialState();state.items=[
+   {id:'dup-produce',name:'شیر کم چرب ۱ لیتر',quantity:1,department:'produce'},
+   {id:'dup-pastry',name:'شیر کم چرب ۱ لیتر',quantity:2,department:'pastry'},
+   {id:'rename-target',name:'ماست پرچرب ۱ کیلوگرم',quantity:1,department:'supermarket'}
+  ];save();
+ });
+ assert.equal(await page.locator('.item-row').count(),3,'Same-name rows must remain separate in the editable list');
+ await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);
+ let submitted=await page.evaluate(()=>window.__autoSearchCalls[0]);assert.equal(submitted.length,3,'Every duplicate row keeps its own ID and quantity');assert.deepEqual(submitted.map(i=>i.id).sort(),['dup-pastry','dup-produce','rename-target']);
+ const milkProducts=[
+  {title:'شیر کم چرب ۱ لیتر',store_type:'produce',store_id:'produce-a',store_name:'میوه',regular_price:700000,promo_price:null},
+  {title:'شیر کم چرب ۱ لیتر',store_type:'pastry',store_id:'pastry-a',store_name:'خشکبار',regular_price:710000,promo_price:null}
+ ],yogurtProducts=[{title:'ماست پرچرب ۱ کیلوگرم',store_type:'supermarket',store_id:'super-a',store_name:'سوپرمارکت',regular_price:600000,promo_price:null}];
+ await page.evaluate(({milkProducts,yogurtProducts})=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{
+  source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[],fee_checks:[],resources:{workers:1,base_carts:3,max_carts:3,state_limit:20000,solve_ms:200},
+  items:[{id:'dup-produce',products:milkProducts},{id:'dup-pastry',products:milkProducts},{id:'rename-target',products:yogurtProducts}]
+ }})),{milkProducts,yogurtProducts});
+ await page.waitForFunction(()=>!document.querySelector('#search-new').disabled&&window.__solveCalls>=1);
+ const solvesBeforeQuantity=await page.evaluate(()=>window.__solveCalls);
+ await page.locator('[data-quantity="dup-produce"]').evaluate(el=>{el.value='3';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.waitForFunction(n=>window.__solveCalls>n,solvesBeforeQuantity);
+ assert.equal(await page.evaluate(()=>state.items.find(i=>i.id==='dup-produce').quantity),3,'Quantity edits must immediately recalculate without losing the row');
+ await page.locator('[data-name="rename-target"]').evaluate(el=>{el.value='شیر کم چرب ۱ لیتر';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.click('#search-new');await page.waitForTimeout(150);
+ assert.equal(await page.evaluate(()=>window.__autoSearchCalls.length),1,'Renaming to a name already in another department reuses its search result');
+ await page.locator('[data-name="dup-pastry"]').evaluate(el=>{el.value='پسته خام ۱۰۰ گرم';el.dispatchEvent(new Event('change',{bubbles:true}));});
+ await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===2);
+ submitted=await page.evaluate(()=>window.__autoSearchCalls[1]);assert.deepEqual(submitted.map(i=>i.id),['dup-pastry'],'A genuinely new name queues only that row for a fresh incremental search');
+ await page.evaluate(()=>window.dispatchEvent(new Event('cartwise:auto-cancelled')));
+ await page.click('#optimize');await page.waitForFunction(()=>window.__autoSearchCalls.length===3);
+ submitted=await page.evaluate(()=>window.__autoSearchCalls[2]);assert.equal(submitted.length,3,'The explicit full-list search can refresh duplicate names when requested');
+ await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));CartwiseBasket.solve=window.__originalBasketSolve;window.__autoSearchCalls=[];state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
+ await page.click('#optimize');
  const image_url='https://dkstatics-public.digikala.com/digikala-products/fixture.jpg';
  const offer=(title,regular_price,store_name,extra={})=>({title,regular_price,promo_price:null,store_name,store_id:store_name,image_url,...extra});
  const products=[offer('شیر کم چرب ۱ لیتر',700000,'سروش'),offer('شیر کم چرب ۱٫۵ لیتر',1200000,'بهار',{promo_price:900000,amazing:true}),offer('شیر کم چرب ۱٫۵ لیتر',990000,'باغ'),...Array.from({length:65},(_,i)=>offer('شیر کم چرب ۱ لیتر',1000000+i*10000,'فروشگاه '+i))];
