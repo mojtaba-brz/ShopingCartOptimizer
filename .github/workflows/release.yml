@@ -75,6 +75,8 @@ jobs:
           set -euo pipefail
           version=$(python3 -c 'import json; print(json.load(open("cartoptimizer/release.json"))["version"])')
           tag="v$version"
+          channel=$(python3 -c 'import json; print(json.load(open("cartoptimizer/release.json"))["channel"])')
+          case "$channel" in stable) prerelease=false ;; preview) prerelease=true ;; *) exit 1 ;; esac
           draft_exists=false
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish > existing-release.json 2>/dev/null; then
             if [ "$(jq -r .isDraft existing-release.json)" != true ]; then
@@ -107,19 +109,19 @@ jobs:
           python3 release/verify-release.py "release-assets/Sabadchin-Android-$version.apk"
           (cd release-assets && sha256sum *.apk *.exe > SHA256SUMS.txt)
           cat > release-notes.md <<'NOTES'
-          نسخهٔ آزمایشی سبدچین ۰٫۲۱٫۰
+          سبدچین ۰٫۲۱٫۰ — دریافت از GitHub
 
           - حرکت لحظه‌ای نقشه و زوم دو انگشتی، کنترل‌های هماهنگ با تم و اصلاح جانمایی دکمه‌ها.
           - مدیریت تطبیقی صفحات جست‌وجو در اندروید، نمایش تایپی فهرست فعالیت‌ها و مهلت مستقل بررسی سبد.
           - انتخاب کالا بر اساس قیمت واحد و مقایسه سبدها با احتساب ارسال، خدمات و دیگر هزینه‌های مشاهده‌شده.
           - حفظ نشانی، لیست خرید، محدودیت تعداد و سهمیه تخفیف؛ هزینه‌های نامعلوم قطعی فرض نمی‌شوند.
 
-          این انتشار آزمایشی است؛ تأیید کامل داده‌های زنده و هزینه‌های حساب به بررسی روی دستگاه نیاز دارد. ویندوز به Chrome یا Edge نیاز دارد. APK امضای آزمایشی دارد و ممکن است روی نسخه قبلی نصب نشود؛ قبل از حذف نسخه قبلی پشتیبان بگیرید. EXE امضای ناشر ندارد. این خروجی‌ها نسخه رسمی بازار یا Google Play نیستند.
+          این فایل APK امضای آزمایشی دارد؛ تأیید کامل داده‌های زنده و هزینه‌های حساب به بررسی روی دستگاه نیاز دارد. ویندوز به Chrome یا Edge نیاز دارد. APK امضای آزمایشی دارد و ممکن است روی نسخه قبلی نصب نشود؛ قبل از حذف نسخه قبلی پشتیبان بگیرید. EXE امضای ناشر ندارد. این خروجی‌ها نسخه رسمی بازار یا Google Play نیستند.
           NOTES
           existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)
           if [ -n "$existing_tag" ]; then test "$existing_tag" = "$GITHUB_SHA"; fi
           if [ "$draft_exists" = false ]; then
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sabadchin $version" --notes-file release-notes.md --draft --prerelease
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sabadchin $version" --notes-file release-notes.md --draft --prerelease="$prerelease"
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber release-assets/*.apk release-assets/*.exe release-assets/SHA256SUMS.txt
-          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$prerelease"
