@@ -225,12 +225,6 @@
       "ku": "Li ser nexşeyê hilbijêre",
       "az-Arab": "خریطه‌ده سئچ"
     },
-    "انتخاب مرکز نقشه و بررسی خدمات": {
-      "en": "Use map centre and check service",
-      "ckb": "ناوەڕاستی نەخشە و پشکنینی خزمەتگوزاری",
-      "ku": "Navenda nexşeyê û xizmetê kontrol bike",
-      "az-Arab": "خریطه مرکزینی سئچ و خیدمتی یوخلا"
-    },
     "در حال جست‌وجوی نشانی…": {
       "en": "Finding addresses…",
       "ckb": "گەڕان بۆ ناونیشان…",
@@ -1563,12 +1557,6 @@
       "ku": "Lîste, navnîşan, mîheng û daniştina Digikala Supermarket paqij bibin? Kopiyên ewle tên parastin.",
       "az-Arab": "لیست، آدرس، تنظیملر و دیجی‌کالا نشست سیلینسین؟ یئدک فایللار قالیر."
     },
-    "انتخاب مرکز نقشه و بررسی نشانی": {
-      "en": "Use map centre and check address",
-      "ckb": "ناوەڕاستی نەخشە و پشکنینی ناونیشان",
-      "ku": "Navenda nexşeyê û navnîşanê kontrol bike",
-      "az-Arab": "خریطه مرکزینی سئچ و آدرسی یوخلا"
-    },
     "بزرگ‌نمایی": {
       "en": "Zoom in",
       "ckb": "گەورەکردن",
@@ -1688,12 +1676,6 @@
       "ckb": "ناونیشانێک لە ئەنجامەکان هەڵبژێرە.",
       "ku": "Ji encaman navnîşanek hilbijêre.",
       "az-Arab": "نتیجه‌لردن بیر آدرس سئچین."
-    },
-    "در حال بررسی نشانی مرکز نقشه…": {
-      "en": "Checking the map-centre address…",
-      "ckb": "پشکنینی ناونیشانی ناوەڕاستی نەخشە…",
-      "ku": "Navnîşana navenda nexşeyê kontrol dike…",
-      "az-Arab": "خریطه مرکزینین آدرسی یوخلانیر…"
     },
     "در حال جست‌وجوی نشانی در سوپرمارکت دیجی‌کالا…": {
       "en": "Finding addresses in Digikala Supermarket…",
@@ -2798,6 +2780,18 @@
       "ckb": "نرخەکان پشکنران",
       "ku": "Biha hatin kontrolkirin",
       "az-Arab": "قییمتلر یوخلاندی"
+    },
+    "انتخاب موقعیت و بررسی نشانی": {
+      "en": "Select location and check address",
+      "ckb": "هەڵبژاردنی شوێن و پشکنینی ناونیشان",
+      "ku": "Cih hilbijêre û navnîşanê kontrol bike",
+      "az-Arab": "موقعیتی سئچ و آدرسی یوخلا"
+    },
+    "در حال بررسی نشانی…": {
+      "en": "Checking address…",
+      "ckb": "پشکنینی ناونیشان…",
+      "ku": "Navnîşan tê kontrolkirin…",
+      "az-Arab": "آدرس یوخلانیر…"
     }
   }
 }
