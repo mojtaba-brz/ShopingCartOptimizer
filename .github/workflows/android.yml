@@ -48,6 +48,7 @@ jobs:
           node android/tests/comparison.cjs
           node android/tests/baskets.cjs
           node android/tests/shopping012.cjs
+          node android/tests/search-session-duplicates.cjs
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
           node android/tests/amazing-cost.cjs
