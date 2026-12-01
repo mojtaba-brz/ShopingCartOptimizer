@@ -103,7 +103,7 @@ jobs:
           unzip -q android.zip -d android-download
           cp "android-download/Cartwise-Android-$version-debug.apk" "release-assets/Sabadchin-Android-$version.apk"
           (cd android-download && sha256sum --check SHA256SUMS.txt)
-          test "$(sha256sum "android-download/Cartwise-Android-$version-debug.apk" | cut -d" " -f1)" = "$(sha256sum "release-assets/Sabadchin-Android-$version.apk" | cut -d" " -f1)"
+          cmp "android-download/Cartwise-Android-$version-debug.apk" "release-assets/Sabadchin-Android-$version.apk"
           python3 release/verify-release.py "release-assets/Sabadchin-Android-$version.apk"
           (cd release-assets && sha256sum *.apk *.exe > SHA256SUMS.txt)
           cat > release-notes.md <<'NOTES'
