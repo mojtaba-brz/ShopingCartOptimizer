@@ -77,11 +77,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await retailer.reload();status=await retailer.evaluate(`(${replay})({location:'ارسال به ونک',shipment_type:'scheduled'})`);assert.equal(status.state,'ambiguous');assert.equal(await retailer.locator('body').getAttribute('data-clicked'),null);
  // Test real Chromium touch input: map changes during the gesture, not only on release.
  await context.route('https://tile.openstreetmap.org/**',r=>r.fulfill({contentType:'image/png',body:png}));
- await page.evaluate(()=>{const el=document.createElement('div');el.id='gesture-map';Object.assign(el.style,{position:'fixed',left:'20px',top:'20px',width:'320px',height:'320px',zIndex:'9999'});document.body.appendChild(el);window.testMap=CartwiseMap.mount(el,{latitude:35.6892,longitude:51.389});for(const tile of el.querySelectorAll('.map-tile'))tile.dataset.original='true';window.originalTransform=el.querySelector('.map-tile').style.transform;});
+ await page.evaluate(()=>{const el=document.createElement('div');el.id='gesture-map';Object.assign(el.style,{position:'fixed',left:'20px',top:'20px',width:'320px',height:'320px',zIndex:'9999'});document.body.appendChild(el);window.testMap=CartwiseMap.mount(el,{latitude:35.6892,longitude:51.389});for(const tile of el.querySelectorAll('.map-tile'))tile.dataset.original=tile.style.transform;});
  const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
  const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y,id])=>({x,y,id}))});
  await touch('touchStart',[[150,150,1]]);await touch('touchMove',[[185,170,1]]);
- await page.waitForFunction(()=>Math.abs(testMap.point().longitude-51.389)>0.001&&[...document.querySelectorAll('#gesture-map [data-original]')].some(e=>e.style.transform!==originalTransform));
+ await page.waitForFunction(()=>Math.abs(testMap.point().longitude-51.389)>0.001&&[...document.querySelectorAll('#gesture-map [data-original]')].some(e=>e.style.transform!==e.dataset.original));
  const panned=await page.evaluate(()=>testMap.point());assert.ok(panned.longitude<51.389&&panned.latitude>35.6892,'Map follows a single finger while still touching');assert.ok(await page.locator('#gesture-map [data-original]').count()>0,'Dragging reuses visible tiles');
  await touch('touchEnd',[]);assert.ok(Math.abs((await page.evaluate(()=>testMap.point())).longitude-panned.longitude)<0.00001);
  await touch('touchStart',[[100,180,1],[180,180,2]]);await touch('touchMove',[[65,180,1],[215,180,2]]);
