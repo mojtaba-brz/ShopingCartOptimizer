@@ -30,10 +30,11 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
     private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15, ACCOUNT_LOGIN = 16, ACCOUNT_CART = 17;
-    private static final int MAX_BYTES = 1_000_000;
+    private static final int MAX_BYTES = 1_000_000, REQUEST_NOTIFICATIONS = 18;
     private static final String HOST = "appassets.androidplatform.net";
     private WebView webView;
-    private String pendingExport;
+    private String pendingExport,queuedAutoItems,queuedFeeCache;
+    private boolean deliveringPendingSearchResult;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
@@ -85,6 +86,7 @@ public final class MainActivity extends Activity {
                 if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
                 plannerReady=true;
                 rendererLost=false;
+                deliverPendingSearchResult();
                 schedulePreflight();
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
@@ -129,7 +131,7 @@ public final class MainActivity extends Activity {
 
     private void schedulePreflight() {
         final WebView view=webView;
-        if(!resumed||!plannerReady||preflightStarted||view==null||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
+        if(!resumed||!plannerReady||preflightStarted||view==null||SearchForegroundService.isActive()||SearchResult.hasPending(this)||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
         view.postDelayed(()->{
             if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed())return;
             preflightStarted=true;
@@ -146,6 +148,7 @@ public final class MainActivity extends Activity {
         super.onResume();resumed=true;
         recoverPlanner();
         if(webView!=null)webView.onResume();
+        deliverPendingSearchResult();
         schedulePreflight();
     }
     @Override protected void onPause() {
@@ -209,13 +212,11 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void findAutomaticallyWithFees(String items,String cache) {
             if(items==null||items.getBytes(StandardCharsets.UTF_8).length>20000||cache==null||cache.length()>64000)return;
             try{new JSONObject(cache);}catch(Exception e){return;}
-            runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class)
-                .putExtra("automatic_items",items).putExtra("fee_cache",cache),AUTO_DIGIKALA));
+            runOnUiThread(()->launchAutomaticSearch(items,cache));
         }
         @JavascriptInterface public void findAutomatically(String items) {
             if(items==null || items.getBytes(StandardCharsets.UTF_8).length>20000) return;
-            runOnUiThread(() -> startActivityForResult(new Intent(MainActivity.this, DigikalaActivity.class)
-                .putExtra("automatic_items",items), AUTO_DIGIKALA));
+            runOnUiThread(() -> launchAutomaticSearch(items,null));
         }
         @JavascriptInterface public void pickSnapshot() {
             runOnUiThread(() -> {
@@ -238,16 +239,62 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void launchAutomaticSearch(String items,String cache) {
+        if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED
+            &&!getSharedPreferences("cartwise-preferences",MODE_PRIVATE).getBoolean("search-notification-prompted",false)) {
+            queuedAutoItems=items;queuedFeeCache=cache;
+            getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("search-notification-prompted",true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATIONS);
+            return;
+        }
+        Intent intent=new Intent(this,DigikalaActivity.class).putExtra("automatic_items",items);
+        if(cache!=null)intent.putExtra("fee_cache",cache);
+        startActivityForResult(intent,AUTO_DIGIKALA);
+    }
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grants) {
+        super.onRequestPermissionsResult(requestCode,permissions,grants);
+        if(requestCode!=REQUEST_NOTIFICATIONS)return;
+        String items=queuedAutoItems,cache=queuedFeeCache;queuedAutoItems=null;queuedFeeCache=null;
+        if(items!=null) {
+            if(grants.length==0||grants[0]!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                toast(AppLanguage.text(this,"اعلان جست‌وجو غیرفعال است؛ برای دیدن وضعیت، اجازهٔ اعلان را فعال کنید."));
+            launchAutomaticSearch(items,cache);
+        }
+    }
+    private void deliverPendingSearchResult() {
+        final WebView target=webView;
+        if(!plannerReady||target==null||deliveringPendingSearchResult||!SearchResult.hasPending(this)||isDestroyed())return;
+        deliveringPendingSearchResult=true;
+        try {
+            files.execute(()->{
+                String json=null;try{json=SearchResult.consumePending(MainActivity.this);}catch(Exception ignored){}
+                final String payload=json;
+                runOnUiThread(()->{
+                    deliveringPendingSearchResult=false;
+                    if(payload==null)return;
+                    if(target!=webView||!plannerReady||isDestroyed()) {
+                        try{files.execute(()->{try{SearchResult.savePending(MainActivity.this,payload);}catch(Exception ignored){}});}catch(RuntimeException ignored){}
+                        return;
+                    }
+                    target.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:"+JSONObject.quote(payload)+"}));",null);
+                });
+            });
+        } catch(RuntimeException error) {deliveringPendingSearchResult=false;}
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         // An in-flight job belongs to the old JS document; never send it to a replacement planner.
         if(requestCode!=EXPORT_JSON&&(webView==null||rendererLost||isDestroyed()))return;
         if (requestCode == AUTO_DIGIKALA) {
-            final WebView target=webView;
-            if(resultCode==RESULT_OK&&data!=null){files.execute(()->{
-                try{String json=SearchResult.read(MainActivity.this,data);runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&webView==target)target.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:"+JSONObject.quote(json)+"}));",null);});}
-                catch(Exception e){runOnUiThread(()->{if(webView==target&&!isDestroyed())target.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);});}
-            });}else webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);
+            if(resultCode==RESULT_OK&&data!=null&&data.getBooleanExtra("auto_pending",false))deliverPendingSearchResult();
+            else if(resultCode==RESULT_OK&&data!=null){
+                final WebView target=webView;
+                files.execute(()->{
+                    try{String json=SearchResult.read(MainActivity.this,data);runOnUiThread(()->{if(!isFinishing()&&!isDestroyed()&&webView==target)target.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:"+JSONObject.quote(json)+"}));",null);});}
+                    catch(Exception e){runOnUiThread(()->{if(webView==target&&!isDestroyed())target.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);});}
+                });
+            } else if(webView!=null)webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);
             return;
         }
         if(requestCode==ACCOUNT_LOGIN||requestCode==ACCOUNT_CART){
