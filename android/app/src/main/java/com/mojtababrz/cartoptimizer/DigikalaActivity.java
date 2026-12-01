@@ -52,12 +52,16 @@ public final class DigikalaActivity extends Activity {
     private static String searchURL(String query){return HOME+"search/v2/result?q="+Uri.encode(query);}
     private boolean automated(){return autoItems!=null||preparing||appPicker||accountQuote;}
     private LinearLayout progressLayer;
-    private TextView progressTitle,progressDetail,progressCount,progressTasks;
-    private ProgressBar progressBar;
+    private TextView progressDetail;
+    private ProgressTyping progressTyping;
+    private String progressStage="";
     private Button addressFallback;
 
     private boolean cartOnly, cartReadStarted,accountOnly,accountQuote;
-    private String accountScript,accountNotice="";private int accountAttempts;
+    private String accountScript,accountNotice="";private boolean accountReadPending,resultReturned;private long cartDeadline;
+    private static final long CART_TIMEOUT_MS=20000;
+    private static final String CART_UNVERIFIED="خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.";
+    private final Runnable cartTimeout=()->{if(isFinishing()||isDestroyed()||resultReturned)return;if(accountQuote)returnAccountCart(null,CART_UNVERIFIED);else if(cartReadStarted&&scanning){accountNotice=CART_UNVERIFIED;finishAuto();}};
     private String checkoutUrl="";
     private final JSONArray checkoutQuotes=new JSONArray();
     private String itemId;
@@ -162,7 +166,8 @@ public final class DigikalaActivity extends Activity {
                 locationCallback=null;locationOrigin=null;finishGeolocation(false);
                 read.setEnabled(false);
                 if(isFinishing()||isDestroyed())return true;
-                if(autoItems!=null){finishAutoError("مرورگر فروشگاه بسته شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
+                if(autoItems!=null){if(cartReadStarted){accountNotice=CART_UNVERIFIED;finishAuto();}else finishAutoError("مرورگر فروشگاه بسته شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
+                if(accountQuote){returnAccountCart(null,CART_UNVERIFIED);return true;}
                 if(automated()) {setResult(RESULT_CANCELED);finish();return true;}
                 status.setText(AppLanguage.text(DigikalaActivity.this,"مرورگر سوپرمارکت دیجی‌کالا بسته شد؛ به برنامه برگردید و دوباره تلاش کنید. لیست خرید شما ذخیره است."));return true;
             }
@@ -179,7 +184,7 @@ public final class DigikalaActivity extends Activity {
                 if(addressToApply!=null){writePickedAddress();return;}
                 applyingPickedAddress=false;
                 if(accountOnly)return;
-                if(accountQuote){scanHandler.postDelayed(()->captureAccountCart(),500);return;}
+                if(accountQuote){return;}
                 updateStatus();
                 if(locationOnly&&!scanning)restartLocationPolling();
             }
@@ -233,7 +238,9 @@ public final class DigikalaActivity extends Activity {
         if(accountQuote){scanLocation=deliveryChoice.location();scanMode=deliveryChoice.mode();read.setVisibility(android.view.View.GONE);showProgress(AppLanguage.text(this,"بررسی سبد حساب"),AppLanguage.text(this,"خواندن هزینه‌ها بدون تغییر سبد…"));}
         manualLocationChange=locationOnly&&!automated();
         locationBaseline=deliveryChoice.coordinates();
+        if(accountQuote)armCartTimeout();
         RetailerSession.navigate(shop,url);
+        if(accountQuote)scanHandler.postDelayed(this::captureAccountCart,700);
         if(automated()&&!accountQuote){
             if(deliveryChoice.location().isEmpty()){
                 showProgress(AppLanguage.text(DigikalaActivity.this,"موقعیت تحویل را یک‌بار انتخاب کنید"),AppLanguage.text(DigikalaActivity.this,"نشانی را بدون GPS جست‌وجو کنید؛ موقعیت در همین گوشی نگهداری می‌شود."));
@@ -467,12 +474,10 @@ public final class DigikalaActivity extends Activity {
     private void buildProgress(FrameLayout parent) {
         progressLayer=new LinearLayout(this);progressLayer.setOrientation(LinearLayout.VERTICAL);progressLayer.setGravity(android.view.Gravity.CENTER);progressLayer.setPadding(36,32,36,32);
         int paper=AppAppearance.paper(this);progressLayer.setBackgroundColor(paper);
-        progressTitle=new TextView(this);progressTitle.setTextSize(22);progressTitle.setTextColor(AppAppearance.accent(this));progressTitle.setGravity(android.view.Gravity.CENTER);progressLayer.addView(progressTitle);
-        progressDetail=new TextView(this);progressDetail.setTextSize(15);progressDetail.setGravity(android.view.Gravity.CENTER);progressDetail.setPadding(0,20,0,20);progressLayer.addView(progressDetail);
-        scrollSpinner=new ProgressBar(this);scrollSpinner.setIndeterminate(true);progressLayer.addView(scrollSpinner,new LinearLayout.LayoutParams(72,72));
-        progressBar=new ProgressBar(this,null,android.R.attr.progressBarStyleHorizontal);progressBar.setMax(autoItems==null?1:autoItems.length());progressBar.setIndeterminate(autoItems==null);progressLayer.addView(progressBar,new LinearLayout.LayoutParams(-1,24));
-        progressCount=new TextView(this);progressCount.setTextSize(14);progressCount.setPadding(0,20,0,20);progressCount.setGravity(android.view.Gravity.CENTER);progressLayer.addView(progressCount);
-        progressTasks=new TextView(this);progressTasks.setTextSize(14);android.widget.ScrollView taskScroll=new android.widget.ScrollView(this);taskScroll.addView(progressTasks);progressLayer.addView(taskScroll,new LinearLayout.LayoutParams(-1,(int)(180*getResources().getDisplayMetrics().density)));
+        scrollSpinner=new ProgressBar(this);scrollSpinner.setIndeterminate(true);
+        int size=(int)(48*getResources().getDisplayMetrics().density);progressLayer.addView(scrollSpinner,new LinearLayout.LayoutParams(size,size));
+        progressDetail=new TextView(this);progressDetail.setTextSize(17);progressDetail.setGravity(android.view.Gravity.CENTER);progressDetail.setPadding(0,20,0,20);progressDetail.setMinLines(3);
+        progressLayer.addView(progressDetail,new LinearLayout.LayoutParams(-1,-2));progressTyping=new ProgressTyping(progressDetail);
         addressFallback=new Button(this);addressFallback.setText(AppLanguage.text(DigikalaActivity.this,"انتخاب نشانی بدون GPS"));addressFallback.setVisibility(android.view.View.GONE);addressFallback.setOnClickListener(v->beginLocationChange());progressLayer.addView(addressFallback);
         progressLayer.setVisibility(android.view.View.GONE);parent.addView(progressLayer,new FrameLayout.LayoutParams(-1,-1));
     }
@@ -480,10 +485,8 @@ public final class DigikalaActivity extends Activity {
     private void showProgress(String title,String detail) {
         if(!automated()||progressLayer==null||shop==null||isFinishing()||isDestroyed())return;
         progressLayer.setVisibility(android.view.View.VISIBLE);shop.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        progressTitle.setText(AppLanguage.text(this,title));progressDetail.setText(AppLanguage.text(this,detail));progressBar.setProgress(autoIndex);
-        int count=collectedProducts==null?0:collectedProducts.length();java.util.HashSet<String> stores=new java.util.HashSet<>();
-        if(collectedProducts!=null)for(int i=0;i<collectedProducts.length();i++){JSONObject p=collectedProducts.optJSONObject(i);if(p!=null&&!p.optString("store_name").isEmpty())stores.add(p.optString("store_name"));}
-        progressCount.setText(autoItems==null?AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت پیش از شروع جست‌وجوی کالاها"):fa(autoIndex)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم تکمیل شده\n")+fa(count)+AppLanguage.text(DigikalaActivity.this," کالای خوانده‌شده · ")+fa(stores.size())+AppLanguage.text(DigikalaActivity.this," فروشگاه شناسایی‌شده"));
+        boolean newStage=!title.equals(progressStage);progressStage=title;
+        progressTyping.show(AppLanguage.text(this,detail),newStage);
     }
     private void completeCapture(JSONObject data,String mode) throws org.json.JSONException {
         if(locationCompleted)return;locationCompleted=true;++locationEpoch;
@@ -497,11 +500,10 @@ public final class DigikalaActivity extends Activity {
             if(DeliveryChoice.validCoordinates(point)){
                 final String fixedPoint=point;addressFallback.setVisibility(android.view.View.GONE);
                 try{searchPool=new JetSearchPool(this,(ViewGroup)shop.getParent(),autoItems,fixedPoint,withDeliveryPoint(preference("restore")),new JetSearchPool.Listener(){
-                    public void progress(int done,int products,int stores,int active,String detail){autoIndex=done;showProgress(AppLanguage.text(DigikalaActivity.this,"جست‌وجوی موازی"),detail);progressCount.setText(fa(done)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم · ")+fa(products)+AppLanguage.text(DigikalaActivity.this," کالا · ")+fa(stores)+AppLanguage.text(DigikalaActivity.this," فروشگاه · ")+fa(active)+AppLanguage.text(DigikalaActivity.this," صفحهٔ فعال · سقف صفحات هم‌زمان: ")+fa(searchPool.workerLimit()));}
+                    public void progress(int done,int products,int stores,int active,String detail){autoIndex=done;showProgress("search",detail);}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
-                    public void tasks(JSONArray tasks){StringBuilder text=new StringBuilder();for(int i=0;i<tasks.length();i++){JSONObject t=tasks.optJSONObject(i);text.append("● ").append(t.optString("name")).append(" · ").append(t.optString("store").isEmpty()?AppLanguage.text(DigikalaActivity.this,"شناسایی فروشگاه‌ها"):t.optString("store")).append(" · ").append(fa(t.optInt("products"))).append(AppLanguage.text(DigikalaActivity.this," کالا\n"));}progressTasks.setText(text.toString());}
                     public void failed(String error){finishAutoError(error);}
-                });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی موازی ناموفق بود.");}
+                });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(hasWindowFocus());searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی موازی ناموفق بود.");}
             }else scanHandler.postDelayed(this::nextSearch,500);return;
         }
         data.put("checkout_only",cartOnly);
@@ -651,30 +653,54 @@ public final class DigikalaActivity extends Activity {
         String url=quote.optString("cart_url","");
         if(validCartUrl(url)) {checkoutUrl=url;getSharedPreferences("digikala-delivery",MODE_PRIVATE).edit().putString("cart-url",url).apply();}
     }
-    private void readAutomaticCart(int attempt) {
-        if(!scanning||shop==null||isFinishing())return;
-        if(attempt>=10){accountNotice="خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.";finishAuto();return;}
-        if(!checkoutUrl.equals(shop.getUrl())) {scanHandler.postDelayed(()->readAutomaticCart(attempt+1),700);return;}
+    private void armCartTimeout(){
+        cartDeadline=android.os.SystemClock.elapsedRealtime()+CART_TIMEOUT_MS;
+        scanHandler.removeCallbacks(cartTimeout);scanHandler.postDelayed(cartTimeout,CART_TIMEOUT_MS);
+    }
+    private boolean cartExpired(){
+        if(android.os.SystemClock.elapsedRealtime()<cartDeadline)return false;
+        cartTimeout.run();return true;
+    }
+    private boolean onCartOrLogin(){
+        String url=shop==null?null:shop.getUrl();if(url==null||!retailer(Uri.parse(url)))return false;
+        String path=Uri.parse(url).getPath();
+        return validCartUrl(url)||path!=null&&path.matches("/user/(login|register|confirm-phone)(/.*)?");
+    }
+    private boolean hasField(JSONObject fields,String key){return fields!=null&&fields.optJSONObject(key)!=null;}
+    private void readAutomaticCart(){
+        if(!scanning||resultReturned||isFinishing()||isDestroyed()||cartExpired())return;
+        if(!onCartOrLogin()){scanHandler.postDelayed(this::readAutomaticCart,700);return;}
         shop.evaluateJavascript(pageScript(),raw->{
-            if(!scanning||shop==null)return;
+            if(!scanning||shop==null||resultReturned||isFinishing()||isDestroyed()||cartExpired())return;
             try {Object v=new JSONTokener(raw).nextValue();if(v instanceof JSONObject) {
-                JSONObject data=(JSONObject)v;String address=DeliveryChoice.label(data.optString("location",""));
-                if(data.optBoolean("location_editing",false)||changedDelivery(data)||!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("آدرس یا روش ارسال هنگام خواندن سبد تغییر کرد؛ دوباره جست‌وجو کنید.");return;}
-                JSONObject info=data.optJSONObject("account");
-                if(info!=null&&"login_required".equals(info.optString("status"))){JetAccount.save(this,"login_required");finishAuto();return;}
-                JSONObject q=data.optJSONObject("checkout");if(q==null){scanHandler.postDelayed(()->readAutomaticCart(attempt+1),700);return;}JSONObject fields=q.optJSONObject("fields");
-                if(JetAccount.enabled(this))q.put("delivery_verified",info!=null&&DeliveryChoice.usableLabel(info.optString("location"))&&DeliveryChoice.label(info.optString("location")).equals(DeliveryChoice.label(scanLocation)));
-                if(fields!=null&&(!fields.isNull("delivery_fee")||!fields.isNull("total")||q.optJSONArray("notices").length()>0)) {checkoutQuotes.put(q);finishAuto();return;}
+                JSONObject data=(JSONObject)v,info=data.optJSONObject("account");
+                if(info!=null&&"login_required".equals(info.optString("status"))){
+                    if(JetAccount.enabled(this))JetAccount.save(this,"login_required");
+                    accountNotice=CART_UNVERIFIED;finishAuto();return;
+                }
+                if(data.optBoolean("location_editing",false)||changedDelivery(data)||!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){
+                    finishAutoError("آدرس یا روش ارسال هنگام خواندن سبد تغییر کرد؛ دوباره جست‌وجو کنید.");return;
+                }
+                JSONObject q=data.optJSONObject("checkout"),fields=q==null?null:q.optJSONObject("fields");
+                if(q!=null&&"cart".equals(q.optString("page_kind"))&&(hasField(fields,"delivery_fee")||hasField(fields,"total")||q.optJSONArray("notices")!=null&&q.optJSONArray("notices").length()>0)){
+                    if(JetAccount.enabled(this))q.put("delivery_verified",info!=null&&DeliveryChoice.usableLabel(info.optString("location"))&&DeliveryChoice.label(info.optString("location")).equals(DeliveryChoice.label(scanLocation)));
+                    checkoutQuotes.put(q);finishAuto();return;
+                }
             }}catch(Exception ignored){}
-            scanHandler.postDelayed(()->readAutomaticCart(attempt+1),700);
+            scanHandler.postDelayed(this::readAutomaticCart,700);
         });
     }
     private void finishAuto() {
+        if(resultReturned||isFinishing()||isDestroyed())return;
         if(JetAccount.enabled(this)&&checkoutUrl.isEmpty())checkoutUrl=HOME+"checkout/cart";
-        if(!cartReadStarted&&!checkoutUrl.isEmpty()&&checkoutScript!=null) {
-            cartReadStarted=true;showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی هزینه‌ها و اصلاحات سبد"),AppLanguage.text(DigikalaActivity.this,"جست‌وجوی اقلام تمام شد؛ اکنون مبلغ و پیام‌های سبد بررسی می‌شوند."));status.setText(AppLanguage.text(DigikalaActivity.this,"در حال بررسی هزینه ارسال و پیام‌های سبد سوپرمارکت دیجی‌کالا…"));
-            RetailerSession.navigate(shop,checkoutUrl);scanHandler.postDelayed(()->readAutomaticCart(0),900);return;
+        if(!cartReadStarted&&!checkoutUrl.isEmpty()&&checkoutScript!=null&&shop!=null) {
+            cartReadStarted=true;showProgress("checkout","جست‌وجوی اقلام تمام شد؛ اکنون مبلغ و پیام‌های سبد بررسی می‌شوند.");
+            armCartTimeout();
+            try{RetailerSession.navigate(shop,checkoutUrl);scanHandler.postDelayed(this::readAutomaticCart,900);}
+            catch(Exception e){accountNotice=CART_UNVERIFIED;finishAuto();}
+            return;
         }
+        scanHandler.removeCallbacks(cartTimeout);
         try {JSONObject result=new JSONObject();result.put("source","digikala-automatic");result.put("location",scanLocation);result.put("coordinates",RetailerSession.deliveryCoordinates());result.put("shipment_type",scanMode);result.put("captured_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(new java.util.Date()));result.put("items",autoResults);result.put("resources",searchResources==null?SearchBudget.read(this):searchResources);result.put("account_status",JetAccount.status(this));result.put("account_notice",accountNotice);result.put("checkout_quotes",checkoutQuotes);result.put("fee_checks",searchResources==null?new JSONArray():searchResources.optJSONArray("fee_checks"));returnAuto(result);}
         catch(Exception e){finishAutoError("آماده‌سازی نتیجه ناموفق بود.");}
     }
@@ -687,16 +713,17 @@ public final class DigikalaActivity extends Activity {
             setResult(RESULT_OK,new Intent().putExtra("account_data",JetAccount.json(this)));finish();
         }catch(Exception e){this.status.setText(AppLanguage.text(this,"بررسی نشست کامل نشد؛ دوباره تلاش کنید."));}});
     }
-    private void returnAccountCart(JSONObject quote,String notice){try{
+    private void returnAccountCart(JSONObject quote,String notice){if(resultReturned||isFinishing()||isDestroyed())return;resultReturned=true;scanHandler.removeCallbacksAndMessages(null);if(progressTyping!=null)progressTyping.stop();try{
         JSONObject result=new JSONObject().put("account_status",JetAccount.status(this)).put("location",scanLocation).put("shipment_type",scanMode).put("coordinates",deliveryChoice.coordinates()).put("notice",notice);
         if(quote!=null)result.put("checkout",quote);
         setResult(RESULT_OK,new Intent().putExtra("account_data",result.toString()));finish();
     }catch(Exception e){setResult(RESULT_CANCELED);finish();}}
     private void captureAccountCart(){
-        if(!accountQuote||shop==null||isFinishing()||isDestroyed())return;
+        if(!accountQuote||resultReturned||isFinishing()||isDestroyed()||cartExpired()||accountReadPending)return;
         if(!JetAccount.enabled(this)){returnAccountCart(null,"ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.");return;}
-        if(++accountAttempts>20){returnAccountCart(null,"خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.");return;}
-        shop.evaluateJavascript(pageScript(),raw->{if(isFinishing())return;try{
+        if(!onCartOrLogin()){scanHandler.postDelayed(this::captureAccountCart,500);return;}
+        accountReadPending=true;
+        shop.evaluateJavascript(pageScript(),raw->{accountReadPending=false;if(resultReturned||isFinishing()||isDestroyed()||cartExpired())return;try{
             JSONObject data=new JSONObject(raw),info=data.optJSONObject("account"),q=data.optJSONObject("checkout");
             if(info!=null&&info.optString("status").equals("login_required")){JetAccount.save(this,"login_required");returnAccountCart(null,"نشست سوپرمارکت دیجی‌کالا منقضی شده؛ دوباره وارد شوید.");return;}
             if(q!=null&&"cart".equals(q.optString("page_kind"))&&q.optJSONObject("fields")!=null&&!q.getJSONObject("fields").isNull("total")){
@@ -706,13 +733,15 @@ public final class DigikalaActivity extends Activity {
         }catch(Exception ignored){}scanHandler.postDelayed(()->captureAccountCart(),500);});
     }
     private void returnAuto(JSONObject result) {
-        scanning=false;if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);
+        if(resultReturned||isFinishing()||isDestroyed())return;resultReturned=true;
+        scanning=false;if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(progressTyping!=null)progressTyping.stop();
         String json=result.toString();
         try{setResult(RESULT_OK,SearchResult.pack(this,json));finish();}
         catch(Exception e){setResult(RESULT_CANCELED);finish();}
     }
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(searchPool!=null&&SearchBudget.trimRequiresReduction(level))searchPool.conserveMemory();}
-    @Override protected void onPause() {super.onPause();CookieManager.getInstance().flush();}
+    @Override protected void onResume(){super.onResume();if(searchPool!=null)searchPool.setForeground(true);if(cartDeadline>0&&!resultReturned)cartExpired();}
+    @Override protected void onPause() {if(searchPool!=null)searchPool.setForeground(false);super.onPause();CookieManager.getInstance().flush();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);
         if(code==LOCATION_REQUEST && locationCallback!=null) {
@@ -729,5 +758,5 @@ public final class DigikalaActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); }
     private void handleBack() { if(accountOnly||accountQuote){setResult(RESULT_CANCELED);finish();return;}if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){scanning=false;setResult(RESULT_CANCELED);finish();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
     @Override public void onBackPressed() {handleBack();}
-    @Override protected void onDestroy() { if(searchPool!=null)searchPool.stop();++locationEpoch;if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();scanning=false;scanHandler.removeCallbacksAndMessages(null);finishGeolocation(false); if(shop!=null) RetailerSession.release(this,shop);super.onDestroy(); }
+    @Override protected void onDestroy() { if(progressTyping!=null)progressTyping.stop();if(searchPool!=null)searchPool.stop();++locationEpoch;if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();scanning=false;scanHandler.removeCallbacksAndMessages(null);finishGeolocation(false); if(shop!=null) RetailerSession.release(this,shop);super.onDestroy(); }
 }

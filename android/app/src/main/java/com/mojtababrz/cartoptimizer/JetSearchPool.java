@@ -69,7 +69,7 @@ final class JetSearchPool {
         if(stopped)return;
         healthy=0;growAfter=android.os.SystemClock.uptimeMillis()+8000;
         if(limit>=workerLimit())return;
-        setLimit(limit);retireIdle();report("کاهش خودکار جست‌وجوی موازی برای روان ماندن دستگاه");
+        setLimit(limit);retireIdle();report("تنظیم سرعت جست‌وجو متناسب با حافظهٔ دستگاه…");
     }
     private void retireIdle(){
         // Drain busy workers; retire any idle excess, rather than a fixed array suffix.
@@ -80,7 +80,7 @@ final class JetSearchPool {
     private void ensureWorkers(){
         int needed=Math.min(workerLimit(),active+queue.size());
         while(!stopped&&workers.size()<needed){
-            Worker w=new Worker();workers.add(w);w.open();
+            Worker w=null;try{w=new Worker();workers.add(w);w.open();}catch(RuntimeException e){if(w!=null){w.close();workers.remove(w);}if(workers.isEmpty()){fail("آماده‌سازی صفحهٔ فروشگاه ناموفق بود.");return;}reduceWorkers(workers.size());return;}
         }
     }
     private boolean hasBacklog(){
@@ -90,6 +90,7 @@ final class JetSearchPool {
     private void checkResources(){
         if(stopped)return;
         long now=android.os.SystemClock.uptimeMillis();boolean late=now-nextCheck>1500;
+        for(Worker w:workers)if(w.task!=null&&System.currentTimeMillis()-w.started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}
         delayed=late?delayed+1:0;
         int current=workerLimit(),limit=Math.max(1,Math.min(30,availableWorkers.applyAsInt(current)));
         if(delayed>=2){limit=Math.min(limit,Math.max(1,current/2));delayed=0;healthy=0;growAfter=now+8000;}
@@ -97,7 +98,7 @@ final class JetSearchPool {
         else if(foreground&&!late&&now>=growAfter&&limit>current&&hasBacklog()){
             if(++healthy>=2){
                 healthy=0;setLimit(current+1);ensureWorkers();if(stopped)return;
-                report("افزایش خودکار صفحات جست‌وجوی موازی");
+                report("در حال آماده‌سازی جست‌وجو در فروشگاه‌های بیشتر…");
             }
         }else healthy=0;
         if(stopped)return;
@@ -147,6 +148,6 @@ final class JetSearchPool {
             close();workers.remove(this);reduceWorkers(Math.max(1,workers.size()));dispatch();
         }
         void run(JSONObject value){task=value;active++;started=System.currentTimeMillis();try{JSONObject options=new JSONObject(value.toString()).put("coordinates",coordinates).put("seconds",Math.min((deadlines.get(value.optString("id"))-System.currentTimeMillis())/1000.0,value.optString("kind").equals("store")?20:30)).put("max_stores",40).put("fee_cache",feeCache);web.evaluateJavascript("CartwiseSearchTask.start("+options+")",ignored->{if(!stopped&&!closed)handler.postDelayed(this::poll,350);});}catch(Exception e){fail("شروع جست‌وجو ناموفق بود.");}}
-        void poll(){if(stopped||closed||task==null)return;if(System.currentTimeMillis()-started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}web.evaluateJavascript("window.cartwiseTask",raw->{if(stopped||closed||task==null)return;try{JSONObject state=new JSONObject(raw);if(state.has("fatal")){fail(state.getString("fatal"));return;}products=state.optInt("products");detail=state.optString("detail");report("جست‌وجوی موازی · "+task.getString("name")+" · "+state.optString("detail"));if(stopped||closed)return;if(state.optBoolean("done")){merge(task,state.getJSONObject("result"));task=null;active--;dispatch();}else handler.postDelayed(this::poll,350);}catch(Exception e){fail("خواندن نتیجهٔ جست‌وجوی موازی ناموفق بود.");}});}
+        void poll(){if(stopped||closed||task==null)return;if(System.currentTimeMillis()-started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}web.evaluateJavascript("window.cartwiseTask",raw->{if(stopped||closed||task==null)return;try{JSONObject state=new JSONObject(raw);if(state.has("fatal")){fail(state.getString("fatal"));return;}products=state.optInt("products");detail=state.optString("detail");report(AppLanguage.text(activity,"در حال بررسی کالا")+": "+task.getString("name")+" · "+AppLanguage.text(activity,state.optString("detail")));if(stopped||closed)return;if(state.optBoolean("done")){merge(task,state.getJSONObject("result"));task=null;active--;dispatch();}else handler.postDelayed(this::poll,350);}catch(Exception e){fail("خواندن نتیجهٔ جست‌وجوی موازی ناموفق بود.");}});}
     }
 }
