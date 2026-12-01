@@ -26,7 +26,7 @@ final class RetailerFixtures {
         String clean=html.contains("persist:DKNow")?"":"<script>localStorage.removeItem('persist:DKNow');</script>";
         byte[] page=(clean+"<meta name='cartwise-fixture' content='"+token+"'>"+html).getBytes(StandardCharsets.UTF_8);
         WebViewClient original=view.getWebViewClient();
-        view.stopLoading();view.getSettings().setBlockNetworkLoads(false);
+        RetailerSession.cancelPendingNavigation(view);view.stopLoading();view.getSettings().setBlockNetworkLoads(false);
         view.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r) {
                 original.shouldInterceptRequest(v,r);
@@ -37,6 +37,7 @@ final class RetailerFixtures {
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r) {return original.shouldOverrideUrlLoading(v,r);}
             @Override public void onPageFinished(WebView v,String u) {original.onPageFinished(v,u);}
         });
-        view.loadUrl(url);return token;
+        // Load the exact same HTTPS-origin fixture without waiting on a real TLS/network request.
+        view.loadDataWithBaseURL(url,new String(page,StandardCharsets.UTF_8),"text/html","UTF-8",url);return token;
     }
 }

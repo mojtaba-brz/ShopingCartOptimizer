@@ -81,11 +81,11 @@ public class DeliverySessionTest {
             String captured=eval(scenario,reader.get());
             AtomicReference<String> nativeUrl=new AtomicReference<>("");scenario.onActivity(a->nativeUrl.set(shop(a).getUrl()));
             assertTrue("Native fixture URL: "+nativeUrl.get(),DigikalaActivity.retailer(android.net.Uri.parse(nativeUrl.get())));
-            scenario.onActivity(a->{ViewGroup root=(ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});
+            scenario.onActivity(a->{a.findViewById(R.id.retailer_read).performClick();});
             long until=System.currentTimeMillis()+10000;
             while(scenario.getState()!=Lifecycle.State.DESTROYED && System.currentTimeMillis()<until)Thread.sleep(100);
             AtomicReference<String> nativeStatus=new AtomicReference<>("");
-            if(scenario.getState()!=Lifecycle.State.DESTROYED) scenario.onActivity(a->{ViewGroup root=(ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);nativeStatus.set(((android.widget.TextView)root.getChildAt(1)).getText().toString());});
+            if(scenario.getState()!=Lifecycle.State.DESTROYED) scenario.onActivity(a->{nativeStatus.set(((android.widget.TextView)a.findViewById(R.id.retailer_status)).getText().toString());});
             assertEquals("Repeated import status: "+nativeStatus.get()+"; capture: "+captured,Lifecycle.State.DESTROYED,scenario.getState());
             assertEquals(Activity.RESULT_OK,scenario.getResult().getResultCode());
             JSONObject data=new JSONObject(scenario.getResult().getResultData().getStringExtra("live_data"));
@@ -97,9 +97,9 @@ public class DeliverySessionTest {
         try(ActivityScenario<DigikalaActivity> scenario=ActivityScenario.launch(intent("شیر"))) {
             fixture(scenario,"ونک");
             eval(scenario,"document.querySelector('#root > div').remove();true");
-            scenario.onActivity(a->{ViewGroup root=(ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});
+            scenario.onActivity(a->{a.findViewById(R.id.retailer_read).performClick();});
             long until=System.currentTimeMillis()+5000;AtomicReference<String> text=new AtomicReference<>("");
-            while(System.currentTimeMillis()<until){scenario.onActivity(a->{ViewGroup root=(ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);text.set(((android.widget.TextView)root.getChildAt(1)).getText().toString());});if(text.get().contains("یک‌بار آدرس"))break;Thread.sleep(100);}
+            while(System.currentTimeMillis()<until){scenario.onActivity(a->{text.set(((android.widget.TextView)a.findViewById(R.id.retailer_status)).getText().toString());});if(text.get().contains("یک‌بار آدرس"))break;Thread.sleep(100);}
             assertTrue(text.get(),text.get().contains("یک‌بار آدرس"));
             assertEquals(Lifecycle.State.RESUMED,scenario.getState());
         }

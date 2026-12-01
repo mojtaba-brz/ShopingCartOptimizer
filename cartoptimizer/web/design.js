@@ -10,6 +10,10 @@
  wide.addEventListener('change',()=>showTab(current));document.addEventListener('DOMContentLoaded',()=>showTab(current));showTab(current);
  const paths={list:'M5 5h14v15H5z M9 3v4h6V3 M8 11h8 M8 15h6',results:'M4 8h16l-1 12H5z M8 8V6a4 4 0 0 1 8 0v2',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2'};
  for(const button of document.querySelectorAll('.nav')){const span=button.querySelector('span'),path=paths[button.dataset.tab];if(span&&path){span.className='nav-icon';span.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;}}
+ // Measure the real fixed bars instead of assuming a fixed navigation height.
+ const nav=document.querySelector('.sidebar nav'),actions=document.querySelector('.run-bar');
+ function measureBars(){for(const [el,key] of [[nav,'--mobile-nav-height'],[actions,'--mobile-actions-height']]){const value=Math.ceil(el.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue(key)!==value)document.documentElement.style.setProperty(key,value);}}
+ const bars=new ResizeObserver(measureBars);bars.observe(nav);bars.observe(actions);measureBars();
  const toolbar=document.querySelector('.toolbar'),settings=document.getElementById('tab-settings');
  // Named shopping lists stay in app storage, on both desktop and Android.
  const listsKey='cartwise.lists.v1',library=document.createElement('dialog');library.id='saved-lists';library.className='choice-sheet';library.setAttribute('aria-label','لیست‌های من');

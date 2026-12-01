@@ -69,10 +69,13 @@ class DesktopTests(unittest.TestCase):
             return await wait_for(awaitable, min(timeout, .02))
         api = SimpleNamespace(async_playwright=lambda: driver, Error=RuntimeError)
         with patch.dict('sys.modules', {'playwright.async_api':api}), patch('asyncio.wait_for',side_effect=short_wait):
-            with self.assertRaisesRegex(ValidationError, 'موتور مرورگر'):
+            with self.assertRaisesRegex(ValidationError, 'آماده‌سازی جست‌وجو ظرف ۲۰ ثانیه کامل نشد'):
                 browse(ITEMS, POINT, lambda **fields: reports.append(fields))
         self.assertTrue(driver.closed)
-        self.assertIn('موتور مرورگر', reports[0]['detail'])
+        self.assertEqual('آماده‌سازی جست‌وجوی کالاها…', reports[0]['detail'])
+        self.assertEqual(0, reports[0]['completed'])
+        self.assertEqual(0, reports[0]['active_workers'])
+        self.assertEqual([], reports[0]['tasks'])
 
     def test_unexpected_search_error_keeps_the_actual_reason(self):
         def runner(*args):

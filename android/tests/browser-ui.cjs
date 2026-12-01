@@ -15,6 +15,16 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const theme of ['simple','modern','traditional']){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
+  // Simulate the taller navigation seen with device font/display scaling.
+  for(const width of [320,390,412]){
+   await page.setViewportSize({width,height:720});
+   await page.locator('.sidebar nav').evaluate(e=>e.style.minHeight='144px');
+   await page.waitForFunction(()=>{const n=document.querySelector('.sidebar nav').getBoundingClientRect(),f=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(f.bottom-n.top)<=1;});
+   for(const id of ['optimize','search-new'])assert.ok(await page.locator('#'+id).evaluate(e=>{const b=e.getBoundingClientRect(),n=document.querySelector('.sidebar nav').getBoundingClientRect();return b.height>=44&&b.top>=0&&b.bottom<=n.top+1&&e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'Search control must be fully visible and tappable: '+id+' / '+theme+' / '+width);
+   assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)>=document.querySelector('.sidebar nav').offsetHeight+document.querySelector('.run-bar').offsetHeight),'Content clears both fixed bars');
+   await page.locator('.sidebar nav').evaluate(e=>e.style.minHeight='');
+  }
+  await page.setViewportSize({width:412,height:915});
  }
  await page.reload();await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelectorAll('.item-row').length===2);assert.equal(await page.locator('html').getAttribute('data-theme'),'traditional');
  await page.click('[data-tab=settings]');assert.ok(await page.locator('#tab-settings').isVisible());
@@ -65,5 +75,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  let status=await retailer.evaluate(`(${replay})({location:'ارسال به ونک',shipment_type:'scheduled'})`);assert.equal(status.state,'selecting-address');assert.equal(await retailer.locator('body').getAttribute('data-clicked'),'saved');
  html=`<div role="dialog"><button onclick="document.body.dataset.clicked='one'">ونک</button><button onclick="document.body.dataset.clicked='two'">ونک</button></div>`;
  await retailer.reload();status=await retailer.evaluate(`(${replay})({location:'ارسال به ونک',shipment_type:'scheduled'})`);assert.equal(status.state,'ambiguous');assert.equal(await retailer.locator('body').getAttribute('data-clicked'),null);
+ // Test real Chromium touch input: map changes during the gesture, not only on release.
+ await context.route('https://tile.openstreetmap.org/**',r=>r.fulfill({contentType:'image/png',body:png}));
+ await page.evaluate(()=>{const el=document.createElement('div');el.id='gesture-map';Object.assign(el.style,{position:'fixed',left:'20px',top:'20px',width:'320px',height:'320px',zIndex:'9999'});document.body.appendChild(el);window.testMap=CartwiseMap.mount(el,{latitude:35.6892,longitude:51.389});for(const tile of el.querySelectorAll('.map-tile'))tile.dataset.original=tile.style.transform;});
+ const cdp=await context.newCDPSession(page);await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+ const touch=(type,points)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y,id])=>({x,y,id}))});
+ await touch('touchStart',[[150,150,1]]);await touch('touchMove',[[185,170,1]]);
+ await page.waitForFunction(()=>Math.abs(testMap.point().longitude-51.389)>0.001&&[...document.querySelectorAll('#gesture-map [data-original]')].some(e=>e.style.transform!==e.dataset.original));
+ const panned=await page.evaluate(()=>testMap.point());assert.ok(panned.longitude<51.389&&panned.latitude>35.6892,'Map follows a single finger while still touching');assert.ok(await page.locator('#gesture-map [data-original]').count()>0,'Dragging reuses visible tiles');
+ await touch('touchEnd',[]);assert.ok(Math.abs((await page.evaluate(()=>testMap.point())).longitude-panned.longitude)<0.00001);
+ await touch('touchStart',[[100,180,1],[180,180,2]]);await touch('touchMove',[[65,180,1],[215,180,2]]);
+ await page.waitForFunction(()=>testMap.zoom()>14.5);
+ await touch('touchMove',[[120,180,1],[160,180,2]]);await page.waitForFunction(()=>testMap.zoom()<13.7);await touch('touchEnd',[]);
+ await page.evaluate(()=>{testMap.close();document.getElementById('gesture-map').remove();});
+ await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});await cdp.detach();
+ const dictionary=require('../../cartoptimizer/web/languages.json');
+ assert.ok(!/جت|جێت|\bJet\b/.test(JSON.stringify(dictionary.phrases)),'UI translations use the familiar supermarket name');
  assert.deepEqual(errors,[]);await browser.close();console.log('Persian themes, unit-price ranking/pagination, merchant/photo/deal UI, saved picker replay and checkout matching passed');
 })().catch(e=>{console.error(e);process.exit(1)});

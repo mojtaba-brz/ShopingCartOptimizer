@@ -141,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     self.respond(200, routes[self.path]())
                 except (OSError, ValueError) as exc:
-                    raise ValidationError('ارتباط با نشست جت کامل نشد؛ پنجرهٔ ورود را ببندید و دوباره تلاش کنید.' if self.path.startswith('/api/live/account') else 'ارتباط با سرویس نشانی کامل نشد؛ دوباره تلاش کنید.') from exc
+                    raise ValidationError('ارتباط با نشست سوپرمارکت دیجی‌کالا کامل نشد؛ پنجرهٔ ورود را ببندید و دوباره تلاش کنید.' if self.path.startswith('/api/live/account') else 'ارتباط با سرویس نشانی کامل نشد؛ دوباره تلاش کنید.') from exc
             elif self.path == '/api/optimize':
                 self.respond(200, optimize(data))
             elif self.path == '/api/validate':

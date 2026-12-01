@@ -85,8 +85,32 @@ public class LocationPickerFlowTest {
     }
     @Test public void appOwnedMapClosesBackToAddressSearch()throws Exception{
         try(ActivityScenario<DigikalaActivity> s=launch()){
-            s.onActivity(a->{try{a.openAddressPicker(new JetAddressClient(path->rows("ونک")));dialog(a).findViewById(R.id.address_map).performClick();java.lang.reflect.Field field=DigikalaActivity.class.getDeclaredField("addressPicker");field.setAccessible(true);Object picker=field.get(a);field=JetAddressPicker.class.getDeclaredField("mapDialog");field.setAccessible(true);Object map=field.get(picker);field=DeliveryMap.class.getDeclaredField("web");field.setAccessible(true);WebView web=(WebView)field.get(map);web.getSettings().setBlockNetworkLoads(true);assertTrue(web.getSettings().getJavaScriptEnabled());assertFalse(web.getSettings().getAllowFileAccess());field=DeliveryMap.class.getDeclaredField("dialog");field.setAccessible(true);((AlertDialog)field.get(map)).getButton(AlertDialog.BUTTON_NEGATIVE).performClick();assertTrue(dialog(a).isShowing());assertTrue(dialog(a).findViewById(R.id.address_query).isEnabled());}catch(Exception e){throw new AssertionError(e);}});
+            AtomicReference<WebView> browser=new AtomicReference<>();
+            AtomicReference<android.app.Dialog> window=new AtomicReference<>();
+            s.onActivity(a->{try{
+                a.openAddressPicker(new JetAddressClient(path->rows("ونک")));
+                dialog(a).findViewById(R.id.address_map).performClick();
+                java.lang.reflect.Field field=DigikalaActivity.class.getDeclaredField("addressPicker");field.setAccessible(true);Object picker=field.get(a);
+                field=JetAddressPicker.class.getDeclaredField("mapDialog");field.setAccessible(true);Object map=field.get(picker);
+                field=DeliveryMap.class.getDeclaredField("web");field.setAccessible(true);browser.set((WebView)field.get(map));
+                field=DeliveryMap.class.getDeclaredField("dialog");field.setAccessible(true);window.set((android.app.Dialog)field.get(map));
+                assertTrue(browser.get().getSettings().getJavaScriptEnabled());assertFalse(browser.get().getSettings().getAllowFileAccess());
+            }catch(Exception e){throw new AssertionError(e);}});
+            boolean ready=false;
+            for(int i=0;i<100&&!ready;i++){
+                CountDownLatch done=new CountDownLatch(1);AtomicReference<String> result=new AtomicReference<>();
+                s.onActivity(a->browser.get().evaluateJavascript("Boolean(document.querySelector('.map-marker') && document.querySelectorAll('.map-controls button').length===2 && document.querySelector('.map-tile') && document.querySelector('#map').clientHeight>=180 && document.querySelector('#choose').getBoundingClientRect().bottom<=innerHeight+1)",raw->{result.set(raw);done.countDown();}));
+                assertTrue(done.await(5,TimeUnit.SECONDS));ready="true".equals(result.get());if(!ready)Thread.sleep(100);
+            }
+            assertTrue("The actual bundled map and controls must render within the native viewport, even if tiles are offline",ready);
+            s.onActivity(a->{
+                WebView web=browser.get();assertTrue("Map viewport must have substantial height",web.getHeight()/a.getResources().getDisplayMetrics().density>=180);
+                android.graphics.Rect visible=new android.graphics.Rect();assertTrue(web.getGlobalVisibleRect(visible));assertTrue(visible.height()>=web.getHeight()*0.9);
+                window.get().findViewById(R.id.address_close_map).performClick();
+                assertTrue(dialog(a).isShowing());assertTrue(dialog(a).findViewById(R.id.address_query).isEnabled());
+            });
             assertEquals("",new DeliveryChoice(ApplicationProvider.getApplicationContext()).location());
         }
     }
+
 }
