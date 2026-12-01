@@ -20,7 +20,7 @@ final class ProgressTyping {
     }
     void show(String value,boolean newStage){
         if(value==null||value.isEmpty())return;
-        if(value.equals(current)){pending="";return;}
+        if(value.equals(current))return;
         if(newStage||!running){handler.removeCallbacksAndMessages(null);pending="";begin(value);}
         else pending=value;
     }

@@ -2756,6 +2756,48 @@
       "ckb": "پشکنینی ئەم کاڵایە تەواو نەبوو؛ بەردەوامبوون لە لیستی کڕین…",
       "ku": "Kontrola vê berhemê temam nebû; lîste berdewam e…",
       "az-Arab": "بو مال تام یوخلانمادی؛ لیستین قالانینی یوخلاییر…"
+    },
+    "گزینه پیدا شد": {
+      "en": "options found",
+      "ckb": "هەڵبژاردە دۆزرایەوە",
+      "ku": "vebijark hatin dîtin",
+      "az-Arab": "سئچیم تاپیلدی"
+    },
+    "در حال بررسی کالاها": {
+      "en": "Checking items",
+      "ckb": "پشکنینی کاڵاکان",
+      "ku": "Kontrolkirina berheman",
+      "az-Arab": "ماللار یوخلانیر"
+    },
+    "در حال بررسی کالاهای لیست خرید…": {
+      "en": "Checking your shopping list…",
+      "ckb": "پشکنینی لیستی کڕین…",
+      "ku": "Kontrolkirina lîsteya kirînê…",
+      "az-Arab": "آلیش لیستی یوخلانیر…"
+    },
+    "در حال آماده‌سازی جست‌وجوی لیست خرید…": {
+      "en": "Preparing your shopping list search…",
+      "ckb": "ئامادەکردنی گەڕانی لیستی کڕین…",
+      "ku": "Amadekirina lêgerîna lîsteya kirînê…",
+      "az-Arab": "آلیش لیستی آختاریشی حاضیرلانیر…"
+    },
+    "در حال بررسی موقعیت تحویل و فروشگاه‌ها…": {
+      "en": "Checking the delivery location and stores…",
+      "ckb": "پشکنینی شوێنی گەیاندن و فرۆشگاکان…",
+      "ku": "Kontrolkirina cihê radestkirinê û dikanan…",
+      "az-Arab": "چاتدیرما یئری و ماغازالار یوخلانیر…"
+    },
+    "بررسی بعضی فروشگاه‌ها به تأخیر افتاد؛ جست‌وجو ادامه دارد.": {
+      "en": "Some stores are taking longer; the search continues.",
+      "ckb": "هەندێک فرۆشگا دواکەوتوون؛ گەڕان بەردەوامە.",
+      "ku": "Hin dikan dereng dimînin; lêgerîn berdewam e.",
+      "az-Arab": "بعضی ماغازالار گئجیکیر؛ آختاریش داوام ائدیر."
+    },
+    "بررسی قیمت‌ها انجام شد": {
+      "en": "Prices checked",
+      "ckb": "نرخەکان پشکنران",
+      "ku": "Biha hatin kontrolkirin",
+      "az-Arab": "قییمتلر یوخلاندی"
     }
   }
 }

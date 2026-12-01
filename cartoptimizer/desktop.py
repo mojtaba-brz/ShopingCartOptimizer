@@ -347,7 +347,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         report(completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=sum(len(e['products']) for e in entries.values()),
             stores=len({p.get('store_name') for e in entries.values() for p in e['products'] if p.get('store_name')}),
             active_workers=active_tasks,starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
-    progress('در حال راه‌اندازی موتور مرورگر…')
+    progress('آماده‌سازی جست‌وجوی کالاها…')
     driver = async_playwright()
     try:
         engine = await asyncio.wait_for(driver.start(), timeout=20)
@@ -366,7 +366,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             await context.set_geolocation({k:location[k] for k in ('latitude','longitude')})
         else:
             browser = None
-            progress('در حال باز کردن مرورگر جست‌وجو…')
+            progress('در حال آماده‌سازی جست‌وجوی لیست خرید…')
             for candidate in ([channel] if channel else ['chrome', 'msedge', None]):
                 try:
                     browser = await engine.chromium.launch(headless=True, timeout=15000, **({'channel':candidate} if candidate else {}), **(browser_options or {})); break
@@ -375,7 +375,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                 raise ValidationError('مرورگر جست‌وجو در دسترس نیست. Chrome یا Edge نصب کنید، یا اجرا کنید: py -m playwright install chromium')
             cleanup.push_async_callback(browser.close)
             context = await asyncio.wait_for(browser.new_context(geolocation={k:location[k] for k in ('latitude','longitude')}), timeout=15)
-        progress('در حال آماده‌سازی موقعیت و صفحه‌های سوپرمارکت دیجی‌کالا…')
+        progress('در حال بررسی موقعیت تحویل و فروشگاه‌ها…')
         await context.grant_permissions(['geolocation'], origin=HOME)
         await context.add_init_script(script=metadata_script+f'({sources["preference"]})("restore",{json.dumps(saved,ensure_ascii=False)})')
         async def lightweight(route):
@@ -395,7 +395,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                     limit = max(1, limit // 2); delayed = 0
                 if limit < budget['workers']:
                     budget['workers'] = limit
-                    progress(f'کاهش خودکار جست‌وجوی موازی به {limit} صفحه برای روان ماندن دستگاه')
+                    progress(f'در حال ادامهٔ بررسی کالاهای لیست خرید…')
 
         # Cold retailer pages are expensive. Warm at most two at once; warmed
         # pages still search independently up to the configured limit.
@@ -427,7 +427,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             if page: await page.close(); page = None
                             if number > 0:
                                 budget['workers'] = min(budget['workers'], number)
-                                progress('راه‌اندازی یک صفحه کامل نشد؛ جست‌وجو با صفحه‌های آماده ادامه دارد.')
+                                progress('بررسی بعضی فروشگاه‌ها به تأخیر افتاد؛ جست‌وجو ادامه دارد.')
                                 return
                             if attempt:
                                 raise ValidationError('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '+str(exc).splitlines()[0][:400]) from exc
@@ -448,7 +448,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         if remaining < 1:
                             entries[task['id']]['error']='بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.'
                             pending[task['id']]-=1
-                            progress('پایان بودجهٔ بررسی · '+task['name'])
+                            progress('بررسی این کالا کامل نشد · '+task['name'])
                             continue
                         options = {**task, 'coordinates':coordinates, 'seconds':min(remaining,page_seconds if task['kind']=='store' else item_seconds), 'max_stores':max_stores, 'fee_cache':fee_cache}
                         await page.evaluate('(x)=>CartwiseSearchTask.start(x)', options)
@@ -456,7 +456,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         while True:
                             state = await page.evaluate('()=>window.cartwiseTask')
                             task_states[slot].update(products=state.get('products',0),detail=state.get('detail',''))
-                            progress('جست‌وجوی موازی · '+task['name']+' · '+state.get('detail',''))
+                            progress('در حال بررسی کالا · '+task['name']+' · '+state.get('detail',''))
                             if state.get('fatal'): raise ValidationError(state['fatal'])
                             if state.get('done'): break
                             if time.monotonic()>until: raise ValidationError('صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.')
@@ -480,7 +480,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             pending[task['id']]+=1
                             await queue.put({**task,**child})
                         pending[task['id']]-=1
-                        progress('صفحه بررسی شد · '+task['name'])
+                        progress('بررسی قیمت‌ها انجام شد · '+task['name'])
                     finally:
                         active_tasks -= 1
                         task_states.pop(slot,None)

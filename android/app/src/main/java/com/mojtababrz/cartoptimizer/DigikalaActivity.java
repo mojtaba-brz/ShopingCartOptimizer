@@ -76,7 +76,7 @@ public final class DigikalaActivity extends Activity {
     private AlertDialog geolocationDialog;
     private JSONArray autoItems, autoResults;
     private int autoIndex, stableCount;
-    private String lastFingerprint="", priorFingerprint="", autoQuery="", scanLocation="", scanMode="";
+    private String lastFingerprint="", priorFingerprint="", autoQuery="", scanLocation="", scanMode="",scanCoordinates="";
     private long scanStarted;
     private boolean scanning, sameQuery;
     private JSONArray collectedProducts;
@@ -495,7 +495,7 @@ public final class DigikalaActivity extends Activity {
         if(!DeliveryChoice.validCoordinates(point))point=RetailerSession.deliveryCoordinates();
         RetailerSession.confirmJetDelivery(data.optString("location",""),point);
         if(autoItems!=null && locationOnly) {
-            scanLocation=RetailerSession.deliveryLocation();scanMode=mode;locationOnly=false;scanning=true;showProgress(AppLanguage.text(DigikalaActivity.this,"آدرس بازیابی شد"),AppLanguage.text(DigikalaActivity.this,"آماده‌سازی جست‌وجوی کالاها…"));
+            scanLocation=RetailerSession.deliveryLocation();scanMode=mode;scanCoordinates=RetailerSession.deliveryCoordinates();locationOnly=false;scanning=true;showProgress(AppLanguage.text(DigikalaActivity.this,"آدرس بازیابی شد"),AppLanguage.text(DigikalaActivity.this,"آماده‌سازی جست‌وجوی کالاها…"));
             read.setVisibility(android.view.View.GONE);
             if(DeliveryChoice.validCoordinates(point)){
                 final String fixedPoint=point;addressFallback.setVisibility(android.view.View.GONE);
@@ -503,7 +503,7 @@ public final class DigikalaActivity extends Activity {
                     public void progress(int done,int products,int stores,int active,String detail){autoIndex=done;showProgress("search",detail);}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
                     public void failed(String error){finishAutoError(error);}
-                });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(activityResumed);searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی موازی ناموفق بود.");}
+                });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(activityResumed);searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی کالاها ناموفق بود.");}
             }else scanHandler.postDelayed(this::nextSearch,500);return;
         }
         data.put("checkout_only",cartOnly);
@@ -515,7 +515,7 @@ public final class DigikalaActivity extends Activity {
     }
     private boolean changedDelivery(JSONObject data){
         JSONObject pref=data.optJSONObject("delivery_preference");
-        String current=pref==null?"":pref.optString("coordinates"),expected=RetailerSession.deliveryCoordinates();
+        String current=pref==null?"":pref.optString("coordinates"),expected=DeliveryChoice.validCoordinates(scanCoordinates)?scanCoordinates:RetailerSession.deliveryCoordinates();
         if(DeliveryChoice.validCoordinates(current)&&DeliveryChoice.validCoordinates(expected))return !DeliveryChoice.sameCoordinates(current,expected);
         String label=DeliveryChoice.label(data.optString("location"));return DeliveryChoice.usableLabel(label)&&!label.equals(scanLocation);
     }
@@ -706,7 +706,7 @@ public final class DigikalaActivity extends Activity {
             return;
         }
         scanHandler.removeCallbacks(cartTimeout);
-        try {JSONObject result=new JSONObject();result.put("source","digikala-automatic");result.put("location",scanLocation);result.put("coordinates",RetailerSession.deliveryCoordinates());result.put("shipment_type",scanMode);result.put("captured_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(new java.util.Date()));result.put("items",autoResults);result.put("resources",searchResources==null?SearchBudget.read(this):searchResources);result.put("account_status",JetAccount.status(this));result.put("account_notice",accountNotice);result.put("checkout_quotes",checkoutQuotes);result.put("fee_checks",searchResources==null?new JSONArray():searchResources.optJSONArray("fee_checks"));returnAuto(result);}
+        try {JSONObject result=new JSONObject();result.put("source","digikala-automatic");result.put("location",scanLocation);result.put("coordinates",scanCoordinates);result.put("shipment_type",scanMode);result.put("captured_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(new java.util.Date()));result.put("items",autoResults);result.put("resources",searchResources==null?SearchBudget.read(this):searchResources);result.put("account_status",JetAccount.status(this));result.put("account_notice",accountNotice);result.put("checkout_quotes",checkoutQuotes);result.put("fee_checks",searchResources==null?new JSONArray():searchResources.optJSONArray("fee_checks"));returnAuto(result);}
         catch(Exception e){finishAutoError("آماده‌سازی نتیجه ناموفق بود.");}
     }
     private void completeAccount(){
