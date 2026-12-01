@@ -4,38 +4,34 @@ import android.os.Handler;
 import android.os.Looper;
 import android.widget.TextView;
 
-/** Animate actual status changes only, coalescing rapid updates without restarting each poll. */
+/** Animate only the changed suffix of a real task row, at 200 words per minute. */
 final class ProgressTyping {
     private final TextView view;
     private final Handler handler=new Handler(Looper.getMainLooper());
-    private String current="",pending="";
+    private String current="";
     private int shown;
     private long interval;
-    private boolean running;
     ProgressTyping(TextView view){this.view=view;}
+    TextView view(){return view;}
     static long characterInterval(String text){
         String value=text.trim();
         int words=value.isEmpty()?0:value.split("\\s+").length;
-        return Math.max(1,Math.round(800.0*words/Math.max(1,text.codePointCount(0,text.length()))));
+        return Math.max(1,Math.round(300.0*words/Math.max(1,text.codePointCount(0,text.length()))));
     }
-    void show(String value,boolean newStage){
-        if(value==null||value.isEmpty())return;
-        if(value.equals(current))return;
-        if(newStage||!running){handler.removeCallbacksAndMessages(null);pending="";begin(value);}
-        else pending=value;
-    }
-    private void begin(String value){
-        current=value;shown=0;interval=characterInterval(value);running=true;view.setText("");tick.run();
+    void show(String value,boolean reset){
+        if(value==null||value.equals(current))return;
+        handler.removeCallbacksAndMessages(null);
+        int keep=0,limit=Math.min(shown,Math.min(current.length(),value.length()));
+        if(!reset)while(keep<limit&&current.charAt(keep)==value.charAt(keep))keep++;
+        if(keep>0&&Character.isHighSurrogate(value.charAt(keep-1)))keep--;
+        current=value;shown=keep;interval=characterInterval(value);
+        view.setText(value.substring(0,shown));
+        tick.run();
     }
     private final Runnable tick=new Runnable(){@Override public void run(){
-        if(shown<current.length()){
-            shown=current.offsetByCodePoints(shown,1);view.setText(current.substring(0,shown));
-            handler.postDelayed(this,interval);return;
-        }
-        running=false;
-        if(!pending.isEmpty()&&!pending.equals(current)){
-            String next=pending;pending="";begin(next);
-        }
+        if(shown>=current.length())return;
+        shown=current.offsetByCodePoints(shown,1);view.setText(current.substring(0,shown));
+        if(shown<current.length())handler.postDelayed(this,interval);
     }};
-    void stop(){handler.removeCallbacksAndMessages(null);running=false;pending="";}
+    void stop(){handler.removeCallbacksAndMessages(null);}
 }

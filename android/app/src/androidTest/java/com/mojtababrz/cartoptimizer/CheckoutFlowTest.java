@@ -76,16 +76,16 @@ public class CheckoutFlowTest {
             assertEquals(0,result.getJSONArray("checkout_quotes").length());
         }finally{InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);new DeliveryChoice(context).clear();}
     }
-    @Test public void statusTypingUsesSeventyFiveWordsPerMinuteAndDoesNotRestartUnchangedMessages()throws Exception{
+    @Test public void taskTypingUsesTwoHundredWordsPerMinuteAndDoesNotRestartUnchangedMessages()throws Exception{
         String value="در حال بررسی کالا";
         long interval=ProgressTyping.characterInterval(value);
-        assertTrue(Math.abs(interval*value.codePointCount(0,value.length())-3200)<=value.length());
+        assertTrue(Math.abs(interval*value.codePointCount(0,value.length())-1200)<=value.length());
         AtomicReference<android.widget.TextView> view=new AtomicReference<>();AtomicReference<ProgressTyping> typing=new AtomicReference<>();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             scenario.onActivity(a->{view.set(new android.widget.TextView(a));typing.set(new ProgressTyping(view.get()));typing.get().show(value,true);assertEquals("د",view.get().getText().toString());});
-            Thread.sleep(800);
+            Thread.sleep(300);
             scenario.onActivity(a->{String before=view.get().getText().toString();assertTrue(before.length()>1&&before.length()<value.length());typing.get().show(value,false);assertEquals(before,view.get().getText().toString());});
-            Thread.sleep(3000);
+            Thread.sleep(1300);
             scenario.onActivity(a->{assertEquals(value,view.get().getText().toString());typing.get().stop();});
         }finally{InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{if(typing.get()!=null)typing.get().stop();});}
     }
