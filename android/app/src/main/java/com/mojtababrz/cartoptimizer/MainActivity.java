@@ -131,7 +131,7 @@ public final class MainActivity extends Activity {
 
     private void schedulePreflight() {
         final WebView view=webView;
-        if(!resumed||!plannerReady||preflightStarted||view==null||SearchForegroundService.isActive()||SearchResult.hasPending(this)||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
+        if(!resumed||!plannerReady||preflightStarted||view==null||SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
         view.postDelayed(()->{
             if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed())return;
             preflightStarted=true;
@@ -240,6 +240,8 @@ public final class MainActivity extends Activity {
     }
 
     private void launchAutomaticSearch(String items,String cache) {
+        if(SearchForegroundService.isActive()){toast(AppLanguage.text(this,"جست‌وجوی قبلی هنوز در پس‌زمینه ادامه دارد؛ پس از پایان آن دوباره تلاش کنید."));return;}
+        if(SearchResult.hasPending(this)||deliveringPendingSearchResult){toast(AppLanguage.text(this,"نتیجهٔ جست‌وجوی قبلی در حال آماده‌سازی است؛ کمی صبر کنید."));return;}
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED
             &&!getSharedPreferences("cartwise-preferences",MODE_PRIVATE).getBoolean("search-notification-prompted",false)) {
             queuedAutoItems=items;queuedFeeCache=cache;
