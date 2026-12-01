@@ -49,6 +49,7 @@ public final class MainActivity extends Activity {
             for (String name : new String[]{"qwen2.5-1.5b-int8.litertlm", "qwen3-1.7b-int4.litertlm", "qwen3-0.6b-mixed-int4.litertlm", "offline-model.download"})
                 new java.io.File(getFilesDir(), name).delete();
         });
+        createPlanner();
     }
 
     private void createPlanner() {
