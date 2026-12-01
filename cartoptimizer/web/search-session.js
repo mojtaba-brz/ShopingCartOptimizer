@@ -34,7 +34,7 @@
   constructor(){this.entries=new Map();this.quotes=[];this.context='';}
   reset(context,restore=true){this.entries.clear();this.quotes=storedFees(context);this.context=context;if(restore)for(const entry of storedResults(context))this.entries.set(entry.key,{row:entry.row,time:entry.time});}
   feeCache(delivery){return {coordinates:delivery.coordinates||'',shipment_type:delivery.shipment_type||'',checks:storedChecks(this.context).filter(c=>!c.observed||this.quotes.some(q=>q.store_id===c.store_id&&q.store_type===c.store_type&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Object.keys(q.fields||{}).length))};}
-  key(item){return JSON.stringify([item.query||item.name,item.department||'supermarket']);}
+  key(item){const query=String(item.query||item.name||'');return root.CartwiseTypes?.norm?root.CartwiseTypes.norm(query):query.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim().toLowerCase();}
   pending(items,context,all=false,missing=[]){
    if(all){this.reset(context,false);clearResults(context);}else if(context!==this.context)this.reset(context);
    const now=Date.now(),retry=new Set(missing),pending=[];

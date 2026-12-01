@@ -34,7 +34,7 @@
   resetDialog.querySelector('form').onsubmit=e=>{e.preventDefault();complete(e.submitter?.value||'cancel');};
   resetDialog.oncancel=e=>{e.preventDefault();complete('cancel');};resetDialog.showModal();
  }
- function currentItems(){const rows=[],byName=new Map();for(const i of state.items){const department=CartwiseTypes.item(i),key=department+'|'+CartwiseAuto.normalize(i.name);if(!CartwiseAuto.normalize(i.name))throw Error('نام کالا را وارد کنید.');if(byName.has(key)){byName.get(key).quantity+=i.quantity;if(byName.get(key).quantity>50)throw Error('تعداد هر قلم حداکثر ۵۰ است.');}else{const row={id:i.id,name:i.name,quantity:i.quantity,query:cmp.query(i.name)||i.name,department};rows.push(row);byName.set(key,row);}}return rows;}
+ function currentItems(){return state.items.map(i=>{const department=CartwiseTypes.item(i);if(!CartwiseAuto.normalize(i.name))throw Error('نام کالا را وارد کنید.');return {id:i.id,name:i.name,quantity:i.quantity,query:cmp.query(i.name)||i.name,department};});}
  function delivery(){try{return JSON.parse(window.CartwiseRetailer.savedDelivery()||'{}');}catch{return {};}}
  function context(d=delivery()){const xy=String(d.coordinates||'').split('|');return JSON.stringify([d.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d.location||'']);}
  function invalidateContext(){if(!lastResult||context(lastResult)===context())return false;calculation++;lastResult=null;selected={};quantities={};plans.clear();if(sheet.open)sheet.close();$('results').innerHTML='<p class="card">موقعیت یا روش ارسال تغییر کرد؛ برای این آدرس دوباره جست‌وجو کنید.</p>';return true;}
@@ -42,8 +42,8 @@
  window.addEventListener('cartwise:item-renamed',event=>{
   const id=event.detail?.id,name=String(event.detail?.name||'').trim(),item=state.items.find(row=>row.id===id);
   if(!item||!name)return;
-  const department=CartwiseTypes.item(item),normalized=CartwiseAuto.normalize(name);
-  const duplicate=state.items.some(row=>row.id!==id&&CartwiseTypes.item(row)===department&&CartwiseAuto.normalize(row.name)===normalized);
+  const normalized=CartwiseAuto.normalize(name);
+  const duplicate=state.items.some(row=>row.id!==id&&CartwiseAuto.normalize(row.name)===normalized);
   if(duplicate)forceSearchIds.delete(id);else forceSearchIds.add(id);
   delete selected[id];delete quantities[id];
   if(!duplicate){calculation++;lastResult=null;plans.clear();if(sheet.open)sheet.close();}
