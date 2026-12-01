@@ -1,5 +1,6 @@
 'use strict';
 const p=new URLSearchParams(location.search);
+document.documentElement.dataset.theme=['simple','modern','traditional'].includes(p.get('theme'))?p.get('theme'):'simple';
 document.documentElement.dataset.colorScheme=p.get('night')==='true'?'dark':'light';
 const element=document.getElementById('map'),choose=document.getElementById('choose');
 const map=CartwiseMap.mount(element,{latitude:Number(p.get('lat')),longitude:Number(p.get('lon'))});

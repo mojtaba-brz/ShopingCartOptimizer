@@ -32,12 +32,12 @@ final class JetAddressPicker {
         LinearLayout body=new LinearLayout(activity);body.setOrientation(LinearLayout.VERTICAL);body.setLayoutDirection(AppLanguage.direction(activity));body.setPadding(28,16,28,8);
         TextView hint=new TextView(activity);hint.setText(AppLanguage.text(activity,"شهر، محله یا خیابان را جست‌وجو کنید. برای انتخاب نشانی، نیازی به GPS یا بازشدن نقشه نیست."));hint.setTextSize(15);body.addView(hint);
         query=new EditText(activity);query.setId(R.id.address_query);query.setSingleLine(true);query.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(200)});query.setHint(AppLanguage.text(activity,"مثلاً تهران، میدان ونک"));query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);body.addView(query,new LinearLayout.LayoutParams(-1,-2));
-        search=button(AppLanguage.text(activity,"جست‌وجوی نشانی"),R.id.address_search);body.addView(search);search.setOnClickListener(v->search());
+        search=button(AppLanguage.text(activity,"جست‌وجوی نشانی"),R.id.address_search);AppAppearance.button(search,true);body.addView(search,new LinearLayout.LayoutParams(-1,-2));search.setOnClickListener(v->search());
         progress=new ProgressBar(activity);progress.setVisibility(View.GONE);body.addView(progress,new LinearLayout.LayoutParams(56,56));
         message=new TextView(activity);message.setId(R.id.address_message);message.setPadding(0,12,0,12);message.setText(AppLanguage.text(activity,"یک نشانی را از نتایج انتخاب کنید."));body.addView(message);
         ScrollView scroll=new ScrollView(activity);results=new LinearLayout(activity);results.setOrientation(LinearLayout.VERTICAL);results.setId(R.id.address_results);scroll.addView(results);body.addView(scroll,new LinearLayout.LayoutParams(-1,(int)(220*activity.getResources().getDisplayMetrics().density)));
         confirm=button(AppLanguage.text(activity,"تأیید این موقعیت"),R.id.address_confirm);confirm.setEnabled(false);
-        Button map=button(AppLanguage.text(activity,"انتخاب روی نقشهٔ برنامه"),R.id.address_map);body.addView(map);map.setOnClickListener(v->{String point=selected==null?new DeliveryChoice(activity).coordinates():selected.coordinates;mapDialog=new DeliveryMap(activity,point,p->{if(closed)return;selected=p;confirm.setEnabled(true);message.setText(AppLanguage.text(activity,"در حال بررسی نشانی…"));verify();});mapDialog.show();});
+        Button map=button(AppLanguage.text(activity,"انتخاب روی نقشهٔ برنامه"),R.id.address_map);body.addView(map,new LinearLayout.LayoutParams(-1,-2));map.setOnClickListener(v->{String point=selected==null?new DeliveryChoice(activity).coordinates():selected.coordinates;mapDialog=new DeliveryMap(activity,point,p->{if(closed)return;selected=p;confirm.setEnabled(true);message.setText(AppLanguage.text(activity,"در حال بررسی نشانی…"));verify();});mapDialog.show();});
         ScrollView content=new ScrollView(activity);content.addView(body);
         dialog=new AlertDialog.Builder(activity).setTitle(AppLanguage.text(activity,"موقعیت تحویل")).setView(content).setPositiveButton(AppLanguage.text(activity,"تأیید این موقعیت"),null).setNegativeButton(AppLanguage.text(activity,"انصراف"),(d,w)->listener.cancelled()).create();
         dialog.setOnCancelListener(d->listener.cancelled());dialog.setOnDismissListener(d->close());
@@ -47,8 +47,8 @@ final class JetAddressPicker {
             if(DeliveryChoice.label(s.toString()).length()>=2)main.postDelayed(delayedSearch,650);
         }public void afterTextChanged(Editable e){}});
     }
-    private Button button(String text,int id){Button b=new Button(activity);b.setText(text);b.setId(id);b.setTextColor(AppAppearance.accent(activity));return b;}
-    void show(){dialog.show();confirm=dialog.getButton(AlertDialog.BUTTON_POSITIVE);confirm.setId(R.id.address_confirm);confirm.setEnabled(false);confirm.setOnClickListener(v->verify());dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
+    private Button button(String text,int id){Button b=new Button(activity);b.setText(text);b.setId(id);AppAppearance.button(b,false);return b;}
+    void show(){dialog.show();AppAppearance.dialogButtons(dialog);confirm=dialog.getButton(AlertDialog.BUTTON_POSITIVE);confirm.setId(R.id.address_confirm);confirm.setEnabled(false);confirm.setOnClickListener(v->verify());dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
     boolean isShowing(){return !closed&&dialog.isShowing();}
     void dismiss(){dialog.dismiss();close();}
     private boolean current(int ticket){return !closed&&ticket==generation&&!activity.isFinishing()&&!activity.isDestroyed();}
@@ -59,7 +59,7 @@ final class JetAddressPicker {
         int ticket=++generation;selected=null;confirm.setEnabled(false);results.removeAllViews();progress.setVisibility(View.VISIBLE);message.setText(AppLanguage.text(activity,"در حال جست‌وجوی نشانی در سوپرمارکت دیجی‌کالا…"));
         io.execute(()->{try{List<JetAddressClient.Point> points=client.search(text);main.post(()->{
             if(!current(ticket))return;progress.setVisibility(View.GONE);message.setText(points.isEmpty()?AppLanguage.text(activity,"نشانی پیدا نشد؛ نام شهر و خیابان را کامل‌تر بنویسید."):AppLanguage.text(activity,"نشانی موردنظر را انتخاب کنید."));
-            for(JetAddressClient.Point point:points){Button row=button(point.title+"\n"+point.label,View.NO_ID);row.setAllCaps(false);results.addView(row);row.setOnClickListener(v->{if(verifying)return;selected=point;confirm.setEnabled(true);message.setText(AppLanguage.text(activity,"انتخاب شما: ")+point.label);android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)activity.getSystemService(Activity.INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.hideSoftInputFromWindow(query.getWindowToken(),0);});}
+            for(JetAddressClient.Point point:points){Button row=button(point.title+"\n"+point.label,View.NO_ID);row.setAllCaps(false);row.setGravity(android.view.Gravity.START|android.view.Gravity.CENTER_VERTICAL);LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,-2);rp.bottomMargin=AppAppearance.dp(activity,6);results.addView(row,rp);row.setOnClickListener(v->{if(verifying)return;selected=point;confirm.setEnabled(true);message.setText(AppLanguage.text(activity,"انتخاب شما: ")+point.label);android.view.inputmethod.InputMethodManager keyboard=(android.view.inputmethod.InputMethodManager)activity.getSystemService(Activity.INPUT_METHOD_SERVICE);if(keyboard!=null)keyboard.hideSoftInputFromWindow(query.getWindowToken(),0);});}
         });}catch(Exception e){main.post(()->{if(current(ticket)){progress.setVisibility(View.GONE);message.setText(AppLanguage.text(activity,"پاسخی از سوپرمارکت دیجی‌کالا دریافت نشد؛ دوباره جست‌وجو کنید یا از نقشه استفاده کنید."));}});}});
     }
     private void verify(){

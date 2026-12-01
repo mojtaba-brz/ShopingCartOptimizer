@@ -44,7 +44,11 @@ final class DeliveryMap {
         title.setText(AppLanguage.text(activity,"انتخاب موقعیت روی نقشه"));
         title.setTextColor(AppAppearance.accent(activity));title.setTextSize(20);
         title.setPadding(0,0,0,pad);
-        body.addView(title,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout header=new LinearLayout(activity);header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+        Button back=new Button(activity);back.setId(R.id.address_close_map);back.setText(AppLanguage.text(activity,"بستن نقشه"));AppAppearance.button(back,false);back.setOnClickListener(v->dismiss());
+        LinearLayout.LayoutParams closeParams=new LinearLayout.LayoutParams(-2,-2);closeParams.setMarginStart(pad);header.addView(back,closeParams);
+        body.addView(header,new LinearLayout.LayoutParams(-1,-2));
 
         // A weighted, measured viewport, not a wrap-content WebView inside AlertDialog's
         // custom panel. The window and the web document now share the same actual height.
@@ -59,9 +63,6 @@ final class DeliveryMap {
         loading.setBackgroundColor(AppAppearance.paper(activity));
         loading.setText(AppLanguage.text(activity,"در حال آماده‌سازی نقشه…"));
         viewport.addView(loading,new FrameLayout.LayoutParams(-1,-1));
-        Button back=new Button(activity);back.setId(R.id.address_close_map);
-        back.setText(AppLanguage.text(activity,"بستن نقشه"));back.setOnClickListener(v->dismiss());
-        body.addView(back,new LinearLayout.LayoutParams(-1,-2));
         dialog.setContentView(body);
         dialog.setOnDismissListener(d->close());
 
@@ -90,7 +91,7 @@ final class DeliveryMap {
             }
         },"CartwiseMapBridge");
         String[] xy=DeliveryChoice.validCoordinates(coordinates)?coordinates.split("\\|"):new String[]{"35.6892","51.389"};
-        url="https://appassets.androidplatform.net/assets/map.html?lat="+Uri.encode(xy[0])+"&lon="+Uri.encode(xy[1])+"&lang="+Uri.encode(AppLanguage.get(activity))+"&night="+AppAppearance.night(activity);
+        url="https://appassets.androidplatform.net/assets/map.html?lat="+Uri.encode(xy[0])+"&lon="+Uri.encode(xy[1])+"&lang="+Uri.encode(AppLanguage.get(activity))+"&night="+AppAppearance.night(activity)+"&theme="+Uri.encode(AppAppearance.theme(activity));
     }
     private static String version(Activity a){try{return a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception ignored){return "unknown";}}
     private static int dp(Activity a,int value){return Math.round(value*a.getResources().getDisplayMetrics().density);}

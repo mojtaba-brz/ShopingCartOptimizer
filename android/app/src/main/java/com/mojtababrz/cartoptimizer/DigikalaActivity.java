@@ -125,19 +125,21 @@ public final class DigikalaActivity extends Activity {
                 insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
             return insets;
         });
-        LinearLayout toolbar = new LinearLayout(this);
+        LinearLayout toolbar = new LinearLayout(this);toolbar.setOrientation(LinearLayout.VERTICAL);
+        toolbar.setBackgroundColor(AppAppearance.surface(this));toolbar.setPadding(AppAppearance.dp(this,12),AppAppearance.dp(this,8),AppAppearance.dp(this,12),AppAppearance.dp(this,8));
+        LinearLayout secondaryActions=new LinearLayout(this),mainActions=new LinearLayout(this);
+        toolbar.addView(secondaryActions,new LinearLayout.LayoutParams(-1,-2));toolbar.addView(mainActions,new LinearLayout.LayoutParams(-1,-2));
         Button back = new Button(this); back.setText(AppLanguage.text(DigikalaActivity.this,automated()?"توقف جست‌وجو":"بازگشت")); back.setOnClickListener(v -> handleBack());
-        toolbar.addView(back);
+        back.setId(R.id.retailer_back);AppAppearance.button(back,false);
         read = new Button(this); read.setText(autoItems!=null && locationOnly ? AppLanguage.text(DigikalaActivity.this,"ثبت موقعیت و شروع") : locationOnly ? AppLanguage.text(DigikalaActivity.this,"ثبت موقعیت") : AppLanguage.text(DigikalaActivity.this,"خواندن کالاها"));
         if(cartOnly)read.setText(AppLanguage.text(DigikalaActivity.this,"خواندن سبد"));
         if(accountOnly)read.setText(AppLanguage.text(this,"ورود انجام شد"));
-        read.setOnClickListener(v -> {if(accountOnly)completeAccount();else capture();}); toolbar.addView(read);
+        read.setId(R.id.retailer_read);AppAppearance.button(read,true);read.setOnClickListener(v -> {if(accountOnly)completeAccount();else capture();});addAction(mainActions,read);addAction(mainActions,back);
         Button home = new Button(this); home.setText(AppLanguage.text(DigikalaActivity.this,"تغییر موقعیت"));
-        home.setOnClickListener(v -> beginLocationChange()); toolbar.addView(home);
-        closeMap=new Button(this);closeMap.setId(R.id.address_close_map);closeMap.setText(AppLanguage.text(DigikalaActivity.this,"بستن نقشه"));closeMap.setVisibility(android.view.View.GONE);closeMap.setOnClickListener(v->closeOfficialMap());toolbar.addView(closeMap);
+        AppAppearance.button(home,false);home.setOnClickListener(v -> beginLocationChange());addAction(secondaryActions,home);
+        closeMap=new Button(this);closeMap.setId(R.id.address_close_map);closeMap.setText(AppLanguage.text(DigikalaActivity.this,"بستن نقشه"));closeMap.setVisibility(android.view.View.GONE);closeMap.setOnClickListener(v->closeOfficialMap());AppAppearance.button(closeMap,false);addAction(secondaryActions,closeMap);
         if(automated()){home.setVisibility(android.view.View.GONE);if(!locationOnly||!deliveryChoice.location().isEmpty()||preparing)read.setVisibility(android.view.View.GONE);}
         if(accountOnly||accountQuote){home.setVisibility(android.view.View.GONE);back.setText(AppLanguage.text(this,"بازگشت به برنامه"));}
-        root.addView(toolbar);
         status = new TextView(this); status.setPadding(16,8,16,8);
         status.setText(RetailerSession.mode(deliveryChoice.mode()) ? AppLanguage.text(DigikalaActivity.this,"نشست سوپرمارکت دیجی‌کالا حفظ شده است؛ فقط برای تغییر آدرس، «تغییر موقعیت» را بزنید.") : AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید. جست‌وجوی آدرس و نقشه در دسترس است.")); root.addView(status);
         if(locationOnly && !automated()) RetailerSession.changingLocation();
@@ -146,6 +148,7 @@ public final class DigikalaActivity extends Activity {
         FrameLayout content=new FrameLayout(this);content.addView(shop,new FrameLayout.LayoutParams(-1,-1));
         root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
         buildProgress(content);
+        root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         if(automated())showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),AppLanguage.text(DigikalaActivity.this,"پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…"));
         WebSettings s = shop.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true);
@@ -453,7 +456,7 @@ public final class DigikalaActivity extends Activity {
                 // First selection, explicit change, or a different retailer context needs confirmation.
                 AlertDialog dialog=new AlertDialog.Builder(this).setTitle(locationOnly ? AppLanguage.text(DigikalaActivity.this,"ثبت آدرس تحویل") : AppLanguage.text(DigikalaActivity.this,"خواندن قیمت‌های روز"))
                     .setView(form).setPositiveButton(AppLanguage.text(DigikalaActivity.this,"ادامه"),null).setNegativeButton(AppLanguage.text(DigikalaActivity.this,"انصراف"),null).create();
-                dialog.setOnShowListener(v -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+                dialog.setOnShowListener(v -> {AppAppearance.dialogButtons(dialog);dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
                     if (modes.getCheckedRadioButtonId()==-1) { label.setText(AppLanguage.text(DigikalaActivity.this,"روش ارسال فعلی سوپرمارکت دیجی‌کالا را انتخاب کنید.\n")+selectedLocation); return; }
                     try {
                         String selectedMode=modes.getCheckedRadioButtonId()==R.id.delivery_instant?"on_demand":"scheduled";
@@ -463,7 +466,7 @@ public final class DigikalaActivity extends Activity {
                         deliveryChoice.remember(selectedLocation,selectedMode);
                         completeCapture(data,selectedMode);dialog.dismiss();
                     } catch(Exception error) { status.setText(AppLanguage.text(DigikalaActivity.this,"اطلاعات کالا خوانده نشد؛ دوباره جست‌وجو کنید."));dialog.dismiss(); }
-                }));dialog.show();
+                });});dialog.show();
             } catch(Exception error) { status.setText(AppLanguage.text(DigikalaActivity.this,"صفحه خوانده نشد؛ جست‌وجوی کالا را باز کنید و دوباره تلاش کنید.")); }
         });
     }
@@ -473,8 +476,11 @@ public final class DigikalaActivity extends Activity {
         if(!location.isEmpty()) status.setText(AppLanguage.text(DigikalaActivity.this,"آدرس تحویل: ")+location+" · "+("scheduled".equals(RetailerSession.deliveryMode())?AppLanguage.text(DigikalaActivity.this,"زمان‌دار"):AppLanguage.text(DigikalaActivity.this,"فوری"))+AppLanguage.text(DigikalaActivity.this,"؛ جست‌وجوی کالا آماده است."));
         else status.setText(locationOnly?AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید و «ثبت موقعیت» را بزنید."):AppLanguage.text(DigikalaActivity.this,"آدرس در سوپرمارکت دیجی‌کالا حفظ می‌شود؛ برای عوض کردن آن «تغییر موقعیت» را بزنید."));
     }
+    private void addAction(LinearLayout row,Button button){
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,-2,1);p.setMargins(AppAppearance.dp(this,4),AppAppearance.dp(this,4),AppAppearance.dp(this,4),AppAppearance.dp(this,4));row.addView(button,p);
+    }
     private void buildProgress(FrameLayout parent) {
-        progressLayer=new LinearLayout(this);progressLayer.setOrientation(LinearLayout.VERTICAL);progressLayer.setGravity(android.view.Gravity.CENTER);progressLayer.setPadding(36,32,36,32);
+        progressLayer=new LinearLayout(this);progressLayer.setOrientation(LinearLayout.VERTICAL);progressLayer.setGravity(android.view.Gravity.CENTER);progressLayer.setPadding(AppAppearance.dp(this,16),AppAppearance.dp(this,12),AppAppearance.dp(this,16),AppAppearance.dp(this,12));
         int paper=AppAppearance.paper(this);progressLayer.setBackgroundColor(paper);
         scrollSpinner=new ProgressBar(this);scrollSpinner.setIndeterminate(true);
         int size=(int)(48*getResources().getDisplayMetrics().density);progressLayer.addView(scrollSpinner,new LinearLayout.LayoutParams(size,size));
@@ -485,9 +491,9 @@ public final class DigikalaActivity extends Activity {
         progressCount=new TextView(this);progressCount.setTextSize(14);progressCount.setGravity(android.view.Gravity.CENTER);progressCount.setPadding(0,12,0,12);progressLayer.addView(progressCount,new LinearLayout.LayoutParams(-1,-2));
         taskRows=new LinearLayout(this);taskRows.setOrientation(LinearLayout.VERTICAL);
         taskScroll=new android.widget.ScrollView(this);taskScroll.addView(taskRows,new android.widget.ScrollView.LayoutParams(-1,-2));
-        progressLayer.addView(taskScroll,new LinearLayout.LayoutParams(-1,(int)(180*getResources().getDisplayMetrics().density)));
+        progressLayer.addView(taskScroll,new LinearLayout.LayoutParams(-1,0,1));
         taskScroll.setVisibility(android.view.View.GONE);progressCount.setVisibility(android.view.View.GONE);progressBar.setVisibility(android.view.View.GONE);
-        addressFallback=new Button(this);addressFallback.setText(AppLanguage.text(DigikalaActivity.this,"انتخاب نشانی بدون GPS"));addressFallback.setVisibility(android.view.View.GONE);addressFallback.setOnClickListener(v->beginLocationChange());progressLayer.addView(addressFallback);
+        addressFallback=new Button(this);addressFallback.setText(AppLanguage.text(DigikalaActivity.this,"انتخاب نشانی بدون GPS"));addressFallback.setVisibility(android.view.View.GONE);addressFallback.setOnClickListener(v->beginLocationChange());AppAppearance.button(addressFallback,true);progressLayer.addView(addressFallback,new LinearLayout.LayoutParams(-1,-2));
         progressLayer.setVisibility(android.view.View.GONE);parent.addView(progressLayer,new FrameLayout.LayoutParams(-1,-1));
     }
     private String fa(int n){return AppLanguage.number(this,n);}

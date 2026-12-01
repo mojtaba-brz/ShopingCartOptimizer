@@ -36,7 +36,7 @@ public class CheckoutFlowTest {
                 assertTrue(done.await(5,TimeUnit.SECONDS));ready="true".equals(value.get());if(!ready)Thread.sleep(100);
             }
             assertTrue("Cart fixture loaded and retailer bridge isolated",ready);
-            scenario.onActivity(a->{ViewGroup root=(ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});
+            scenario.onActivity(a->{a.findViewById(R.id.retailer_read).performClick();});
             for(int n=0;n<80&&scenario.getState()!=Lifecycle.State.DESTROYED;n++)Thread.sleep(100);
             assertEquals(Lifecycle.State.DESTROYED,scenario.getState());assertEquals(Activity.RESULT_OK,scenario.getResult().getResultCode());
             JSONObject quote=new JSONObject(scenario.getResult().getResultData().getStringExtra("live_data")).getJSONObject("checkout");

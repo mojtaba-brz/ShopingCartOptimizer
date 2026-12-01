@@ -40,11 +40,11 @@ public class AccountSessionTest {
         try(ActivityScenario<DigikalaActivity> a=ActivityScenario.launchActivityForResult(login)){
             AtomicReference<WebView> ref=new AtomicReference<>();a.onActivity(x->{ref.set(RetailerFixtures.browser(x));RetailerFixtures.load(ref.get(),"https://www.digikalajet.com/user/login","<div id='root'><input type='tel' value='fixture-only'><button>ادامه</button></div>");});
             waitFor(ref.get(),"Boolean(document.querySelector('input[type=tel]'))");
-            a.onActivity(x->{ViewGroup root=(ViewGroup)((ViewGroup)x.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});Thread.sleep(300);
+            a.onActivity(x->{x.findViewById(R.id.retailer_read).performClick();});Thread.sleep(300);
             assertNotEquals("Unfinished login stays open",Lifecycle.State.DESTROYED,a.getState());assertEquals("disconnected",JetAccount.status(context));
             a.onActivity(x->RetailerFixtures.load(ref.get(),"https://www.digikalajet.com/profile","<div id='root'><button>خروج از حساب</button></div><script>localStorage.setItem('fixture-session','private-fixture')</script>"));
             waitFor(ref.get(),"document.body.innerText.includes('خروج از حساب')");
-            a.onActivity(x->{ViewGroup root=(ViewGroup)((ViewGroup)x.findViewById(android.R.id.content)).getChildAt(0);((Button)((ViewGroup)root.getChildAt(0)).getChildAt(1)).performClick();});
+            a.onActivity(x->{x.findViewById(R.id.retailer_read).performClick();});
             for(int n=0;n<100&&a.getState()!=Lifecycle.State.DESTROYED;n++)Thread.sleep(100);
             assertEquals(Lifecycle.State.DESTROYED,a.getState());assertEquals("signed_in",JetAccount.status(context));assertFalse(a.getResult().getResultData().getStringExtra("account_data").contains("private-fixture"));
         }
