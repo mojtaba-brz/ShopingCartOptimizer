@@ -34,15 +34,21 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  // Independent enumeration: merchant assignment + separately charged store fees.
  for(let seed=1;seed<=15;seed++){
   const is=[item('m','شیر'),item('b','نان'),item('c','پنیر')],rs=is.map((i,n)=>({id:i.id,products:['a','b','c'].map((store,k)=>product(i.name,store,10+(seed*17+n*13+k*29)%100))}));
-  let expected=Infinity;for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){const picks=[a,b,c],stores=new Set(picks);const cost=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0)+stores.size*30;expected=Math.min(expected,cost);}
+  const winners=new Map(),refs=rs.map(r=>Math.min(...r.products.map(p=>p.regular_price)));for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){const picks=[a,b,c],stores=new Set(picks),key=[...stores].sort().join(',');const cost=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0)+stores.size*30,score=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price/refs[n],0),old=winners.get(key);if(!old||score<old.score-1e-9||Math.abs(score-old.score)<1e-9&&cost<old.cost)winners.set(key,{cost,score});}const expected=Math.min(...[...winners.values()].map(v=>v.cost));
   const got=await basket.solve(is,rs,['a','b','c'].map(s=>quote(s,30)),{},{},{state_limit:80000,solve_ms:800});assert.equal(got.best.total,expected);assert.equal(got.three.total,expected);
  }
  const large=Array.from({length:15},(_,n)=>item('item'+n,'کالا'+n)),largeRows=large.map((i,n)=>({id:i.id,products:[product(i.name,'unique'+n,1),product(i.name,n<8?'sharedA':'sharedB',2)]}));
  const cover=await basket.solve(large,largeRows,[],{},{},{state_limit:1000,solve_ms:50});assert.ok(cover.best);assert.ok(cover.best.carts.length<=3,'Shared-store seed prevents a false no-plan result');
  const free=await basket.solve(items,results,[quote('a',200,{free_delivery_over:{value:1000}}),quote('b',200,{free_delivery_over:{value:200}})]);assert.equal(free.single.carts[0].delivery_fee,0);assert.equal(free.best.total,230);
- // Compare basket bills separately from unit-price ranking for individual items.
+ // Product/package choice within the same merchant is always unit-price-first.
  const sized=await basket.solve([item('r','برنج 1 کیلوگرم')],[{id:'r',products:[product('برنج 1 کیلوگرم','a',100),product('برنج 2 کیلوگرم','a',150)]}],[quote('a',20)]);
- for(const mode of ['best','single','two','three']){assert.equal(sized[mode].picks[0].total,1000,mode);assert.equal(sized[mode].total,120,mode);}assert.equal(sized.unit.picks[0].total,2000);assert.equal(sized.unit.total,170);
+ for(const mode of ['best','single','two','three']){assert.equal(sized[mode].picks[0].total,2000,mode);assert.equal(sized[mode].total,170,mode);}assert.equal(sized.unit.picks[0].total,2000);assert.equal(sized.unit.total,170);
+ // The cheaper small pack cannot displace the unit-price winner within a store;
+ // however a competing store's complete basket can beat that winner on fees.
+ const sizeRows=[{id:'r',products:[product('برنج 1 کیلوگرم','a',100),product('برنج 2 کیلوگرم','a',150),product('برنج 1 کیلوگرم','b',160)]}];
+ const sizeItems=[item('r','برنج 1 کیلوگرم')];
+ let byStore=await basket.solve(sizeItems,sizeRows,[quote('a',20),quote('b',30)]);assert.equal(byStore.best.total,170);assert.equal(byStore.best.picks[0].total,2000);
+ byStore=await basket.solve(sizeItems,sizeRows,[quote('a',80),quote('b',10)]);assert.equal(byStore.best.total,170);assert.equal(byStore.best.picks[0].product.store_id,'b');assert.equal(byStore.unit.picks[0].total,2000);
  // Preserve requested consumer pieces across different package sizes.
  const demand=[{id:'t',name:'دستمال کاغذی',quantity:3}],tissues=[{id:'t',products:[product('دستمال کاغذی 200 برگ بسته 10 عددی','a',100),product('دستمال کاغذی 200 برگ بسته 3 عددی','a',500),product('دستمال کاغذی 200 برگ','b',200)]}];
  for(const mode of ['best','single','two','three']){const v=(await basket.solve(demand,tissues))[mode];assert.equal(v.picks[0].consumer_total,3);assert.match(v.picks[0].product.title,/3 عددی/);}

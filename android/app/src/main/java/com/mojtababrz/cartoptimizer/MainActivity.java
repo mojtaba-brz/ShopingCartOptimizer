@@ -117,10 +117,10 @@ public final class MainActivity extends Activity {
         });
         webView.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onJsConfirm(WebView view, String url, String text, JsResult result) {
-                new AlertDialog.Builder(MainActivity.this).setMessage(text)
+                AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setMessage(text)
                     .setPositiveButton(AppLanguage.text(MainActivity.this,"ادامه"), (d, w) -> result.confirm())
                     .setNegativeButton(AppLanguage.text(MainActivity.this,"انصراف"), (d, w) -> result.cancel())
-                    .setOnCancelListener(d -> result.cancel()).show();
+                    .setOnCancelListener(d -> result.cancel()).show());
                 return true;
             }
         });
@@ -191,14 +191,14 @@ public final class MainActivity extends Activity {
             runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA));
         }
         @JavascriptInterface public void clearPrivateData() {
-            runOnUiThread(()->new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
+            runOnUiThread(()->AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
                 .setMessage(AppLanguage.text(MainActivity.this,"لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست سوپرمارکت دیجی‌کالا از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"پاک شود"),(dialog,which)->{
                     android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
                     SearchResult.clear(MainActivity.this);getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().clear().apply();
                     RetailerSession.discard();JetAccount.save(MainActivity.this,"disconnected");new DeliveryChoice(MainActivity.this).clear();
                     android.webkit.CookieManager.getInstance().removeAllCookies(ok->{android.webkit.WebStorage.getInstance().deleteAllData();if(webView!=null&&!isDestroyed())webView.evaluateJavascript("localStorage.clear();location.reload()",null);});
-                }).setNegativeButton(AppLanguage.text(MainActivity.this,"انصراف"),null).show());
+                }).setNegativeButton(AppLanguage.text(MainActivity.this,"انصراف"),null).show()));
         }
         @JavascriptInterface public void openDigikala(String itemId, String query, boolean locationOnly) {
             if (itemId == null || itemId.length() > 100 || query == null || query.length() > 300) return;
@@ -305,8 +305,8 @@ public final class MainActivity extends Activity {
             if(target!=webView||isFinishing()||isDestroyed())return;
             if("\"dialog\"".equals(value))return;
             if (!"\"list\"".equals(value)) webView.evaluateJavascript("document.querySelector('[data-tab=list]').click()", null);
-            else new AlertDialog.Builder(this).setMessage(AppLanguage.text(MainActivity.this,"از سبدچین خارج می‌شوید؟ لیست خرید روی این گوشی ذخیره می‌ماند."))
-                .setPositiveButton(AppLanguage.text(MainActivity.this,"خروج"), (d, w) -> finish()).setNegativeButton(AppLanguage.text(MainActivity.this,"ماندن"), null).show();
+            else AppAppearance.dialogButtons(new AlertDialog.Builder(this).setMessage(AppLanguage.text(MainActivity.this,"از سبدچین خارج می‌شوید؟ لیست خرید روی این گوشی ذخیره می‌ماند."))
+                .setPositiveButton(AppLanguage.text(MainActivity.this,"خروج"), (d, w) -> finish()).setNegativeButton(AppLanguage.text(MainActivity.this,"ماندن"), null).show());
         });
     }
     @Override public void onBackPressed() {handleBack();}

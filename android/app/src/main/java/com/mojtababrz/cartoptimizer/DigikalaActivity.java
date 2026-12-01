@@ -140,7 +140,7 @@ public final class DigikalaActivity extends Activity {
         closeMap=new Button(this);closeMap.setId(R.id.address_close_map);closeMap.setText(AppLanguage.text(DigikalaActivity.this,"بستن نقشه"));closeMap.setVisibility(android.view.View.GONE);closeMap.setOnClickListener(v->closeOfficialMap());AppAppearance.button(closeMap,false);addAction(secondaryActions,closeMap);
         if(automated()){home.setVisibility(android.view.View.GONE);if(!locationOnly||!deliveryChoice.location().isEmpty()||preparing)read.setVisibility(android.view.View.GONE);}
         if(accountOnly||accountQuote){home.setVisibility(android.view.View.GONE);back.setText(AppLanguage.text(this,"بازگشت به برنامه"));}
-        status = new TextView(this); status.setPadding(16,8,16,8);
+        status = new TextView(this);status.setId(R.id.retailer_status); status.setPadding(16,8,16,8);
         status.setText(RetailerSession.mode(deliveryChoice.mode()) ? AppLanguage.text(DigikalaActivity.this,"نشست سوپرمارکت دیجی‌کالا حفظ شده است؛ فقط برای تغییر آدرس، «تغییر موقعیت» را بزنید.") : AppLanguage.text(DigikalaActivity.this,"آدرس و روش ارسال را در سوپرمارکت دیجی‌کالا انتخاب کنید. جست‌وجوی آدرس و نقشه در دسترس است.")); root.addView(status);
         if(locationOnly && !automated()) RetailerSession.changingLocation();
         shop = RetailerSession.acquire(this);
@@ -209,7 +209,7 @@ public final class DigikalaActivity extends Activity {
                         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {deliveryChoice.approveLocation();finishGeolocation(true);}
                         else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
                     }).setNegativeButton(AppLanguage.text(DigikalaActivity.this,"انتخاب بدون GPS"), (d,w) -> {finishGeolocation(false);closeOfficialMap();})
-                    .setOnCancelListener(d -> finishGeolocation(false)).create();geolocationDialog.show();
+                    .setOnCancelListener(d -> finishGeolocation(false)).create();geolocationDialog.show();AppAppearance.dialogButtons(geolocationDialog);
             }
             @Override public void onGeolocationPermissionsHidePrompt(){locationCallback=null;locationOrigin=null;if(geolocationDialog!=null){geolocationDialog.dismiss();geolocationDialog=null;}}
         });

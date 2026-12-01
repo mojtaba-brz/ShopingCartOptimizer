@@ -63,13 +63,9 @@
    if(!selection[item.id]&&quantities[item.id]==null)await mixtures(item,candidates,options);
    options.sort((x,y)=>x.effective_unit_price-y.effective_unit_price||x.cost-y.cost||x.product.key.localeCompare(y.product.key));
    if(!options.length){unresolved.push(item.id);continue;}
-   // For the same merchant, a cheaper total for a fulfilled request dominates
-   // unless quotas, thresholds, or exact checkout matching can change fees.
-   // Preserve the entire unit-price-ranked list for individual product review.
-   const leastCost=new Map();
-   for(const p of options){const keys=storeKeys(p);if(keys.length!==1||p.parts)continue;const prior=leastCost.get(keys[0]);if(!prior||p.cost<prior.cost||p.cost===prior.cost&&p.effective_unit_price<prior.effective_unit_price)leastCost.set(keys[0],p);}
-   const searchOptions=options.filter(p=>{const keys=storeKeys(p),f=keys.length===1?rule(keys[0]):{};return !!p.parts||hasAmazing||hasQuotedCart||f.minimum_order||f.free_delivery_over||leastCost.get(keys[0])===p;});
-   searchOptions.sort((x,y)=>x.cost-y.cost||x.effective_unit_price-y.effective_unit_price||x.product.key.localeCompare(y.product.key));
+   // Without quota/threshold interactions, the lowest unit price at the same
+   // merchant dominates. Keep every offer in the review UI.
+   const seen=new Set(),searchOptions=options.filter(p=>{const keys=storeKeys(p),f=keys.length===1?rule(keys[0]):{},signature=keys.sort().join(',');const keep=!!p.parts||hasAmazing||hasQuotedCart||f.minimum_order||f.free_delivery_over||!seen.has(signature);seen.add(signature);return keep;});
    required.push({item,options:searchOptions,unitOptions:options});
   }
   const references=new Map(required.map(x=>[x.item.id,Math.min(...x.unitOptions.map(p=>p.effective_unit_price).filter(v=>v!==null))]));
@@ -93,9 +89,8 @@
    }
    if(priceCache.size>=300)priceCache.clear();priceCache.set(cacheKey,options);return options;
   }
-  // Both fixed-goods allocation and whole-basket selection minimize payable
-  // cost, including observed delivery, service, packaging, processing and tax.
-  // Unit price remains the product-review ranking and a basket tie-breaker.
+  // For fixed goods, choose promotion allocations and order splits by payable cost.
+  // Product/package selection within a store combination remains unit-price-first.
   const cheaper=(x,y)=>!y||x.known_total<y.known_total||x.known_total===y.known_total&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(x.subtotal<y.subtotal||x.subtotal===y.subtotal&&less(x.unit_score,y.unit_score)));
   function summary(carts){return {carts,subtotal:carts.reduce((n,c)=>n+c.subtotal,0),unit_score:carts.reduce((n,c)=>n+c.unit_score,0),known_total:carts.reduce((n,c)=>n+c.known_total,0),price_unknown:carts.reduce((n,c)=>n+c.price_unknown,0)};}
   function portion(p,quantity){return {...p,quantity,total:p.total===null?null:p.total*quantity/p.quantity,cost:p.cost*quantity/p.quantity,line:{...p.line,quantity}};}
@@ -172,7 +167,15 @@
    if(known!==priorKnown)return known;
    return x.total<y.total||x.total===y.total&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&x.carts.length<y.carts.length)));
   }
-  function remember(value){if(better(value,best))best=value;if(value?.store_count===1&&better(value,single))single=value;if(value?.store_count<=2&&better(value,two))two=value;if(value?.store_count<=3&&better(value,three))three=value;}
+  // Two distinct objectives, not a single comparator that changes depending on
+  // the competing plans (which would be non-transitive). Select products by unit
+  // price within each exact merchant set; compare those basket winners by total.
+  const winners=new Map();
+  function remember(value){
+   if(!value)return;
+   const key=JSON.stringify([...new Set(value.carts.map(c=>c.store_key))].sort()),prior=winners.get(key);
+   if(!prior||less(value.unit_score,prior.unit_score)||same(value.unit_score,prior.unit_score)&&better(value,prior))winners.set(key,value);
+  }
   // Seed across the full candidate list before bounded enumeration, including
   // combinations requiring >3 stores when the hardware budget permits them.
   const priceSeed=required.map(x=>x.options[0]);remember(await evaluate(priceSeed,allowed));
@@ -205,6 +208,7 @@
    for(const p of ordered[index].options){const fresh=storeKeys(p).filter(k=>!stores.has(k));if(stores.size+fresh.length>limit)continue;fresh.forEach(k=>stores.add(k));picks.push(p);await visit(index+1,picks,stores,limit);picks.pop();fresh.forEach(k=>stores.delete(k));if(bounded)return;}
   }
   for(let limit=Math.min(3,keys.size||1);limit<=Math.min(allowed,keys.size);limit++){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}
+  for(const value of winners.values()){if(better(value,best))best=value;if(value.store_count===1&&better(value,single))single=value;if(value.store_count<=2&&better(value,two))two=value;if(value.store_count<=3&&better(value,three))three=value;}
   return {best,single,two,three,unit,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:bounded||splitBounded||mixedBounded,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و سهمیهٔ تخفیف باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
  async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
