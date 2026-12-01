@@ -22,6 +22,15 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class ParallelSearchTest {
     private String asset(android.content.Context context,String name)throws Exception{try(java.io.InputStream in=context.getAssets().open(name)){java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1)out.write(b,0,n);return out.toString("UTF-8");}}
+    @Test public void productionWorkerLimitReservesMemoryAndHonorsCpuAndPressure(){
+        assertEquals(1,SearchBudget.workerLimit(512,8,false));
+        assertEquals(1,SearchBudget.workerLimit(2047,8,false));
+        assertEquals(2,SearchBudget.workerLimit(2048,8,false));
+        assertEquals(6,SearchBudget.workerLimit(4096,8,false));
+        assertEquals(2,SearchBudget.workerLimit(8192,1,false));
+        assertEquals(30,SearchBudget.workerLimit(32768,32,false));
+        assertEquals(1,SearchBudget.workerLimit(8192,8,true));
+    }
     @Test public void independentWorkersReadBothItemsAndAllStorePages()throws Exception{runPool(false,false);}
     @Test public void memoryPressureRetiresWorkersWithoutDroppingStoreTasks()throws Exception{runPool(true,false);}
     @Test public void cachedFeesSkipOnlyStorefrontInspections()throws Exception{runPool(false,true);}
@@ -38,10 +47,11 @@ public class ParallelSearchTest {
                     public void progress(int c,int p,int s,int n,String detail){peak.set(Math.max(peak.get(),n));if(pressure&&n==2&&reduced.compareAndSet(false,true))pool.get().conserveMemory();}
                     public void failed(String message){error.set(message);done.countDown();}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject budget){results.set(items);feeQuotes.set(quotes);finalBudget.set(budget);done.countDown();}
-                },context->{WebView web=new WebView(context);web.setWebChromeClient(new android.webkit.WebChromeClient(){@Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message){if(message.message().equals("CartwiseFeesHeader"))headerReads.incrementAndGet();if(message.messageLevel()==android.webkit.ConsoleMessage.MessageLevel.ERROR)System.out.println("Fixture worker JS: "+message.message());return true;}});web.setWebViewClient(new WebViewClient(){@Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return r.isForMainFrame()?new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(bytes)):new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}});return web;},new JSONObject().put("workers",2).put("base_carts",3).put("max_carts",4).put("state_limit",40000).put("solve_ms",400));pool.set(value);if(cached)value.useCachedFees(new JSONObject().put("coordinates","35.75|51.4").put("shipment_type","on_demand").put("checks",new JSONArray().put(new JSONObject().put("store_id","a").put("store_type","supermarket").put("captured_at",java.time.Instant.now().toString()).put("observed",true)).put(new JSONObject().put("store_id","b").put("store_type","supermarket").put("captured_at",java.time.Instant.now().toString()).put("observed",true))).toString());value.start();
+                },context->{WebView web=new WebView(context);web.setWebChromeClient(new android.webkit.WebChromeClient(){@Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message){if(message.message().equals("CartwiseFeesHeader"))headerReads.incrementAndGet();if(message.messageLevel()==android.webkit.ConsoleMessage.MessageLevel.ERROR)System.out.println("Fixture worker JS: "+message.message());return true;}});web.setWebViewClient(new WebViewClient(){@Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return r.isForMainFrame()?new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(bytes)):new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}});return web;},new JSONObject().put("workers",2).put("base_carts",3).put("max_carts",4).put("state_limit",40000).put("solve_ms",400),()->2);pool.set(value);if(cached)value.useCachedFees(new JSONObject().put("coordinates","35.75|51.4").put("shipment_type","on_demand").put("checks",new JSONArray().put(new JSONObject().put("store_id","a").put("store_type","supermarket").put("captured_at",java.time.Instant.now().toString()).put("observed",true)).put(new JSONObject().put("store_id","b").put("store_type","supermarket").put("captured_at",java.time.Instant.now().toString()).put("observed",true))).toString());value.start();
             }catch(Exception e){error.set(e.toString());done.countDown();}});
             assertTrue("Worker pool completes",done.await(120,TimeUnit.SECONDS));assertNull(error.get());assertEquals(2,results.get().length());assertEquals("Actual store tasks overlap",2,peak.get());
-            if(pressure){assertTrue(reduced.get());assertEquals(1,finalBudget.get().getInt("workers"));assertEquals("Search pressure preserves optimization budget",4,finalBudget.get().getInt("max_carts"));}
+            if(pressure){assertTrue(reduced.get());assertEquals(1,finalBudget.get().getInt("workers"));}else assertEquals(2,finalBudget.get().getInt("workers"));
+            assertEquals("Search pressure preserves optimization budget",4,finalBudget.get().getInt("max_carts"));
             for(int i=0;i<2;i++){JSONArray products=results.get().getJSONObject(i).getJSONArray("products");assertEquals(24,products.length());boolean cheap=false;for(int n=0;n<products.length();n++){JSONObject p=products.getJSONObject(n);if(p.getString("store_id").equals("b")&&p.getLong("regular_price")==200)cheap=true;}assertTrue("Later full-store product retained",cheap);}
             assertEquals("Cached inspections do not navigate to the storefront",cached?0:2,headerReads.get());
             java.util.Map<String,Long> deliveryFees=new java.util.HashMap<>();
