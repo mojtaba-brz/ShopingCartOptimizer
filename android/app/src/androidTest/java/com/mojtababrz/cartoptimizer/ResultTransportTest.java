@@ -20,6 +20,13 @@ public class ResultTransportTest {
         try{SearchResult.read(c,new Intent().putExtra("auto_result_token","../secret"));fail("Traversal token accepted");}catch(IllegalArgumentException expected){}
         SearchResult.clear(c);
     }
+    @Test public void backgroundResultIsDurableAndConsumedExactlyOnce() throws Exception {
+        Context c=ApplicationProvider.getApplicationContext();SearchResult.clear(c);
+        String json="{\"source\":\"digikala-automatic\",\"items\":[{\"id\":\"one\"}]}";
+        SearchResult.savePending(c,json);assertTrue(SearchResult.hasPending(c));
+        assertEquals(json,SearchResult.consumePending(c));assertFalse(SearchResult.hasPending(c));
+        assertNull(SearchResult.consumePending(c));SearchResult.clear(c);
+    }
     @Test public void imageProxyAndLocationRestorationRejectUntrustedInputs() {
         assertTrue(ProductImages.allowed("https://dkstatics-public.digikala.com/product.jpg"));
         for(String s:new String[]{"http://dkstatics-public.digikala.com/x","https://dkstatics-public.digikala.com.evil.test/x","https://user@dkstatics-public.digikala.com/x","https://127.0.0.1/x","https://dkstatics-public.digikala.com:444/x"})assertFalse(s,ProductImages.allowed(s));
