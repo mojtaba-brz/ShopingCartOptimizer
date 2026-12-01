@@ -14,7 +14,8 @@
   for(const e of results)for(const p of e.products||[])if(p.store_name){const name=types.store(p)+'|'+norm(p.store_name);if(!aliases.has(name))aliases.set(name,new Set());if(p.store_id)aliases.get(name).add(p.store_id);if(p.store_id)names.set(types.store(p)+'|id:'+p.store_id,p.store_name);else names.set('name:'+name,p.store_name);}
   function merchant(p){const prefix=types.store(p)+'|';if(p.store_id)return prefix+'id:'+p.store_id;const n=norm(p.store_name),ids=aliases.get(prefix+n);if(!n||ids?.size>1)return '';return ids?.size===1?prefix+'id:'+[...ids][0]:prefix+'name:'+n;}
   const feeCache=new Map();
-  function rule(key){if(feeCache.has(key))return feeCache.get(key);const relevant=observations.filter(q=>q.page_kind==='store'&&merchant(q)===key).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at)),fields={};for(const q of relevant){for(const k of q.unknown_fields||[])delete fields[k];Object.assign(fields,q.fields);}feeCache.set(key,fields);return fields;}
+  const unknownByMerchant=new Map();
+  function rule(key){if(feeCache.has(key))return feeCache.get(key);const relevant=observations.filter(q=>q.page_kind==='store'&&merchant(q)===key).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at)),fields={},unknown=new Set();for(const q of relevant){for(const k of q.unknown_fields||[]){delete fields[k];unknown.add(k);}for(const k of Object.keys(q.fields))unknown.delete(k);Object.assign(fields,q.fields);}feeCache.set(key,fields);unknownByMerchant.set(key,unknown);return fields;}
   const priceCache=new Map(),hasAmazing=results.some(e=>(e.products||[]).some(p=>p.amazing===true));
   const hasQuotedCart=observations.some(q=>q.page_kind==='cart'&&q.items_complete&&q.fields.total);
   const required=[],unresolved=[];let mixedBounded=false,mixedNodes=0;
@@ -62,12 +63,16 @@
    if(!selection[item.id]&&quantities[item.id]==null)await mixtures(item,candidates,options);
    options.sort((x,y)=>x.effective_unit_price-y.effective_unit_price||x.cost-y.cost||x.product.key.localeCompare(y.product.key));
    if(!options.length){unresolved.push(item.id);continue;}
-   // Without quota/threshold interactions, the lowest unit price at the same
-   // merchant dominates. Keep every offer in the review UI.
-   const seen=new Set(),searchOptions=options.filter(p=>{const keys=storeKeys(p),f=keys.length===1?rule(keys[0]):{},signature=keys.sort().join(',');const keep=!!p.parts||hasAmazing||hasQuotedCart||f.minimum_order||f.free_delivery_over||!seen.has(signature);seen.add(signature);return keep;});
+   // For the same merchant, a cheaper total for a fulfilled request dominates
+   // unless quotas, thresholds, or exact checkout matching can change fees.
+   // Preserve the entire unit-price-ranked list for individual product review.
+   const leastCost=new Map();
+   for(const p of options){const keys=storeKeys(p);if(keys.length!==1||p.parts)continue;const prior=leastCost.get(keys[0]);if(!prior||p.cost<prior.cost||p.cost===prior.cost&&p.effective_unit_price<prior.effective_unit_price)leastCost.set(keys[0],p);}
+   const searchOptions=options.filter(p=>{const keys=storeKeys(p),f=keys.length===1?rule(keys[0]):{};return !!p.parts||hasAmazing||hasQuotedCart||f.minimum_order||f.free_delivery_over||leastCost.get(keys[0])===p;});
+   searchOptions.sort((x,y)=>x.cost-y.cost||x.effective_unit_price-y.effective_unit_price||x.product.key.localeCompare(y.product.key));
    required.push({item,options:searchOptions,unitOptions:options});
   }
-  const references=new Map(required.map(x=>[x.item.id,Math.min(...x.options.map(p=>p.effective_unit_price).filter(v=>v!==null))]));
+  const references=new Map(required.map(x=>[x.item.id,Math.min(...x.unitOptions.map(p=>p.effective_unit_price).filter(v=>v!==null))]));
   for(const x of required)for(const p of x.unitOptions){p.score_weight=p.total?(['g','ml'].includes(p.unit)?1000:1)/p.total/(references.get(p.item_id)||1):0;for(const part of parts(p))part.score_weight=p.score_weight;}
   function score(picks){return picks.reduce((sum,p)=>sum+p.cost*p.score_weight,0);}
   const ordered=[...required].sort((x,y)=>x.options.length-y.options.length);
@@ -83,13 +88,14 @@
     if(minimum!==undefined&&v.subtotal<minimum)continue;
     const lines=v.picks.map(p=>p.line),matchedQuote=split?null:observations.filter(q=>checkout.reconcile(q,lines).verified).pop(),matched=matchedQuote?checkout.reconcile(matchedQuote,lines):null,amounts={...fields,...matchedQuote?.fields};
     let delivery=amounts.delivery_fee?.value??null;if(!matchedQuote?.fields.delivery_fee&&free!==undefined&&v.subtotal>=free)delivery=0;
-    const service=amounts.service_fee?.value??null,extra={};for(const key of ['packaging_fee','processing_fee','tax_fee'])if(amounts[key])extra[key]=amounts[key].value;
-    options.push({...c,...v,unit_score:score(v.picks),lines,extra_fees:extra,delivery_fee:delivery,service_fee:service,minimum_order:minimum??null,free_delivery_over:free??null,verified:!!matched,unknown_fees:!matched&&(delivery===null||service===null),price_unknown:v.price_unknown,known_total:matched?matched.total:v.subtotal+(delivery??0)+(service??0)+Object.values(extra).reduce((n,v)=>n+v,0)});
+    const service=amounts.service_fee?.value??null,extra={};for(const key of ['packaging_fee','processing_fee','tax_fee']){if(amounts[key])extra[key]=amounts[key].value;else if(unknownByMerchant.get(c.id)?.has(key)||matchedQuote?.unknown_fields?.includes(key))extra[key]=null;}
+    options.push({...c,...v,unit_score:score(v.picks),lines,extra_fees:extra,delivery_fee:delivery,service_fee:service,minimum_order:minimum??null,free_delivery_over:free??null,verified:!!matched,unknown_fees:!matched&&(delivery===null||service===null||Object.values(extra).some(v=>v===null)),price_unknown:v.price_unknown,known_total:matched?matched.total:v.subtotal+(delivery??0)+(service??0)+Object.values(extra).reduce((n,v)=>n+(v??0),0)});
    }
    if(priceCache.size>=300)priceCache.clear();priceCache.set(cacheKey,options);return options;
   }
-  // For fixed goods, amazing allocation and order splits minimize payable cost.
-  // The outer product/store comparison retains its normalized unit-price score.
+  // Both fixed-goods allocation and whole-basket selection minimize payable
+  // cost, including observed delivery, service, packaging, processing and tax.
+  // Unit price remains the product-review ranking and a basket tie-breaker.
   const cheaper=(x,y)=>!y||x.known_total<y.known_total||x.known_total===y.known_total&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(x.subtotal<y.subtotal||x.subtotal===y.subtotal&&less(x.unit_score,y.unit_score)));
   function summary(carts){return {carts,subtotal:carts.reduce((n,c)=>n+c.subtotal,0),unit_score:carts.reduce((n,c)=>n+c.unit_score,0),known_total:carts.reduce((n,c)=>n+c.known_total,0),price_unknown:carts.reduce((n,c)=>n+c.price_unknown,0)};}
   function portion(p,quantity){return {...p,quantity,total:p.total===null?null:p.total*quantity/p.quantity,cost:p.cost*quantity/p.quantity,line:{...p.line,quantity}};}
@@ -158,7 +164,14 @@
    return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,complete:unresolved.length===0};
   }
 
-  function better(x,y){return x&&(!y||less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&(x.total<y.total||x.total===y.total&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&x.carts.length<y.carts.length)));}
+  function better(x,y){
+   if(!x)return false;if(!y)return true;
+   // Compare observed amounts, never claim an incomplete total is verified.
+   // Prefer a complete cost estimate over one with explicitly missing charges.
+   const known=!x.unknown_fees&&!x.price_unknown,priorKnown=!y.unknown_fees&&!y.price_unknown;
+   if(known!==priorKnown)return known;
+   return x.total<y.total||x.total===y.total&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&x.carts.length<y.carts.length)));
+  }
   function remember(value){if(better(value,best))best=value;if(value?.store_count===1&&better(value,single))single=value;if(value?.store_count<=2&&better(value,two))two=value;if(value?.store_count<=3&&better(value,three))three=value;}
   // Seed across the full candidate list before bounded enumeration, including
   // combinations requiring >3 stores when the hardware budget permits them.
@@ -179,7 +192,7 @@
    if(first)byStore.get(first).forEach((p,i)=>{if(p)covered.add(i);});
    while(covered.size<required.length&&chosen.size<allowed){
     let next=null,coverage=0,price=Infinity;
-    for(const [key,picks] of byStore){if(chosen.has(key))continue;let count=0,cost=0;for(let i=0;i<picks.length;i++)if(picks[i]&&!covered.has(i)){count++;cost+=score([picks[i]]);}if(count>coverage||count===coverage&&cost<price){next=key;coverage=count;price=cost;}}
+    for(const [key,picks] of byStore){if(chosen.has(key))continue;let count=0,cost=0;for(let i=0;i<picks.length;i++)if(picks[i]&&!covered.has(i)){count++;cost+=picks[i].cost;}const f=rule(key);cost+=(f.delivery_fee?.value??0)+(f.service_fee?.value??0)+(f.packaging_fee?.value??0)+(f.processing_fee?.value??0)+(f.tax_fee?.value??0);if(count>coverage||count===coverage&&cost<price){next=key;coverage=count;price=cost;}}
     if(!next||!coverage)break;chosen.add(next);byStore.get(next).forEach((p,i)=>{if(p)covered.add(i);});
    }
    if(covered.size===required.length)remember(await evaluate(required.map(x=>x.options.find(p=>within(p,chosen))),allowed));

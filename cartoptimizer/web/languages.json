@@ -2792,6 +2792,24 @@
       "ckb": "پشکنینی ناونیشان…",
       "ku": "Navnîşan tê kontrolkirin…",
       "az-Arab": "آدرس یوخلانیر…"
+    },
+    "کمترین مبلغ پرداختی": {
+      "en": "Lowest payable total",
+      "ckb": "کەمترین بڕی پارەدان",
+      "ku": "Kêmtirîn pereya dayînê",
+      "az-Arab": "ان آز اؤدنیله‌جک مبلغ"
+    },
+    "مقایسهٔ مبلغ نهایی سبدها": {
+      "en": "Comparing basket totals",
+      "ckb": "بەراوردی کۆی سەبەتەکان",
+      "ku": "Berawirdkirina komê sepetan",
+      "az-Arab": "سبدلرین سون مبلغینین مقایسه‌سی"
+    },
+    "انتخاب در سبد پیشنهادی": {
+      "en": "Selected in your suggested basket",
+      "ckb": "هەڵبژێردراو لە سەبەتەی پێشنیارکراو",
+      "ku": "Hilbijartî di sepeta pêşniyarkirî de",
+      "az-Arab": "تکلیف اولونان سبدده سئچیلن"
     }
   }
 }
