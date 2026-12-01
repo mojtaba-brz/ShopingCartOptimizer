@@ -51,3 +51,12 @@ html[data-theme=modern] .merchant-baskets .store-basket{border-top:3px solid var
 .product-result .result-item-heading{min-height:0}.product-result .normal-price{font-size:12px}.product-result .store-name{line-height:1.65}.product-result .product-footer{margin-top:auto}.product-result .hint{font-size:12px;line-height:1.8}.product-result{display:flex;flex-direction:column}.product-results-grid{align-items:stretch}
 @media(max-width:600px){.catalogue-ui .basket-summary{padding:20px}.basket-summary .summary-price strong{font-size:28px}.merchant-baskets{gap:12px}.merchant-baskets .store-basket{padding:18px}.update-controls{align-items:stretch}.update-controls button,.update-controls a{width:100%;justify-content:center}.basket-modes .choice-units{display:grid;grid-template-columns:1fr 1fr}.basket-modes .choice-units button{white-space:normal;line-height:1.8}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+/* Use the actual bottom navigation/action heights, including large fonts and safe-area insets. */
+@media(max-width:760px){
+ html[data-theme][dir] .sidebar nav{height:auto;align-items:stretch;overflow:visible}
+ html[data-theme][dir] .run-bar{bottom:var(--mobile-nav-height,76px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;padding:10px 12px;gap:8px}
+ html[data-theme][dir] .run-bar>div:first-child{grid-column:1/-1;align-items:center;min-width:0}
+ html[data-theme][dir] .run-bar button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+ html[data-theme][dir] main{padding-bottom:calc(var(--mobile-nav-height,76px) + var(--mobile-actions-height,110px) + 16px)}
+}

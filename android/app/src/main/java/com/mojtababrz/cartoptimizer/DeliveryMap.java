@@ -14,7 +14,7 @@ final class DeliveryMap {
     interface Listener {void selected(JetAddressClient.Point point);}
     private final WebView web;private final AlertDialog dialog;private boolean closed;
     DeliveryMap(Activity activity,String coordinates,Listener listener){
-        web=new WebView(activity);web.setLayoutParams(new android.view.ViewGroup.LayoutParams(-1,(int)(activity.getResources().getDisplayMetrics().heightPixels*.65)));web.getSettings().setJavaScriptEnabled(true);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);web.getSettings().setUserAgentString(web.getSettings().getUserAgentString()+" Sabadchin/0.15.1 (+https://github.com/mojtaba-brz/ShopingCartOptimizer)");
+        web=new WebView(activity);web.setLayoutParams(new android.view.ViewGroup.LayoutParams(-1,(int)(activity.getResources().getDisplayMetrics().heightPixels*.65)));web.getSettings().setJavaScriptEnabled(true);web.getSettings().setSupportZoom(false);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);web.getSettings().setUserAgentString(web.getSettings().getUserAgentString()+" Sabadchin/0.15.1 (+https://github.com/mojtaba-brz/ShopingCartOptimizer)");
         WebViewAssetLoader assets=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(activity)).build();
         web.setWebViewClient(new WebViewClient(){
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return assets.shouldInterceptRequest(r.getUrl());}
@@ -29,5 +29,5 @@ final class DeliveryMap {
     void show(){dialog.show();dialog.getWindow().setLayout(-1,(int)(activityHeight()*.85));}
     private int activityHeight(){return web.getResources().getDisplayMetrics().heightPixels;}
     void dismiss(){dialog.dismiss();close();}
-    private void close(){if(closed)return;closed=true;web.stopLoading();web.removeJavascriptInterface("CartwiseMapBridge");web.destroy();}
+    private void close(){if(closed)return;closed=true;if(web.getParent() instanceof android.view.ViewGroup)((android.view.ViewGroup)web.getParent()).removeView(web);web.destroy();}
 }
