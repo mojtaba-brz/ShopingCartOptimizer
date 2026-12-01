@@ -22,7 +22,7 @@
   }
   function zoomBy(delta){const {w,h}=dimensions(),center={x:w/2,y:h/2};changeView(center,center,z+delta);}
   for(const [label,delta] of [['بزرگ‌نمایی',1],['کوچک‌نمایی',-1]]){const b=document.createElement('button');b.type='button';b.textContent=delta>0?'+':'−';b.setAttribute('aria-label',label);b.onclick=()=>zoomBy(delta);controls.appendChild(b);}
-  element.replaceChildren(tiles,marker,controls,status,credit);
+  element.textContent='';element.append(tiles,marker,controls,status,credit);
   function paint(){
    if(closed)return;const {w,h}=dimensions();if(!w||!h)return;
    const level=Math.floor(z),scale=2**(z-level),size=256*scale,center=project(latitude,longitude,z),left=center.x-w/2,top=center.y-h/2,n=2**level,keep=new Set();
@@ -45,7 +45,7 @@
   const handlers={pointerdown:down,pointermove:move,pointerup:up,pointercancel:cancel,lostpointercapture:cancel,wheel,keydown};
   for(const [type,fn] of Object.entries(handlers))element.addEventListener(type,fn,{passive:false});
   const resize=new ResizeObserver(schedule);resize.observe(element);paint();
-  return {point:()=>({latitude,longitude}),zoom:()=>z,close(){if(closed)return;closed=true;cancelAnimationFrame(frame);resize.disconnect();for(const [type,fn] of Object.entries(handlers))element.removeEventListener(type,fn);pointers.clear();visible.clear();element.replaceChildren();}};
+  return {point:()=>({latitude,longitude}),zoom:()=>z,close(){if(closed)return;closed=true;cancelAnimationFrame(frame);resize.disconnect();for(const [type,fn] of Object.entries(handlers))element.removeEventListener(type,fn);pointers.clear();visible.clear();element.textContent='';}};
  }
  const api={mount,project,unproject};root.CartwiseMap=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
