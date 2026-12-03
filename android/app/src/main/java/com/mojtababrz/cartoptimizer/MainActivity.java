@@ -192,6 +192,15 @@ public final class MainActivity extends ComponentActivity {
     // Called by JavaScript, not by Java; names are part of the web/native contract.
     @SuppressWarnings("unused")
     private final class Bridge {
+        @JavascriptInterface public boolean copyProductName(String title) {
+            if(title==null||title.trim().isEmpty()||title.length()>300)return false;
+            try {
+                android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                if(clipboard==null)return false;
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Product name",title));
+                return true;
+            } catch(RuntimeException e){return false;}
+        }
         @JavascriptInterface public String updateSource() {
             String source=installerPackage();
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";
