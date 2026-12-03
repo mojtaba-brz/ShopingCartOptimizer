@@ -13,6 +13,8 @@
         android:supportsRtl="true" android:usesCleartextTraffic="false" android:theme="@style/AppTheme">
         <service android:name=".SearchForegroundService" android:exported="false"
             android:stopWithTask="false" android:foregroundServiceType="dataSync" />
+        <activity android:name=".CartTransferActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
         <activity android:name=".DigikalaActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:windowSoftInputMode="adjustResize" />
