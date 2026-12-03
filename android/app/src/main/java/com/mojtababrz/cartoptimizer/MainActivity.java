@@ -169,9 +169,15 @@ public final class MainActivity extends Activity {
             String source=getPackageManager().getInstallerPackageName(getPackageName());
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";
         }
+        @JavascriptInterface public String savedFont(){return AppAppearance.font(MainActivity.this);}
+        @JavascriptInterface public void setFont(String font){
+            if(!AppAppearance.validFont(font))return;
+            getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("font",font).apply();
+            runOnUiThread(()->AppAppearance.apply(MainActivity.this));
+        }
         @JavascriptInterface public String savedLanguage(){return AppLanguage.get(MainActivity.this);}
         @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));}
-        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->AppLanguage.apply(MainActivity.this));}
+        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->{AppLanguage.apply(MainActivity.this);AppAppearance.apply(MainActivity.this);});}
         @JavascriptInterface public void setAppearance(String theme) {
             if(AppAppearance.supported(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
             runOnUiThread(()->AppAppearance.apply(MainActivity.this));

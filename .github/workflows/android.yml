@@ -40,6 +40,7 @@ jobs:
         run: |
           node --check cartoptimizer/web/checkout.js
           node --check cartoptimizer/web/fa-ui.js
+          node --check cartoptimizer/web/font-settings.js
           node android/tests/checkout.cjs
           node --check cartoptimizer/web/auto-ui.js
           node --check cartoptimizer/web/jet-dom.js
@@ -206,7 +207,7 @@ jobs:
             fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/qa/location-picker.png > screenshots/location-picker.png; fi
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
-            grep -Eq 'OK \(2 tests\)' instrumentation-appearance.txt
+            grep -Eq 'OK \(3 tests\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
