@@ -9,9 +9,9 @@ const adapter=fs.readFileSync(path.join(__dirname,'../../cartoptimizer/web/jet-c
   const delivery={coordinates:'35.75|51.4',shipment_type:'on_demand'},address={configured:true,editing:false,coordinates:delivery.coordinates},account={status:'signed_in'};
   const url=host+'/search/shop?q='+encodeURIComponent(item.title)+'&shopId=s1';
   const fixture='<!doctype html><meta charset=utf-8><style>img{width:40px;height:40px}button{min-height:30px}</style><div id="root"></div><script>window.count=0;window.clicks=0;window.render=function(){const root=document.getElementById("root");root.innerHTML="<article data-store-id=s1 data-product-id=p1><img alt=\\"شیر یک لیتری\\" src=/product.png><p>۱۰۰۰۰</p><img src=/i/toman.svg alt=\\"\\"><div class=stepper>"+(count?"<button data-cro-id=remove-one-more-from-cart>−</button><span data-testid=cart-item-quantity>"+count+"</span>":"")+"<button data-cro-id=add-one-more-to-cart>+</button></div></article>";root.querySelector("[data-cro-id=add-one-more-to-cart]").onclick=()=>{clicks++;count++;render()}};render();</script>';
-  await page.route(host+'/**',route=>route.request().isNavigationRequest()?route.fulfill({contentType:'text/html',body:fixture}):route.fulfill({status:404,body:''}));
-  await page.goto(url);
-  const call=(command='read',expected=-1,overrides={})=>page.evaluate(({source,item,command,expected,account,address,delivery})=>eval(source)(item,command,expected,account,address,delivery),{source:adapter,item,command,expected,account,address,delivery,...overrides});
+  await page.setContent(fixture);
+  const u=new URL(url),location={protocol:u.protocol,hostname:u.hostname,pathname:u.pathname,search:u.search};
+  const call=(command='read',expected=-1,overrides={})=>page.evaluate(({source,item,command,expected,account,address,delivery,location})=>new Function('location','return ('+source+')')(location)(item,command,expected,account,address,delivery),{source:adapter,item,command,expected,account,address,delivery,location,...overrides});
   assert.equal((await call('preflight')).state,'ready');
   assert.equal((await call('preflight',-1,{account:{status:'unknown'}})).state,'account-unverified');
   assert.equal((await call()).quantity,0);
