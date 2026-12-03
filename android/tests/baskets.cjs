@@ -34,7 +34,7 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  // Independent enumeration: merchant assignment + separately charged store fees.
  for(let seed=1;seed<=15;seed++){
   const is=[item('m','شیر'),item('b','نان'),item('c','پنیر')],rs=is.map((i,n)=>({id:i.id,products:['a','b','c'].map((store,k)=>product(i.name,store,10+(seed*17+n*13+k*29)%100))}));
-  const winners=new Map(),refs=rs.map(r=>Math.min(...r.products.map(p=>p.regular_price)));for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){const picks=[a,b,c],stores=new Set(picks),key=[...stores].sort().join(',');const cost=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0)+stores.size*30,score=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0),old=winners.get(key);if(!old||score<old.score-1e-9||Math.abs(score-old.score)<1e-9&&cost<old.cost)winners.set(key,{cost,score});}const expected=Math.min(...[...winners.values()].map(v=>v.cost));
+  const winners=new Map();for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){const picks=[a,b,c],stores=new Set(picks),key=[...stores].sort().join(',');const cost=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0)+stores.size*30,score=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0),old=winners.get(key);if(!old||score<old.score-1e-9||Math.abs(score-old.score)<1e-9&&cost<old.cost)winners.set(key,{cost,score});}const expected=Math.min(...[...winners.values()].map(v=>v.cost));
   const got=await basket.solve(is,rs,['a','b','c'].map(s=>quote(s,30)),{},{},{state_limit:80000,solve_ms:800});assert.equal(got.best.total,expected);assert.equal(got.three.total,expected);
  }
  const large=Array.from({length:15},(_,n)=>item('item'+n,'کالا'+n)),largeRows=large.map((i,n)=>({id:i.id,products:[product(i.name,'unique'+n,1),product(i.name,n<8?'sharedA':'sharedB',2)]}));
@@ -57,6 +57,13 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
   assert.equal(got.unit.unit_score,500000);assert.equal(got.unit.picks[0].product.store_id,'a');
   for(const mode of ['best','single','two','three','selected']){assert.equal(got[mode].picks[0].product.store_id,store,mode);assert.equal(got[mode].optimization_score,score,mode);}
  }
+ // Absolute unit-price sums must not turn into equal relative-price ratios.
+ const ratioItems=[item('m','شیر'),item('r','برنج 1 کیلوگرم')],ratioRows=[{id:'m',products:[product('شیر 1 لیتر','a',500000),product('شیر 1 لیتر','b',1000000)]},{id:'r',products:[product('برنج 1 کیلوگرم','a',2000000),product('برنج 1 کیلوگرم','b',1300000)]}];
+ const ratio=await basket.solve(ratioItems,ratioRows,[quote('a',0),quote('b',0)]);
+ assert.equal(ratio.single.picks[0].product.store_id,'b');assert.equal(ratio.single.unit_score,2300000);assert.equal(ratio.unit.unit_score,1800000);
+ // The fee-adjusted winner can differ from the unit-only winner at the same merchant.
+ const threshold=await basket.solve(milk,[{id:'m',products:[product('شیر 1 لیتر','a',500000),product('شیر 2 لیتر','a',1200000)]}],[quote('a',200000,{free_delivery_over:{value:1000000}})]);
+ assert.equal(threshold.unit.unit_score,500000);assert.equal(threshold.best.unit_score,600000);assert.equal(threshold.best.optimization_score,600000);assert.equal(threshold.best.total,1200000);
  // Preserve requested consumer pieces across different package sizes.
  const demand=[{id:'t',name:'دستمال کاغذی',quantity:3}],tissues=[{id:'t',products:[product('دستمال کاغذی 200 برگ بسته 10 عددی','a',100),product('دستمال کاغذی 200 برگ بسته 3 عددی','a',500),product('دستمال کاغذی 200 برگ','b',200)]}];
  for(const mode of ['best','single','two','three']){const v=(await basket.solve(demand,tissues))[mode];assert.equal(v.picks[0].consumer_total,3);assert.match(v.picks[0].product.title,/3 عددی/);}
