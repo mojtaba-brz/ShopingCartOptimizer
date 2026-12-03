@@ -147,8 +147,10 @@ function renderPlan(result) {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button || busy) return;
-  if (button.dataset.tab) showTab(button.dataset.tab);
+  if (!button) return;
+  // Tab navigation is read-only and stays available during the search.
+  if (button.dataset.tab) { showTab(button.dataset.tab); return; }
+  if (busy) return;
   const data = button.dataset;
   if (data.removeItem) {
     state.items = state.items.filter((i) => i.id !== data.removeItem);
