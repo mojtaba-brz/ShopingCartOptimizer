@@ -37,7 +37,9 @@
   const configured=ok&&!!label&&a.isUsingDefaultLocation!==true&&registered;
   return {has_address_record:!!a.defaultAddress&&typeof a.defaultAddress==='object'&&Object.keys(a.defaultAddress).length>0,invalid_address:registered&&!ok,coordinates:ok?lat+'|'+lon:'',label,configured,account_address:account,preference_present:ok};
  }
- let ui=controls();
+ // Document-start injection may precede the root element and body.
+ let ui={header:'',editing:false,map_open:false,picker_open:false,form_open:false};
+ if(document.documentElement&&document.body)ui=controls();
  try{
   const all=root(),a=address(all),p=selected(a,ui);
   if(command==='read')return {...ui,...p,state:'ok',location:p.configured?p.label:ui.header,restored:document.documentElement?.dataset.cartwiseLocationRestored==='1'};

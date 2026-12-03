@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: ['main', 'codex/**']
+    branches: ['main', 'codex/**', 'fix/**']
   pull_request:
     branches: ['main']
   workflow_dispatch:
@@ -128,6 +128,7 @@ jobs:
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:8765/
           export CHROMIUM_PATH="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           node android/tests/browser-ui.cjs
+          node android/tests/search-session-duplicates.cjs
           node android/tests/jet-browser.cjs
           node android/tests/fees-browser.cjs
           node android/tests/store-mode.cjs
@@ -191,6 +192,7 @@ jobs:
           script: |
             adb install apks/debug/app-debug.apk
             adb install apks/androidTest/debug/app-debug-androidTest.apk
+            if [ "${{ matrix.api }}" -ge 33 ]; then adb shell pm grant com.mojtababrz.cartoptimizer android.permission.POST_NOTIFICATIONS; fi
             adb shell am instrument -w -e class com.mojtababrz.cartoptimizer.PersianAppearanceTest com.mojtababrz.cartoptimizer.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation-appearance.txt
             adb shell am force-stop com.mojtababrz.cartoptimizer
             adb shell am force-stop com.mojtababrz.cartoptimizer.test
