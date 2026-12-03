@@ -44,6 +44,46 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.evaluate(()=>window.CartwiseI18n.ready);
  assert.equal(await page.locator('#tab-settings #live-card').count(),1);
  assert.equal(await page.locator('#tab-settings #app-language').count(),1);
+ // Settings help is readable in place with keyboard controls, in all supported languages.
+ const guide=page.locator('#user-guide'),guideSummary=guide.locator('#user-guide-details > summary');
+ assert.equal(await guide.isVisible(),true);assert.equal(await guide.locator('#user-guide-details').evaluate(el=>el.open),false);
+ await guideSummary.focus();await page.keyboard.press('Enter');
+ assert.equal(await guide.locator('#user-guide-details').evaluate(el=>el.open),true);
+ assert.equal(await guide.locator('.ug-chapter').count(),11);
+ const firstChapter=guide.locator('#guide-chapter-1 > summary');await firstChapter.focus();await page.keyboard.press('Enter');
+ assert.equal(await guide.locator('#guide-chapter-1 .ug-screen').isVisible(),true);
+ assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ // Every non-numeric guide text has a complete translation, including hidden chapters and mockups.
+ const translations=await page.evaluate(async()=>{
+  const catalog=await fetch('/languages.json').then(r=>r.json());
+  const guide=document.getElementById('user-guide');
+  const read=()=>{const walker=document.createTreeWalker(guide,NodeFilter.SHOW_TEXT),out=[];while(walker.nextNode()){const s=walker.currentNode.nodeValue.trim();if(s)out.push(s);}return out;};
+  const source=read(),failures=[];
+  const normalized=s=>s.replace(/[۰-۹٠-٩]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.includes(d)?'۰۱۲۳۴۵۶۷۸۹'.indexOf(d):'٠١٢٣٤٥٦٧٨٩'.indexOf(d))).replace(/٬/g,',').replace(/٫/g,'.').replace(/،/g,',').replace(/؛/g,';').replace(/؟/g,'?');
+  for(const lang of ['en','ckb','ku','az-Arab','fa']){
+   CartwiseI18n.setLanguage(lang);
+   const actual=read();
+   if(guide.lang!==lang||getComputedStyle(guide.querySelector('.ug-screen')).direction!==catalog.locales[lang].dir)failures.push(lang+': direction');
+   if(actual.length!==source.length)failures.push(lang+': node count');
+   if(!guide.querySelector('#guide-chapter-1').open)failures.push(lang+': lost expanded chapter');
+   source.forEach((s,i)=>{
+    const trans=catalog.guide?.[s]?.[lang];
+    if(lang!=='fa'&&/\p{L}/u.test(s)&&!trans)failures.push(lang+': missing '+s);
+    const expected=lang==='fa'?s:(trans??s);
+    if(normalized(actual[i]??'')!==normalized(expected))failures.push(lang+': incorrect '+s);
+   });
+  }
+  return failures;
+ });
+ assert.deepEqual(translations,[]);
+ assert.match(await guideSummary.innerText(),/راهنمای تصویری کاربر/);
+ await guide.locator('#guide-chapter-11 > summary').click();
+ assert.equal(await guide.locator('#guide-chapter-11 .ug-screen').isVisible(),true);
+ await guideSummary.focus();await page.keyboard.press('Enter');
+ assert.equal(await guide.locator('#guide-chapter-1 .ug-screen').isVisible(),false);
+ await page.evaluate(()=>showTab('list'));assert.equal(await guide.isVisible(),false);
+ await page.evaluate(()=>showTab('settings'));assert.equal(await guide.isVisible(),true);
+
  await page.emulateMedia({colorScheme:'dark'});
  await page.evaluate(()=>CartwiseAppearance.followSystem());
  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
