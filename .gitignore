@@ -28,3 +28,9 @@ desktop-package/
 # App-owned browser sessions must never enter source packages.
 jet-browser/
 jet-account.json
+
+# Local Android Studio/Gradle wrapper files.
+android/.idea/
+android/gradle/
+android/gradlew
+android/gradlew.bat
