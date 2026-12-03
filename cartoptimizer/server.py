@@ -130,6 +130,7 @@ class Handler(BaseHTTPRequestHandler):
                 service = desktop(self.server)
                 routes = {'/api/live/account/connect': lambda: service.account_job('login'),
                           '/api/live/account/cart': lambda: service.account_job('cart'),
+                          '/api/live/account/transfer': lambda: service.account_job('transfer',data),
                           '/api/live/account/disconnect': lambda: service.disconnect_account(),
                           '/api/live/addresses': lambda: service.addresses(data.get('query')),
                           '/api/live/location': lambda: service.select(data),
