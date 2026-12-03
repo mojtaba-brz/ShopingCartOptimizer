@@ -3223,6 +3223,18 @@
       "ckb": "سەوزی یەشم",
       "ku": "Keskê yeşim",
       "az-Arab": "یشم یاشیلی"
+    },
+    "منابع تصاویر ایران باستان": {
+      "en": "Ancient Iran image credits",
+      "ckb": "سەرچاوەکانی وێنەکانی ئێرانی کۆن",
+      "ku": "Çavkaniyên wêneyên Îrana kevnar",
+      "az-Arab": "قدیم ایران شکل‌لرینین منبع‌لری"
+    },
+    "تصاویر تاریخی برای اندازه کوچک و رنگ‌بندی تم برش و رنگ‌آمیزی شده‌اند؛ در زبان‌های راست‌چین جهت نمایش ممکن است آینه‌ای باشد.": {
+      "en": "Historical images are cropped and recoloured for the theme; right-to-left layouts may mirror them.",
+      "ckb": "وێنە مێژووییەکان بڕدراون و ڕەنگ کراون؛ لە ڕاست بۆ چەپ ڕەنگە پێچەوانە بکرێنەوە.",
+      "ku": "Wêneyên dîrokî hatine birîn û rengkirin; di nivîsa rast-bi-çep de dikarin neyînî bibin.",
+      "az-Arab": "تاریخی شکل‌لر تم اوچون کسئیلیب و رنگلنیب؛ راست‌چین دیللرده ترس گؤستریله بیلر."
     }
   }
 }

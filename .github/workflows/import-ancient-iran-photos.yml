@@ -1,0 +1,32 @@
+name: Import authentic Ancient Iran photos
+on:
+  push:
+    branches: ['fix/ui-appearance-navigation']
+    paths: ['release/import-ancient-iran-photos.py', 'release/ancient-iran-photo-sources.json']
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python release/import-ancient-iran-photos.py
+      - name: Save exact preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: ancient-iran-photo-preview
+          path: docs/ancient-iran-photo-preview.png
+      - name: Commit imported artwork to this branch only
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add cartoptimizer/web/design.css android/tests/browser-ui.cjs docs/ancient-iran-photo-preview.png
+          git commit -m "Embed licensed photographs of actual Achaemenid artifacts"
+          git push origin HEAD:refs/heads/fix/ui-appearance-navigation
