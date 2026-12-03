@@ -8,7 +8,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await context.route('**/assets/product-image?**',r=>r.fulfill({contentType:'image/png',body:png}));
  await page.addInitScript(()=>{window.__autoSearchCalls=[];window.CartwiseAndroid={findAutomatically:raw=>window.__autoSearchCalls.push(JSON.parse(raw)),readCheckout:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'scheduled'}),openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelector('#live-card'));
- assert.equal(await page.locator('.market small').count(),0,'Removed redundant subtitle must not be required by Android startup');
+ assert.equal(await page.locator('#jet-account,[data-connect-account],[data-read-account],[data-disconnect-account]').count(),0);
+ assert.equal(await page.evaluate(()=>typeof window.CartwiseAccount),'undefined');
+ assert.equal(await page.locator('.market small').textContent(),'منبع اطلاعات؛ سبدچین مستقل است');
  assert.ok(await page.locator('.sidebar-foot').textContent().then(s=>s.includes('ذخیره روی این گوشی')),'Android startup must complete after removing the subtitle');
  assert.deepEqual(errors,[]);
  await page.evaluate(()=>Promise.all([document.fonts.load('16px Amiri','سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px Amiri','سبدچین')]));assert.ok(await page.evaluate(()=>document.fonts.check('16px Amiri')&&document.fonts.check('700 16px Amiri')));assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/^Amiri/);

@@ -49,7 +49,7 @@ public class CheckoutFlowTest {
     private void setField(DigikalaActivity a,String field,Object value)throws Exception{
         java.lang.reflect.Field f=DigikalaActivity.class.getDeclaredField(field);f.setAccessible(true);f.set(a,value);
     }
-    @Test public void missingCartCallbackPreservesCompletedSearchWithinDeadline() throws Exception {
+    @Test public void completedSearchReturnsWithoutAccountBasketRead() throws Exception {
         android.content.Context context=ApplicationProvider.getApplicationContext();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);
         new DeliveryChoice(context).rememberJet("ارسال به ونک","35.75|51.4");
@@ -59,14 +59,14 @@ public class CheckoutFlowTest {
                 java.lang.reflect.Field h=DigikalaActivity.class.getDeclaredField("scanHandler");h.setAccessible(true);
                 ((android.os.Handler)h.get(a)).removeCallbacksAndMessages(null);
                 RetailerSession.confirmJetDelivery("ارسال به ونک","35.75|51.4");
-                setField(a,"locationOnly",false);setField(a,"locationCompleted",true);setField(a,"scanning",true);setField(a,"cartReadStarted",true);
+                setField(a,"locationOnly",false);setField(a,"locationCompleted",true);setField(a,"scanning",true);
                 setField(a,"scanLocation","ارسال به ونک");setField(a,"scanMode","on_demand");setField(a,"scanCoordinates","35.75|51.4");
                 setField(a,"autoResults",new org.json.JSONArray().put(new JSONObject().put("id","milk").put("products",new org.json.JSONArray().put(new JSONObject().put("title","شیر یک لیتر")))));
-                // Model a completed catalogue search whose cart JavaScript callback never arrives.
-                java.lang.reflect.Method arm=DigikalaActivity.class.getDeclaredMethod("armCartTimeout");arm.setAccessible(true);arm.invoke(a);
+                // A completed catalogue search must return directly, without opening the account basket.
+                java.lang.reflect.Method arm=DigikalaActivity.class.getDeclaredMethod("finishAuto");arm.setAccessible(true);arm.invoke(a);
             }catch(Exception e){throw new AssertionError(e);}});
             for(int n=0;n<280&&scenario.getState()!=Lifecycle.State.DESTROYED;n++)Thread.sleep(100);
-            assertEquals("Independent deadline returns the result even without a callback",Lifecycle.State.DESTROYED,scenario.getState());
+            assertEquals("Search returns without an account-basket callback",Lifecycle.State.DESTROYED,scenario.getState());
             assertEquals(Activity.RESULT_OK,scenario.getResult().getResultCode());
             assertTrue(scenario.getResult().getResultData().getBooleanExtra("auto_pending",false));
             String pending=SearchResult.peekPending(context);assertNotNull(pending);assertEquals(pending,SearchResult.peekPending(context));
@@ -75,7 +75,7 @@ public class CheckoutFlowTest {
             assertFalse(result.has("error"));assertEquals("35.75|51.4",result.getString("coordinates"));
             assertEquals("milk",result.getJSONArray("items").getJSONObject(0).getString("id"));
             assertEquals(1,result.getJSONArray("items").getJSONObject(0).getJSONArray("products").length());
-            assertFalse(result.getString("account_notice").isEmpty());
+            assertFalse(result.has("account_status"));assertFalse(result.has("account_notice"));
             assertEquals(0,result.getJSONArray("checkout_quotes").length());
         }finally{InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);new DeliveryChoice(context).clear();}
     }

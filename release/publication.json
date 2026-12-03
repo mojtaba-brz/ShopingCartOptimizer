@@ -1,11 +1,12 @@
 {
   "app_name_fa": "سبدچین",
-  "package_name": "com.mojtababrz.cartoptimizer",
+  "package_name": "ir.sabadchin.app",
   "developer_public_name": "Mojtaba Bahrami",
   "support_email": "mojtababahrami147@gmail.com",
   "public_privacy_policy_url": null,
   "retailer_integration_live_validated": false,
   "retailer_use_reviewed": false,
   "store_declarations_reviewed": false,
-  "production_signing_configured": false
+  "production_signing_configured": false,
+  "terms_of_use_legal_reviewed": false
 }

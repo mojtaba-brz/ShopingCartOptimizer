@@ -140,10 +140,8 @@ jobs:
           node android/tests/workflow015.cjs
           node android/tests/ui016.cjs
           node android/tests/workflow017.cjs
-          node android/tests/account-ui.cjs
           node android/tests/mixed-ui.cjs
           python -m tests.desktop_browser_check
-          python -m tests.account_browser_check
       - name: Check public desktop catalogue access
         id: desktop_live
         continue-on-error: true
@@ -192,22 +190,22 @@ jobs:
           script: |
             adb install apks/debug/app-debug.apk
             adb install apks/androidTest/debug/app-debug-androidTest.apk
-            if [ "${{ matrix.api }}" -ge 33 ]; then adb shell pm grant com.mojtababrz.cartoptimizer android.permission.POST_NOTIFICATIONS; fi
-            adb shell am instrument -w -e class com.mojtababrz.cartoptimizer.PersianAppearanceTest com.mojtababrz.cartoptimizer.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation-appearance.txt
-            adb shell am force-stop com.mojtababrz.cartoptimizer
-            adb shell am force-stop com.mojtababrz.cartoptimizer.test
-            adb shell am instrument -w -e notClass com.mojtababrz.cartoptimizer.PersianAppearanceTest com.mojtababrz.cartoptimizer.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation-core.txt
+            if [ "${{ matrix.api }}" -ge 33 ]; then adb shell pm grant ir.sabadchin.app android.permission.POST_NOTIFICATIONS; fi
+            adb shell am instrument -w -e class com.mojtababrz.cartoptimizer.PersianAppearanceTest ir.sabadchin.app.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation-appearance.txt
+            adb shell am force-stop ir.sabadchin.app
+            adb shell am force-stop ir.sabadchin.app.test
+            adb shell am instrument -w -e notClass com.mojtababrz.cartoptimizer.PersianAppearanceTest ir.sabadchin.app.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation-core.txt
             cat instrumentation-core.txt instrumentation-appearance.txt > instrumentation.txt
             mkdir -p screenshots
-            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/simple.png > screenshots/simple.png; fi
-            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/modern.png > screenshots/modern.png; fi
+            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/simple.png > screenshots/simple.png; fi
+            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/modern.png > screenshots/modern.png; fi
             if [ "${{ matrix.api }}" = "30" ]; then
               for theme in traditional rose pearl pastel-blue pastel-green turquoise pomegranate ancient-iran; do
-                adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/$theme.png > screenshots/$theme.png
+                adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/$theme.png > screenshots/$theme.png
                 test -s screenshots/$theme.png
               done
             fi
-            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/qa/location-picker.png > screenshots/location-picker.png; fi
+            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/qa/location-picker.png > screenshots/location-picker.png; fi
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
