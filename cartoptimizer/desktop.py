@@ -114,18 +114,21 @@ class DesktopService:
         if self.closing or any(j['state']=='running' for j in self.jobs.values()):
             raise ValidationError('ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.')
 
-    def account_job(self,kind):
+    def account_job(self,kind,payload=None):
         with self.lock:
             self._ensure_idle()
             if importlib.util.find_spec('playwright') is None:raise ValidationError('اتصال دسکتاپ نصب نیست؛ Chrome یا Edge و بستهٔ live برنامه را نصب کنید.')
-            if kind=='cart' and self._account()['status'] not in ('saved','signed_in'):
+            if kind in ('cart','transfer') and self._account()['status'] not in ('saved','signed_in'):
                 raise ValidationError('ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.')
-            if kind=='cart' and not self.location:raise ValidationError('ابتدا موقعیت تحویل را انتخاب کنید.')
+            if kind in ('cart','transfer') and not self.location:raise ValidationError('ابتدا موقعیت تحویل را انتخاب کنید.')
+            if kind=='transfer':
+                from .account import validate_transfer
+                payload=validate_transfer(payload, self.delivery())
             key=uuid.uuid4().hex;self.jobs={key:{'id':key,'state':'running','detail':'در حال اتصال به سوپرمارکت دیجی‌کالا…'}}
-            threading.Thread(target=self._run_account,args=(key,kind),daemon=True).start()
+            threading.Thread(target=self._run_account,args=(key,kind,payload),daemon=True).start()
             return {'id':key}
 
-    def _run_account(self,key,kind):
+    def _run_account(self,key,kind,payload=None):
         def report(**values):
             with self.lock:
                 if self.jobs.get(key,{}).get('state')!='running':raise InterruptedError()
@@ -139,7 +142,7 @@ class DesktopService:
                     self._save_account(result)
                 result={'account_status':result['status']}
             else:
-                result=self._read_account_cart()
+                result=self._read_account_cart(payload if kind=='transfer' else None,report)
                 with self.lock:
                     report()
                     if result.get('account_status')=='login_required':self._save_account({**self._account(),'status':'login_required'})
@@ -154,15 +157,17 @@ class DesktopService:
         finally:
             with self.lock:self.closing=False
 
-    def _read_account_cart(self):
+    def _read_account_cart(self,items=None,report=None):
         import asyncio
-        from .account import open_context,read_cart
+        from .account import open_context,read_cart,transfer_cart
         from playwright.async_api import async_playwright
         data=self._account();delivery=self.delivery()
         async def run():
             async with async_playwright() as engine:
                 context=await open_context(engine,self.account_directory/data['channel'],channel=None if data['channel']=='chromium' else data['channel'])
-                try:return {**delivery,**await read_cart(context,delivery)}
+                try:
+                    result=await transfer_cart(context,delivery,items,report) if items is not None else await read_cart(context,delivery)
+                    return {**delivery,**result}
                 finally:await context.close()
         return asyncio.run(run())
 
