@@ -552,3 +552,9 @@ html[data-theme][dir] #tab-settings .live-card #live-location{overflow-wrap:anyw
  html[data-theme][dir] .basket-modes [data-proposal-mode][aria-pressed=true]::before{background:Highlight;box-shadow:inset 0 0 0 3px Canvas}
  html[data-theme][dir] .sidebar .brand{border:1px solid CanvasText}
 }
+
+/* Exact product name copying, independent of selecting an offer. */
+html[data-theme][dir] .copy-product-name{font-size:12px!important;min-height:36px;padding:5px 10px!important;max-width:100%;margin-block:4px;white-space:normal;overflow-wrap:anywhere;}
+.copyable-offer{display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:4px;}
+.copyable-offer>.offer-option{width:100%;flex:1;}
+.copyable-offer>.copy-product-name{align-self:flex-end;}
