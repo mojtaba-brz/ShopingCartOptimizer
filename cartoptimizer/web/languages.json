@@ -3185,5 +3185,1009 @@
       "az-Arab": "ماقازالاری آختاریر",
       "fa": "جستجوی فروشگاه‌ها"
     }
+  },
+  "guide": {
+    "راهنمای تصویری کاربر": {
+      "en": "Illustrated user guide",
+      "ckb": "ڕێبەری وێنەداری بەکارهێنەر",
+      "ku": "Rêbera bikarhêner a bi wêne",
+      "az-Arab": "تصویرلی ایستیفاده‌چی راهنمایی"
+    },
+    "از اولین لیست تا بررسی سبد نهایی؛ فصل مورد نیاز خود را باز کنید. راهنما بدون اینترنت در همین برنامه قابل مطالعه است. تصاویر، نمونه‌های آموزشی شماتیک‌اند و دکمه‌های داخل آن‌ها عملیاتی نیستند؛ قیمت‌ها و نشانی‌ها فرضی‌اند.": {
+      "en": "From your first list to reviewing the final basket, open the chapter you need. Read this guide inside the app without internet. The illustrations are schematic examples; their controls are not interactive. Prices and addresses are hypothetical.",
+      "ckb": "لە یەکەم لیستەوە تا پێداچوونەوەی سەبەتی کۆتایی، بەشی پێویست بکەرەوە. ڕێبەرەکە بێ ئینتەرنێت لە بەرنامەکەدا دەخوێنرێتەوە. وێنەکان نموونەی ڕوونکردنەوەن و دوگمەکانیان کار ناکەن؛ نرخ و ناونیشانەکان خەیاڵین.",
+      "ku": "Ji lîsteya yekem heta kontrola selika dawî, beşa pêwîst veke. Rêber bê înternet di sepanê de tê xwendin. Wêne mînakên şematîk in; bişkojkên wan naxebitin. Biha û navnîşan xeyalî ne.",
+      "az-Arab": "ایلک لیستدن سون سبدین یوخلانماسینا قدر، لازیم بؤلومو آچین. راهنمایی پروقرامین ایچینده اینترنت‌سیز اوخوماق اولار. تصویرلر شماتیک اؤرنک‌لردیر و دویمه‌لری ایشلمیر؛ قییمت و آدرس‌لر فرضی‌دیر."
+    },
+    "۱. آشنایی با سبدچین": {
+      "en": "1. Getting to know Sabadchin",
+      "ckb": "١. ناسینی سەبەدچین",
+      "ku": "1. Naskirina Sabadçîn",
+      "az-Arab": "۱. سبدچینله تانیشلیق"
+    },
+    "سبدچین به شما کمک می‌کند کالاها و اندازه بسته‌ها را مقایسه کنید و با در نظر گرفتن هزینه ارسال، سبد مناسبی برای خرید بسازید.": {
+      "en": "Sabadchin helps you compare products and pack sizes and build a suitable shopping basket taking delivery costs into account.",
+      "ckb": "سەبەدچین یارمەتیت دەدات کاڵا و قەبارەی پاکەتەکان بەراورد بکەیت و بە لەبەرچاوگرتنی تێچووی گەیاندن سەبەتێکی گونجاو دروست بکەیت.",
+      "ku": "Sabadçîn alîkariya te dike ku berhem û mezinahiya paketan berawird bikî û bi berçavgirtina lêçûna radestkirinê selikeke guncaw çêbikî.",
+      "az-Arab": "سبدچین ماللاری و بسته اؤلچولرینی موقایسه ائتمگه، چاتدیرما خرجینی ده نظره آلیب اویغون آلیش سبتی یاراتماغا کؤمک ائدیر."
+    },
+    "در بخش «لیست خرید»، نیازهای خود را وارد کنید.": {
+      "en": "Enter what you need in Shopping list.",
+      "ckb": "لە «لیستی کڕین» پێداویستییەکانت بنووسە.",
+      "ku": "Di «Lîsteya kirînê» de tiştên pêwîst binivîse.",
+      "az-Arab": "«آلیش لیستی» بؤلومونده احتیاج‌لارینیزی یازین."
+    },
+    "در «تنظیمات»، نشانی تحویل را تعیین کنید.": {
+      "en": "Set your delivery address in Settings.",
+      "ckb": "لە «ڕێکخستنەکان» ناونیشانی گەیاندن دیاری بکە.",
+      "ku": "Di «Mîheng» de navnîşana radestkirinê diyar bike.",
+      "az-Arab": "«تنظیملر»ده تحویل آدرسینیزی تعیین ائدین."
+    },
+    "جستجو را آغاز کنید؛ سپس در «مقایسه قیمت‌ها» پیشنهادها را مرور کنید.": {
+      "en": "Start the search, then review suggestions in Price comparison.",
+      "ckb": "گەڕان دەست پێ بکە؛ پاشان لە «بەراوردی نرخەکان» پێشنیارەکان بپشکنە.",
+      "ku": "Lêgerînê dest pê bike; paşê di «Berawirdkirina bihayan» de pêşniyaran kontrol bike.",
+      "az-Arab": "آختاریشا باشلایین؛ سونرا «قییمت‌لرین موقایسه‌سی»نده پیشنهادلاری یوخلایین."
+    },
+    "خرید و پرداخت را در محیط رسمی سوپرمارکت دیجی‌کالا انجام دهید.": {
+      "en": "Place orders and pay on the official Digikala Supermarket service.",
+      "ckb": "داواکاری و پارەدان لە خزمەتگوزاریی فەرمی سوپەرمارکێتی دیجی‌کاڵا ئەنجام بدە.",
+      "ku": "Ferman û dayîna pereyan li servîsa fermî ya Digikala Supermarket bike.",
+      "az-Arab": "سیفاریش و اؤده‌نیشی دیجی‌کالا سوپرمارکتینین رسمی محیطینده ائدین."
+    },
+    "۱ · لیست خرید": {
+      "en": "1 · Shopping list",
+      "ckb": "١ · لیستی کڕین",
+      "ku": "1 · Lîsteya kirînê",
+      "az-Arab": "۱ · آلیش لیستی"
+    },
+    "نام و تعداد کالاها": {
+      "en": "Product names and quantities",
+      "ckb": "ناو و ژمارەی کاڵاکان",
+      "ku": "Nav û hejmarên berheman",
+      "az-Arab": "ماللارین آدی و سایى"
+    },
+    "۲ · مقایسه قیمت‌ها": {
+      "en": "2 · Price comparison",
+      "ckb": "٢ · بەراوردی نرخەکان",
+      "ku": "2 · Berawirdkirina bihayan",
+      "az-Arab": "۲ · قییمت‌لرین موقایسه‌سی"
+    },
+    "قیمت واحد و سبد پیشنهادی": {
+      "en": "Unit prices and recommended basket",
+      "ckb": "نرخی یەکە و سەبەتی پێشنیارکراو",
+      "ku": "Bihayê yekeyê û selika pêşniyarkirî",
+      "az-Arab": "واحد قییمتی و پیشنهاد اولونان سبد"
+    },
+    "۳ · تنظیمات": {
+      "en": "3 · Settings",
+      "ckb": "٣ · ڕێکخستنەکان",
+      "ku": "3 · Mîheng",
+      "az-Arab": "۳ · تنظیملر"
+    },
+    "نشانی، ظاهر و راهنما": {
+      "en": "Address, appearance and guide",
+      "ckb": "ناونیشان، ڕووکار و ڕێبەر",
+      "ku": "Navnîşan, dîmen û rêber",
+      "az-Arab": "آدرس، گؤرونوش و راهنما"
+    },
+    "نمای شماتیک سه بخش اصلی برنامه؛ در نمایشگر بزرگ ممکن است لیست و مقایسه کنار هم دیده شوند.": {
+      "en": "Schematic view of the three main sections; on large screens the list and comparison may appear side by side.",
+      "ckb": "نمایەکی نموونەیی سێ بەشی سەرەکی؛ لە شاشەی گەورەدا لیست و بەراورد لە تەنیشت یەک دەردەکەون.",
+      "ku": "Dîmena şematîk a sê beşên sereke; li ekranên mezin lîste û berawird dibe ku li kêleka hev xuya bibin.",
+      "az-Arab": "اۇچ اصلی بؤلومون شماتیک گؤرونوشو؛ بؤیوک اکراندا لیست و موقایسه یان‌یانا گؤرونه بیلر."
+    },
+    "۲. ساخت و ویرایش لیست خرید": {
+      "en": "2. Create and edit your shopping list",
+      "ckb": "٢. دروستکردن و دەستکاریکردنی لیستی کڕین",
+      "ku": "2. Çêkirin û sererastkirina lîsteya kirînê",
+      "az-Arab": "۲. آلیش لیستینی یاراتماق و دَییشمک"
+    },
+    "نام کالا را در کادر وارد کنید؛ مثلاً «شیر کم‌چرب ۱ لیتر» یا «برنج ایرانی ۱ کیلوگرم». دکمه + را بزنید.": {
+      "en": "Enter a product name, such as “low-fat milk 1 L” or “Iranian rice 1 kg”, then press +.",
+      "ckb": "ناوی کاڵا بنووسە، بۆ نموونە «شیری کەم‌چەوری ١ لیتر» یان «برنجی ئێرانی ١ کیلۆگرام»؛ پاشان + دابگرە.",
+      "ku": "Navê berhemê binivîse, mînak «şîrê kêmrûn 1 lître» an «birincê îranî 1 kg»; paşê + bitikîne.",
+      "az-Arab": "مالین آدینی یازین، مثلاً «آز یاغلی سود ۱ لیتر» یا «ایران دویوسو ۱ کیلوگرام»؛ سونرا + دویمه‌سینی باسین."
+    },
+    "با + و − تعداد را تنظیم کنید. اگر برند، وزن یا حجم برایتان مهم است، در نام کالا بنویسید.": {
+      "en": "Adjust quantity with + and −. Include any important brand, weight or volume in the name.",
+      "ckb": "بە + و − ژمارە بگۆڕە. ئەگەر براند، کێش یان قەبارە گرنگە لە ناودا بینووسە.",
+      "ku": "Bi + û − hejmarê biguherîne. Heke marka, giranî an qebare girîng e, di nav de binivîse.",
+      "az-Arab": "+ و − ایله سایی تنظیم ائدین. مارکا، چکی یا حجم مهم‌دیرسه آددا یازین."
+    },
+    "برای اصلاح نام، متن همان ردیف را ویرایش کنید. نوع فروشگاه هر ردیف را نیز در صورت نیاز تغییر دهید.": {
+      "en": "Edit the text in the same row to correct a name. Change its shop type if needed.",
+      "ckb": "بۆ چاککردنی ناو، دەقی هەمان ڕیز دەستکاری بکە. ئەگەر پێویستە جۆری فرۆشگاکە بگۆڕە.",
+      "ku": "Ji bo sererastkirina navî nivîsa heman rêzê biguherîne. Heke pêwîst e cureyê dikanê jî biguherîne.",
+      "az-Arab": "آدی دوزلتمک اوچون همان سطرین یازی‌سینی دَییشین. لازیمسا ماغازا نوعونو دا دَییشین."
+    },
+    "برای حذف یک قلم، علامت × کنار آن را بزنید.": {
+      "en": "Press × beside an item to remove it.",
+      "ckb": "بۆ سڕینەوەی کاڵا، × لە تەنیشتی دابگرە.",
+      "ku": "Ji bo jêbirina tiştekî × li kêleka wê bitikîne.",
+      "az-Arab": "مالی سیلمک اوچون یانینداکی × دویمه‌سینی باسین."
+    },
+    "تعداد در لیست، تعداد درخواست شماست؛ تعداد بسته‌های واقعی پیشنهادی ممکن است با توجه به اندازه بسته متفاوت باشد.": {
+      "en": "The list quantity is your requested quantity; the suggested number of actual packs may differ depending on pack size.",
+      "ckb": "ژمارەی لیست ژمارەی داواکاریی تۆیە؛ ژمارەی پاکەتە پێشنیارکراوەکان بە قەبارەی پاکەتەکەوە بەستراوە و دەکرێت جیاواز بێت.",
+      "ku": "Hejmara lîsteyê hejmara daxwaza te ye; hejmara pakêtên pêşniyarkirî li gorî mezinahiya wan dibe cuda be.",
+      "az-Arab": "لیستده‌کی سایی سیزین ایسته‌یینیزدیر؛ پیشنهاد اولونان واقعی بسته سایى اؤلچویه گؤره فرقلی اولا بیلر."
+    },
+    "نام کالا: برنج ایرانی ۱ کیلوگرم": {
+      "en": "Product name: Iranian rice 1 kg",
+      "ckb": "ناوی کاڵا: برنجی ئێرانی ١ کیلۆگرام",
+      "ku": "Navê berhemê: birincê îranî 1 kg",
+      "az-Arab": "مالین آدی: ایران دویوسو ۱ کیلوگرام"
+    },
+    "شیر کم‌چرب ۱ لیتر": {
+      "en": "Low-fat milk 1 L",
+      "ckb": "شیری کەم‌چەوری ١ لیتر",
+      "ku": "Şîrê kêmrûn 1 lître",
+      "az-Arab": "آز یاغلی سود ۱ لیتر"
+    },
+    "نوع فروشگاه ▾": {
+      "en": "Shop type ▾",
+      "ckb": "جۆری فرۆشگا ▾",
+      "ku": "Cureyê dikanê ▾",
+      "az-Arab": "ماغازا نوعو ▾"
+    },
+    "برنج ایرانی ۱ کیلوگرم · ۱": {
+      "en": "Iranian rice 1 kg · 1",
+      "ckb": "برنجی ئێرانی ١ کیلۆگرام · ١",
+      "ku": "Birincê îranî 1 kg · 1",
+      "az-Arab": "ایران دویوسو ۱ کیلوگرام · ۱"
+    },
+    "نمونه وارد کردن کالا، تغییر تعداد و ویرایش ردیف.": {
+      "en": "Example of adding a product, adjusting its quantity and editing a row.",
+      "ckb": "نموونەی زیادکردنی کاڵا، گۆڕینی ژمارە و دەستکاری ڕیز.",
+      "ku": "Mînaka zêdekirina berhemê, guhertina hejmarê û sererastkirina rêzê.",
+      "az-Arab": "مال آرتیرماق، سایی دَییشمک و سطری دوزلتمک اؤرنگی."
+    },
+    "۳. انتخاب نشانی و روش ارسال": {
+      "en": "3. Choose an address and delivery method",
+      "ckb": "٣. هەڵبژاردنی ناونیشان و شێوازی گەیاندن",
+      "ku": "3. Hilbijartina navnîşan û awayê radestkirinê",
+      "az-Arab": "۳. آدرس و چاتدیرما اۆسولونو سئچمک"
+    },
+    "از تنظیمات، بخش «آدرس تحویل شما» را باز کنید و «انتخاب نشانی» یا «تغییر نشانی» را بزنید.": {
+      "en": "In Settings, open Your delivery address and press Choose address or Change address.",
+      "ckb": "لە ڕێکخستنەکان «ناونیشانی گەیاندنت» بکەرەوە و «هەڵبژاردنی ناونیشان» یان «گۆڕینی ناونیشان» دابگرە.",
+      "ku": "Di Mîheng de «Navnîşana te ya radestkirinê» veke û «Navnîşan hilbijêre» an «Navnîşanê biguherîne» bitikîne.",
+      "az-Arab": "تنظیملرده «تحویل آدرسینیز» بؤلومونو آچین، «آدرس سئچ» یا «آدرسی دَییش» دویمه‌سینی باسین."
+    },
+    "موقعیت تحویل را در انتخاب‌گر تعیین کنید. روی نقشه جابه‌جا شوید و در گوشی با دو انگشت بزرگ‌نمایی یا کوچک‌نمایی کنید.": {
+      "en": "Set the delivery location in the picker. Pan the map and use two fingers to zoom on a phone.",
+      "ckb": "شوێنی گەیاندن لە هەڵبژێرەکە دیاری بکە. نەخشە بجوڵێنە و لە مۆبایل بە دوو پەنجە گەورە و بچووکی بکە.",
+      "ku": "Cihê radestkirinê di hilbijêrê de diyar bike. Nexşeyê biguhezîne û li telefonê bi du tiliyan mezin an biçûk bike.",
+      "az-Arab": "سئچیمچی‌ده تحویل یئرینی تعیین ائدین. خریطه‌نی حرکت ائتدیرین، تلفوندا ایکی بارماقلا بؤیودون یا کیچیلدین."
+    },
+    "موقعیت و نشانی را بررسی کنید؛ روش ارسال فوری یا زمان‌دار را در صورت ارائه فروشگاه انتخاب و تأیید کنید.": {
+      "en": "Check the location and address, then choose and confirm instant or scheduled delivery if the shop offers it.",
+      "ckb": "شوێن و ناونیشان بپشکنە؛ ئەگەر فرۆشگا پێشکەشی دەکات گەیاندنی خێرا یان کاتدار هەڵبژێرە و پشتڕاستی بکەرەوە.",
+      "ku": "Cih û navnîşanê kontrol bike; heke dikan pêşkêş dike, radestkirina lezgîn an bi demê hilbijêre û bipejirîne.",
+      "az-Arab": "یئری و آدرسی یوخلایین؛ ماغازا تکلیف ائدیرسه فوری یا واختلی چاتدیرمانی سئچین و تایید ائدین."
+    },
+    "به سبدچین برگردید و نشانی ثبت‌شده را کنترل کنید.": {
+      "en": "Return to Sabadchin and check the saved address.",
+      "ckb": "بگەڕێوە سەبەدچین و ناونیشانی پاشەکەوتکراو بپشکنە.",
+      "ku": "Vegere Sabadçîn û navnîşana tomarkirî kontrol bike.",
+      "az-Arab": "سبدچینه قایدین و ساخلامیش آدرسی یوخلایین."
+    },
+    "با تغییر نشانی یا روش ارسال، برای قیمت‌ها و فروشگاه‌های مرتبط با موقعیت جدید دوباره جستجو کنید.": {
+      "en": "After changing address or delivery method, search again for prices and shops serving the new location.",
+      "ckb": "دوای گۆڕینی ناونیشان یان شێوازی گەیاندن، بۆ نرخ و فرۆشگاکانی شوێنی نوێ دووبارە بگەڕێ.",
+      "ku": "Piştî guhertina navnîşan an awayê radestkirinê, ji bo biha û dikanên cihê nû dîsa bigere.",
+      "az-Arab": "آدرس یا چاتدیرما اۆسولو دَییشنده یئنی یئرین قییمت و ماغازالاری اوچون یئنی‌دن آختارین."
+    },
+    "نشانی تحویل · نمونه": {
+      "en": "Delivery address · example",
+      "ckb": "ناونیشانی گەیاندن · نموونە",
+      "ku": "Navnîşana radestkirinê · mînak",
+      "az-Arab": "تحویل آدرسی · اؤرنک"
+    },
+    "نقشه و گزینه‌های ارسال شماتیک‌اند؛ نقشه واقعی و نشانی را در انتخاب‌گر بررسی کنید.": {
+      "en": "The map and delivery options are schematic; check the real map and address in the picker.",
+      "ckb": "نەخشە و هەڵبژاردەکانی گەیاندن نموونەن؛ نەخشە و ناونیشانی ڕاستەقینە لە هەڵبژێرەکە بپشکنە.",
+      "ku": "Nexşe û vebijarkên radestkirinê şematîk in; nexşe û navnîşana rast di hilbijêrê de kontrol bike.",
+      "az-Arab": "خریطه و چاتدیرما سئچیملری شماتیک‌دیر؛ واقعی خریطه و آدرسی سئچیمچی‌ده یوخلایین."
+    },
+    "۴. جستجوی کالاها و پیگیری پیشرفت": {
+      "en": "4. Search products and follow progress",
+      "ckb": "٤. گەڕانی کاڵا و بەدواداچوونی پێشکەوتن",
+      "ku": "4. Lêgerîna berheman û şopandina pêşveçûnê",
+      "az-Arab": "۴. ماللاری آختارماق و پیشرفتینی ایزلمک"
+    },
+    "پس از وارد کردن لیست و تعیین نشانی، «جستجوی کل لیست» را بزنید تا داده‌های همه اقلام تازه خوانده شوند.": {
+      "en": "After entering the list and address, press Search entire list to refresh all items.",
+      "ckb": "دوای نووسینی لیست و دیاریکردنی ناونیشان، «گەڕان بۆ هەموو لیست» دابگرە بۆ نوێکردنەوەی هەموو کاڵاکان.",
+      "ku": "Piştî nivîsandina lîste û navnîşanê, «Li hemû lîsteyê bigere» bitikîne da ku hemû tişt nû bibin.",
+      "az-Arab": "لیست و آدرسی وارد ائتدیکدن سونرا هامیسینی یئنیلمک اوچون «بوتون لیستی آختار» دویمه‌سینی باسین."
+    },
+    "اگر فقط کالاهای جدید اضافه یا نامی را تغییر داده‌اید، «جستجوی موارد جدید» را بزنید؛ نتایج معتبر قبلی دوباره استفاده می‌شوند.": {
+      "en": "If you only added items or changed a name, press Search new items; valid earlier results are reused.",
+      "ckb": "ئەگەر تەنها کاڵای نوێت زیاد کردووە یان ناوێکت گۆڕیوە، «گەڕان بۆ کاڵا نوێکان» دابگرە؛ ئەنجامە دروستەکانی پێشوو دووبارە بەکار دێن.",
+      "ku": "Heke tenê tiştên nû zêde kirin an navek guherand, «Li tiştên nû bigere» bitikîne; encamên berê yên derbasdar dîsa tên bikaranîn.",
+      "az-Arab": "تکجه یئنی مال آرتیرمیسینیز یا آد دَییشمیسینیزسه «یئنی ماللاری آختار»ی باسین؛ معتبر اؤولکی نتیجه‌لر یئنی‌دن ایشلدیلیر."
+    },
+    "پیشرفت جستجو را در بخش مقایسه مشاهده کنید. در صورت نیاز از دکمه توقف جستجو استفاده کنید.": {
+      "en": "Follow search progress in Price comparison. Use Stop search if needed.",
+      "ckb": "پێشکەوتنی گەڕان لە بەراوردی نرخەکان ببینە. ئەگەر پێویستە «وەستاندنی گەڕان» بەکار بهێنە.",
+      "ku": "Pêşveçûna lêgerînê di berawirdkirinê de bibîne. Heke pêwîst e, «Lêgerînê rawestîne» bi kar bîne.",
+      "az-Arab": "آختاریشین پیشرفتینی موقایسه بؤلومونده گؤرون. لازیمسا «آختاریشی دایاندیر»ی باسین."
+    },
+    "اگر برای بعضی اقلام نتیجه‌ای پیدا نشد، گزینه‌های آن قلم را بررسی کنید یا جستجوی موارد ناموفق را تکرار کنید.": {
+      "en": "If some items have no results, review their options or retry the unsuccessful searches.",
+      "ckb": "ئەگەر هەندێک کاڵا ئەنجامیان نییە، هەڵبژاردەکانیان بپشکنە یان گەڕانە سەرنەکەوتووەکان دووبارە بکە.",
+      "ku": "Heke hin tişt encam nînin, vebijarkên wan kontrol bike an lêgerînên neserkeftî dubare bike.",
+      "az-Arab": "بعضی ماللار نتیجه وئرمیرسه سئچیملرینی یوخلایین یا اوغورسوز آختاریشلاری تکرار ائدین."
+    },
+    "برای خواندن قیمت‌ها اتصال اینترنت لازم است. مدت جستجو به تعداد اقلام و پاسخ فروشگاه بستگی دارد.": {
+      "en": "Reading prices requires internet. Search duration depends on the number of items and shop responses.",
+      "ckb": "خوێندنەوەی نرخ ئینتەرنێتی دەوێت. ماوەی گەڕان بە ژمارەی کاڵاکان و وەڵامی فرۆشگا بەستراوە.",
+      "ku": "Xwendina bihayan înternetê dixwaze. Dema lêgerînê bi hejmara tiştan û bersiva dikanê ve girêdayî ye.",
+      "az-Arab": "قییمت اوخوماق اوچون اینترنت لازیم‌دیر. آختاریش واختی مال سایینا و ماغازانین جوابینا باغلیدیر."
+    },
+    "لیست خرید · ۳ قلم کالا": {
+      "en": "Shopping list · 3 items",
+      "ckb": "لیستی کڕین · ٣ کاڵا",
+      "ku": "Lîsteya kirînê · 3 tişt",
+      "az-Arab": "آلیش لیستی · ۳ مال"
+    },
+    "۲ از ۳ قلم · نمونه پیشرفت": {
+      "en": "2 of 3 items · example progress",
+      "ckb": "٢ لە ٣ کاڵا · نموونەی پێشکەوتن",
+      "ku": "2 ji 3 tiştan · mînaka pêşveçûnê",
+      "az-Arab": "۳ مالدان ۲‌سی · پیشرفت اؤرنگی"
+    },
+    "دکمه‌های جستجو و نمونه وضعیت پیشرفت؛ اعداد فقط آموزشی هستند.": {
+      "en": "Search controls and an example of progress; the numbers are illustrative only.",
+      "ckb": "دوگمەکانی گەڕان و نموونەی پێشکەوتن؛ ژمارەکان تەنها بۆ ڕوونکردنەوەن.",
+      "ku": "Bişkojkên lêgerînê û mînaka pêşveçûnê; hejmar tenê mînak in.",
+      "az-Arab": "آختاریش دویمه‌لری و پیشرفت اؤرنگی؛ رقم‌لر آموزشی‌دیر."
+    },
+    "۵. خواندن نتیجه و مقایسه قیمت واحد": {
+      "en": "5. Read results and compare unit prices",
+      "ckb": "٥. خوێندنەوەی ئەنجام و بەراوردی نرخی یەکە",
+      "ku": "5. Xwendina encaman û berawirdkirina bihayê yekeyê",
+      "az-Arab": "۵. نتیجه‌لری اوخوماق و واحد قییمتینی موقایسه ائتمک"
+    },
+    "در صفحه مقایسه، خلاصه سبد و تعداد اقلامی را که نتیجه دارند بررسی کنید.": {
+      "en": "On the comparison screen, review the basket summary and the number of items with results.",
+      "ckb": "لە شاشەی بەراورد، پوختەی سەبەت و ژمارەی کاڵاکانی ئەنجامدار بپشکنە.",
+      "ku": "Li ekrana berawirdkirinê, kurteya selikê û hejmara tiştên bi encam kontrol bike.",
+      "az-Arab": "موقایسه اکرانیندا سبدین خلاصه‌سینی و نتیجه‌سی اولان مال سایینی یوخلایین."
+    },
+    "قیمت واحد (هر کیلوگرم، لیتر یا عدد) را با قیمت بسته اشتباه نگیرید. بسته بزرگ‌تر ممکن است قیمت واحد پایین‌تری داشته باشد اما مبلغ خرید بیشتری بخواهد.": {
+      "en": "Do not confuse unit price (per kg, litre or item) with pack price. A larger pack may have a lower unit price but cost more to buy.",
+      "ckb": "نرخی یەکە (کیلۆگرام، لیتر یان دانە) لە نرخی پاکەت جیا بکەرەوە. پاکەتی گەورەتر دەکرێت نرخی یەکەی کەمتر بێت بەڵام کڕینی گرانتر بێت.",
+      "ku": "Bihayê yekeyê (her kg, lître an tişt) bi bihayê paketê re tevlihev neke. Paketeke mezintir dibe bihayê yekeyê kêmtir be lê kirîna wê girantir be.",
+      "az-Arab": "واحد قییمتینی (هر کیلوگرام، لیتر یا عدد) بسته قییمتیله قاریشدیرمایین. بؤیوک بسته‌نین واحد قییمتی آشاغی، آلیش مبلغی یوخاری اولا بیلر."
+    },
+    "مقدار خرید، تعداد بسته، نام فروشگاه و قیمت عادی یا تخفیف‌دار را بررسی کنید.": {
+      "en": "Check purchased amount, pack count, shop and regular or discounted prices.",
+      "ckb": "بڕی کڕین، ژمارەی پاکەت، ناوی فرۆشگا و نرخی ئاسایی یان داشکاندن بپشکنە.",
+      "ku": "Mîqdara kirînê, hejmara paketan, dikan û bihayê asayî an daxistî kontrol bike.",
+      "az-Arab": "آلیش میقدارینی، بسته سایینی، ماغازانی و عادی یا اندیریملی قییمتی یوخلایین."
+    },
+    "اگر تخفیف محدود است، قیمت بسته‌های بعد از سهمیه و هشدارهای نامعلوم را بخوانید.": {
+      "en": "If a discount is limited, read the price after the quota and any warnings about unknown prices.",
+      "ckb": "ئەگەر داشکاندن سنووردارە، نرخی دوای پشکەکە و ئاگادارکردنەوەکانی نرخی نەزانراو بخوێنەوە.",
+      "ku": "Heke daxistin sînordar e, bihayê piştî kotayê û hişyariyên bihayê nenas bixwîne.",
+      "az-Arab": "اندیریم محدوددورسا سهمیه‌دن سونراکی قییمتی و نامعلوم قییمت اویارلارینی اوخویون."
+    },
+    "مثال: ۵۰۰ گرم با قیمت ۶۰٬۰۰۰ تومان برابر ۱۲۰٬۰۰۰ تومان برای هر کیلوگرم است؛ یک کیلوگرم با قیمت ۱۰۰٬۰۰۰ تومان قیمت واحد پایین‌تری دارد. این قیمت‌ها واقعی نیستند.": {
+      "en": "Example: 500 g for 60,000 toman equals 120,000 toman per kg; 1 kg for 100,000 toman has a lower unit price. These are not real prices.",
+      "ckb": "نموونە: ٥٠٠ گرام بە ٦٠٬٠٠٠ تمەن دەبێتە ١٢٠٬٠٠٠ تمەن بۆ هەر کیلۆگرام؛ ١ کیلۆگرام بە ١٠٠٬٠٠٠ تمەن نرخی یەکەی کەمترە. ئەم نرخانە ڕاستەقینە نین.",
+      "ku": "Mînak: 500 g bi 60,000 toman dibe 120,000 toman ji bo kg; 1 kg bi 100,000 toman bihayê yekeyê kêmtir e. Ev biha rastîn nînin.",
+      "az-Arab": "اؤرنک: ۵۰۰ قرام ۶۰٬۰۰۰ تومن اولسا هر کیلوگرام ۱۲۰٬۰۰۰ تومن ائدر؛ ۱ کیلوگرام ۱۰۰٬۰۰۰ تومن اولسا واحد قییمتی آشاغیدیر. بو قییمت‌لر واقعی دئییل."
+    },
+    "مقایسه قیمت‌ها · برنج": {
+      "en": "Price comparison · rice",
+      "ckb": "بەراوردی نرخ · برنج",
+      "ku": "Berawirdkirina bihayan · birinc",
+      "az-Arab": "قییمت موقایسه‌سی · دویو"
+    },
+    "بسته ۵۰۰ گرمی": {
+      "en": "500 g pack",
+      "ckb": "پاکەتی ٥٠٠ گرامی",
+      "ku": "Paketa 500 g",
+      "az-Arab": "۵۰۰ قراملیق بسته"
+    },
+    "۶۰٬۰۰۰ تومان": {
+      "en": "60,000 toman",
+      "ckb": "٦٠٬٠٠٠ تمەن",
+      "ku": "60,000 toman",
+      "az-Arab": "۶۰٬۰۰۰ تومن"
+    },
+    "۱۲۰٬۰۰۰ تومان / کیلوگرم": {
+      "en": "120,000 toman / kg",
+      "ckb": "١٢٠٬٠٠٠ تمەن / کیلۆگرام",
+      "ku": "120,000 toman / kg",
+      "az-Arab": "۱۲۰٬۰۰۰ تومن / کیلوگرام"
+    },
+    "بسته یک کیلویی": {
+      "en": "1 kg pack",
+      "ckb": "پاکەتی ١ کیلۆگرامی",
+      "ku": "Paketa 1 kg",
+      "az-Arab": "۱ کیلولوق بسته"
+    },
+    "۱۰۰٬۰۰۰ تومان": {
+      "en": "100,000 toman",
+      "ckb": "١٠٠٬٠٠٠ تمەن",
+      "ku": "100,000 toman",
+      "az-Arab": "۱۰۰٬۰۰۰ تومن"
+    },
+    "۱۰۰٬۰۰۰ تومان / کیلوگرم": {
+      "en": "100,000 toman / kg",
+      "ckb": "١٠٠٬٠٠٠ تمەن / کیلۆگرام",
+      "ku": "100,000 toman / kg",
+      "az-Arab": "۱۰۰٬۰۰۰ تومن / کیلوگرام"
+    },
+    "قیمت واحد پایین‌تر": {
+      "en": "Lower unit price",
+      "ckb": "نرخی یەکەی کەمتر",
+      "ku": "Bihayê yekeyê kêmtir",
+      "az-Arab": "آشاغی واحد قییمتی"
+    },
+    "نمونه آموزشی مقایسه دو اندازه بسته با قیمت فرضی، نه پیشنهاد خرید واقعی.": {
+      "en": "Educational comparison of two pack sizes at hypothetical prices, not an actual shopping recommendation.",
+      "ckb": "نموونەی فێرکاریی بەراوردی دوو قەبارەی پاکەت بە نرخی خەیاڵی، نەک پێشنیاری کڕینی ڕاستەقینە.",
+      "ku": "Mînaka fêrkariyê ya berawirdkirina du paketan bi bihayên xeyalî, ne pêşniyara kirîna rastîn.",
+      "az-Arab": "ایکی بسته اؤلچوسونون فرضی قییمتله آموزشی موقایسه‌سی، واقعی آلیش پیشنهادی دئییل."
+    },
+    "۶. انتخاب حالت سبد و محدود کردن فروشگاه‌ها": {
+      "en": "6. Choose a basket mode and limit shops",
+      "ckb": "٦. هەڵبژاردنی دۆخی سەبەت و سنووردارکردنی فرۆشگا",
+      "ku": "6. Hilbijartina moda selikê û sînordarkirina dikanan",
+      "az-Arab": "۶. سبد حالتی‌نی سئچمک و ماغازالاری محدودلاش دیرماق"
+    },
+    "در «سبد دلخواه شما»، حالت بهترین قیمت واحد، یک فروشگاه در هر گروه، حداکثر دو فروشگاه یا حداکثر سه فروشگاه در هر گروه را انتخاب کنید.": {
+      "en": "In your preferred basket, choose Best unit price, one shop per group, up to two shops or up to three shops per group.",
+      "ckb": "لە سەبەتی دڵخوازت، باشترین نرخی یەکە، یەک فرۆشگا بۆ هەر گرووپ، تا دوو فرۆشگا یان تا سێ فرۆشگا بۆ هەر گرووپ هەڵبژێرە.",
+      "ku": "Di selika dilxwaz de, bihayê yekeyê yê herî baş, yek dikan di her komê de, herî zêde du an sê dikan di her komê de hilbijêre.",
+      "az-Arab": "ایسته‌دیینیز سبدده ان یاخشی واحد قییمتی، هر قروپدا بیر ماغازا، حداکثر ایکی یا اۇچ ماغازا سئچین."
+    },
+    "حالت بهترین قیمت واحد، قیمت واحد اقلام و هزینه‌های معلوم سبد را با هم در نظر می‌گیرد؛ محدود کردن تعداد فروشگاه‌ها می‌تواند تعداد ارسال‌ها را کم کند. جمع نهایی هر حالت را مرور کنید.": {
+      "en": "Best unit price mode considers item unit prices together with known basket fees. Limiting shops can reduce deliveries. Review the final total of each mode.",
+      "ckb": "دۆخی باشترین نرخی یەکە، نرخی یەکەی کاڵاکان و تێچووە دیارەکانی سەبەت لەگەڵ یەک لەبەرچاو دەگرێت. سنووردارکردنی فرۆشگا دەکرێت گەیاندن کەم بکات؛ کۆی کۆتایی هەر دۆخێک بپشکنە.",
+      "ku": "Moda bihayê yekeyê yê herî baş biha û lêçûnên naskirî bi hev re dihesibîne. Sînordarkirina dikanan dibe radestkirinan kêm bike. Tevahiya dawî ya her modê kontrol bike.",
+      "az-Arab": "ان یاخشی واحد قییمتی حالتی ماللارین واحد قییمتینی و معلوم سبد خرج‌لرینی بیرلیکده نظره آلیر. ماغازالاری محدود ائتمک چاتدیرما سایینی آزالدا بیلر. هر حالتین سون جمعینی یوخلایین."
+    },
+    "بخش «فروشگاه‌ها» را باز کنید، فروشگاه‌های نامطلوب را از انتخاب خارج کنید و «به‌روزرسانی بهینه‌سازی» را بزنید.": {
+      "en": "Open Shops, deselect unwanted shops and press Update optimization.",
+      "ckb": "«فرۆشگاکان» بکەرەوە، فرۆشگا نەخوازراوەکان لە هەڵبژاردن دەربکە و «نوێکردنەوەی باشترین هەڵبژاردن» دابگرە.",
+      "ku": "«Dikan» veke, dikanên nexwestî ji hilbijartinê derxe û «Optîmîzasyonê nû bike» bitikîne.",
+      "az-Arab": "«ماغازالار»ی آچین، ایسته‌مدییینیز ماغازالاری سئچیملردن چیخاردین و «بهینه‌لشدیرمه‌نی یئنیله» دویمه‌سینی باسین."
+    },
+    "اگر در حالت انتخابی سبد کامل پیدا نشد، محدودیت‌ها را بازبینی کنید.": {
+      "en": "If the chosen mode has no complete basket, review its restrictions.",
+      "ckb": "ئەگەر لە دۆخی هەڵبژێردراو سەبەتی تەواو نەدۆزرایەوە، سنوورەکان بپشکنە.",
+      "ku": "Heke di moda hilbijartî de selikeke temam nehat dîtin, sînoran kontrol bike.",
+      "az-Arab": "سئچیلمیش حالتده تام سبد تاپیلمیرسا محدودیت‌لری یوخلایین."
+    },
+    "فروشگاه‌ها ▾": {
+      "en": "Shops ▾",
+      "ckb": "فرۆشگاکان ▾",
+      "ku": "Dikan ▾",
+      "az-Arab": "ماغازالار ▾"
+    },
+    "☑ فروشگاه الف": {
+      "en": "☑ Shop A",
+      "ckb": "☑ فرۆشگای A",
+      "ku": "☑ Dikana A",
+      "az-Arab": "☑ ماغازا الف"
+    },
+    "☐ فروشگاه ب": {
+      "en": "☐ Shop B",
+      "ckb": "☐ فرۆشگای B",
+      "ku": "☐ Dikana B",
+      "az-Arab": "☐ ماغازا ب"
+    },
+    "نمونه انتخاب حالت و اعمال فیلتر فروشگاه‌ها.": {
+      "en": "Example of choosing a mode and applying shop filters.",
+      "ckb": "نموونەی هەڵبژاردنی دۆخ و جێبەجێکردنی فلتەری فرۆشگا.",
+      "ku": "Mînaka hilbijartina modê û sepandina parzûnên dikanan.",
+      "az-Arab": "حالت سئچمک و ماغازا فیلترلرینی تطبیق ائتمک اؤرنگی."
+    },
+    "۷. تغییر دستی کالا و تعداد بسته‌ها": {
+      "en": "7. Manually change products and pack counts",
+      "ckb": "٧. گۆڕینی دەستیی کاڵا و ژمارەی پاکەت",
+      "ku": "7. Guhertina destî ya berhem û hejmara paketan",
+      "az-Arab": "۷. مالی و بسته سایینی الیله دَییشمک"
+    },
+    "در کارت نتیجه هر قلم، «تغییر انتخاب» یا «دیدن و بررسی گزینه‌ها» را بزنید.": {
+      "en": "On each result card, press Change choice or View and review options.",
+      "ckb": "لە کارتی ئەنجامی هەر کاڵا، «گۆڕینی هەڵبژاردن» یان «بینین و پشکنینی هەڵبژاردەکان» دابگرە.",
+      "ku": "Li karta encama her tiştî, «Hilbijartinê biguherîne» an «Vebijarkan bibîne û kontrol bike» bitikîne.",
+      "az-Arab": "هر مالین نتیجه کارتیندا «سئچیمی دَییش» یا «سئچیملری گؤر و یوخلا»ی باسین."
+    },
+    "گزینه‌ها را بر پایه واحد قابل مقایسه و با جستجوی نام برند یا فروشگاه بررسی کنید. عنوان و اندازه بسته را بخوانید.": {
+      "en": "Review comparable units and search by brand or shop. Read the name and pack size.",
+      "ckb": "هەڵبژاردەکان بە یەکەی بەراوردکراو و گەڕانی ناوی براند یان فرۆشگا بپشکنە. ناو و قەبارەی پاکەت بخوێنەوە.",
+      "ku": "Vebijarkan li gorî yekeya berawirdbar û lêgerîna marka an dikanê kontrol bike. Nav û mezinahiya paketê bixwîne.",
+      "az-Arab": "سئچیملری موقایسه اولان واحد و مارکا یا ماغازا آختاریشی ایله یوخلایین. آدی و بسته اؤلچوسونو اوخویون."
+    },
+    "کالای مورد نظر را انتخاب کنید. اگر نیاز دارید، تعداد بسته را با + و − تنظیم کنید.": {
+      "en": "Choose your product and adjust pack count with + and − if needed.",
+      "ckb": "کاڵای دڵخواز هەڵبژێرە و ئەگەر پێویستە بە + و − ژمارەی پاکەت بگۆڕە.",
+      "ku": "Berhema xwe hilbijêre û heke pêwîst e bi + û − hejmara paketan biguherîne.",
+      "az-Arab": "ایسته‌دیینیز مالی سئچین، لازیمسا + و − ایله بسته سایینی دَییشین."
+    },
+    "پس از تغییر حالت سبد، برنامه ممکن است درباره حفظ یا بازنشانی انتخاب‌های دستی سؤال کند. رفتار پیش‌فرض را در تنظیمات «انتخاب‌های دستی» تعیین کنید.": {
+      "en": "After a mode change, the app may ask whether to retain or reset manual choices. Set the default behaviour under Manual choices in Settings.",
+      "ckb": "دوای گۆڕینی دۆخ، بەرنامە دەکرێت بپرسێت هەڵبژاردنە دەستییەکان بپارێزرێن یان ڕێک بخرێنەوە. هەڵسوکەوتی بنەڕەت لە ڕێکخستنی «هەڵبژاردنە دەستییەکان» دیاری بکە.",
+      "ku": "Piştî guhertina modê, sepan dibe bipirse ka hilbijartinên destî bimînin an ji nû ve bên saz kirin. Tevgera standard di «Hilbijartinên destî» de diyar bike.",
+      "az-Arab": "حالت دَییشنده پروقرام ال سئچیملرینی ساخلاماغی یا سیفیرلاماغی سوروشا بیلر. تنظیم‌لرده «ال سئچیملری»نده پیش‌فرضی تعیین ائدین."
+    },
+    "کمتر یا بیشتر شدن مقدار خرید نسبت به درخواست خود را کنترل کنید. انتخاب دستی ممکن است مبلغ یا تعداد فروشگاه‌ها را تغییر دهد.": {
+      "en": "Check whether the purchased amount is below or above your request. Manual choices may change the total or number of shops.",
+      "ckb": "بپشکنە بڕی کڕین کەمتر یان زیاترە لە داواکەت. هەڵبژاردنی دەستی دەکرێت کۆی نرخ یان ژمارەی فرۆشگا بگۆڕێت.",
+      "ku": "Kontrol bike ka mîqdara kirînê ji daxwaza te kêmtir an zêdetir e. Hilbijartina destî dibe tevahî an hejmara dikanan biguherîne.",
+      "az-Arab": "آلیش میقدارینین ایسته‌یینیزدن آز یا چوخ اولدوغونو یوخلایین. ال سئچیمی مبلغی یا ماغازا سایینی دَییشه بیلر."
+    },
+    "درخواست شما: شیر ۱ لیتر": {
+      "en": "Your request: milk 1 L",
+      "ckb": "داواکەت: شیر ١ لیتر",
+      "ku": "Daxwaza te: şîr 1 lître",
+      "az-Arab": "ایسته‌یینیز: سود ۱ لیتر"
+    },
+    "شیر کم‌چرب ۱ لیتری": {
+      "en": "Low-fat milk, 1 L",
+      "ckb": "شیری کەم‌چەوری ١ لیتری",
+      "ku": "Şîrê kêmrûn, 1 lître",
+      "az-Arab": "آز یاغلی سود، ۱ لیترلیک"
+    },
+    "فروشگاه الف": {
+      "en": "Shop A",
+      "ckb": "فرۆشگای A",
+      "ku": "Dikana A",
+      "az-Arab": "ماغازا الف"
+    },
+    "قیمت هر لیتر": {
+      "en": "Price per litre",
+      "ckb": "نرخی هەر لیتر",
+      "ku": "Bihayê her lître",
+      "az-Arab": "هر لیترین قییمتی"
+    },
+    "۲ بسته": {
+      "en": "2 packs",
+      "ckb": "٢ پاکەت",
+      "ku": "2 paket",
+      "az-Arab": "۲ بسته"
+    },
+    "گزینه دیگر · اندازه بسته متفاوت": {
+      "en": "Another option · different pack size",
+      "ckb": "هەڵبژاردەی تر · قەبارەی جیاواز",
+      "ku": "Vebijarkeke din · mezinahiya cuda",
+      "az-Arab": "باشقا سئچیم · فرقلی بسته اؤلچوسو"
+    },
+    "نمای نمونه کارت نتیجه و انتخاب گزینه جایگزین.": {
+      "en": "Example result card and alternative selection.",
+      "ckb": "نموونەی کارتی ئەنجام و هەڵبژاردنی جێگرەوە.",
+      "ku": "Mînaka karta encamê û hilbijartina vebijarkeke din.",
+      "az-Arab": "نتیجه کارتی و باشقا سئچیمین اؤرنگی."
+    },
+    "۸. بررسی سبد نهایی و خرید": {
+      "en": "8. Review the final basket and purchase",
+      "ckb": "٨. پشکنینی سەبەتی کۆتایی و کڕین",
+      "ku": "8. Kontrola selika dawî û kirîn",
+      "az-Arab": "۸. سون سبدی یوخلاماق و آلیش"
+    },
+    "در پیشنهاد نهایی، سبد هر فروشگاه، کالاها و تعداد بسته‌های آن را مرور کنید.": {
+      "en": "In the final suggestion, review each shop basket, its products and pack counts.",
+      "ckb": "لە پێشنیاری کۆتایی، سەبەتی هەر فرۆشگا، کاڵا و ژمارەی پاکەتەکانی بپشکنە.",
+      "ku": "Di pêşniyara dawî de selika her dikanê, berhem û hejmara paketên wê kontrol bike.",
+      "az-Arab": "سون پیشنهاددا هر ماغازانین سبدینی، ماللارینی و بسته سایی‌لارینی یوخلایین."
+    },
+    "جمع کالاها، ارسال، خدمات و هزینه‌های دیگر، شرایط حداقل سفارش و تخفیف‌ها را بررسی کنید. هزینه نامعلوم را صفر فرض نکنید.": {
+      "en": "Check product subtotal, delivery, service and other fees, minimum order and discounts. Do not treat unknown fees as zero.",
+      "ckb": "کۆی کاڵاکان، گەیاندن، خزمەتگوزاری و تێچووەکانی تر، کەمترین داوا و داشکاندن بپشکنە. تێچووی نەزانراو بە سفر مەزانە.",
+      "ku": "Tevahiya berheman, radestkirin, servîs û lêçûnên din, fermana herî kêm û daxistinan kontrol bike. Lêçûna nenas sifir nehesibîne.",
+      "az-Arab": "ماللارین جمعینی، چاتدیرما، خیدمت و باشقا خرج‌لری، حداقل سیفاریشی و اندیریملری یوخلایین. نامعلوم خرجی صفر حساب ائتمیین."
+    },
+    "اگر چند سفارش پیشنهاد شده است، هزینه و شرایط هر سفارش را جداگانه بررسی کنید.": {
+      "en": "If several orders are suggested, check the costs and conditions of each separately.",
+      "ckb": "ئەگەر چەند داواکارییەک پێشنیار کراون، تێچوو و مەرجی هەر یەک بە جیا بپشکنە.",
+      "ku": "Heke çend ferman hatine pêşniyarkirin, lêçûn û şertên her yekê cuda kontrol bike.",
+      "az-Arab": "بیر نئچه سیفاریش پیشنهاد اولونورسا هر بیرینین خرج و شرط‌لرینی آیریجا یوخلایین."
+    },
+    "قبل از پرداخت، در محیط رسمی فروشگاه کالاها، موجودی، اندازه بسته، نشانی، سهمیه تخفیف و مبلغ قابل پرداخت را تطبیق دهید.": {
+      "en": "Before paying, verify products, stock, pack sizes, address, discount quota and amount payable on the official shop service.",
+      "ckb": "پێش پارەدان، لە خزمەتگوزاریی فەرمی فرۆشگا کاڵا، بەردەستبوون، قەبارەی پاکەت، ناونیشان، پشکی داشکاندن و بڕی پارەدان پشتڕاست بکەرەوە.",
+      "ku": "Berî dayîna pereyan, li servîsa fermî ya dikanê berhem, stok, mezinahiya paketê, navnîşan, kota daxistinê û mîqdara dayînê piştrast bike.",
+      "az-Arab": "اؤده‌نیشدن اؤنجه رسمی ماغازادا ماللاری، موجودلوغو، بسته اؤلچوسونو، آدرسی، اندیریم سهمیه‌سینی و اؤده‌نیله‌جک مبلغی یوخلایین."
+    },
+    "سبدچین سفارش یا پرداخت ثبت نمی‌کند و قیمت نهایی را تضمین نمی‌کند. قیمت و موجودی ممکن است بعد از جستجو تغییر کنند.": {
+      "en": "Sabadchin does not place orders or take payments and does not guarantee final prices. Prices and availability can change after searching.",
+      "ckb": "سەبەدچین داواکاری تۆمار ناکات و پارە وەرناگرێت و نرخی کۆتایی دڵنیا ناکاتەوە. نرخ و بەردەستبوون دوای گەڕان دەکرێت بگۆڕێن.",
+      "ku": "Sabadçîn fermanê tomar nake, pereyan nastîne û bihayê dawî garantî nake. Biha û stok piştî lêgerînê dikarin biguherin.",
+      "az-Arab": "سبدچین سیفاریش ثبت ائتمیر، پول آلمیر و سون قییمتی تضمین ائتمیر. آختاریشدان سونرا قییمت و موجودلوق دَییشه بیلر."
+    },
+    "۱۱۵٬۰۰۰ تومان": {
+      "en": "115,000 toman",
+      "ckb": "١١٥٬٠٠٠ تمەن",
+      "ku": "115,000 toman",
+      "az-Arab": "۱۱۵٬۰۰۰ تومن"
+    },
+    "برآورد آموزشی": {
+      "en": "Illustrative estimate",
+      "ckb": "خەمڵاندنی فێرکاری",
+      "ku": "Texmîna fêrkariyê",
+      "az-Arab": "آموزشی تخمین"
+    },
+    "سبد ۱ · فروشگاه الف": {
+      "en": "Basket 1 · Shop A",
+      "ckb": "سەبەتی ١ · فرۆشگای A",
+      "ku": "Selika 1 · Dikana A",
+      "az-Arab": "سبد ۱ · ماغازا الف"
+    },
+    "پیش از پرداخت، مبلغ نهایی را در فروشگاه بررسی کنید.": {
+      "en": "Verify the final amount in the shop before payment.",
+      "ckb": "پێش پارەدان بڕی کۆتایی لە فرۆشگا بپشکنە.",
+      "ku": "Berî dayîna pereyan mîqdara dawî li dikanê kontrol bike.",
+      "az-Arab": "اؤده‌نیشدن اؤنجه سون مبلغی ماغازادا یوخلایین."
+    },
+    "نمونه خلاصه سبد با ارقام فرضی؛ مبلغ نهایی تا مشخص شدن همه هزینه‌ها قطعی نیست.": {
+      "en": "Example basket summary with hypothetical figures; the final amount is uncertain until all fees are known.",
+      "ckb": "نموونەی پوختەی سەبەت بە ژمارەی خەیاڵی؛ بڕی کۆتایی تا دیاریکردنی هەموو تێچووەکان دڵنیا نییە.",
+      "ku": "Mînaka kurteya selikê bi hejmarên xeyalî; mîqdara dawî heta naskirina hemû lêçûnan ne teqez e.",
+      "az-Arab": "فرضی رقم‌لرله سبد خلاصه‌سی؛ بوتون خرج‌لر معلوم اولانا قدر سون مبلغ قطعی دئییل."
+    },
+    "۹. ذخیره، بازیابی و پشتیبان‌گیری": {
+      "en": "9. Save, restore and back up",
+      "ckb": "٩. پاشەکەوتکردن، گەڕاندنەوە و پشتیوانە",
+      "ku": "9. Tomarkirin, vegerandin û kopiya ewle",
+      "az-Arab": "۹. ساخلاماق، قایتارماق و یئدک آلماغ"
+    },
+    "در بخش لیست خرید، «لیست‌های من» را باز کنید؛ برای لیست فعلی نامی بنویسید و آن را ذخیره کنید.": {
+      "en": "In Shopping list, open My lists, give the current list a name and save it.",
+      "ckb": "لە لیستی کڕین «لیستەکانم» بکەرەوە، ناوێک بۆ لیستی ئێستا بنووسە و پاشەکەوتی بکە.",
+      "ku": "Di lîsteya kirînê de «Lîsteyên min» veke, navekî bide lîsteya heyî û wê tomar bike.",
+      "az-Arab": "آلیش لیستینده «لیستلریم»ی آچین، فعلی لیسته آد وئریب ساخلایین."
+    },
+    "برای استفاده دوباره، لیست مورد نظر را بارگذاری کنید. ذخیره با نام یکسان، همان لیست را به‌روزرسانی می‌کند.": {
+      "en": "Load a saved list to use it again. Saving with the same name updates that list.",
+      "ckb": "بۆ بەکارهێنانەوە لیستی پاشەکەوتکراو بار بکە. پاشەکەوت بە هەمان ناو هەمان لیست نوێ دەکاتەوە.",
+      "ku": "Ji bo bikaranîna dîsa lîsteya tomarkirî bar bike. Tomarkirin bi heman navî heman lîsteyê nû dike.",
+      "az-Arab": "یئنی‌دن ایشلتمک اوچون ساخلامیش لیستی یوکلین. همان آدلا ساخلاماق لیستی یئنیلیر."
+    },
+    "برای شروع خرید دیگری، پس از ذخیره لیست قبلی، «لیست جدید» را انتخاب کنید.": {
+      "en": "To begin another shopping trip, save the previous list and choose New list.",
+      "ckb": "بۆ دەستپێکردنی کڕینێکی تر، لیستی پێشوو پاشەکەوت بکە و «لیستی نوێ» هەڵبژێرە.",
+      "ku": "Ji bo destpêkirina kirîneke din, lîsteya berê tomar bike û «Lîsteya nû» hilbijêre.",
+      "az-Arab": "باشقا آلیشا باشلاماق اوچون اؤولکی لیستی ساخلايیب «یئنی لیست»ی سئچین."
+    },
+    "در تنظیمات، «پشتیبان‌گیری فایلی» را باز کنید؛ فایل پشتیبان را در جای امن نگه دارید یا با «بازیابی لیست» وارد کنید.": {
+      "en": "In Settings, open File backup, keep the backup file somewhere safe, or use Restore list to import it.",
+      "ckb": "لە ڕێکخستنەکان پشتیوانەی فایل بکەرەوە؛ فایلی پشتیوانە لە شوێنێکی پارێزراو هەڵبگرە یان بە گەڕاندنەوەی لیست هاوردەی بکە.",
+      "ku": "Di Mîheng de kopiya pelê veke; pelê kopiyê li cihê ewle biparêze an bi vegerandina lîsteyê têxe.",
+      "az-Arab": "تنظیملرده فایل یئدکلمه‌سینی آچین؛ یئدک فایلی امن یئرده ساخلایین یا «لیستی قایتار» ایله وارد ائدین."
+    },
+    "لیست‌های ذخیره‌شده روی همین دستگاه می‌مانند. پیش از پاک کردن اطلاعات دستگاه یا تغییر گوشی، پشتیبان بگیرید.": {
+      "en": "Saved lists stay on this device. Back up before clearing device data or changing phones.",
+      "ckb": "لیستە پاشەکەوتکراوەکان لەسەر ئەم ئامێرە دەمێننەوە. پێش سڕینەوەی داتا یان گۆڕینی مۆبایل پشتیوانە بگرە.",
+      "ku": "Lîsteyên tomarkirî li ser vê amûrê dimînin. Berî paqijkirina daneyan an guhertina telefonê kopiyeke ewle bigire.",
+      "az-Arab": "ساخلامیش لیستلر بو جیهازدا قالیر. معلوماتی سیلمکدن یا تلفونو دَییشمکدن اؤنجه یئدک آلین."
+    },
+    "خرید هفتگی": {
+      "en": "Weekly shopping",
+      "ckb": "کڕینی هەفتانە",
+      "ku": "Kirîna heftane",
+      "az-Arab": "هفته‌لیک آلیش"
+    },
+    "پشتیبان‌گیری فایلی ▾": {
+      "en": "File backup ▾",
+      "ckb": "پشتیوانەی فایل ▾",
+      "ku": "Kopiya pelê ▾",
+      "az-Arab": "فایل یئدکلمه‌سی ▾"
+    },
+    "پشتیبان‌گیری": {
+      "en": "Back up",
+      "ckb": "پشتیوانە بگرە",
+      "ku": "Kopiyeke ewle bigire",
+      "az-Arab": "یئدک آل"
+    },
+    "نمونه ذخیره لیست با نام دلخواه و دسترسی به پشتیبان فایلی.": {
+      "en": "Example of saving a named list and accessing a file backup.",
+      "ckb": "نموونەی پاشەکەوتکردنی لیستێکی ناودار و دەستگەیشتن بە پشتیوانەی فایل.",
+      "ku": "Mînaka tomarkirina lîsteyeke binav û gihîştina kopiya pelê.",
+      "az-Arab": "آدلی لیستی ساخلاماق و یئدک فایلا چاتماق اؤرنگی."
+    },
+    "۱۰. شخصی‌سازی، حریم خصوصی و رفع مشکل": {
+      "en": "10. Personalization, privacy and troubleshooting",
+      "ckb": "١٠. تایبەتکردن، تایبەتمەندی و چارەسەری کێشەکان",
+      "ku": "10. Kesane kirin, taybetî û çareserkirina pirsgirêkan",
+      "az-Arab": "۱۰. شخصی‌لشدیرمه، گیزلیلک و مشکل حلّی"
+    },
+    "در تنظیمات، زبان، ظاهر، فونت و حالت شب یا پیروی از تنظیمات دستگاه را تغییر دهید.": {
+      "en": "In Settings, change language, appearance, font, night mode or follow device settings.",
+      "ckb": "لە ڕێکخستنەکان زمان، ڕووکار، فۆنت، دۆخی شەو یان شوێنکەوتنی ڕێکخستنی ئامێر بگۆڕە.",
+      "ku": "Di Mîheng de ziman, dîmen, font, moda şevê an şopandina mîhengên amûrê biguherîne.",
+      "az-Arab": "تنظیملرده دیلی، گؤرونوشو، فونتو، گئجه حالتینی یا جیهاز تنظیمینی ایزلمگی دَییشین."
+    },
+    "برای آگاهی از نحوه ذخیره و ارسال اطلاعات، «حریم خصوصی شما» و شرایط استفاده را بخوانید.": {
+      "en": "Read Your privacy and the terms of use to learn how information is stored and sent.",
+      "ckb": "بۆ زانینی چۆنیەتی پاشەکەوت و ناردنی زانیاری، تایبەتمەندیت و مەرجەکانی بەکارهێنان بخوێنەوە.",
+      "ku": "Ji bo zanîna awayê tomarkirin û şandina agahiyan, taybetiya xwe û şertên bikaranînê bixwîne.",
+      "az-Arab": "معلوماتین نئجه ساخلاماسینی و گؤندریلمه‌سینی بیلمک اوچون گیزلیلک و ایستیفاده شرط‌لرینی اوخویون."
+    },
+    "اگر نشانی یا نتایج اشتباه است، اتصال اینترنت و نشانی و روش ارسال را بررسی و جستجوی کل لیست را تکرار کنید.": {
+      "en": "If the address or results are wrong, check internet, address and delivery method, then search the entire list again.",
+      "ckb": "ئەگەر ناونیشان یان ئەنجام هەڵەیە، ئینتەرنێت، ناونیشان و شێوازی گەیاندن بپشکنە و دووبارە هەموو لیست بگەڕێ.",
+      "ku": "Heke navnîşan an encam şaş in, înternet, navnîşan û awayê radestkirinê kontrol bike û dîsa li hemû lîsteyê bigere.",
+      "az-Arab": "آدرس یا نتیجه یانلیشدیرسا اینترنتی، آدرسی و چاتدیرما اۆسولونو یوخلایین، سونرا بوتون لیستی یئنی‌دن آختارین."
+    },
+    "اگر نتیجه‌ای ناقص است، نام کالا را دقیق‌تر یا ساده‌تر کنید، نوع فروشگاه و فیلترها را بازبینی کنید و دوباره جستجو کنید.": {
+      "en": "If results are incomplete, make the product name more precise or simpler, check shop type and filters, then search again.",
+      "ckb": "ئەگەر ئەنجام تەواو نییە، ناوی کاڵا وردتر یان سادەتر بکە، جۆری فرۆشگا و فلتەرەکان بپشکنە و دووبارە بگەڕێ.",
+      "ku": "Heke encam ne temam in, navê berhemê hûrtir an sadetir bike, cureyê dikanê û parzûnan kontrol bike û dîsa bigere.",
+      "az-Arab": "نتیجه ناقص‌دیرسا مالین آدینی دقیق‌تر یا ساده‌تر ائدین، ماغازا نوعونو و فیلترلری یوخلایین، یئنی‌دن آختارین."
+    },
+    "برای گزارش مشکل، نسخه برنامه، شرح مشکل و زمان وقوع را از بخش درباره برنامه یادداشت کنید؛ رمز عبور یا اطلاعات بانکی نفرستید.": {
+      "en": "To report a problem, note the app version from About, describe the issue and time it occurred. Do not send passwords or bank information.",
+      "ckb": "بۆ ڕاپۆرتی کێشە، وەشانی بەرنامە لە دەربارە، باس و کاتی ڕوودان بنووسە؛ وشەی نهێنی یان زانیاری بانکی مەنێرە.",
+      "ku": "Ji bo ragihandina pirsgirêkê, guhertoya sepanê ji beşa derbarê, rave û dema bûyerê binivîse. Şîfre an agahiyên bankê neşîne.",
+      "az-Arab": "مشکلی بیلدیرمک اوچون پروقرامین نسخه‌سینی درباره بؤلوموندن، مشکلین شرحو و باش وئردییی واختی یازین؛ رمز یا بانک معلوماتی گؤندرمَیین."
+    },
+    "«پاک‌کردن اطلاعات این دستگاه» می‌تواند لیست‌ها، نشانی، تنظیمات و نشست فروشگاه را حذف کند؛ ابتدا پشتیبان بگیرید.": {
+      "en": "Clear data on this device may remove lists, address, settings and the shop session. Back up first.",
+      "ckb": "سڕینەوەی داتای ئەم ئامێرە دەکرێت لیست، ناونیشان، ڕێکخستن و دانیشتنی فرۆشگا بسڕێتەوە؛ سەرەتا پشتیوانە بگرە.",
+      "ku": "Paqijkirina daneyên vê amûrê dibe lîste, navnîşan, mîheng û daniştina dikanê jê bibe. Pêşî kopiyeke ewle bigire.",
+      "az-Arab": "«بو جیهازین معلوماتینی سیل» لیستلری، آدرسی، تنظیملری و ماغازا نشستینی سیله بیلر؛ اؤنجه یئدک آلین."
+    },
+    "زبان: فارسی ▾": {
+      "en": "Language: English ▾",
+      "ckb": "زمان: سۆرانی ▾",
+      "ku": "Ziman: Kurmancî ▾",
+      "az-Arab": "دیل: آذربایجانی ▾"
+    },
+    "☑ پیروی از تنظیمات دستگاه": {
+      "en": "☑ Follow device settings",
+      "ckb": "☑ شوێنکەوتنی ڕێکخستنی ئامێر",
+      "ku": "☑ Mîhengên amûrê bişopîne",
+      "az-Arab": "☑ جیهاز تنظیم‌لرینی ایزله"
+    },
+    "☐ حالت شب": {
+      "en": "☐ Night mode",
+      "ckb": "☐ دۆخی شەو",
+      "ku": "☐ Moda şevê",
+      "az-Arab": "☐ گئجه حالتی"
+    },
+    "یشمی": {
+      "en": "Jade",
+      "ckb": "سەوزی یەشمی",
+      "ku": "Keskê yeşim",
+      "az-Arab": "یشیل یئشیم"
+    },
+    "آبی": {
+      "en": "Blue",
+      "ckb": "شین",
+      "ku": "Şîn",
+      "az-Arab": "گؤی"
+    },
+    "فونت برنامه ▾": {
+      "en": "App font ▾",
+      "ckb": "فۆنتی بەرنامە ▾",
+      "ku": "Fonta sepanê ▾",
+      "az-Arab": "پروقرامین فونتو ▾"
+    },
+    "درباره سبدچین · نسخه برنامه": {
+      "en": "About Sabadchin · app version",
+      "ckb": "دەربارەی سەبەدچین · وەشانی بەرنامە",
+      "ku": "Derbarê Sabadçîn · guhertoya sepanê",
+      "az-Arab": "سبدچین حاقیندا · پروقرامین نسخه‌سی"
+    },
+    "نمونه تنظیمات ظاهر و اطلاعات برنامه.": {
+      "en": "Example of appearance settings and app information.",
+      "ckb": "نموونەی ڕێکخستنی ڕووکار و زانیاریی بەرنامە.",
+      "ku": "Mînaka mîhengên dîmenê û agahiyên sepanê.",
+      "az-Arab": "گؤرونوش تنظیملری و پروقرام معلوماتی اؤرنگی."
+    },
+    "۱۱. منطق بهینه‌سازی؛ برنامه چگونه انتخاب می‌کند؟": {
+      "en": "11. Optimization logic: how does the app choose?",
+      "ckb": "١١. بنەمای بەهێزکردنی هەڵبژاردن؛ بەرنامە چۆن هەڵدەبژێرێت؟",
+      "ku": "11. Mantîqa optîmîzasyonê: sepan çawa hilbijêre?",
+      "az-Arab": "۱۱. بهینه‌لشدیرمه منطیقی؛ پروقرام نئجه سئچیر؟"
+    },
+    "برنامه ابتدا کالاهای مرتبط را در گروه فروشگاهی مجاز پیدا می‌کند و فقط واحدهای هم‌نوع را مقایسه می‌کند: کیلوگرم با کیلوگرم، لیتر با لیتر و عدد با عدد.": {
+      "en": "The app first finds relevant products in allowed shop groups and compares like units only: kg with kg, litres with litres and items with items.",
+      "ckb": "بەرنامە سەرەتا کاڵای پەیوەندیدار لە گرووپی فرۆشگای ڕێگەپێدراو دەدۆزێتەوە و تەنها یەکەی هاوجۆر بەراورد دەکات: کیلۆگرام لەگەڵ کیلۆگرام، لیتر لەگەڵ لیتر و دانە لەگەڵ دانە.",
+      "ku": "Sepan pêşî berhemên têkildar di komên dikanên destûrdayî de dibîne û tenê yekeyên wekhev berawird dike: kg bi kg, lître bi lître û tişt bi tişt.",
+      "az-Arab": "پروقرام اؤنجه مجاز ماغازا قروپوندا اویغون ماللاری تاپیر و تکجه هم‌نوع واحدلری موقایسه ائدیر: کیلوگراملا کیلوگرام، لیترله لیتر و عددله عدد."
+    },
+    "تعداد بسته بر اساس مقدار درخواستی و اندازه بسته تعیین می‌شود. در خرید وزنی یا حجمی، ممکن است برای تکمیل مقدار به بسته کامل بعدی نیاز باشد. در خرید عددی، برنامه خودکار بیش از تعداد درخواست انتخاب نمی‌کند.": {
+      "en": "Pack count depends on requested amount and pack size. For weight or volume, an extra full pack may be needed to meet demand. For count-based purchases the app does not automatically exceed the requested number.",
+      "ckb": "ژمارەی پاکەت بە بڕی داواکراو و قەبارەی پاکەتەکەوە بەستراوە. لە کڕینی بە کێش یان قەبارەدا دەکرێت پاکەتێکی تەواوی زیاتر پێویست بێت. لە کڕینی بە دانەدا بەرنامە خۆکارانە زیاتر لە ژمارەی داواکراو هەڵنابژێرێت.",
+      "ku": "Hejmara paketan li gorî mîqdara daxwazkirî û mezinahiya paketê tê diyarkirin. Ji bo giranî an qebare dibe paketeke temam a zêde pêwîst be. Di kirîna bi hejmar de sepan bixweber ji hejmara daxwazkirî derbas nabe.",
+      "az-Arab": "بسته سایى ایسته‌نیلن میقدار و بسته اؤلچوسونه گؤره تعیین اولونور. چکی یا حجم آلیشیندا میقداری تاملاماق اوچون بیر تام بسته دا لازیم اولا بیلر. عددله آلیشدا پروقرام آوتوماتیک ایسته‌نیلن سایدان آرتیق سئچمیر."
+    },
+    "قیمت واحد مؤثر = هزینه کالا پس از اعمال تخفیف قابل استفاده ÷ مقدار واقعی خرید (کیلوگرم، لیتر یا عدد). ترکیب چند بسته یا کالا نیز با همین میانگین برای یک قلم سنجیده می‌شود.": {
+      "en": "Effective unit price = product cost after applicable discounts ÷ actual purchased amount (kg, litres or items). A combination of packs or products is evaluated using the same weighted average for one request.",
+      "ckb": "نرخی کاریگەری یەکە = تێچووی کاڵا دوای داشکاندنی بەکارهاتوو ÷ بڕی ڕاستەقینەی کڕین (کیلۆگرام، لیتر یان دانە). تێکەڵەی چەند پاکەت یان کاڵاش بۆ یەک داواکاری بە هەمان تێکڕا هەڵدەسەنگێنرێت.",
+      "ku": "Bihayê yekeyê yê bandordar = lêçûna berhemê piştî daxistinên bikaranîbar ÷ mîqdara kirîna rastîn (kg, lître an tişt). Kombînasyona çend paketan an berheman jî ji bo yek daxwazê bi heman navînê tê nirxandin.",
+      "az-Arab": "مؤثر واحد قییمتی = ایستیفاده ائدیله‌بیلن اندیریملردن سونرا مالین خرجی ÷ واقعی آلیش میقداری (کیلوگرام، لیتر یا عدد). بیر ایسته‌ک اوچون بیر نئچه بسته یا مالین ترکیبی ده همین وزنی اورتایلا حساب اولونور."
+    },
+    "امتیاز مقایسه سبد = مجموع قیمت واحد مؤثر اقلام + هزینه‌های معلوم ارسال، خدمات و سایر هزینه‌ها. این امتیاز با مبلغ پرداخت فرق دارد؛ مبلغ پرداخت بر اساس تعداد بسته‌های واقعی و هزینه‌های سفارش محاسبه می‌شود.": {
+      "en": "Basket comparison score = sum of effective item unit prices + known delivery, service and other fees. This score differs from the amount payable, which is calculated from actual pack counts and order fees.",
+      "ckb": "نمرەی بەراوردی سەبەت = کۆی نرخی کاریگەری یەکەی کاڵاکان + تێچووی دیاری گەیاندن، خزمەتگوزاری و هەزینەکانی تر. ئەم نمرەیە جیاوازە لە بڕی پارەدان کە لەسەر بنەمای ژمارەی پاکەتە ڕاستەقینەکان و تێچووی داوا هەژمار دەکرێت.",
+      "ku": "Xala berawirdkirina selikê = tevahiya bihayên bandordar ên yekeyê + lêçûnên naskirî yên radestkirin, servîs û yên din. Ev xal ji mîqdara dayînê cuda ye; ya dayînê li gorî hejmara paketên rastîn û lêçûnên fermanê tê hesabkirin.",
+      "az-Arab": "سبدین موقایسه امتیازی = ماللارین مؤثر واحد قییمت‌لرینین جمعی + معلوم چاتدیرما، خیدمت و باشقا خرج‌لر. بو امتیاز اؤده‌نیله‌جک مبلغدن فرقلی‌دیر؛ مبلغ واقعی بسته سایى و سیفاریش خرج‌لرینه گؤره حساب اولونور."
+    },
+    "برای هر گروه فروشگاهی، ترکیب‌ها با رعایت سقف فروشگاه، حداقل سفارش، آستانه ارسال رایگان و سهمیه تخفیف بررسی می‌شوند. برآورد کامل هزینه بر برآورد دارای هزینه نامعلوم اولویت دارد. در تساوی امتیاز، کامل بودن اطلاعات، قیمت واحد، مبلغ و تعداد سفارش‌ها در انتخاب اثر دارند.": {
+      "en": "For each shop group, combinations respect shop limits, minimum orders, free delivery thresholds and discount quotas. A complete cost estimate takes priority over estimates with unknown costs. Ties are influenced by completeness, unit prices, payable total and number of orders.",
+      "ckb": "بۆ هەر گرووپی فرۆشگا تێکەڵەکان بە ڕەچاوکردنی سنووری فرۆشگا، کەمترین داوا، ئاستی گەیاندنی بەخۆڕایی و پشکی داشکاندن پشکنین دەکرێن. خەمڵاندنی تێچووی تەواو پێش خەمڵاندنی تێچووی نەزانراو دەخرێت. لە نمرەی یەکساندا تەواوی زانیاری، نرخی یەکە، بڕی پارە و ژمارەی داوا کاریگەرییان هەیە.",
+      "ku": "Ji bo her koma dikanan, kombînasyon bi sînorê dikan, fermana herî kêm, asta radestkirina belaş û kota daxistinê tên kontrolkirin. Texmîna temam a lêçûnê ji ya bi lêçûna nenas pêş e. Di xalên wekhev de temambûn, bihayê yekeyê, mîqdar û hejmara fermanan bandor dikin.",
+      "az-Arab": "هر ماغازا قروپوندا ترکیبلر ماغازا حدّی، حداقل سیفاریش، پاراسیز چاتدیرما حدّی و اندیریم سهمیه‌سینه اویغون یوخلانیر. تام خرج تخمینی نامعلوم خرجی اولان تخمیندن اؤنجه گلیـر. امتیاز برابر اولاندا معلوماتین تاملیغی، واحد قییمتی، مبلغ و سیفاریش سایى اثر ائدیر."
+    },
+    "انتخاب دستی و تعداد بسته‌های تعیین‌شده توسط شما محدودیت محاسبه‌اند. جستجوی ترکیب‌ها با توجه به توان دستگاه و زمان محدود می‌شود؛ بهترین ترکیب مطلق تضمین نمی‌شود.": {
+      "en": "Your manual product and pack-count choices constrain the calculation. Searching combinations is limited by device resources and time; an absolute optimum is not guaranteed.",
+      "ckb": "هەڵبژاردنی دەستی و ژمارەی پاکەتە دیاریکراوەکانت سنووری هەژمارکردنن. گەڕانی تێکەڵەکان بە توانا و کات سنووردارە؛ باشترین تێکەڵەی ڕەها دڵنیا ناکرێتەوە.",
+      "ku": "Hilbijartinên destî û hejmarên paketên ku te diyar kirine sînorên hesabkirinê ne. Lêgerîna kombînasyonan bi hêza amûrê û demê sînordar e; kombînasyona mutleq a herî baş garantî nîne.",
+      "az-Arab": "ال سئچیمینیز و تعیین ائتدییینیز بسته سایى حسابلامانین محدودیتی‌دیر. ترکیب آختاریشی جیهازین توانی و واختلا محدوددور؛ مطلق ان یاخشی ترکیب تضمین اولونمور."
+    },
+    "مثال فرضی برای دو قلم یک‌کیلویی: خرید از دو فروشگاه با قیمت واحد ۸۰ و ۹۰ هزار تومان و دو ارسال ۲۵ هزار تومانی، امتیاز ۲۲۰ هزار تومان دارد. خرید هر دو از یک فروشگاه با قیمت واحد ۹۰ و ۱۰۰ هزار تومان و یک ارسال ۲۰ هزار تومانی، امتیاز ۲۱۰ هزار تومان دارد؛ ترکیب دوم با وجود قیمت واحد بالاتر، به‌صرفه‌تر است.": {
+      "en": "Hypothetical example for two 1 kg items: two shops with unit prices of 80,000 and 90,000 toman plus two deliveries of 25,000 each score 220,000 toman. One shop with unit prices of 90,000 and 100,000 plus one 20,000 delivery scores 210,000; the second combination wins despite higher unit prices.",
+      "ckb": "نموونەی خەیاڵی بۆ دوو کاڵای ١ کیلۆگرامی: دوو فرۆشگا بە نرخی یەکەی ٨٠ و ٩٠ هەزار تمەن و دوو گەیاندنی هەر یەک ٢٥ هەزار، نمرەی ٢٢٠ هەزار تمەن دەدەن. یەک فرۆشگا بە ٩٠ و ١٠٠ هەزار و یەک گەیاندنی ٢٠ هەزار، نمرەی ٢١٠ هەزار دەدات؛ دووەم باشترە سەرەڕای نرخی یەکەی بەرزتر.",
+      "ku": "Mînaka xeyalî ji bo du tiştên 1 kg: du dikan bi 80 û 90 hezar toman bihayê yekeyê û du radestkirinên her yek 25 hezar, xala 220 hezar toman didin. Yek dikan bi 90 û 100 hezar û yek radestkirina 20 hezar, xala 210 hezar dide; ya duyem tevî bihayên yekeyê bilindtir baştir e.",
+      "az-Arab": "ایکی ۱ کیلولوق مال اوچون فرضی اؤرنک: ایکی ماغازادا ۸۰ و ۹۰ مین تومن واحد قییمتی و هر بیری ۲۵ مین تومن ایکی چاتدیرما، ۲۲۰ مین تومن امتیاز ائدیر. بیر ماغازادا ۹۰ و ۱۰۰ مین واحد قییمتی و ۲۰ مینلیک بیر چاتدیرما، ۲۱۰ مین تومن امتیاز ائدیر؛ ایکینجی ترکیب واحد قییمتی یوخاری اولسا دا داها مناسب‌دیر."
+    },
+    "مقایسه دو ترکیب فرضی (هزار تومان)": {
+      "en": "Compare two hypothetical combinations (thousand toman)",
+      "ckb": "بەراوردی دوو تێکەڵەی خەیاڵی (هەزار تمەن)",
+      "ku": "Berawirdkirina du kombînasyonên xeyalî (hezar toman)",
+      "az-Arab": "ایکی فرضی ترکیبین موقایسه‌سی (مین تومن)"
+    },
+    "دو فروشگاه": {
+      "en": "Two shops",
+      "ckb": "دوو فرۆشگا",
+      "ku": "Du dikan",
+      "az-Arab": "ایکی ماغازا"
+    },
+    "مجموع قیمت واحد": {
+      "en": "Sum of unit prices",
+      "ckb": "کۆی نرخی یەکەکان",
+      "ku": "Tevahiya bihayên yekeyê",
+      "az-Arab": "واحد قییمت‌لرینین جمعی"
+    },
+    "امتیاز سبد": {
+      "en": "Basket score",
+      "ckb": "نمرەی سەبەت",
+      "ku": "Xala selikê",
+      "az-Arab": "سبد امتیازی"
+    },
+    "یک فروشگاه": {
+      "en": "One shop",
+      "ckb": "یەک فرۆشگا",
+      "ku": "Yek dikan",
+      "az-Arab": "بیر ماغازا"
+    },
+    "امتیاز کمتر؛ انتخاب بهتر در این مثال": {
+      "en": "Lower score; better choice in this example",
+      "ckb": "نمرەی کەمتر؛ هەڵبژاردنی باشتر لەم نموونەیە",
+      "ku": "Xala kêmtir; hilbijartina baştir di vê mînakê de",
+      "az-Arab": "آشاغی امتیاز؛ بو اؤرنگده یاخشی سئچیم"
+    },
+    "در این مثال مقدار هر قلم یک کیلوگرم است و سایر هزینه‌ها صفر و معلوم‌اند؛ در خرید واقعی امتیاز بهینه‌سازی الزاماً برابر مبلغ پرداخت نیست.": {
+      "en": "In this example each item is 1 kg and other fees are known to be zero. In real purchases the optimization score need not equal the amount payable.",
+      "ckb": "لەم نموونەیە هەر کاڵا ١ کیلۆگرامە و تێچووەکانی تر دیار و سفرن؛ لە کڕینی ڕاستەقینەدا نمرەی باشترین هەڵبژاردن لەوانەیە یەکسان نەبێت بە بڕی پارەدان.",
+      "ku": "Di vê mînakê de her tişt 1 kg ye û lêçûnên din naskirî û sifir in; di kirîna rastîn de xala optîmîzasyonê ne mecbûr e bi mîqdara dayînê re yek be.",
+      "az-Arab": "بو اؤرنگده هر مال ۱ کیلوگرام‌دیر و باشقا خرج‌لر معلوم و صفر‌دیر؛ واقعی آلیشدا بهینه‌لشدیرمه امتیازی اؤده‌نیله‌جک مبلغله موتلق برابر دئییل."
+    },
+    "سبدچین": {
+      "en": "Sabadchin",
+      "ckb": "سەبەدچین",
+      "ku": "Sabadçîn",
+      "az-Arab": "سبدچین"
+    },
+    "لیست خرید": {
+      "en": "Shopping list",
+      "ckb": "لیستی کڕین",
+      "ku": "Lîsteya kirînê",
+      "az-Arab": "آلیش لیستی"
+    },
+    "مقایسه": {
+      "en": "Compare",
+      "ckb": "بەراورد",
+      "ku": "Berawird bike",
+      "az-Arab": "موقایسه"
+    },
+    "تنظیمات": {
+      "en": "Settings",
+      "ckb": "ڕێکخستنەکان",
+      "ku": "Mîheng",
+      "az-Arab": "تنظیملر"
+    },
+    "خرید بعدی شما": {
+      "en": "Your next shop",
+      "ckb": "کڕینی داهاتووت",
+      "ku": "Kirîna te ya pêş",
+      "az-Arab": "نؤوبتی آلیشینیز"
+    },
+    "آدرس تحویل شما": {
+      "en": "Your delivery address",
+      "ckb": "ناونیشانی گەیاندنت",
+      "ku": "Navnîşana te ya radestkirinê",
+      "az-Arab": "تحویل آدرسینیز"
+    },
+    "انتخاب نشانی": {
+      "en": "Choose address",
+      "ckb": "هەڵبژاردنی ناونیشان",
+      "ku": "Navnîşan hilbijêre",
+      "az-Arab": "آدرس سئچ"
+    },
+    "انتخاب موقعیت و بررسی نشانی": {
+      "en": "Select location and check address",
+      "ckb": "هەڵبژاردنی شوێن و پشکنینی ناونیشان",
+      "ku": "Cih hilbijêre û navnîşanê kontrol bike",
+      "az-Arab": "موقعیتی سئچ و آدرسی یوخلا"
+    },
+    "ارسال زمان‌دار": {
+      "en": "Scheduled delivery",
+      "ckb": "گەیاندنی کات‌دیاریکراو",
+      "ku": "Radestkirina bi demê",
+      "az-Arab": "واختلی چاتدیرما"
+    },
+    "ارسال فوری": {
+      "en": "Instant delivery",
+      "ckb": "گەیاندنی خێرا",
+      "ku": "Radestkirina lezgîn",
+      "az-Arab": "تئز چاتدیرما"
+    },
+    "جستجوی کل لیست": {
+      "en": "Search entire list",
+      "ckb": "گەڕان بۆ هەموو لیست",
+      "ku": "Li hemû lîsteyê bigere",
+      "az-Arab": "بوتون لیستی آختار"
+    },
+    "جستجوی موارد جدید": {
+      "en": "Search new items",
+      "ckb": "گەڕان بۆ کاڵا نوێکان",
+      "ku": "Li tiştên nû bigere",
+      "az-Arab": "یئنی ماللاری آختار"
+    },
+    "در حال جستجو…": {
+      "en": "Searching…",
+      "ckb": "گەڕان…",
+      "ku": "Lê digere…",
+      "az-Arab": "آختاریلیر…"
+    },
+    "توقف جستجو": {
+      "en": "Stop search",
+      "ckb": "وەستاندنی گەڕان",
+      "ku": "Lêgerînê rawestîne",
+      "az-Arab": "آختاریشی دایاندیر"
+    },
+    "سبد دلخواه شما": {
+      "en": "Your basket preferences",
+      "ckb": "هەڵبژاردەکانی سەبەتەکەت",
+      "ku": "Vebijêrkên sepeta te",
+      "az-Arab": "سبد سئچیم‌لرینیز"
+    },
+    "بهترین قیمت واحد": {
+      "en": "Best unit price",
+      "ckb": "باشترین نرخی یەکە",
+      "ku": "Bihayê yekîneyê yê herî baş",
+      "az-Arab": "ان یاخشی واحد قییمتی"
+    },
+    "یک فروشگاه در هر گروه": {
+      "en": "One shop per category",
+      "ckb": "یەک فرۆشگا بۆ هەر بەش",
+      "ku": "Ji her beşê dikanek",
+      "az-Arab": "هر بؤلومده بیر ماغازا"
+    },
+    "حداکثر دو فروشگاه در هر گروه": {
+      "en": "Up to two shops per category",
+      "ckb": "زۆرترین دوو فرۆشگا بۆ هەر بەش",
+      "ku": "Ji her beşê herî zêde du dikan",
+      "az-Arab": "هر بؤلومده ان چوخ ایکی ماغازا"
+    },
+    "حداکثر سه فروشگاه در هر گروه": {
+      "en": "Up to three shops per category",
+      "ckb": "زۆرترین سێ فرۆشگا بۆ هەر بەش",
+      "ku": "Ji her beşê herî zêde sê dikan",
+      "az-Arab": "هر بؤلومده ان چوخ اوچ ماغازا"
+    },
+    "به‌روزرسانی بهینه‌سازی": {
+      "en": "Update optimization",
+      "ckb": "نوێکردنەوەی باشترین سەبەتە",
+      "ku": "Sepetê nûve bike",
+      "az-Arab": "بهینه‌لشدیرمه‌نی یئنیله"
+    },
+    "تغییر انتخاب": {
+      "en": "Change choice",
+      "ckb": "گۆڕینی هەڵبژاردن",
+      "ku": "Hilbijartinê biguherîne",
+      "az-Arab": "سئچیمی دَییش"
+    },
+    "جستجوی برند یا فروشگاه": {
+      "en": "Search brand or shop",
+      "ckb": "گەڕان بۆ براند یان فرۆشگا",
+      "ku": "Li marka an dikanê bigere",
+      "az-Arab": "مارکا یا ماغازا آختار"
+    },
+    "✓ انتخاب فعلی": {
+      "en": "✓ Current choice",
+      "ckb": "✓ هەڵبژاردنی ئێستا",
+      "ku": "✓ Hilbijartina niha",
+      "az-Arab": "✓ ایندیکی سئچیم"
+    },
+    "سبد پیشنهادی شما": {
+      "en": "Your suggested basket",
+      "ckb": "سەبەتەی پێشنیارکراوی تۆ",
+      "ku": "Sepeta te ya pêşniyarkirî",
+      "az-Arab": "سیزه تکلیف اولونان سبد"
+    },
+    "جمع کالاها": {
+      "en": "Items subtotal",
+      "ckb": "کۆی کاڵاکان",
+      "ku": "Tevahiya berheman",
+      "az-Arab": "ماللارین جمعی"
+    },
+    "ارسال": {
+      "en": "Delivery",
+      "ckb": "گەیاندن",
+      "ku": "Radestkirin",
+      "az-Arab": "چاتدیرما"
+    },
+    "سایر هزینه‌ها": {
+      "en": "Other charges",
+      "ckb": "تێچووەکانی تر",
+      "ku": "Mesrefên din",
+      "az-Arab": "باشقا خرجلر"
+    },
+    "تأیید نشده": {
+      "en": "Not verified",
+      "ckb": "پشتڕاست نەکراوەتەوە",
+      "ku": "Nehatiye piştrastkirin",
+      "az-Arab": "تصدیق اولونماییب"
+    },
+    "لیست‌های من": {
+      "en": "My lists",
+      "ckb": "لیستەکانم",
+      "ku": "Lîsteyên min",
+      "az-Arab": "لیست‌لریم"
+    },
+    "ذخیرهٔ لیست فعلی": {
+      "en": "Save current list",
+      "ckb": "پاشەکەوتکردنی لیستی ئێستا",
+      "ku": "Lîsteya niha tomar bike",
+      "az-Arab": "ایندیکی لیستی ساخلا"
+    },
+    "بارگذاری": {
+      "en": "Load",
+      "ckb": "بارکردنەوە",
+      "ku": "Bar bike",
+      "az-Arab": "یوکله"
+    },
+    "حذف": {
+      "en": "Delete",
+      "ckb": "سڕینەوە",
+      "ku": "Jê bibe",
+      "az-Arab": "سیل"
+    },
+    "بازیابی لیست": {
+      "en": "Restore list",
+      "ckb": "گەڕاندنەوەی لیست",
+      "ku": "Lîsteyê vegerîne",
+      "az-Arab": "لیستی قایتار"
+    },
+    "باستان": {
+      "en": "Ancient",
+      "ckb": "کۆن",
+      "ku": "Kevnar",
+      "az-Arab": "قدیم"
+    },
+    "حریم خصوصی شما": {
+      "en": "Your privacy",
+      "ckb": "تایبەتمەندیی تۆ",
+      "ku": "Nepenîya te",
+      "az-Arab": "گیزلیلیگینیز"
+    },
+    "هزینه ارسال": {
+      "en": "Delivery fee",
+      "ckb": "تێچووی گەیاندن",
+      "ku": "Lêçûna radestkirinê",
+      "az-Arab": "چاتدیرما خَرجی"
+    }
   }
 }
