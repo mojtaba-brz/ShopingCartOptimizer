@@ -29,7 +29,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('.market small').textContent(),'منبع اطلاعات؛ سبدچین مستقل است');
  assert.ok(await page.locator('.sidebar-foot').textContent().then(s=>s.includes('ذخیره روی این گوشی')),'Android startup must complete after removing the subtitle');
  assert.deepEqual(errors,[]);
- await page.evaluate(()=>Promise.all([document.fonts.load('16px Amiri','سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px Amiri','سبدچین')]));assert.ok(await page.evaluate(()=>document.fonts.check('16px Amiri')&&document.fonts.check('700 16px Amiri')));assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/^Amiri/);
+ assert.ok(await page.evaluate(async()=> (await document.fonts.load('400 16px Parastoo','سبدچین گچپژ ۱۲۳')).length>0));assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/^Parastoo/);assert.match(await page.locator('h2').first().evaluate(e=>getComputedStyle(e).fontFamily),/^Parastoo/);
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.match(await page.locator('#live-location').innerText(),/انقلاب/);
  await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
  // Android bridge progress is rendered in the actual results panel.
@@ -132,7 +132,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
   assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
-  const expectedFonts={"ancient-iran":{"body":"Amiri","heading":"Amiri"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
+  const expectedFonts={"ancient-iran":{"body":"Parastoo","heading":"Parastoo"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
   const actualFonts=await page.evaluate(async ({body,heading})=>{
    const samples=await Promise.all([document.fonts.load('400 16px '+body,'سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px '+heading,'سبدچین')]);
    return {body:getComputedStyle(document.body).fontFamily,heading:getComputedStyle(document.querySelector('#tab-list h2')).fontFamily,button:getComputedStyle(document.querySelector('#optimize')).fontFamily,loaded:samples.every(f=>f.length>0),setting:CartwiseFont.font};
@@ -178,7 +178,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    assert.equal(layout.actions,rtl?'rtl':'ltr');assert.equal(layout.stepper,rtl?'rtl':'ltr');
    if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
    else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
-   assert.match(layout.font,rtl?/^Amiri/:/^Georgia/);
+   assert.match(layout.font,rtl?/^Parastoo/:/^Georgia/);
    assert.equal(layout.mirror,'none','Functional icons do not need mirroring; their position follows language direction');
    assert.ok(layout.motif);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
