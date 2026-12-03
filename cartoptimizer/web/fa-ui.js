@@ -1,7 +1,7 @@
 (function(){
   'use strict';
-  const key='cartwise.theme.v1', themes=['simple','modern','traditional'];
-  function theme(value){if(!themes.includes(value))value='simple';window.CartwiseAndroid?.setAppearance?.(value);document.documentElement.dataset.theme=value;for(const input of document.querySelectorAll('[name=theme]'))input.checked=input.value===value;try{localStorage.setItem(key,value);}catch{}}
+  const key='cartwise.theme.v1', themes=['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate'];
+  function theme(value){if(!themes.includes(value))value='simple';window.CartwiseAndroid?.setAppearance?.(value);document.documentElement.dataset.theme=value;document.documentElement.classList.toggle('decorative-theme',themes.indexOf(value)>=3);document.dispatchEvent(new Event('cartwise:theme'));for(const input of document.querySelectorAll('[name=theme]'))input.checked=input.value===value;try{localStorage.setItem(key,value);}catch{}}
   let saved='simple';try{saved=localStorage.getItem(key)||saved;}catch{}theme(saved);
   document.querySelectorAll('[name=theme]').forEach(input=>input.addEventListener('change',()=>theme(input.value)));
   function night(value){value=!!value;document.documentElement.dataset.colorScheme=value?'dark':'light';document.getElementById('night-mode').checked=value;try{localStorage.setItem('cartwise.night.v1',String(value));window.CartwiseAndroid?.setNightMode?.(value);}catch{}}

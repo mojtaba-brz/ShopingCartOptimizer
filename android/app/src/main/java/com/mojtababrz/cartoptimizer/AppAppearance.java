@@ -19,19 +19,31 @@ final class AppAppearance {
         if("system".equals(value)||("inter".equals(value)&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR))return R.style.AppFontSystem;
         return R.style.AppFontVazirmatn;
     }
-    static int paper(Context context){String theme=theme(context);return Color.parseColor(night(context)?theme.equals("modern")?"#101621":theme.equals("traditional")?"#191b19":"#121b18":theme.equals("modern")?"#EDF1F8":theme.equals("traditional")?"#F6EEDF":"#F4F6F3");}
-    static int accent(Context context){String theme=theme(context);return Color.parseColor(night(context)?theme.equals("modern")?"#8CB5FF":theme.equals("traditional")?"#8FCEC8":"#85C8A3":theme.equals("modern")?"#165DCE":theme.equals("traditional")?"#164C78":"#286349");}
+    static boolean supported(String theme){return "simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme)||"rose".equals(theme)||"pearl".equals(theme)||"pastel-blue".equals(theme)||"pastel-green".equals(theme)||"turquoise".equals(theme)||"pomegranate".equals(theme);}
+    private static String[] decorativePalette(Context c){
+        switch(theme(c)){
+            case "rose": return night(c)?new String[]{"#291A24","#F2A9C6","#36232E","#72475C","#4C2B3C"}:new String[]{"#FAEAF1","#AA426D","#FFF9FC","#E9ABC3","#F5DCE7"};
+            case "pearl": return night(c)?new String[]{"#28211B","#E6C29A","#362C24","#6B5540","#4A3929"}:new String[]{"#FAF3E7","#805B37","#FFFCF6","#E9D7BB","#F2E3CC"};
+            case "pastel-blue": return night(c)?new String[]{"#172335","#A9D0FA","#213148","#49647F","#304663"}:new String[]{"#EBF4FC","#486E9E","#F9FCFF","#BCD8EF","#DCEAF8"};
+            case "pastel-green": return night(c)?new String[]{"#1B2A22","#A9D6B0","#26382D","#4C6D54","#344E39"}:new String[]{"#EDF6EC","#437354","#FAFDF9","#BCD9C0","#DDEEDD"};
+            case "turquoise": return night(c)?new String[]{"#142C2D","#91DBD2","#1D3C3D","#477674","#285353"}:new String[]{"#E7F7F5","#226F70","#F7FFFD","#A4DBD6","#CDEDE8"};
+            case "pomegranate": return night(c)?new String[]{"#301A24","#F3A4B5","#402530","#7F4A5D","#57303E"}:new String[]{"#FAE9EC","#982C49","#FFF8F9","#E5A0AC","#F3D5DC"};
+            default:return null;
+        }
+    }
+    static int paper(Context context){String[] palette=decorativePalette(context);if(palette!=null)return Color.parseColor(palette[0]);String theme=theme(context);return Color.parseColor(night(context)?theme.equals("modern")?"#101621":theme.equals("traditional")?"#191b19":"#121b18":theme.equals("modern")?"#EDF1F8":theme.equals("traditional")?"#F6EEDF":"#F4F6F3");}
+    static int accent(Context context){String[] palette=decorativePalette(context);if(palette!=null)return Color.parseColor(palette[1]);String theme=theme(context);return Color.parseColor(night(context)?theme.equals("modern")?"#8CB5FF":theme.equals("traditional")?"#8FCEC8":"#85C8A3":theme.equals("modern")?"#165DCE":theme.equals("traditional")?"#164C78":"#286349");}
     static int dp(Context context,int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
-    static int surface(Context c){return Color.parseColor(night(c)?theme(c).equals("modern")?"#1a2434":theme(c).equals("traditional")?"#252a26":"#1c2822":theme(c).equals("traditional")?"#fffdf7":"#ffffff");}
-    static int line(Context c){return Color.parseColor(night(c)?theme(c).equals("modern")?"#33455e":theme(c).equals("traditional")?"#5a5746":"#394d42":theme(c).equals("modern")?"#d8dfec":theme(c).equals("traditional")?"#dfcfad":"#dce5df");}
-    static int soft(Context c){return Color.parseColor(night(c)?theme(c).equals("modern")?"#233c61":theme(c).equals("traditional")?"#304643":"#294537":theme(c).equals("modern")?"#e8efff":theme(c).equals("traditional")?"#ede5d1":"#e7f0e4");}
+    static int surface(Context c){String[] palette=decorativePalette(c);if(palette!=null)return Color.parseColor(palette[2]);return Color.parseColor(night(c)?theme(c).equals("modern")?"#1a2434":theme(c).equals("traditional")?"#252a26":"#1c2822":theme(c).equals("traditional")?"#fffdf7":"#ffffff");}
+    static int line(Context c){String[] palette=decorativePalette(c);if(palette!=null)return Color.parseColor(palette[3]);return Color.parseColor(night(c)?theme(c).equals("modern")?"#33455e":theme(c).equals("traditional")?"#5a5746":"#394d42":theme(c).equals("modern")?"#d8dfec":theme(c).equals("traditional")?"#dfcfad":"#dce5df");}
+    static int soft(Context c){String[] palette=decorativePalette(c);if(palette!=null)return Color.parseColor(palette[4]);return Color.parseColor(night(c)?theme(c).equals("modern")?"#233c61":theme(c).equals("traditional")?"#304643":"#294537":theme(c).equals("modern")?"#e8efff":theme(c).equals("traditional")?"#ede5d1":"#e7f0e4");}
     static void button(android.widget.Button b,boolean primary){
         Context c=b.getContext();int accent=accent(c);
         b.setAllCaps(false);b.setTextSize(14);b.setGravity(android.view.Gravity.CENTER);
         b.setMinHeight(dp(c,48));b.setMinimumHeight(dp(c,48));b.setMinWidth(0);b.setMinimumWidth(0);
         b.setPadding(dp(c,12),dp(c,10),dp(c,12),dp(c,10));
         b.setStateListAnimator(null);b.setElevation(0);b.setBackgroundTintList(null);
-        int color=primary?(night(c)?Color.parseColor("#102019"):Color.WHITE):accent;
+        int color=primary?(night(c)?(decorativePalette(c)!=null?paper(c):Color.parseColor("#102019")):Color.WHITE):accent;
         b.setTextColor(new android.content.res.ColorStateList(new int[][]{new int[]{-android.R.attr.state_enabled},new int[]{}},new int[]{Color.parseColor(night(c)?"#89958e":"#78867e"),color}));
         android.graphics.drawable.StateListDrawable states=new android.graphics.drawable.StateListDrawable();
         states.addState(new int[]{-android.R.attr.state_enabled},buttonShape(c,paper(c),line(c)));
@@ -39,7 +51,7 @@ final class AppAppearance {
         b.setBackground(new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x337F7F7F),states,null));
     }
     private static android.graphics.drawable.GradientDrawable buttonShape(Context c,int fill,int stroke){
-        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,9));d.setStroke(dp(c,1),stroke);return d;
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(fill);d.setCornerRadius(dp(c,decorativePalette(c)!=null?16:9));d.setStroke(dp(c,1),stroke);return d;
     }
     static void dialogButtons(android.app.AlertDialog dialog){
         for(int id:new int[]{android.app.AlertDialog.BUTTON_POSITIVE,android.app.AlertDialog.BUTTON_NEGATIVE,android.app.AlertDialog.BUTTON_NEUTRAL}){
