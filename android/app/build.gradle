@@ -69,7 +69,9 @@ tasks.register('syncWebAssets', Copy) {
             .replace('href="/design.css"', 'href="/assets/design.css"')
             .replace('src="/design.js"', 'src="/assets/design.js"')
             .replace('src="/font-settings.js"', 'src="/assets/font-settings.js"')
-            .replace('src="/i18n.js"', 'src="/assets/i18n.js"') }
+            .replace('src="/i18n.js"', 'src="/assets/i18n.js"')
+            .replace('src="/startup.js"', 'src="/assets/startup.js"')
+            .replace('src="/sabadchin-logo.webp"', 'src="/assets/sabadchin-logo.webp"') }
     }
     from('../../cartoptimizer/web') { include '*.ttf', '*.woff2', '*-OFL.txt', 'languages.json', 'sabadchin-logo.webp' }
     from('../../cartoptimizer') { include 'demo.json', 'release.json' }

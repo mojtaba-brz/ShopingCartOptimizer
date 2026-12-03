@@ -61,7 +61,7 @@ public final class MainActivity extends Activity {
         if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
         FrameLayout frame = new FrameLayout(this);plannerFrame=frame;frame.setLayoutDirection(AppLanguage.direction(this));
         frame.setBackgroundColor(AppAppearance.paper(this));
-        webView = new WebView(this);webView.setBackgroundColor(AppAppearance.paper(this));
+        webView = new WebView(this);webView.setBackgroundColor(getColor(R.color.sabadchin_logo_background));
         frame.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
         DigikalaActivity.attachInlineContent(frame);

@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}),page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.CartwiseAndroid={findAutomatically:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به ونک',shipment_type:'on_demand'}),openDigikala:()=>{}};});
- await page.goto('http://127.0.0.1:8765');await page.waitForSelector('#search-new');await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'a',name:'چیپس',quantity:1},{id:'b',name:'پپسی',quantity:1},{id:'c',name:'شیرینی',quantity:1,department:'pastry'}];save();});await page.click('#optimize');
+ await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');await page.waitForSelector('#search-new');await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'a',name:'چیپس',quantity:1},{id:'b',name:'پپسی',quantity:1},{id:'c',name:'شیرینی',quantity:1,department:'pastry'}];save();});await page.click('#optimize');
  const send=extra=>page.evaluate(extra=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',shipment_type:'on_demand',items:[{id:'a',products:[{title:'چیپس ۶۵ گرم',store_name:'فروشگاه الف',store_id:'a',store_type:'supermarket',regular_price:10000,promo_price:null}]},{id:'b',products:[{title:'پپسی ۱ لیتر',store_name:extra?'فروشگاه الف':'فروشگاه ب',store_id:extra?'a':'b',store_type:'supermarket',regular_price:20000,promo_price:null}]},{id:'c',products:[{title:'شیرینی ۱ کیلوگرم',store_name:'قنادی',store_id:'c',store_type:'pastry',regular_price:30000,promo_price:null}]}]}})),extra);
  await send(false);await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===3);await page.click('[data-proposal-mode=single]');await page.waitForFunction(()=>document.querySelector('[data-proposal-mode=single]').getAttribute('aria-pressed')==='true');
  assert.equal(await page.locator('.product-result').count(),1,'Only the independently valid pastry group is assigned');assert.equal(await page.locator('.unresolved').count(),2,'Unavailable supermarket plan must not fall back to multiple shops');assert.equal(await page.locator('.store-basket').count(),1);assert.doesNotMatch(await page.locator('.product-results-grid').innerText(),/فروشگاه الف|فروشگاه ب/);
@@ -13,7 +13,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.route('https://api.github.com/repos/mojtaba-brz/ShopingCartOptimizer/releases?per_page=10',r=>{updateRequests++;return r.fulfill({json:rows});});
  if(release.channel==='stable'){
   await page.click('#check-update');
-  await page.waitForFunction(()=>!document.getElementById('check-update').disabled&&document.querySelector('.update-controls p').textContent.includes('موجود نیست'));
+  await page.waitForFunction(()=>!document.getElementById('check-update').disabled&&document.querySelector('.update-controls p').textContent===CartwiseI18n.text('نسخهٔ جدیدتری در کانال انتشار شما موجود نیست.'));
   assert.equal(await page.locator('.update-controls a').isVisible(),false,'Stable channel must reject prereleases');
   assert.equal(updateRequests,1);
  }

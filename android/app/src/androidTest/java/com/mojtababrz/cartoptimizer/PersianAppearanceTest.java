@@ -41,7 +41,7 @@ public class PersianAppearanceTest {
         assertTrue(done.await(10,TimeUnit.SECONDS));return result.get();
     }
     private void ready(ActivityScenario<MainActivity> scenario)throws Exception{
-        for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(window.CartwiseAppearance && window.CartwiseFont && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
+        for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(document.documentElement.dataset.uiReady==='true' && window.CartwiseAppearance && window.CartwiseFont && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
     }
     @Test public void ancientIranIsDefaultWhenNoThemeIsStored(){android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);String old=prefs.getString("theme",null);try{prefs.edit().remove("theme").commit();assertEquals("ancient-iran",AppAppearance.theme(c));prefs.edit().putString("theme","simple").commit();assertEquals("simple",AppAppearance.theme(c));}finally{if(old==null)prefs.edit().remove("theme").commit();else prefs.edit().putString("theme",old).commit();}}
     @Test public void ancientIranPaletteAndAutoFontFollowLanguage()throws Exception{

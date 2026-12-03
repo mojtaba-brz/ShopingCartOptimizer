@@ -317,3 +317,13 @@ html[data-theme=traditional][dir] .sidebar .nav.active{color:#153e4c!important;b
 html[data-theme=traditional][dir] .sidebar .brand-icon{color:#f1ddab!important}
 html[data-theme][dir] #run-hint[hidden]{display:none!important}
 @media(max-width:760px){html[data-theme][dir] .nav{font-size:12px!important}html[data-theme][dir] .run-bar button{font-size:13px!important}html[data-theme][dir] .tab-panel>.section-heading{gap:8px;flex-wrap:wrap}html[data-theme][dir] .tab-panel>.section-heading>div{flex:1 1 150px}html[data-theme][dir] .tab-panel>.section-heading>button{margin-inline-start:auto}html[data-theme][dir] .theme-choice{grid-template-columns:90px minmax(0,1fr)}}
+
+/* Never paint the uninitialized manual interface, even on a slow cold start. */
+html.booting,html.booting body{background:#1B052C!important}
+html.booting body> :not(#startup-screen){visibility:hidden!important;pointer-events:none!important}
+html.booting body{overflow:hidden!important}
+#startup-screen{display:none}
+html.booting #startup-screen{display:flex;position:fixed;inset:0;z-index:2147483647;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#1B052C;color:#F6D995;text-align:center;padding:24px}
+#startup-screen img{width:144px;height:144px;object-fit:contain;display:block}
+#startup-screen button{background:#F6D995;color:#1B052C;border:0;border-radius:10px;padding:12px 24px;font:inherit}
+#startup-screen [hidden]{display:none!important}

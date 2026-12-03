@@ -7,7 +7,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=','base64');
  await context.route('**/assets/product-image?**',r=>r.fulfill({contentType:'image/png',body:png}));
  await page.addInitScript(()=>{window.__autoSearchCalls=[];window.CartwiseAndroid={findAutomatically:raw=>window.__autoSearchCalls.push(JSON.parse(raw)),readCheckout:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'scheduled'}),openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
- await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelector('#live-card'));
+ // Delay the final initialization script and verify that the legacy UI is never visible.
+ let releaseStartup;const startupGate=new Promise(resolve=>{releaseStartup=resolve;});
+ await page.route('**/startup.js',async route=>{await startupGate;await route.continue();});
+ await page.goto('http://127.0.0.1:8765',{waitUntil:'commit'});
+ try{
+  await page.locator('#startup-screen').waitFor({state:'visible'});
+  assert.equal(await page.locator('.sidebar').isVisible(),false);
+  assert.equal(await page.locator('.hero').isVisible(),false);
+  assert.equal(await page.locator('.run-bar').isVisible(),false);
+  assert.equal(await page.locator('#startup-screen img').getAttribute('src'),'/sabadchin-logo.webp');
+ }finally{releaseStartup();}
+ await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
+ await page.unroute('**/startup.js');
+ assert.equal(await page.locator('#startup-screen').isVisible(),false);
+ assert.equal(await page.locator('.sidebar').isVisible(),true);
  assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'/sabadchin-logo.webp');
  const logo=await page.request.get('/sabadchin-logo.webp'.replace(/^\//,'http://127.0.0.1:8765/'));assert.ok(logo.ok());assert.deepEqual(await logo.body(),fs.readFileSync('android/app/src/main/res/drawable-nodpi/sabadchin_logo.webp'));
  assert.equal(await page.locator('#jet-account,[data-connect-account],[data-read-account],[data-disconnect-account]').count(),0);
