@@ -15,6 +15,7 @@
   nightToggle.onchange=e=>night(e.target.checked);
   followToggle.onchange=e=>setNightPreference(e.target.checked?'system':nightToggle.checked);
   document.getElementById('clear-private-data')?.addEventListener('click',()=>{
+    if(typeof busy!=='undefined'&&busy){message('ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.',true);return;}
     if(window.CartwiseRetailer?.clearPrivateData)window.CartwiseRetailer.clearPrivateData();
     else if(confirm('لیست و تنظیمات روی این مرورگر پاک شوند؟')){localStorage.clear();location.reload();}
   });

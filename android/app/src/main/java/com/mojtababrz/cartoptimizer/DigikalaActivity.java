@@ -63,6 +63,7 @@ public final class DigikalaActivity extends Activity {
         inlineHandedOff=true;clearTaskTyping();
         // Reorder, never CLEAR_TOP: the existing retailer Activity must remain alive.
         startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        overridePendingTransition(0,0);
     }
     private JetSearchPool searchPool;
     private JSONObject searchResources;
@@ -844,8 +845,9 @@ public final class DigikalaActivity extends Activity {
         super.onResume();activityResumed=true;if(searchPool!=null)searchPool.setForeground(true);if(cartDeadline>0&&!resultReturned)cartExpired();
         if(inlineSearch&&!resultReturned){
             if(inlineEditRequested){inlineEditRequested=false;beginLocationChange();}
-            else if(scanning||(!inlineHandedOff&&!manualLocationChange&&DeliveryChoice.usableLabel(deliveryChoice.location())&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates())))
-                scanHandler.post(this::handoffInlineSearch);
+            else if(scanning||(!manualLocationChange&&DeliveryChoice.usableLabel(deliveryChoice.location())&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates()))){
+                inlineHandedOff=false;scanHandler.post(this::handoffInlineSearch);
+            }
         }
     }
     @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(SearchForegroundService.isActive());super.onPause();CookieManager.getInstance().flush();}
@@ -864,7 +866,7 @@ public final class DigikalaActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); }
     private void handleBack() { if(accountOnly||accountQuote){setResult(RESULT_CANCELED);finish();return;}if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
-    private void cancelSearch(){releaseInlineSearch();scanning=false;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);setResult(RESULT_CANCELED);finish();}
+    private void cancelSearch(){releaseInlineSearch();scanning=false;resultReturned=true;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;return;}setResult(RESULT_CANCELED);finish();}
     @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
         boolean preserveSearch=scanning&&SearchForegroundService.isActive();

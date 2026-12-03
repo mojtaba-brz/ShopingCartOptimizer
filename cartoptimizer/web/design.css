@@ -157,3 +157,7 @@ html[dir] #tab-results>.search-progress .search-actions{border-radius:0 0 var(--
 .search-progress .search-title{text-align:center;margin:0;font-size:16px}
 .search-progress [data-stage]{margin:0;text-align:center;overflow-wrap:anywhere}
 html[dir] #tab-results>.search-progress .search-actions{flex-wrap:wrap;gap:8px}
+
+/* While the results tab shows search progress, the stop action replaces the disabled search bar. */
+html[data-theme][dir] body.search-running[data-view=results] .run-bar{display:none!important}
+@media(max-width:760px){html[data-theme][dir] body.search-running[data-view=results] main{padding-bottom:calc(var(--mobile-nav-height,76px) + 16px)}}

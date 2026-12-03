@@ -5,7 +5,7 @@
  const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><h3 class="search-title">نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div><footer class="search-actions"><button type="button" class="secondary">توقف جست‌وجو</button></footer>';document.getElementById('tab-results').appendChild(progress);
  const list=progress.querySelector('.parallel-tasks'),count=progress.querySelector('[data-count]'),bar=progress.querySelector('progress'),searchError=progress.querySelector('[data-search-error]'),taskRows=new Map();
  const translate=s=>window.CartwiseI18n?.text(s)||s;
- function clearTasks(){for(const row of taskRows.values())clearTimeout(row.timer);taskRows.clear();list.replaceChildren();searchError.hidden=true;}
+ function clearTasks(){for(const row of taskRows.values())clearTimeout(row.timer);taskRows.clear();list.replaceChildren();list.hidden=true;searchError.hidden=true;}
  function typeRow(row,value){
   if(row.value===value)return;
   clearTimeout(row.timer);
@@ -33,10 +33,10 @@
   if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
   count.textContent=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' صفحهٔ هم‌زمان':'');
  }
- function setProgress(active){const changed=progress.hidden===active;progress.hidden=!active;document.getElementById('results').hidden=active;document.querySelector('#tab-results > .section-heading').hidden=active;if(active&&changed){showTab('results');}else if(!active)clearTasks();}
+ function setProgress(active){const changed=progress.hidden===active;progress.hidden=!active;document.body.classList.toggle('search-running',active);document.getElementById('results').hidden=active;document.querySelector('#tab-results > .section-heading').hidden=active;if(active&&changed){showTab('results');}else if(!active)clearTasks();}
  const cancelButton=progress.querySelector('button');
  const addressButton=document.createElement('button');addressButton.type='button';addressButton.className='secondary';addressButton.textContent='تغییر نشانی';addressButton.hidden=true;progress.querySelector('.search-actions').prepend(addressButton);
- function nativeStatus(s){if(!s||!s.running)return;setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;cancelButton.disabled=false;window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));}
+ function nativeStatus(s){if(!s||!s.running)return;setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));}
  window.CartwiseSearchProgress={nativeStatus,finish:()=>{setProgress(false);addressButton.hidden=true;cancelButton.disabled=false;}};
  if(window.CartwiseAndroid){
   window.CartwiseRetailer=window.CartwiseAndroid;

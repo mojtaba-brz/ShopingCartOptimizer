@@ -8,7 +8,7 @@
  document.querySelector('#tab-list .section-heading p:last-child').textContent='نام کالا و مقدار مورد نیاز را بنویسید؛ مثلاً برنج ۲ کیلوگرم یا تخم‌مرغ ۶ عدد.';
  document.querySelector('#tab-results .section-heading h2').textContent='انتخاب بهتر، با قیمت واحد';
  document.querySelector('#tab-results .section-heading p:last-child').textContent='مقایسه بر پایه قیمت هر کیلو، لیتر یا عدد؛ مقدار خرید و مبلغ پرداخت جداگانه نمایش داده می‌شوند.';
- $('live-location-button').onclick=()=>window.CartwiseRetailer.chooseDelivery?window.CartwiseRetailer.chooseDelivery():window.CartwiseRetailer.openDigikala('','',true);
+ $('live-location-button').onclick=()=>{if(busy){message('ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.',true);return;}return window.CartwiseRetailer.chooseDelivery?window.CartwiseRetailer.chooseDelivery():window.CartwiseRetailer.openDigikala('','',true);};
  $('tab-list').querySelector('.guide').innerHTML='<h3>خرید ساده‌تر</h3><p>نام کالا، مقدار و نشانی را مشخص کنید. جست‌وجو و بررسی هزینه‌ها در پس‌زمینه انجام می‌شود؛ در پایان انتخاب‌ها را مرور کنید.</p>';
  const live=$('live-card');live.querySelector('h3').textContent='آدرس تحویل شما';
  live.querySelectorAll('.hint')[0].textContent='جست‌وجو در پس‌زمینه انجام می‌شود و پیشرفت آن را می‌بینید.';
