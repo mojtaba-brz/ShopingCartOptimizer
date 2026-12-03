@@ -31,7 +31,7 @@ public final class CartTransferActivity extends Activity {
     private String adapter,account,locationReader,checkout;
     private int index,previous=-1,clicks,stableQuantity=-1;
     private long deadline;
-    private boolean active,awaiting,checkingCart,returned;
+    private boolean active,awaiting,checkingCart,returned,itemFallback;
     private int profileFallback;
     private String phase="preflight",error="";
     private String asset(String name)throws Exception{
@@ -75,7 +75,7 @@ public final class CartTransferActivity extends Activity {
             int total=0;HashSet<String> keys=new HashSet<>();
             for(int i=0;i<items.length();i++){
                 JSONObject item=items.getJSONObject(i);String title=item.getString("title"),store=item.getString("store_id"),name=item.getString("store_name"),id=item.optString("product_id");
-                Object value=item.get("quantity");int qty=item.getInt("quantity");if(!(value instanceof Number)||((Number)value).doubleValue()!=qty)throw new IllegalArgumentException();
+                Object value=item.get("quantity");int qty=item.getInt("quantity");if(item.optString("search_query").length()>300)throw new IllegalArgumentException();if(!(value instanceof Number)||((Number)value).doubleValue()!=qty)throw new IllegalArgumentException();
                 if(title.trim().isEmpty()||title.length()>300||name.trim().isEmpty()||name.length()>160||!store.matches("[A-Za-z0-9_-]{1,200}")||(!id.isEmpty()&&!id.matches("[A-Za-z0-9_-]{1,200}"))||qty<1||qty>750||!keys.add(store+"\n"+title))throw new IllegalArgumentException();
                 total+=qty;if(total>750)throw new IllegalArgumentException();
             }
@@ -98,6 +98,7 @@ public final class CartTransferActivity extends Activity {
             if(checkingCart){finishTransfer();return;}
             if("preflight".equals(phase)){stop("ورود یا نشانی حساب تأیید نشد؛ ابتدا حساب را دوباره متصل کنید.");return;}
             if(awaiting){record("uncertain",previous);stop("پاسخ افزایش تعداد نامشخص است؛ برای جلوگیری از افزودن تکراری، انتقال متوقف شد.");return;}
+            if(!itemFallback&&previous<0&&!item().optString("search_query").isEmpty()&&!item().optString("search_query").equals(item().optString("title"))){itemFallback=true;searchItem(item().optString("search_query"));return;}
             record("not-found",previous);next();return;
         }
         String url=shop.getUrl();if(url==null||!DigikalaActivity.retailer(Uri.parse(url))){schedule(500);return;}
@@ -159,10 +160,11 @@ public final class CartTransferActivity extends Activity {
     }
     private void nextItem(){
         if(index>=items.length()){checkingCart=true;label("در حال بررسی نهایی سبد حساب…");navigate(HOME+"checkout/cart",15000);return;}
-        previous=-1;clicks=0;awaiting=false;stableQuantity=-1;
+        previous=-1;clicks=0;awaiting=false;stableQuantity=-1;itemFallback=false;
         JSONObject row=item();label("انتقال "+(index+1)+" از "+items.length()+" — "+row.optString("title"));
-        navigate(HOME+"search/shop?q="+Uri.encode(row.optString("title"))+"&shopId="+Uri.encode(row.optString("store_id")),15000);
+        searchItem(row.optString("title"));
     }
+    private void searchItem(String query){navigate(HOME+"search/shop?q="+Uri.encode(query)+"&shopId="+Uri.encode(item().optString("store_id")),15000);}
     private void next(){index++;nextItem();}
     private void record(String state,int qty){
         try{JSONObject row=item();results.put(new JSONObject().put("title",row.getString("title")).put("store_name",row.getString("store_name")).put("store_id",row.getString("store_id")).put("target",row.getInt("quantity")).put("quantity",qty).put("added",clicks).put("state",state));}catch(Exception ignored){}
