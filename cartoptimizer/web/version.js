@@ -13,7 +13,7 @@
  button.onclick=async()=>{
   button.disabled=true;link.hidden=true;status.textContent='در حال بررسی نسخهٔ جدید…';const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
   try{const current=await version;if(!current)throw Error();let installer='';try{installer=root.CartwiseAndroid?.updateSource?.()||'';}catch{}
-   if(['play','bazaar'].includes(installer)){link.href=installer==='play'?'https://play.google.com/store/apps/details?id=com.mojtababrz.cartoptimizer':'https://cafebazaar.ir/app/com.mojtababrz.cartoptimizer';link.hidden=false;status.textContent='به‌روزرسانی از فروشگاهی که برنامه را نصب کرده‌اید انجام می‌شود.';return;}
+   if(['play','bazaar'].includes(installer)){link.href=installer==='play'?'https://play.google.com/store/apps/details?id=ir.sabadchin.app':'https://cafebazaar.ir/app/ir.sabadchin.app';link.hidden=false;status.textContent='به‌روزرسانی از فروشگاهی که برنامه را نصب کرده‌اید انجام می‌شود.';return;}
    const response=await fetch(releases,{signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});if(!response.ok)throw Error();const release=latest(await response.json(),current.version,current.channel!=='stable');
    if(release){link.href=home+'/tag/'+release.tag_name;link.hidden=false;status.textContent='نسخهٔ جدید آماده است: '+release.tag_name.slice(1);}else status.textContent='نسخهٔ جدیدتری در کانال انتشار شما موجود نیست.';
   }catch{status.textContent='بررسی به‌روزرسانی انجام نشد؛ اتصال اینترنت را بررسی کنید.';}finally{clearTimeout(timer);button.disabled=false;}
