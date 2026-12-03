@@ -31,7 +31,7 @@
  function renderCount(s){
   const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;stage.textContent=s.detail||'';
   if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
-  count.textContent=s.completed+' از '+s.total+' قلم · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' صفحهٔ هم‌زمان';
+  count.textContent=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' صفحهٔ هم‌زمان':'');
  }
  function setProgress(active){const changed=progress.hidden===active;progress.hidden=!active;document.getElementById('results').hidden=active;document.querySelector('#tab-results > .section-heading').hidden=active;if(active&&changed){showTab('results');}else if(!active)clearTasks();}
  const cancelButton=progress.querySelector('button');

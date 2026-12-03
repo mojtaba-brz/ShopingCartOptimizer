@@ -133,9 +133,9 @@ public final class MainActivity extends Activity {
 
     private void schedulePreflight() {
         final WebView view=webView;
-        if(!resumed||!plannerReady||preflightStarted||view==null||SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
+        if(!resumed||!plannerReady||preflightStarted||view==null||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
         view.postDelayed(()->{
-            if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed()||SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult)return;
+            if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed()||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult)return;
             preflightStarted=true;
             startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
         },700);
@@ -194,19 +194,21 @@ public final class MainActivity extends Activity {
             if(AppAppearance.supported(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
             runOnUiThread(()->AppAppearance.apply(MainActivity.this));
         }
+        @JavascriptInterface public void cancelAutomaticSearch(){runOnUiThread(DigikalaActivity::cancelInlineSearch);}
+        @JavascriptInterface public void editAutomaticSearchAddress(){runOnUiThread(()->DigikalaActivity.editInlineAddress(MainActivity.this));}
         @JavascriptInterface public String savedDelivery() {
             try {DeliveryChoice c=new DeliveryChoice(MainActivity.this);return new JSONObject().put("location",c.location()).put("coordinates",c.coordinates()).put("shipment_type",c.mode()).put("updated_at",c.updatedAt()).toString();}catch(Exception e){return "{}";}
         }
-        @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA));}
+        @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA);});}
         @JavascriptInterface public String accountStatus(){return JetAccount.json(MainActivity.this);}
-        @JavascriptInterface public void connectAccount(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_login",true),ACCOUNT_LOGIN));}
-        @JavascriptInterface public void readAccountCart(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_quote",true),ACCOUNT_CART));}
+        @JavascriptInterface public void connectAccount(){runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_login",true),ACCOUNT_LOGIN);});}
+        @JavascriptInterface public void readAccountCart(){runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_quote",true),ACCOUNT_CART);});}
         @JavascriptInterface public void disconnectAccount(){runOnUiThread(()->JetAccount.disconnect(MainActivity.this,ok->{
             String json=JetAccount.json(MainActivity.this);if(!ok)try{json=new JSONObject(json).put("error","خروج از حساب کامل نشد؛ دوباره تلاش کنید.").toString();}catch(Exception ignored){}
             if(webView!=null&&!isDestroyed())webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:account',{detail:"+json+"}));",null);
         }));}
         @JavascriptInterface public void readCheckout() {
-            runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA));
+            runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA);});
         }
         @JavascriptInterface public void clearPrivateData() {
             runOnUiThread(()->AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
@@ -220,8 +222,8 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void openDigikala(String itemId, String query, boolean locationOnly) {
             if (itemId == null || itemId.length() > 100 || query == null || query.length() > 300) return;
-            runOnUiThread(() -> startActivityForResult(new Intent(MainActivity.this, DigikalaActivity.class)
-                .putExtra("item_id",itemId).putExtra("query",query).putExtra("location_only",locationOnly), LIVE_DIGIKALA));
+            runOnUiThread(() -> {if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this, DigikalaActivity.class)
+                .putExtra("item_id",itemId).putExtra("query",query).putExtra("location_only",locationOnly), LIVE_DIGIKALA);});
         }
 
         @JavascriptInterface public void findAutomaticallyWithFees(String items,String cache) {
@@ -254,11 +256,13 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean searchInProgress(){return DigikalaActivity.inlineSearchActive()||SearchForegroundService.isActive();}
+    private boolean preventRetailerConflict(){if(!searchInProgress()&&!SearchResult.hasPending(this)&&!deliveringPendingSearchResult)return false;toast(AppLanguage.text(this,"ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید."));return true;}
     private void rejectAutomaticSearch(String message){
         if(webView!=null)webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:"+JSONObject.quote(message)+"}}));",null);
     }
     private void launchAutomaticSearch(String items,String cache) {
-        if(SearchForegroundService.isActive()){rejectAutomaticSearch("جست‌وجوی قبلی هنوز در پس‌زمینه ادامه دارد؛ پس از پایان آن دوباره تلاش کنید.");return;}
+        if(searchInProgress()){rejectAutomaticSearch("جست‌وجوی قبلی هنوز در پس‌زمینه ادامه دارد؛ پس از پایان آن دوباره تلاش کنید.");return;}
         if(SearchResult.hasPending(this)||deliveringPendingSearchResult){rejectAutomaticSearch("نتیجهٔ جست‌وجوی قبلی در حال آماده‌سازی است.");pollPendingSearch();return;}
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED
             &&!getSharedPreferences("cartwise-preferences",MODE_PRIVATE).getBoolean("search-notification-prompted",false)) {
@@ -267,7 +271,7 @@ public final class MainActivity extends Activity {
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATIONS);
             return;
         }
-        Intent intent=new Intent(this,DigikalaActivity.class).putExtra("automatic_items",items);
+        Intent intent=new Intent(this,DigikalaActivity.class).putExtra("automatic_items",items).putExtra("inline_search",true);
         if(cache!=null)intent.putExtra("fee_cache",cache);
         startActivityForResult(intent,AUTO_DIGIKALA);
     }
@@ -284,9 +288,11 @@ public final class MainActivity extends Activity {
     private void pollPendingSearch(){
         pendingPollHandler.removeCallbacks(pendingPoll);
         if(!resumed||isDestroyed())return;
+        JSONObject status=DigikalaActivity.inlineSearchStatus();
+        if(status!=null&&plannerReady&&webView!=null)webView.evaluateJavascript("window.CartwiseSearchProgress?.nativeStatus("+status.toString()+")",null);
         deliverPendingSearchResult();
-        if(SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult)
-            pendingPollHandler.postDelayed(pendingPoll,1000);
+        if(searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult)
+            pendingPollHandler.postDelayed(pendingPoll,500);
     }
     private void deliverPendingSearchResult() {
         final WebView target=webView;
@@ -383,6 +389,7 @@ public final class MainActivity extends Activity {
             if(target!=webView||isFinishing()||isDestroyed())return;
             if("\"dialog\"".equals(value))return;
             if (!"\"list\"".equals(value)) webView.evaluateJavascript("document.querySelector('[data-tab=list]').click()", null);
+            else if(searchInProgress())moveTaskToBack(true);
             else AppAppearance.dialogButtons(new AlertDialog.Builder(this).setMessage(AppLanguage.text(MainActivity.this,"از سبدچین خارج می‌شوید؟ لیست خرید روی این گوشی ذخیره می‌ماند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"خروج"), (d, w) -> finish()).setNegativeButton(AppLanguage.text(MainActivity.this,"ماندن"), null).show());
         });
