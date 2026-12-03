@@ -26,9 +26,9 @@ public class ParallelSearchTest {
         assertEquals(1,SearchBudget.workerLimit(512,8,false));
         assertEquals(2,SearchBudget.workerLimit(768,8,false));
         assertEquals(3,SearchBudget.workerLimit(1024,8,false));
-        assertEquals(8,SearchBudget.workerLimit(2048,8,false));
-        assertEquals(2,SearchBudget.workerLimit(8192,1,false));
-        assertEquals(30,SearchBudget.workerLimit(32768,32,false));
+        assertEquals(6,SearchBudget.workerLimit(2048,8,false));
+        assertEquals(1,SearchBudget.workerLimit(8192,1,false));
+        assertEquals(24,SearchBudget.workerLimit(32768,32,false));
         assertEquals(1,SearchBudget.workerLimit(8192,8,true));
         assertEquals(30,SearchBudget.pressureLimit(512,false));
         assertEquals(2,SearchBudget.pressureLimit(320,false));
@@ -39,7 +39,14 @@ public class ParallelSearchTest {
         assertEquals(4,SearchBudget.adaptiveLimit(500,8,false,4));
         assertEquals(2,SearchBudget.adaptiveLimit(320,8,false,4));
         assertEquals(1,SearchBudget.adaptiveLimit(255,8,false,4));
-        assertEquals(2,SearchBudget.adaptiveLimit(8192,1,false,2));
+        assertEquals(1,SearchBudget.adaptiveLimit(8192,1,false,2));
+        assertEquals(6,SearchBudget.cpuCeiling(8));
+        assertEquals(3,SearchBudget.runtimeLimit(6,0.10,210,1,0));
+        assertEquals(5,SearchBudget.runtimeLimit(6,0.60,0,0,0));
+        assertEquals(3,SearchBudget.runtimeLimit(6,0.10,0,0,android.os.PowerManager.THERMAL_STATUS_SEVERE));
+        assertEquals(6,SearchBudget.runtimeLimit(6,0.10,45,1,0));
+        assertEquals(7,SearchBudget.runtimeLimit(6,0.10,5,0,0));
+        assertEquals(1,SearchBudget.runtimeLimit(1,0.95,300,4,0));
         assertFalse(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN));
         assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
         assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL));
