@@ -1,7 +1,7 @@
 /* Offline font preference shared by desktop, Android and the app-owned map. */
 (function(){
  'use strict';
- const key='cartwise.font.v1', choices=['auto','vazirmatn','amiri','inter','system'];
+ const key='cartwise.font.v1', choices=['auto','vazirmatn','amiri','inter','system','estedad','sahel','parastoo','shabnam','samim'];
  const picker=document.getElementById('app-font'), root=document.documentElement;
  const valid=value=>choices.includes(value)?value:'auto';
  function apply(value){value=valid(value);root.dataset.font=value;if(picker)picker.value=value;return value;}

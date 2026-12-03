@@ -68,6 +68,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/demo':
             return self.respond(200, EXAMPLE.read_bytes())
         assets = {'/': ('index.html', 'text/html; charset=utf-8'),
+                  '/sabadchin-logo.webp': ('sabadchin-logo.webp', 'image/webp'),
+                  '/favicon.ico': ('sabadchin-logo.webp', 'image/webp'),
+                  '/startup.js': ('startup.js', 'text/javascript; charset=utf-8'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                   '/engine.js': ('engine.js', 'text/javascript; charset=utf-8'),
                   '/mobile.js': ('mobile.js', 'text/javascript; charset=utf-8'),
@@ -91,6 +94,11 @@ class Handler(BaseHTTPRequestHandler):
                   '/Inter-OFL.txt': ('Inter-OFL.txt', 'text/plain; charset=utf-8'),
                   '/Amiri-Regular.ttf': ('Amiri-Regular.ttf', 'font/ttf'),
                   '/Amiri-Bold.ttf': ('Amiri-Bold.ttf', 'font/ttf'),
+                  '/Estedad.ttf': ('Estedad.ttf', 'font/ttf'),
+                  '/Sahel.ttf': ('Sahel.ttf', 'font/ttf'),
+                  '/Parastoo.ttf': ('Parastoo.ttf', 'font/ttf'),
+                  '/Shabnam.ttf': ('Shabnam.ttf', 'font/ttf'),
+                  '/Samim.ttf': ('Samim.ttf', 'font/ttf'),
                   '/Amiri-OFL.txt': ('Amiri-OFL.txt', 'text/plain; charset=utf-8'),
                   '/fa-ui.js': ('fa-ui.js', 'text/javascript; charset=utf-8'),
                   '/retail-types.js': ('retail-types.js', 'text/javascript; charset=utf-8'),

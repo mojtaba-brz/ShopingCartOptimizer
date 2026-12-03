@@ -4,10 +4,11 @@ import android.app.ActivityManager;
 import android.content.Context;
 import org.json.JSONObject;
 
-/** Available RAM, not installed RAM, limits concurrent renderer work. */
+/** Available RAM, reserved CPU capacity and measured runtime pressure bound renderer concurrency. */
 final class SearchBudget {
+    static int cpuCeiling(int cpu){return Math.max(1,Math.min(30,cpu-Math.max(1,cpu/4)));}
     static int workerLimit(long mb,int cpu,boolean lowMemory) {
-        return lowMemory?1:(int)Math.min(30,Math.min(Math.max(1,cpu)*2L,Math.max(1,(mb-384)/192)));
+        return lowMemory?1:(int)Math.min(30,Math.min(cpuCeiling(cpu),Math.max(1,(mb-384)/192)));
     }
     // Available memory after workers start already excludes their allocations.
     // Do not repeatedly charge their startup allowance against the remaining RAM.
@@ -15,7 +16,7 @@ final class SearchBudget {
         return lowMemory||freeMb<256?1:freeMb<384?2:30;
     }
     static int adaptiveLimit(long freeMb,int cpu,boolean lowMemory,int current){
-        int ceiling=(int)Math.min(30,Math.max(1,cpu)*2L);
+        int ceiling=(int)Math.min(30,cpuCeiling(cpu));
         int pressure=pressureLimit(freeMb,lowMemory);
         if(pressure<current)return pressure;
         if(freeMb>=640&&!lowMemory)return Math.min(ceiling,current+1);
@@ -25,6 +26,14 @@ final class SearchBudget {
         ActivityManager manager=(ActivityManager)context.getSystemService(Context.ACTIVITY_SERVICE);
         ActivityManager.MemoryInfo memory=new ActivityManager.MemoryInfo();manager.getMemoryInfo(memory);
         return adaptiveLimit(memory.availMem/1048576,Runtime.getRuntime().availableProcessors(),memory.lowMemory,current);
+    }
+    // CPU usage is app-process usage, not inaccessible system-wide /proc/stat.
+    // Main-thread delays and thermal status also capture pressure from WebView renderers.
+    static int runtimeLimit(int current,double cpuFraction,long worstDelay,int lateSamples,int thermal){
+        if(thermal>=android.os.PowerManager.THERMAL_STATUS_SEVERE||worstDelay>=200||lateSamples>=3||cpuFraction>=0.80)return Math.max(1,current/2);
+        if(thermal>=android.os.PowerManager.THERMAL_STATUS_MODERATE||worstDelay>=80||lateSamples>=2||cpuFraction>=0.55)return Math.max(1,current-1);
+        if(worstDelay>=40||lateSamples>=1||cpuFraction>=0.35)return current;
+        return current+1;
     }
     static boolean trimRequiresReduction(int level){
         return level==android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW

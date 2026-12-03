@@ -79,10 +79,10 @@ public class CheckoutFlowTest {
             assertEquals(0,result.getJSONArray("checkout_quotes").length());
         }finally{InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);new DeliveryChoice(context).clear();}
     }
-    @Test public void taskTypingUsesTwoHundredWordsPerMinuteAndDoesNotRestartUnchangedMessages()throws Exception{
+    @Test public void taskTypingUsesFourHundredWordsPerMinuteAndDoesNotRestartUnchangedMessages()throws Exception{
         String value="در حال بررسی کالا";
         long interval=ProgressTyping.characterInterval(value);
-        assertTrue(Math.abs(interval*value.codePointCount(0,value.length())-1200)<=value.length());
+        assertTrue(Math.abs(interval*value.codePointCount(0,value.length())-600)<=value.length());
         AtomicReference<android.widget.TextView> view=new AtomicReference<>();AtomicReference<ProgressTyping> typing=new AtomicReference<>();
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             scenario.onActivity(a->{view.set(new android.widget.TextView(a));typing.set(new ProgressTyping(view.get()));typing.get().show(value,true);assertEquals("د",view.get().getText().toString());});

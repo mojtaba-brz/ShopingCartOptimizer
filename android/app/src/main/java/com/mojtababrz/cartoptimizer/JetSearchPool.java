@@ -34,11 +34,16 @@ final class JetSearchPool {
     private final JSONArray requested;private final LinkedHashMap<String,String> queries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> weights=new LinkedHashMap<>();private final LinkedHashMap<String,Long> deadlines=new LinkedHashMap<>();
     private final JSONObject resources;private final java.util.function.IntUnaryOperator availableWorkers;private final String coordinates,init,adapters,script;private JSONObject feeCache;private final JSONArray feeChecks=new JSONArray();
     void useCachedFees(String raw){try{if(raw!=null&&raw.length()<=64000)feeCache=new JSONObject(raw);}catch(Exception ignored){}}private boolean stopped,documentStart,foreground=true;private int active,delayed,healthy;private String userDetail="آماده‌سازی جست‌وجوی کالاها…";private long nextCheck,growAfter;
+    private boolean monitorRuntime;
+    private long loadSampleAt,loadCpuAt,lagExpected,worstDelay;
+    private int lateSamples;
+    private final Runnable lagProbe=this::sampleLag;
     JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener) throws Exception {
         this(activity,parent,items,coordinates,init,listener,a->new WebView(a));
     }
     JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory) throws Exception {
         this(activity,parent,items,coordinates,init,listener,factory,SearchBudget.read(activity),current->SearchBudget.adaptiveLimit(activity,current));
+        monitorRuntime=true;
     }
     JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory,JSONObject budget,java.util.function.IntUnaryOperator availableWorkers) throws Exception {
         this.requested=items;this.activity=activity;this.parent=parent;this.listener=listener;this.factory=factory;this.availableWorkers=availableWorkers;this.coordinates=coordinates;this.init=read("retail-types.js")+read("jet-catalog.js")+init;resources=new JSONObject(budget.toString());resources.put("workers",Math.max(1,Math.min(30,resources.optInt("workers",1))));
@@ -59,7 +64,10 @@ final class JetSearchPool {
         // Initial estimate is not a permanent ceiling. Ramp up from at most two pages.
         setLimit(Math.min(2,workerLimit()));
         ensureWorkers();if(stopped)return;
-        nextCheck=android.os.SystemClock.uptimeMillis()+2000;handler.postDelayed(this::checkResources,2000);
+        long now=android.os.SystemClock.uptimeMillis();
+        loadSampleAt=now;loadCpuAt=android.os.Process.getElapsedCpuTime();lagExpected=now+250;
+        if(monitorRuntime)handler.postDelayed(lagProbe,250);
+        nextCheck=now+2000;handler.postDelayed(this::checkResources,2000);
     }
     void stop(){if(stopped)return;stopped=true;handler.removeCallbacksAndMessages(null);for(Worker w:workers)w.close();workers.clear();queue.clear();}
     int workerLimit(){return resources.optInt("workers",1);}
@@ -68,8 +76,9 @@ final class JetSearchPool {
     void conserveMemory(){reduceWorkers(1);}
     private void reduceWorkers(int limit){
         if(stopped)return;
-        healthy=0;growAfter=android.os.SystemClock.uptimeMillis()+8000;
+        healthy=0;growAfter=android.os.SystemClock.uptimeMillis()+(monitorRuntime?12000:8000);
         if(limit>=workerLimit())return;
+        // Drain in-flight work, so lowering concurrency does not discard products.
         setLimit(limit);retireIdle();report("در حال ادامهٔ بررسی کالاهای لیست خرید…");
     }
     private void retireIdle(){
@@ -88,16 +97,35 @@ final class JetSearchPool {
         int idle=0;for(Worker w:workers){if(!w.ready)return false;if(w.task==null)idle++;}
         return queue.size()>idle;
     }
+    private void sampleLag(){
+        if(stopped)return;
+        long now=android.os.SystemClock.uptimeMillis(),delay=Math.max(0,now-lagExpected);
+        worstDelay=Math.max(worstDelay,delay);if(delay>=40)lateSamples++;
+        lagExpected=now+250;handler.postDelayed(lagProbe,250);
+    }
+    private int measuredLimit(int current,long now){
+        long cpu=android.os.Process.getElapsedCpuTime(),wall=Math.max(1,now-loadSampleAt);
+        double fraction=Math.max(0,cpu-loadCpuAt)/(double)wall/Math.max(1,Runtime.getRuntime().availableProcessors());
+        loadSampleAt=now;loadCpuAt=cpu;
+        int thermal=0;
+        if(android.os.Build.VERSION.SDK_INT>=29){
+            android.os.PowerManager power=(android.os.PowerManager)activity.getSystemService(android.content.Context.POWER_SERVICE);
+            if(power!=null)thermal=power.getCurrentThermalStatus();
+        }
+        int limit=SearchBudget.runtimeLimit(current,fraction,worstDelay,lateSamples,thermal);
+        worstDelay=0;lateSamples=0;return limit;
+    }
     private void checkResources(){
         if(stopped)return;
         long now=android.os.SystemClock.uptimeMillis();boolean late=now-nextCheck>1500;
         for(Worker w:workers)if(w.task!=null&&System.currentTimeMillis()-w.started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}
         delayed=late?delayed+1:0;
         int current=workerLimit(),limit=Math.max(1,Math.min(30,availableWorkers.applyAsInt(current)));
+        if(monitorRuntime)limit=Math.min(limit,measuredLimit(current,now));
         if(delayed>=2){limit=Math.min(limit,Math.max(1,current/2));delayed=0;healthy=0;growAfter=now+8000;}
         if(limit<current)reduceWorkers(limit);
         else if(foreground&&!late&&now>=growAfter&&limit>current&&hasBacklog()){
-            if(++healthy>=2){
+            if(++healthy>=(monitorRuntime?3:2)){
                 healthy=0;setLimit(current+1);ensureWorkers();if(stopped)return;
                 report("در حال آماده‌سازی جست‌وجو در فروشگاه‌های بیشتر…");
             }

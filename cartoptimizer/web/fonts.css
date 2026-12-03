@@ -7,14 +7,41 @@
 html[dir=ltr]{--app-font:Inter,Vazirmatn,"Segoe UI",sans-serif;--display-font:Inter,Vazirmatn,sans-serif}
 body,html[dir] body{font-family:var(--app-font);font-size:14px;line-height:1.8}
 button,input,select,textarea{font-family:inherit}h1,h2,h3,.brand{font-family:var(--display-font)!important;font-weight:700;letter-spacing:0;line-height:1.55}
-html[data-theme=traditional][dir=rtl]{--display-font:Amiri,Vazirmatn,serif}
 
 /* Explicit choices override language/theme defaults without changing the theme. */
 html[data-font=vazirmatn]{--app-font:Vazirmatn,Inter,Tahoma,sans-serif;--display-font:var(--app-font)}
 html[data-font=amiri]{--app-font:Amiri,Vazirmatn,Inter,serif;--display-font:var(--app-font)}
 html[data-font=inter]{--app-font:Inter,Vazirmatn,Tahoma,sans-serif;--display-font:var(--app-font)}
 html[data-font=system]{--app-font:system-ui,Vazirmatn,sans-serif;--display-font:var(--app-font)}
-html[data-theme=traditional][dir=rtl][data-font]:not([data-font=auto]){--display-font:var(--app-font)}
 .font-preview{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--paper);overflow-wrap:anywhere}
 .font-preview p{margin:4px 0;font-size:16px;line-height:1.9}
 .font-preview strong{font-family:var(--display-font);font-weight:700}
+
+@font-face{font-family:Estedad;src:url('./Estedad.ttf') format('truetype');font-weight:100 900;font-style:normal;font-display:swap}
+html[data-font=estedad]{--app-font:Estedad,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+@font-face{font-family:Sahel;src:url('./Sahel.ttf') format('truetype');font-weight:300 900;font-style:normal;font-display:swap}
+html[data-font=sahel]{--app-font:Sahel,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+@font-face{font-family:Parastoo;src:url('./Parastoo.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+html[data-font=parastoo]{--app-font:Parastoo,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+@font-face{font-family:Shabnam;src:url('./Shabnam.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+html[data-font=shabnam]{--app-font:Shabnam,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+@font-face{font-family:Samim;src:url('./Samim.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
+html[data-font=samim]{--app-font:Samim,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+
+/* Theme-specific automatic typography. These selectors never match a manually chosen font.
+   Latin locales use the bundled Inter or a platform serif family; RTL uses bundled Persian fonts.
+   The same stylesheet is used by the shopping planner and map. */
+html[data-theme=ancient-iran][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Amiri,Vazirmatn,Inter,serif;--display-font:var(--app-font)}
+html[data-theme=simple][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Vazirmatn,Inter,Tahoma,sans-serif;--display-font:var(--app-font)}
+html[data-theme=modern][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Estedad,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+html[data-theme=traditional][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Parastoo,Vazirmatn,Inter,serif;--display-font:Amiri,Vazirmatn,Inter,serif}
+html[data-theme=rose][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Shabnam,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+html[data-theme=pearl][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Parastoo,Vazirmatn,Inter,serif;--display-font:var(--app-font)}
+html[data-theme=pastel-blue][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Sahel,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+html[data-theme=pastel-green][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Samim,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+html[data-theme=turquoise][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Estedad,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+html[data-theme=pomegranate][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Vazirmatn,Inter,Tahoma,sans-serif;--display-font:var(--app-font)}
+html[data-theme=ancient-iran][dir=ltr]:is([data-font=auto],:not([data-font])),
+html[data-theme=traditional][dir=ltr]:is([data-font=auto],:not([data-font])),
+html[data-theme=pearl][dir=ltr]:is([data-font=auto],:not([data-font])){--app-font:Georgia,"Noto Serif",serif;--display-font:var(--app-font)}
+html[dir=ltr]:is([data-font=auto],:not([data-font])){--display-font:var(--app-font)}

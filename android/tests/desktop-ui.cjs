@@ -2,13 +2,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage(),errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
- let location={};
+ let location={},holdSearch=true;
  const products=Array.from({length:35},(_,i)=>({title:`شیر کم چرب ۱ لیتر شماره ${i}`,regular_price:100000+i*10000,promo_price:null,store_name:'فروشگاه ونک',store_id:'1',image_url:'',amazing:false,regular_verified:true,url:'https://www.digikalajet.com/search/shop?shopId=1',stock:1,promo_limit:0}));
  await page.route('**/api/live/**',route=>{const req=route.request(),path=new URL(req.url()).pathname,body=req.postDataJSON();let data;
   if(path.endsWith('/location')&&req.method()==='GET')data={...location,app_version:release.version};
   else if(path.endsWith('/addresses'))data=[{title:'ونک',address:'تهران، ونک',latitude:35.75,longitude:51.4}];
   else if(path.endsWith('/location'))data=location={location:'ارسال به تهران، ونک',shipment_type:'on_demand'};
   else if(path.endsWith('/search')){requests.push(body);data={id:'fixture'};}
+  else if(path.endsWith('/status')&&holdSearch)data={state:'running',completed:0,total:1,products:0,stores:0,tasks:[]};
   else if(path.endsWith('/status'))data={state:'done',completed:1,total:1,detail:'آماده',products:35,stores:1,result:{source:'digikala-automatic',...location,items:requests[requests.length-1].items.map(i=>({id:i.id,products:i.id==='bread'?products.map(p=>({...p,title:p.title.replace('شیر کم چرب ۱ لیتر','نان ۱ کیلوگرم'),store_name:'فروشگاه دوم',store_id:'2'})):products})),checkout_quotes:[]}};
   else data={};return route.fulfill({json:data});
  });
@@ -16,8 +17,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.evaluate(()=>Boolean(window.CartwiseAndroid)),false,'Desktop must use its own provider');
  await page.evaluate(()=>{state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1}];dirty.clear();save();});
  await page.locator('#optimize').click();await page.getByRole('dialog',{name:'انتخاب موقعیت تحویل'}).waitFor();
- await page.getByRole('searchbox',{name:'جست‌وجوی نشانی'}).fill('تهران ونک');await page.getByRole('button',{name:'جست‌وجوی نشانی',exact:true}).click();
- await page.getByRole('button',{name:'ونک — تهران، ونک',exact:true}).click();await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1);
+ await page.getByRole('searchbox',{name:'جستجوی نشانی'}).fill('تهران ونک');await page.getByRole('button',{name:'جستجوی نشانی',exact:true}).click();
+ await page.getByRole('button',{name:'ونک — تهران، ونک',exact:true}).click();await page.locator('#tab-results>.search-progress').waitFor();
+ assert.equal(await page.locator('#results').isVisible(),false);
+ assert.equal(await page.locator('dialog.search-progress').count(),0);
+ assert.equal(await page.locator('.run-bar #stop-search').isVisible(),true);
+ assert.equal(await page.locator('#optimize').isVisible(),false);
+ assert.equal(await page.locator('#search-new').isVisible(),false);
+ assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
+ holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1);
+ assert.equal(await page.locator('#tab-results>.search-progress').isVisible(),false);
+ assert.equal(await page.locator('#stop-search').isVisible(),false);
+ assert.equal(await page.locator('#optimize').isVisible(),true);
+ assert.equal(await page.locator('#search-new').isVisible(),true);
+ assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(requests.length,1);assert.equal(requests[0].items[0].name,'شیر کم چرب ۱ لیتر');assert.ok(!('offers' in requests[0]));
  assert.match(await page.locator('#results').innerText(),/فروشگاه ونک/);assert.match(await page.locator('#results').innerText(),/۳۵ نتیجه/);
  await page.locator('[data-change-item]').click();assert.equal(await page.locator('.offer-option').count(),35);
@@ -29,10 +42,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.locator('[data-proposal-mode=single]').isDisabled(),true);
  await page.evaluate(()=>showTab('settings'));
  await page.evaluate(()=>window.CartwiseI18n.ready);
- for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui']]){
+ assert.equal(await page.locator('#tab-settings #live-card').count(),1);
+ assert.equal(await page.locator('#tab-settings #app-language').count(),1);
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.evaluate(()=>CartwiseAppearance.followSystem());
+ assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
+ await page.emulateMedia({colorScheme:'light'});
+ await page.waitForFunction(()=>document.documentElement.dataset.colorScheme==='light');
+ for(const theme of ['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'])for(const dark of [false,true]){
+  await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);},{theme,dark});
+  for(const [selector,radius] of [['#night-mode','3px'],['input[name=theme][value=modern]','50%']]){
+   const control=page.locator(selector);await control.focus();
+   const style=await control.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {w:r.width,h:r.height,radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle,appearance:s.appearance,checked:e.checked,mark:getComputedStyle(e,'::after').opacity};});
+   assert.equal(style.w,style.h,theme+' '+selector+' must not stretch');
+   assert.equal(style.appearance,'none');assert.equal(style.radius,radius);assert.equal(style.outline,'none');assert.notEqual(style.shadow,'none');
+   assert.equal(style.mark,style.checked?'1':'0',theme+' selection indicator must match the actual input state');
+  }
+ }
+ await page.evaluate(()=>CartwiseAppearance.followSystem());
+ const night=page.locator('#night-mode');await night.focus();await night.press('Space');assert.equal(await night.isChecked(),true);
+ assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
+ await night.press('Space');assert.equal(await night.isChecked(),false);
+ await page.evaluate(()=>CartwiseAppearance.followSystem());
+ await page.evaluate(()=>CartwiseAppearance.setTheme('simple'));
+
+ for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui'],['estedad','Estedad'],['sahel','Sahel'],['parastoo','Parastoo'],['shabnam','Shabnam'],['samim','Samim']]){
   await page.locator('#app-font').selectOption(font);
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.font),font);
   assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith(family));
+  if(!['system-ui','Inter'].includes(family))assert.ok(await page.evaluate(async family=>(await document.fonts.load('400 16px '+family,'سبدچین گچپژ')).length>0,family));
  }
  await page.locator('#app-font').selectOption('amiri');
  await page.evaluate(()=>CartwiseAppearance.setTheme('modern'));
@@ -43,7 +81,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.evaluate(()=>{CartwiseFont.setFont('invalid');CartwiseAppearance.setTheme('traditional');});
  assert.equal(await page.evaluate(()=>window.CartwiseFont.font),'auto');
  assert.ok((await page.evaluate(()=>getComputedStyle(document.querySelector('h2')).fontFamily)).startsWith('Amiri'));
+ assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith('Parastoo'));
  await page.evaluate(()=>CartwiseI18n.setLanguage('en'));
+ assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith('Georgia'));
  assert.equal(await page.locator('#app-font option[value=auto]').textContent(),'Automatic (match appearance)');
  await page.locator('#app-font').selectOption('amiri');
  assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith('Amiri'));

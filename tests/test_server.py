@@ -32,6 +32,16 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(headers['X-Frame-Options'], 'DENY')
         self.assertIn("script-src 'self'", headers['Content-Security-Policy'])
 
+    def test_approved_logo_served_locally(self):
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1]
+        approved = (root / 'android/app/src/main/res/drawable-nodpi/sabadchin_logo.webp').read_bytes()
+        status, body, headers = self.request('GET', '/sabadchin-logo.webp')
+        self.assertEqual(status, 200)
+        self.assertEqual(headers['Content-Type'], 'image/webp')
+        self.assertEqual(body, approved)
+        self.assertIn(b'href="/sabadchin-logo.webp"', self.request('GET', '/')[1])
+
     def test_optimize_http_roundtrip(self):
         status, body, _ = self.request('POST', '/api/optimize', json.dumps(sample()), {'Content-Type':'application/json'})
         self.assertEqual(status, 200)

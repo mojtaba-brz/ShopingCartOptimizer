@@ -3,18 +3,94 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  const context=await browser.newContext({viewport:{width:412,height:915},deviceScaleFactor:1});
- const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.stack||e.message));
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aD1sAAAAASUVORK5CYII=','base64');
  await context.route('**/assets/product-image?**',r=>r.fulfill({contentType:'image/png',body:png}));
  await page.addInitScript(()=>{window.__autoSearchCalls=[];window.CartwiseAndroid={findAutomatically:raw=>window.__autoSearchCalls.push(JSON.parse(raw)),readCheckout:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'scheduled'}),openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
- await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelector('#live-card'));
+ // Delay the final initialization script and verify that the legacy UI is never visible.
+ let releaseStartup;const startupGate=new Promise(resolve=>{releaseStartup=resolve;});
+ await page.route('**/startup.js',async route=>{await startupGate;await route.continue();});
+ await page.goto('http://127.0.0.1:8765',{waitUntil:'commit'});
+ try{
+  await page.locator('#startup-screen').waitFor({state:'visible'});
+  assert.equal(await page.locator('.sidebar').isVisible(),false);
+  assert.equal(await page.locator('.hero').isVisible(),false);
+  assert.equal(await page.locator('.run-bar').isVisible(),false);
+  assert.equal(await page.locator('#startup-screen img').getAttribute('src'),'/sabadchin-logo.webp');
+ }finally{releaseStartup();}
+ await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
+ await page.unroute('**/startup.js');
+ assert.equal(await page.locator('#startup-screen').isVisible(),false);
+ assert.equal(await page.locator('.sidebar').isVisible(),true);
+ assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'/sabadchin-logo.webp');
+ const logo=await page.request.get('/sabadchin-logo.webp'.replace(/^\//,'http://127.0.0.1:8765/'));assert.ok(logo.ok());assert.deepEqual(await logo.body(),fs.readFileSync('android/app/src/main/res/drawable-nodpi/sabadchin_logo.webp'));
  assert.equal(await page.locator('#jet-account,[data-connect-account],[data-read-account],[data-disconnect-account]').count(),0);
  assert.equal(await page.evaluate(()=>typeof window.CartwiseAccount),'undefined');
- await page.evaluate(()=>Promise.all([document.fonts.load('16px Amiri','سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px Amiri','سبدچین')]));assert.ok(await page.evaluate(()=>document.fonts.check('16px Amiri')&&document.fonts.check('700 16px Amiri')));assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/Vazirmatn/);
+ assert.equal(await page.locator('.market small').textContent(),'منبع اطلاعات؛ سبدچین مستقل است');
+ assert.ok(await page.locator('.sidebar-foot').textContent().then(s=>s.includes('ذخیره روی این گوشی')),'Android startup must complete after removing the subtitle');
+ assert.deepEqual(errors,[]);
+ await page.evaluate(()=>Promise.all([document.fonts.load('16px Amiri','سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px Amiri','سبدچین')]));assert.ok(await page.evaluate(()=>document.fonts.check('16px Amiri')&&document.fonts.check('700 16px Amiri')));assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/^Amiri/);
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.match(await page.locator('#live-location').innerText(),/انقلاب/);
  await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
+ // Android bridge progress is rendered in the actual results panel.
+ await page.evaluate(()=>{window.CartwiseAndroid.cancelAutomaticSearch=()=>{window.__cancelledInline=true;window.dispatchEvent(new Event('cartwise:auto-cancelled'));};window.CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,products:8,stores:2,active_workers:2,tasks:[{id:'milk',name:'شیر',products:8}]});});
+ assert.equal(await page.locator('#tab-results>.search-progress').isVisible(),true);
+ for(const theme of ['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'])for(const dark of [false,true]){
+  await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);},{theme,dark});
+  assert.equal(await page.locator('.topbar').isVisible(),false,'Empty mobile toolbar must not paint a second background');
+  const styles=await page.locator('.search-progress').evaluate(e=>{const a=getComputedStyle(e),b=getComputedStyle(e.querySelector('.choice-search'));return {overflow:a.overflow,radius:a.borderRadius,inner:b.backgroundColor,border:b.borderBottomWidth,padding:a.padding};});
+  assert.equal(styles.overflow,'hidden');assert.ok(parseFloat(styles.radius)>0);assert.equal(styles.inner,'rgba(0, 0, 0, 0)');assert.equal(styles.border,'0px');assert.equal(styles.padding,'0px');
+  assert.equal(await page.locator('#stop-search').isVisible(),true);
+ }
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);});
+ assert.equal(await page.locator('#results').isVisible(),false);
+ assert.equal(await page.locator('dialog.search-progress').count(),0);
+ assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),50);
+ await page.waitForFunction(()=>document.querySelector('.parallel-tasks li')?.textContent.includes('شیر'));
+ await page.click('[data-tab=settings]');
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,tasks:[]}));
+ assert.equal(await page.locator('#tab-settings').isVisible(),true,'Updates must not force navigation away from the selected tab');
+ assert.equal(await page.locator('#stop-search').isVisible(),true,'Stop is available even on Settings');
+ await page.click('[data-tab=results]');
+ assert.equal(await page.locator('.run-bar #stop-search').isVisible(),true);
+ assert.equal(await page.locator('#optimize').isVisible(),false);
+ assert.equal(await page.locator('#search-new').isVisible(),false);
+ assert.equal(await page.locator('.sidebar nav').isVisible(),true);
+ await page.locator('.run-bar #stop-search').click();
+ assert.equal(await page.locator('#optimize').isVisible(),true);
+ assert.equal(await page.locator('#search-new').isVisible(),true);
+ assert.equal(await page.locator('#stop-search').isVisible(),false);
+ assert.equal(await page.evaluate(()=>window.__cancelledInline&&!busy),true);
+ assert.equal(await page.locator('#results').isVisible(),true);
+ assert.equal(await page.locator('.search-progress').isVisible(),false);
+ await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('list');});
+ // Adding an item requires only a name and a square plus button. Quantity lives in the list.
+ await page.evaluate(()=>showTab('list'));
+ assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
+ assert.equal(await page.locator('#item-form button').textContent(),'+');
+ assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right');
+ await page.locator('#item-form input').fill('Dark chocolate');
+ assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right','Latin item names must remain right-aligned in the Persian interface');
+ await page.locator('#item-form input').fill('');
+ for(const width of [320,390,412]){
+  await page.setViewportSize({width,height:520});
+  await page.locator('#item-form [name=name]').focus();
+  await page.waitForFunction(()=>{const a=document.querySelector('#item-form input').getBoundingClientRect(),b=document.querySelector('#item-form button').getBoundingClientRect(),bar=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.height===b.height&&b.bottom<=bar.top+1&&document.querySelector('#item-form button').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+  assert.equal(await page.locator('.sidebar nav').isVisible(),true);
+  assert.equal(await page.locator('.run-bar').isVisible(),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await page.locator('#item-form [name=name]').fill('نان آزمایشی');
+ await page.locator('#item-form button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),1);
+ await page.locator('#items [data-quantity]').last().fill('3');
+ await page.locator('#items [data-quantity]').last().press('Tab');
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
+ await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
+ await page.setViewportSize({width:412,height:915});
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
- for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
+ for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
   // Simulate the taller navigation seen with device font/display scaling.
@@ -29,10 +105,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await page.setViewportSize({width:412,height:915});
  }
  // Check decorative themes in both color schemes, including persisted settings and original-icon restoration.
- for(const theme of ["rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
+ for(const theme of ["rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>{CartwiseAppearance.setTheme(t);CartwiseAppearance.setNightMode(true);showTab('settings');},theme);
   assert.equal(await page.locator('[name=theme]:checked').inputValue(),theme);
-  assert.equal(await page.locator('[name=theme]').count(),9);
+  assert.equal(await page.locator('[name=theme]').count(),10);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(await page.locator('.brand-icon svg').count(),1);
   await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark-settings.png',fullPage:true});
@@ -40,11 +116,83 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark.png'});
  }
+ // The default theme and a shared shopping-focused icon system.
+ await page.evaluate(()=>CartwiseI18n.ready);
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseFont.setFont('auto');});
+ assert.equal(await page.locator('[name=theme]').first().inputValue(),'ancient-iran');
+ await page.evaluate(()=>CartwiseI18n.setLanguage('fa'));
+ assert.equal(await page.locator('.theme-choice.ancient-iran strong').innerText(),'باستان (بنفش و طلایی)');
+ assert.equal(await page.locator('#run-hint').isVisible(),false);
+ assert.equal(await page.locator('#tab-settings>.section-heading .eyebrow').count(),0);
+ await page.evaluate(()=>showTab('list'));
+ assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48);
+ assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 13l1 5 M12 13v5 M16 13l-1 5 M5 16h14");
+ assert.equal(await page.locator('.theme-swatch .sample-brand svg').count(),10);
+ for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
+  await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
+  assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
+  const expectedFonts={"ancient-iran":{"body":"Amiri","heading":"Amiri"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
+  const actualFonts=await page.evaluate(async ({body,heading})=>{
+   const samples=await Promise.all([document.fonts.load('400 16px '+body,'سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px '+heading,'سبدچین')]);
+   return {body:getComputedStyle(document.body).fontFamily,heading:getComputedStyle(document.querySelector('#tab-list h2')).fontFamily,button:getComputedStyle(document.querySelector('#optimize')).fontFamily,loaded:samples.every(f=>f.length>0),setting:CartwiseFont.font};
+  },expectedFonts);
+  assert.ok(actualFonts.body.startsWith(expectedFonts.body),theme+' body font: '+actualFonts.body);
+  assert.ok(actualFonts.heading.startsWith(expectedFonts.heading),theme+' heading font: '+actualFonts.heading);
+  assert.ok(actualFonts.button.startsWith(expectedFonts.body),theme+' button font: '+actualFonts.button);
+  assert.equal(actualFonts.loaded,true,theme+' bundled fonts must load');assert.equal(actualFonts.setting,'auto');
+
+  // Check real computed foreground/background values, including placeholder and disabled controls.
+  const contrast=await page.evaluate(()=>{
+   const root=getComputedStyle(document.documentElement);
+   const hex=v=>{const s=v.trim().replace(/^#/,'');return (s.length===3?s.split('').map(c=>c+c).join(''):s).slice(0,6).match(/../g).map(c=>parseInt(c,16)/255);};
+   const l=c=>hex(c).reduce((sum,x,i)=>sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
+   const ratio=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
+   const get=k=>root.getPropertyValue('--'+k);
+   const pairs=['muted','readable-accent','ink'].flatMap(a=>['paper','white','lime'].map(b=>[a,b]));
+   pairs.push(['on-accent','green']);
+   return pairs.map(([a,b])=>({a,b,ratio:ratio(get(a),get(b))}));
+  });
+  assert.ok(contrast.every(p=>p.ratio>=4.5),theme+'/'+dark+' insufficient palette contrast: '+JSON.stringify(contrast.filter(p=>p.ratio<4.5)));
+
+  assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
+  assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
+  assert.equal(await page.locator('.brand-icon').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:'/tmp/cartwise-ui/shopping-'+theme+'-'+(dark?'dark':'light')+'.png'});
+ }
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseAppearance.setNightMode(true);});
+
+ for(const width of [412,1200]){
+  await page.setViewportSize({width,height:915});
+  for(const [language,rtl] of [['fa',true],['en',false],['ckb',true],['ku',false],['az-Arab',true]]){
+   await page.evaluate(language=>{CartwiseI18n.setLanguage(language);showTab('list');},language);
+   const layout=await page.evaluate(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const style=s=>getComputedStyle(document.querySelector(s));
+    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.list-quantity').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:document.querySelector('#tab-list>.section-heading .section-icon svg path')?.getAttribute('d')};
+   });
+   assert.equal(layout.brand>layout.brandText,rtl,'Brand icon follows reading order');
+   assert.equal(layout.input>layout.add,rtl,'Add button follows reading order');
+   assert.equal(layout.align,rtl?'right':'left');
+   assert.equal(layout.actions,rtl?'rtl':'ltr');assert.equal(layout.stepper,rtl?'rtl':'ltr');
+   if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
+   else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
+   assert.match(layout.font,rtl?/^Amiri/:/^Georgia/);
+   assert.equal(layout.mirror,'none','Functional icons do not need mirroring; their position follows language direction');
+   assert.ok(layout.motif);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
+  }
+ }
+ await page.evaluate(()=>{CartwiseI18n.setLanguage('fa');CartwiseFont.setFont('vazirmatn');});
+ assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/^Vazirmatn/,'Explicit font still overrides the automatic historical style');
+ await page.evaluate(()=>{CartwiseFont.setFont('auto');CartwiseAppearance.setNightMode(true);showTab('list');});
+ await page.setViewportSize({width:412,height:915});
  await page.reload();await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelectorAll('.item-row').length===2);
- assert.equal(await page.locator('html').getAttribute('data-theme'),'pomegranate');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');
  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
  await page.evaluate(()=>{CartwiseAppearance.setTheme('traditional');CartwiseAppearance.setNightMode(false);});
- assert.equal(await page.locator('.brand-icon svg').count(),0);
+ assert.equal(await page.locator('.brand-icon svg').count(),1);
  await page.click('[data-tab=settings]');assert.ok(await page.locator('#tab-settings').isVisible());
  await page.click('[data-tab=list]');
  await page.evaluate(()=>{

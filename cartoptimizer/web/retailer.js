@@ -1,9 +1,76 @@
 /* One retailer contract for desktop and Android. File/save APIs remain native. */
 (function(){
  'use strict';
- if(window.CartwiseAndroid){window.CartwiseRetailer=window.CartwiseAndroid;return;}
- if(!['localhost','127.0.0.1'].includes(location.hostname))return;
- let startupError=null,delivery={},lastItems=[],pending=null,activeJob=null,addressGeneration=0;
+ if(!window.CartwiseAndroid&&!['localhost','127.0.0.1'].includes(location.hostname))return;
+ const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><h3 class="search-title">نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div>';document.getElementById('tab-results').appendChild(progress);
+ const list=progress.querySelector('.parallel-tasks'),count=progress.querySelector('[data-count]'),bar=progress.querySelector('progress'),searchError=progress.querySelector('[data-search-error]'),taskRows=new Map();
+ const translate=s=>window.CartwiseI18n?.text(s)||s;
+ // One animation clock for all task rows; catch up after slow frames.
+ let typingFrame=0;
+ const animating=new Set();
+ function writeRow(row,target){const value=row.chars.slice(0,target).join('');row.shown=target;if(row.node.data!==value)row.node.data=value;}
+ function clearTasks(){if(typingFrame)cancelAnimationFrame(typingFrame);typingFrame=0;animating.clear();taskRows.clear();list.replaceChildren();list.hidden=true;searchError.hidden=true;}
+ function visibleTasks(){return !document.hidden&&!progress.hidden&&!progress.closest('.tab-panel[hidden]');}
+ function animate(now){
+  typingFrame=0;const visible=visibleTasks();
+  for(const row of animating){
+   const target=visible?Math.min(row.chars.length,row.initial+1+Math.floor(Math.max(0,now-row.started)/row.interval)):row.chars.length;
+   if(target!==row.shown)writeRow(row,target);
+   if(target===row.chars.length)animating.delete(row);
+  }
+  if(animating.size)typingFrame=requestAnimationFrame(animate);
+ }
+ function typeRow(row,value){
+  if(row.value===value)return;
+  const old=row.chars,chars=Array.from(value);
+  let n=0;while(n<row.shown&&n<chars.length&&old[n]===chars[n])n++;
+  row.value=value;row.chars=chars;row.initial=n;row.started=performance.now();
+  row.interval=Math.max(1,150*value.trim().split(/\s+/).length/Math.max(1,chars.length));
+  if(!visibleTasks()||matchMedia('(prefers-reduced-motion: reduce)').matches){writeRow(row,chars.length);animating.delete(row);return;}
+  writeRow(row,Math.min(n+1,chars.length));
+  if(row.shown<chars.length){animating.add(row);if(!typingFrame)typingFrame=requestAnimationFrame(animate);}else animating.delete(row);
+ }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const row of animating)writeRow(row,row.chars.length);animating.clear();if(typingFrame)cancelAnimationFrame(typingFrame);typingFrame=0;}});
+ function renderTasks(tasks){
+  const keep=new Set();
+  for(const [index,t] of tasks.entries()){
+   if(t.kind==='startup')continue;
+   const id=String(t.id??index);keep.add(id);
+   let row=taskRows.get(id);
+   if(!row){const el=document.createElement('li');el.dataset.noTranslate='';list.appendChild(el);const node=document.createTextNode('');el.appendChild(node);row={el,node,value:'',chars:[],shown:0};taskRows.set(id,row);}
+   typeRow(row,t.name+' · '+(t.store||translate('شناسایی فروشگاه‌ها'))+' · '+(window.CartwiseI18n?.number(t.products||0)??(t.products||0))+' '+translate('کالا'));
+  }
+  for(const [id,row] of taskRows)if(!keep.has(id)){animating.delete(row);row.el.remove();taskRows.delete(id);}
+  list.hidden=!taskRows.size;
+ }
+ function renderCount(s){
+  const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;const detail=s.detail||'';if(stage.dataset.raw!==detail){stage.dataset.raw=detail;stage.textContent=detail;}
+  if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
+  const summary=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'');
+  if(count.dataset.raw!==summary){count.dataset.raw=summary;count.textContent=summary;}
+ }
+ // One persistent action bar, regardless of which tab is open.
+ const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.id='stop-search';cancelButton.className='secondary';cancelButton.textContent='توقف جست‌وجو';cancelButton.hidden=true;document.querySelector('.run-bar').appendChild(cancelButton);
+ const addressButton=document.createElement('button');addressButton.type='button';addressButton.className='secondary';addressButton.textContent='تغییر نشانی';addressButton.hidden=true;progress.querySelector('.choice-search').appendChild(addressButton);
+ function setProgress(active){
+  const changed=progress.hidden===active;progress.hidden=!active;
+  document.body.classList.toggle('search-running',active);
+  document.getElementById('results').hidden=active;document.querySelector('#tab-results > .section-heading').hidden=active;
+  for(const id of ['optimize','search-new']){const button=document.getElementById(id);if(button)button.hidden=active;}
+  cancelButton.hidden=!active;
+  if(active&&changed){message('');showTab('results');}
+  else if(!active){clearTasks();cancelButton.disabled=false;addressButton.hidden=true;}
+ }
+ function nativeStatus(s){if(!s||!s.running)return;const entering=progress.hidden;if(entering)setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));}
+ window.CartwiseSearchProgress={nativeStatus,finish:()=>{setProgress(false);addressButton.hidden=true;cancelButton.disabled=false;}};
+ if(window.CartwiseAndroid){
+  window.CartwiseRetailer=window.CartwiseAndroid;
+  cancelButton.onclick=()=>{cancelButton.disabled=true;window.CartwiseAndroid.cancelAutomaticSearch?.();};
+  addressButton.onclick=()=>window.CartwiseAndroid.editAutomaticSearchAddress?.();
+  return;
+ }
+
+ let startupError=null,delivery={},lastItems=[],pending=null,activeJob=null,addressGeneration=0,startingSearch=false,stopRequested=false;
  const emit=(name,detail)=>window.dispatchEvent(new CustomEvent(name,{detail}));
  async function request(path,data){const r=await fetch('/api/live/'+path,data===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});if(r.status===404)throw Error('سرور و رابط هماهنگ نیستند؛ Python را با Ctrl+C متوقف و از پوشهٔ نسخهٔ جدید دوباره اجرا کنید.');const x=await r.json();if(!r.ok)throw Error(x.error||'ارتباط با برنامه کامل نشد.');return x;}
  const address=document.createElement('dialog');address.className='choice-sheet';address.setAttribute('aria-label','انتخاب موقعیت تحویل');
@@ -15,40 +82,14 @@
  address.querySelector('form').onsubmit=async e=>{e.preventDefault();const generation=++addressGeneration;rows.replaceChildren();note.textContent='در حال جست‌وجوی نشانی…';try{const points=await request('addresses',{query:address.querySelector('input').value});if(generation!==addressGeneration||!address.open)return;note.textContent=points.length?'نشانی موردنظر را انتخاب کنید.':'نشانی پیدا نشد؛ شهر و خیابان را کامل‌تر بنویسید.';for(const p of points){const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=p.title+' — '+p.address;rows.appendChild(b);b.onclick=async()=>{if(generation!==addressGeneration)return;const selectedGeneration=++addressGeneration;rows.querySelectorAll('button').forEach(x=>x.disabled=true);note.textContent='در حال تأیید خدمات سوپرمارکت دیجی‌کالا در این موقعیت…';try{const selected=await request('location',p);if(selectedGeneration!==addressGeneration||!address.open)return;delivery=selected;address.close();emit('cartwise:live',{source:'digikala-live-page',location_only:true,...delivery,captured_at:new Date().toISOString(),products:[]});const next=pending;pending=null;if(next)next();}catch(error){if(selectedGeneration===addressGeneration){note.textContent=error.message;addressGeneration=generation;rows.querySelectorAll('button').forEach(x=>x.disabled=false);}}};}}catch(error){if(generation===addressGeneration)note.textContent=error.message;}};
  let mapView=null;address.querySelector('[data-map]').onclick=()=>{const box=address.querySelector('[data-map-box]');box.hidden=false;address.querySelector('[data-map-confirm]').hidden=false;mapView?.close();const xy=String(delivery.coordinates||'').split('|');mapView=CartwiseMap.mount(box,{latitude:Number(xy[0]),longitude:Number(xy[1])});};address.querySelector('[data-map-confirm]').onclick=async()=>{const generation=++addressGeneration;note.textContent='در حال بررسی موقعیت…';try{const point=mapView.point(),selected=await request('location',{...point,address:'موقعیت روی نقشه'});if(generation!==addressGeneration||!address.open)return;delivery=selected;address.close();mapView.close();emit('cartwise:live',{source:'digikala-live-page',location_only:true,...delivery,captured_at:new Date().toISOString(),products:[]});const next=pending;pending=null;if(next)next();}catch(e){if(generation===addressGeneration)note.textContent=e.message;}};
  function choose(next=null){pending=next;addressGeneration++;rows.replaceChildren();note.textContent='نشانی یک‌بار روی همین کامپیوتر ذخیره می‌شود.';if(!address.open)address.showModal();}
- const progress=document.createElement('dialog');progress.className='choice-sheet';progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div><footer class="search-actions"><button type="button" class="secondary">توقف جست‌وجو</button></footer>';document.body.appendChild(progress);progress.classList.add('search-progress');
- const list=progress.querySelector('.parallel-tasks'),count=progress.querySelector('[data-count]'),bar=progress.querySelector('progress'),searchError=progress.querySelector('[data-search-error]'),taskRows=new Map();
- const translate=s=>window.CartwiseI18n?.text(s)||s;
- function clearTasks(){for(const row of taskRows.values())clearTimeout(row.timer);taskRows.clear();list.replaceChildren();searchError.hidden=true;}
- function typeRow(row,value){
-  if(row.value===value)return;
-  clearTimeout(row.timer);
-  const old=Array.from(row.value),chars=Array.from(value);
-  let n=0;while(n<row.shown&&n<chars.length&&old[n]===chars[n])n++;
-  row.value=value;row.shown=n;row.el.textContent=chars.slice(0,n).join('');
-  const interval=Math.max(1,Math.round(300*value.trim().split(/\s+/).length/Math.max(1,chars.length)));
-  function tick(){if(row.shown>=chars.length)return;row.el.textContent=chars.slice(0,++row.shown).join('');if(row.shown<chars.length)row.timer=setTimeout(tick,interval);}
-  tick();
+ async function cancel(){
+  if(!activeJob){if(startingSearch){stopRequested=true;cancelButton.disabled=true;}return;}
+  const id=activeJob;cancelButton.disabled=true;
+  try{await request('cancel',{id});}catch(error){cancelButton.disabled=false;stopRequested=false;searchError.textContent='';searchError.hidden=true;message(error.message,true);return;}
+  if(activeJob===id){activeJob=null;setProgress(false);emit('cartwise:auto-cancelled');}
  }
- function renderTasks(tasks){
-  const keep=new Set();
-  for(const [index,t] of tasks.entries()){
-   if(t.kind==='startup')continue;
-   const id=String(t.id??index);keep.add(id);
-   let row=taskRows.get(id);
-   if(!row){const el=document.createElement('li');el.dataset.noTranslate='';list.appendChild(el);row={el,value:'',shown:0,timer:0};taskRows.set(id,row);}
-   typeRow(row,t.name+' · '+(t.store||translate('شناسایی فروشگاه‌ها'))+' · '+(window.CartwiseI18n?.number(t.products||0)??(t.products||0))+' '+translate('کالا'));
-  }
-  for(const [id,row] of taskRows)if(!keep.has(id)){clearTimeout(row.timer);row.el.remove();taskRows.delete(id);}
-  list.hidden=!taskRows.size;
- }
- function renderCount(s){
-  if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
-  count.textContent=s.completed+' از '+s.total+' قلم · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' صفحهٔ هم‌زمان';
- }
- progress.addEventListener('close',clearTasks);
- async function cancel(){if(!activeJob)return;const id=activeJob;try{await request('cancel',{id});}catch(error){searchError.textContent=error.message;searchError.hidden=false;return;}if(activeJob===id){activeJob=null;progress.close();emit('cartwise:auto-cancelled');}}
- progress.querySelector('button').onclick=cancel;progress.addEventListener('cancel',e=>{e.preventDefault();cancel();});
+ cancelButton.onclick=cancel;
  const ready=Promise.all([request('location'),fetch('/assets/release.json').then(r=>r.json())]).then(([x,release])=>{if(x.app_version!==release.version)throw Error('نسخهٔ سرور و رابط یکسان نیست؛ Python را با Ctrl+C متوقف و دوباره اجرا کنید.');delivery=x;if(x.location)emit('cartwise:live',{source:'digikala-live-page',location_only:true,...x,captured_at:new Date().toISOString(),products:[]});}).catch(e=>{startupError=e;});
- async function start(items,feeCache=null){await ready;if(startupError){emit('cartwise:auto-results',{error:startupError.message});return;}if(!delivery.location){choose(()=>start(items,feeCache));return;}try{const job=await request('search',{items,fee_cache:feeCache});activeJob=job.id;clearTasks();list.hidden=true;renderCount({completed:0,total:items.length,products:0,stores:0,active_workers:0});bar.removeAttribute('value');progress.showModal();while(activeJob===job.id){const s=await request('status?id='+encodeURIComponent(job.id));if(activeJob!==job.id)return;renderCount(s);renderTasks(s.tasks||[]);if(s.state!=='running'){activeJob=null;progress.close();if(s.state==='done')emit('cartwise:auto-results',s.result);else if(s.state==='cancelled')emit('cartwise:auto-cancelled');else emit('cartwise:auto-results',{error:s.error});return;}await new Promise(r=>setTimeout(r,700));}}catch(error){activeJob=null;if(progress.open)progress.close();emit('cartwise:auto-results',{error:error.message});}}
+ async function start(items,feeCache=null){await ready;if(startupError){emit('cartwise:auto-results',{error:startupError.message});return;}if(!delivery.location){choose(()=>start(items,feeCache));return;}try{startingSearch=true;stopRequested=false;clearTasks();list.hidden=true;renderCount({completed:0,total:items.length,products:0,stores:0,active_workers:0});bar.removeAttribute('value');setProgress(true);const job=await request('search',{items,fee_cache:feeCache});activeJob=job.id;startingSearch=false;if(stopRequested){await cancel();if(activeJob!==job.id)return;}while(activeJob===job.id){const s=await request('status?id='+encodeURIComponent(job.id));if(activeJob!==job.id)return;renderCount(s);renderTasks(s.tasks||[]);if(s.state!=='running'){activeJob=null;setProgress(false);if(s.state==='done')emit('cartwise:auto-results',s.result);else if(s.state==='cancelled')emit('cartwise:auto-cancelled');else emit('cartwise:auto-results',{error:s.error});return;}await new Promise(r=>setTimeout(r,700));}}catch(error){startingSearch=false;stopRequested=false;activeJob=null;if(!progress.hidden)setProgress(false);emit('cartwise:auto-results',{error:error.message});}}
  window.CartwiseRetailer={chooseDelivery:()=>choose(),checkoutMode:'store-refresh',clearPrivateData:async()=>{if(!confirm('لیست، نشانی و تنظیمات این دستگاه پاک شوند؟'))return;try{await request('clear',{});delivery={};localStorage.clear();location.reload();}catch(e){message(e.message,true);}},savedDelivery:()=>JSON.stringify(delivery),openDigikala:()=>choose(),findAutomatically:raw=>{lastItems=JSON.parse(raw);start(lastItems);},findAutomaticallyWithFees:(raw,cache)=>{lastItems=JSON.parse(raw);start(lastItems,JSON.parse(cache));},readCheckout:()=>{if(lastItems.length)start(lastItems);}};
 })();

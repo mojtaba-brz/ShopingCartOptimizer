@@ -4,7 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.widget.TextView;
 
-/** Animate only the changed suffix of a real task row, at 200 words per minute. */
+/** Animate only the changed suffix of a real task row, at 400 words per minute. */
 final class ProgressTyping {
     private final TextView view;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -17,7 +17,7 @@ final class ProgressTyping {
     static long characterInterval(String text){
         String value=text.trim();
         int words=value.isEmpty()?0:value.split("\\s+").length;
-        return Math.max(1,Math.round(300.0*words/Math.max(1,text.codePointCount(0,text.length()))));
+        return Math.max(1,Math.round(150.0*words/Math.max(1,text.codePointCount(0,text.length()))));
     }
     void show(String value,boolean reset){
         if(value==null||value.equals(current))return;

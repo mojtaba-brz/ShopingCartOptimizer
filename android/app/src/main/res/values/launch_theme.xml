@@ -1,0 +1,8 @@
+<resources>
+    <style name="AppLaunchTheme" parent="AppTheme">
+        <item name="android:windowBackground">@drawable/sabadchin_startup_background</item>
+        <item name="android:statusBarColor">@color/sabadchin_logo_background</item>
+        <item name="android:navigationBarColor">@color/sabadchin_logo_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

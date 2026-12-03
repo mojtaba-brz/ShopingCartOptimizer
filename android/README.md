@@ -52,6 +52,22 @@ retailer can change its site or prevent complete retrieval.
 Android 8.0+ (API 26) and an updated Android System WebView. The planner and
 optimizer run on the phone; live product lookup needs an internet connection.
 
+## Running from Android Studio
+
+Open the `android` Gradle project and sync it. Select the app module with Launch set to Default Activity. Delete and recreate any stale local run configuration that tries to launch the old package.
+
+- Installation application ID: `ir.sabadchin.app`
+- Java namespace: `com.mojtababrz.cartoptimizer`
+- Launcher class: `com.mojtababrz.cartoptimizer.MainActivity`
+
+For a connected device, after installing the current debug build:
+
+```sh
+adb shell am start -n ir.sabadchin.app/com.mojtababrz.cartoptimizer.MainActivity
+```
+
+The previous package `com.mojtababrz.cartoptimizer` is a separate installation. Do not uninstall it before backing up any shopping lists you need to retain. The application ID is intentionally unchanged here.
+
 ## Legacy manual workflow
 
 The following describes the older manual interface retained in the codebase.

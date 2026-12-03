@@ -1,0 +1,62 @@
+[
+  {
+    "key": "guardian",
+    "name": "Lamassu at the Gate of All Nations, Persepolis",
+    "author": "A.Davey",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Lamassu_at_the_Gate_of_All_Nations,_Persepolis_(4670591232).jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Lamassu_at_the_Gate_of_All_Nations%2C_Persepolis_%284670591232%29.jpg",
+    "crop": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "key": "column",
+    "name": "Achaemenid capital Persepolis",
+    "author": "Daderot",
+    "license": "CC0 1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Achaemenid_capital_Persepolis.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/7/78/Achaemenid_capital_Persepolis.jpg",
+    "crop": [
+      0,
+      0,
+      1,
+      1
+    ]
+  },
+  {
+    "key": "soldier",
+    "name": "Head of a Persian guard, 55.121.3",
+    "author": "The Metropolitan Museum of Art",
+    "license": "Public Domain / Open Access",
+    "license_url": "https://www.metmuseum.org/about-the-met/policies-and-documents/open-access",
+    "page": "https://www.metmuseum.org/art/collection/search/324433",
+    "image": "https://collectionapi.metmuseum.org/api/collection/v1/iiif/324433/1668703/main-image",
+    "crop": [
+      0.1,
+      0.07,
+      0.91,
+      0.9
+    ]
+  },
+  {
+    "key": "king",
+    "name": "Persepolis theasury, royal audience relief",
+    "author": "alisamii",
+    "license": "CC BY 2.0",
+    "license_url": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Persepolis_theasury.jpg",
+    "image": "https://upload.wikimedia.org/wikipedia/commons/5/52/Persepolis_theasury.jpg",
+    "crop": [
+      0.0975,
+      0.0084,
+      0.535,
+      0.97
+    ]
+  }
+]

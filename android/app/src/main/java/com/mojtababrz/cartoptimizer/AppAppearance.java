@@ -7,19 +7,44 @@ import android.view.View;
 
 /** Shared light/dark preference for app-owned native screens and dialogs. */
 final class AppAppearance {
-    static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",false);}
-    static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","simple");}
-    static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system").contains(value);}
+    static boolean systemNight(Context context){return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;}
+    static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",systemNight(context));}
+    static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","ancient-iran");}
+    static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system","estedad","sahel","parastoo","shabnam","samim").contains(value);}
     static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}
     static int fontStyle(Context context){
         String value=font(context);
+        if("auto".equals(value)){
+            if(AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR){
+                switch(theme(context)){
+                    case "ancient-iran": case "traditional": case "pearl": return R.style.AppFontSerif;
+                    default: return R.style.AppFontSystem;
+                }
+            }
+            switch(theme(context)){
+                case "ancient-iran": value="amiri";break;
+                case "modern": value="estedad";break;
+                case "traditional": value="parastoo";break;
+                case "rose": value="shabnam";break;
+                case "pearl": value="parastoo";break;
+                case "pastel-blue": value="sahel";break;
+                case "pastel-green": value="samim";break;
+                case "turquoise": value="estedad";break;
+                default: value="vazirmatn";break;
+            }
+        }
         if("amiri".equals(value))return R.style.AppFontAmiri;
+        if("estedad".equals(value))return R.style.AppFontEstedad;
+        if("sahel".equals(value))return R.style.AppFontSahel;
+        if("parastoo".equals(value))return R.style.AppFontParastoo;
+        if("shabnam".equals(value))return R.style.AppFontShabnam;
+        if("samim".equals(value))return R.style.AppFontSamim;
         // Inter is bundled as WOFF2 for the web; use native sans-serif for Latin and
         // the existing Persian font for RTL native controls.
         if("system".equals(value)||("inter".equals(value)&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR))return R.style.AppFontSystem;
         return R.style.AppFontVazirmatn;
     }
-    static boolean supported(String theme){return "simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme)||"rose".equals(theme)||"pearl".equals(theme)||"pastel-blue".equals(theme)||"pastel-green".equals(theme)||"turquoise".equals(theme)||"pomegranate".equals(theme);}
+    static boolean supported(String theme){return "simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme)||"rose".equals(theme)||"pearl".equals(theme)||"pastel-blue".equals(theme)||"pastel-green".equals(theme)||"turquoise".equals(theme)||"pomegranate".equals(theme)||"ancient-iran".equals(theme);}
     private static String[] decorativePalette(Context c){
         switch(theme(c)){
             case "rose": return night(c)?new String[]{"#291A24","#F2A9C6","#36232E","#72475C","#4C2B3C"}:new String[]{"#FAEAF1","#AA426D","#FFF9FC","#E9ABC3","#F5DCE7"};
@@ -28,6 +53,7 @@ final class AppAppearance {
             case "pastel-green": return night(c)?new String[]{"#1B2A22","#A9D6B0","#26382D","#4C6D54","#344E39"}:new String[]{"#EDF6EC","#437354","#FAFDF9","#BCD9C0","#DDEEDD"};
             case "turquoise": return night(c)?new String[]{"#142C2D","#91DBD2","#1D3C3D","#477674","#285353"}:new String[]{"#E7F7F5","#226F70","#F7FFFD","#A4DBD6","#CDEDE8"};
             case "pomegranate": return night(c)?new String[]{"#301A24","#F3A4B5","#402530","#7F4A5D","#57303E"}:new String[]{"#FAE9EC","#982C49","#FFF8F9","#E5A0AC","#F3D5DC"};
+            case "ancient-iran": return night(c)?new String[]{"#21152F","#EBCB82","#322143","#77618A","#49335E"}:new String[]{"#EFE6F4","#593479","#FCF8FF","#CBB6D8","#E9DBF1"};
             default:return null;
         }
     }

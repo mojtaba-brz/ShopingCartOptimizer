@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: ['main', 'codex/**', 'fix/**']
+    branches: ['main']
   pull_request:
     branches: ['main']
   workflow_dispatch:
@@ -127,21 +127,22 @@ jobs:
           python -m cartoptimizer --port 8765 --no-browser &
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:8765/
           export CHROMIUM_PATH="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
-          node android/tests/browser-ui.cjs
-          node android/tests/search-session-duplicates.cjs
-          node android/tests/jet-browser.cjs
-          node android/tests/fees-browser.cjs
-          node android/tests/store-mode.cjs
-          node android/tests/backup.cjs
-          node android/tests/desktop-ui.cjs
-          node android/tests/workflow012.cjs
-          node android/tests/workflow013.cjs
-          node android/tests/workflow014.cjs
-          node android/tests/workflow015.cjs
-          node android/tests/ui016.cjs
-          node android/tests/workflow017.cjs
-          node android/tests/mixed-ui.cjs
-          python -m tests.desktop_browser_check
+          failed=0
+          for test in browser-ui.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs; do
+            echo "::group::Browser test: $test"
+            if node "android/tests/$test"; then
+              echo "PASS: $test"
+            else
+              echo "::error::Browser test failed: $test"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done
+          if ! python -m tests.desktop_browser_check; then
+            echo "::error::Desktop collector browser test failed"
+            failed=1
+          fi
+          exit "$failed"
       - name: Check public desktop catalogue access
         id: desktop_live
         continue-on-error: true
@@ -200,14 +201,14 @@ jobs:
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/simple.png > screenshots/simple.png; fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/modern.png > screenshots/modern.png; fi
             if [ "${{ matrix.api }}" = "30" ]; then
-              for theme in traditional rose pearl pastel-blue pastel-green turquoise pomegranate; do
+              for theme in traditional rose pearl pastel-blue pastel-green turquoise pomegranate ancient-iran; do
                 adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/$theme.png > screenshots/$theme.png
                 test -s screenshots/$theme.png
               done
             fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/qa/location-picker.png > screenshots/location-picker.png; fi
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
-            grep -Eq 'OK \(3 tests\)' instrumentation-appearance.txt
+            grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -31,6 +31,75 @@ import java.nio.charset.StandardCharsets;
 /** Official site, its location/map picker and live price reading. No JS interfaces. */
 public final class DigikalaActivity extends Activity {
     private WebView shop;
+    // Main-thread-only handoff. The retailer Activity still owns its WebViews and
+    // foreground-service lifecycle; the planner owns the visible progress UI.
+    private static DigikalaActivity inlineWorker;
+    private FrameLayout inlineContent;
+    private LinearLayout inlineContentHome;
+    private int inlineContentIndex;
+    private android.view.ViewGroup.LayoutParams inlineContentParams;
+    private boolean inlineSearch,inlineHandedOff,inlineEditRequested,inlineMetrics;
+    private int inlineProducts,inlineStores,inlineWorkers;
+    private String inlineDetail="";
+    private JSONArray inlineTasks=new JSONArray();
+    static boolean inlineSearchActive(){return inlineWorker!=null&&!inlineWorker.resultReturned;}
+    static JSONObject inlineSearchStatus(){
+        DigikalaActivity worker=inlineWorker;if(worker==null||worker.resultReturned)return null;
+        try{
+            JSONObject status=new JSONObject().put("running",true).put("completed",worker.autoIndex)
+                .put("total",worker.autoItems.length()).put("detail",worker.inlineDetail)
+                .put("tasks",worker.inlineTasks).put("needs_address",!worker.scanning&&worker.addressFallback!=null&&worker.addressFallback.getVisibility()==android.view.View.VISIBLE);
+            if(worker.inlineMetrics)status.put("products",worker.inlineProducts).put("stores",worker.inlineStores).put("active_workers",worker.inlineWorkers);
+            return status;
+        }catch(org.json.JSONException e){return null;}
+    }
+    static void cancelInlineSearch(){DigikalaActivity worker=inlineWorker;if(worker!=null&&!worker.resultReturned)worker.cancelSearch();}
+    static boolean editInlineAddress(Activity caller){
+        DigikalaActivity worker=inlineWorker;
+        if(worker==null||worker.scanning||worker.resultReturned||worker.isFinishing()||worker.isDestroyed()||worker.addressFallback==null||worker.addressFallback.getVisibility()!=android.view.View.VISIBLE)return false;
+        worker.inlineEditRequested=true;worker.inlineHandedOff=false;worker.restoreInlineContent();
+        caller.startActivity(new Intent(caller,DigikalaActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        return true;
+    }
+    // The search pages must have a real, visible window and normal viewport.
+    // Moving the existing frame (not recreating WebViews) preserves cookies,
+    // scripts, worker ownership and the same parent used by JetSearchPool.
+    static void attachInlineContent(FrameLayout host){
+        DigikalaActivity worker=inlineWorker;
+        if(worker==null||worker.resultReturned||!worker.inlineHandedOff||worker.inlineContent==null||host==null)return;
+        FrameLayout content=worker.inlineContent;
+        if(content.getParent()==host)return;
+        if(content.getParent() instanceof ViewGroup)((ViewGroup)content.getParent()).removeView(content);
+        content.clearFocus();
+        content.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        content.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        // Keep the frame VISIBLE: hiding it or using a stopped Activity window
+        // throttles JavaScript and can prevent lazy-loaded catalogue cards.
+        host.addView(content,0,new FrameLayout.LayoutParams(-1,-1));
+        if(worker.shop!=null)worker.shop.onResume();
+    }
+    static void detachInlineContent(FrameLayout host){
+        DigikalaActivity worker=inlineWorker;
+        if(worker!=null&&worker.inlineContent!=null&&worker.inlineContent.getParent()==host)worker.restoreInlineContent();
+    }
+    private void restoreInlineContent(){
+        if(inlineContent==null||inlineContent.getParent()==inlineContentHome)return;
+        if(inlineContent.getParent() instanceof ViewGroup)((ViewGroup)inlineContent.getParent()).removeView(inlineContent);
+        inlineContent.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        inlineContent.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        if(inlineContentHome!=null&&!isDestroyed()&&!isFinishing())
+            inlineContentHome.addView(inlineContent,Math.min(inlineContentIndex,inlineContentHome.getChildCount()),inlineContentParams);
+    }
+    private void releaseInlineSearch(){
+        if(inlineWorker==this){restoreInlineContent();inlineWorker=null;}
+    }
+    private void handoffInlineSearch(){
+        if(!inlineSearch||inlineHandedOff||!activityResumed||resultReturned||isFinishing()||isDestroyed())return;
+        inlineHandedOff=true;clearTaskTyping();
+        // Reorder, never CLEAR_TOP: the existing retailer Activity must remain alive.
+        startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        overridePendingTransition(0,0);
+    }
     private JetSearchPool searchPool;
     private JSONObject searchResources;
     private TextView status;
@@ -107,6 +176,8 @@ public final class DigikalaActivity extends Activity {
                     if(name.trim().isEmpty()||name.length()>300||id.trim().isEmpty()||id.length()>100||qty<1||qty>50) throw new IllegalArgumentException();
                 }
                 autoResults=new JSONArray();
+                inlineSearch=getIntent().getBooleanExtra("inline_search",false);
+                if(inlineSearch)inlineWorker=this;
             } catch(Exception error) {setResult(RESULT_CANCELED);finish();return;}
         }
         locationOnly = automated() || getIntent().getBooleanExtra("location_only", false);
@@ -139,6 +210,7 @@ public final class DigikalaActivity extends Activity {
         updateStatus();
         FrameLayout content=new FrameLayout(this);content.addView(shop,new FrameLayout.LayoutParams(-1,-1));
         root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        if(inlineSearch){inlineContent=content;inlineContentHome=root;inlineContentIndex=root.indexOfChild(content);inlineContentParams=content.getLayoutParams();}
         buildProgress(content);
         root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         if(automated())showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),AppLanguage.text(DigikalaActivity.this,"پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…"));
@@ -483,6 +555,7 @@ public final class DigikalaActivity extends Activity {
     }
     private String fa(int n){return AppLanguage.number(this,n);}
     private void showProgress(String title,String detail) {
+        if(inlineSearch)inlineDetail="search".equals(title)?"":detail;
         if(!automated()||progressLayer==null||shop==null||isFinishing()||isDestroyed())return;
         progressLayer.setVisibility(android.view.View.VISIBLE);shop.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
         boolean searching="search".equals(title)||scanning&&! "checkout".equals(title);
@@ -493,6 +566,7 @@ public final class DigikalaActivity extends Activity {
         if(searching){progressBar.setProgress(autoIndex);if(!"search".equals(title)&&autoItems!=null)progressCount.setText(fa(autoIndex)+AppLanguage.text(this," از ")+fa(autoItems.length())+AppLanguage.text(this," قلم تکمیل شده"));}
     }
     private void updateSearchTasks(JSONArray tasks){
+        if(inlineSearch){inlineTasks=tasks;if(inlineHandedOff)return;}
         if(taskRows==null||isFinishing()||isDestroyed())return;
         java.util.HashSet<String> live=new java.util.HashSet<>();
         for(int i=0;i<tasks.length();i++){
@@ -529,14 +603,15 @@ public final class DigikalaActivity extends Activity {
                 final String fixedPoint=point;addressFallback.setVisibility(android.view.View.GONE);
                 try{searchPool=new JetSearchPool(this,(ViewGroup)shop.getParent(),autoItems,fixedPoint,withDeliveryPoint(preference("restore")),new JetSearchPool.Listener(){
                     public void progress(int done,int products,int stores,int active,String detail){
-                        autoIndex=done;showProgress("search","");
+                        autoIndex=done;inlineMetrics=true;inlineProducts=products;inlineStores=stores;inlineWorkers=active;showProgress("search","");
                         progressCount.setText(fa(done)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم · ")+fa(products)+AppLanguage.text(DigikalaActivity.this," کالا · ")+fa(stores)+AppLanguage.text(DigikalaActivity.this," فروشگاه · ")+fa(active)+AppLanguage.text(DigikalaActivity.this," صفحهٔ هم‌زمان"));
                     }
                     public void tasks(JSONArray tasks){updateSearchTasks(tasks);}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
                     public void failed(String error){finishAutoError(error);}
                 });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(activityResumed||SearchForegroundService.isActive());searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی کالاها ناموفق بود.");}
-            }else scanHandler.postDelayed(this::nextSearch,500);return;
+            }else scanHandler.postDelayed(this::nextSearch,500);
+            handoffInlineSearch();return;
         }
         data.put("checkout_only",cartOnly);
         data.put("shipment_type",mode);data.remove("delivery_modes");
@@ -696,11 +771,19 @@ public final class DigikalaActivity extends Activity {
         scanning=false;if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);clearTaskTyping();
         try{result.put("requested_items",autoItems);}catch(org.json.JSONException ignored){}
         String json=result.toString();
-        try{SearchResult.savePending(this,json);if(SearchForegroundService.isActive())SearchForegroundService.complete(this);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;}else {setResult(RESULT_OK,new Intent().putExtra("auto_pending",true));finish();}}
-        catch(Exception e){SearchForegroundService.stop(this);setResult(RESULT_CANCELED);finish();}
+        try{SearchResult.savePending(this,json);releaseInlineSearch();if(SearchForegroundService.isActive())SearchForegroundService.complete(this);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;}else {setResult(RESULT_OK,new Intent().putExtra("auto_pending",true));finish();}}
+        catch(Exception e){releaseInlineSearch();SearchForegroundService.stop(this);setResult(RESULT_CANCELED);finish();}
     }
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(searchPool!=null&&SearchBudget.trimRequiresReduction(level))searchPool.conserveMemory();}
-    @Override protected void onResume(){super.onResume();activityResumed=true;if(searchPool!=null)searchPool.setForeground(true);}
+    @Override protected void onResume(){
+        super.onResume();activityResumed=true;if(searchPool!=null)searchPool.setForeground(true);
+        if(inlineSearch&&!resultReturned){
+            if(inlineEditRequested){inlineEditRequested=false;beginLocationChange();}
+            else if(scanning||(!manualLocationChange&&DeliveryChoice.usableLabel(deliveryChoice.location())&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates()))){
+                inlineHandedOff=false;scanHandler.post(this::handoffInlineSearch);
+            }
+        }
+    }
     @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(SearchForegroundService.isActive());super.onPause();CookieManager.getInstance().flush();}
     @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);
@@ -717,13 +800,13 @@ public final class DigikalaActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); }
     private void handleBack() { if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
-    private void cancelSearch(){scanning=false;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);setResult(RESULT_CANCELED);finish();}
+    private void cancelSearch(){releaseInlineSearch();scanning=false;resultReturned=true;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;return;}setResult(RESULT_CANCELED);finish();}
     @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
         boolean preserveSearch=scanning&&SearchForegroundService.isActive();
         clearTaskTyping();if(searchPool!=null&&!preserveSearch)searchPool.stop();
         ++locationEpoch;if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();finishGeolocation(false);
-        if(!preserveSearch){scanning=false;scanHandler.removeCallbacksAndMessages(null);if(shop!=null)RetailerSession.release(this,shop);}
+        if(!preserveSearch){releaseInlineSearch();scanning=false;scanHandler.removeCallbacksAndMessages(null);if(shop!=null)RetailerSession.release(this,shop);}
         super.onDestroy();
     }
 }

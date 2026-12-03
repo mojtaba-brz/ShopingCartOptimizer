@@ -147,8 +147,10 @@ function renderPlan(result) {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('button');
-  if (!button || busy) return;
-  if (button.dataset.tab) showTab(button.dataset.tab);
+  if (!button) return;
+  // Tab navigation is read-only and stays available during the search.
+  if (button.dataset.tab) { showTab(button.dataset.tab); return; }
+  if (busy) return;
   const data = button.dataset;
   if (data.removeItem) {
     state.items = state.items.filter((i) => i.id !== data.removeItem);
@@ -195,9 +197,8 @@ function submit(formId, handler) {
 }
 function addShoppingItem(form) {
   if (state.items.length >= 15) throw new Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
-  const name = String(form.get('name')||'').trim(),quantity=number(form.get('quantity'));
+  const name = String(form.get('name')||'').trim(),quantity=1;
   if (!name||name.length>300) throw new Error('نام کالا را وارد کنید.');
-  if(!Number.isInteger(quantity)||quantity<1||quantity>50)throw new Error('تعداد باید بین ۱ و ۵۰ باشد.');
   state.items.push({id:id(),name,quantity});clearForm('item-form');
 }
 submit('item-form', form=>{addShoppingItem(form);save();});
@@ -208,7 +209,7 @@ function commitShoppingDraft() {
   const invalid=edits.find(x=>!Number.isInteger(x.value)||x.value<1||x.value>50);
   if(invalid){showTab('list');invalid.input.focus();throw Error('تعداد باید بین ۱ و ۵۰ باشد.');}
   const form=$('item-form'),pending=form.elements.name.value.trim();
-  if(pending){if(!form.checkValidity()){showTab('list');form.reportValidity();throw Error('نام و تعداد کالای جدید را کامل کنید.');}addShoppingItem(new FormData(form));}
+  if(pending){if(!form.checkValidity()){showTab('list');form.reportValidity();throw Error('نام کالا را وارد کنید.');}addShoppingItem(new FormData(form));}
   let changed=!!pending;for(const x of edits)if(x.item&&x.item.quantity!==x.value){x.item.quantity=x.value;changed=true;}
   if(changed)save();
 }
