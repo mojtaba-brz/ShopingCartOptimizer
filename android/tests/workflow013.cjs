@@ -12,6 +12,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  const first=await page.evaluate(()=>window.testSearches[0][0]);
  const emit=async(items)=>page.evaluate(items=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',coordinates:'35.7|51.4',shipment_type:'on_demand',items}})),items);
  await emit([{id:first.id,products:[{title:'دستمال کاغذی 200 برگ دولا بسته 2 عددی',store_name:'الف',store_id:'a',store_type:'supermarket',regular_price:100000,promo_price:80000,amazing:false}]}]);
+ // One requested box must not automatically select an oversized two-box pack.
+ await page.waitForSelector('.unresolved');assert.equal(await page.locator('.product-result').count(),0);
+ await page.locator('[data-change-item]').click();await page.locator('.offer-option').filter({hasText:'بسته 2 عددی'}).click();
  await page.waitForFunction(()=>document.querySelector('.product-result')?.textContent.includes('برگ دولا'));assert.match(await page.locator('[data-selected-product]').innerText(),/۱/);assert.match(await page.locator('.product-result .unit-price').innerText(),/۲۰ تومان/);
  await page.locator('[data-tab=list]').click();await page.locator('#item-form [name=name]').fill('تن ماهی');await page.locator('#item-form button[type=submit]').click();await page.locator('#items [data-quantity]').last().evaluate(e=>e.value='0');await page.locator('#search-new').click();assert.equal(await page.evaluate(()=>window.testSearches.length),1);assert.equal(await page.evaluate(()=>busy),false);
  await page.locator('#items [data-quantity]').last().fill('3');await page.locator('#search-new').click();assert.equal(await page.evaluate(()=>window.testSearches.length),2);assert.equal(await page.evaluate(()=>window.testSearches[1].length),1);
