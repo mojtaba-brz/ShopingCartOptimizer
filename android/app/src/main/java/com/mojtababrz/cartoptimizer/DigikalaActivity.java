@@ -184,10 +184,10 @@ public final class DigikalaActivity extends Activity {
                 return true;
             }
             @Override public void onPageFinished(WebView view, String url) {
-                if(view!=shop||autoSearchUnavailable())return;
+                if(view!=shop||autoSearchUnavailable()||!url.equals(view.getUrl()))return;
                 CookieManager.getInstance().flush();
                 if (!retailer(Uri.parse(url))) return;
-                if(addressToApply!=null){writePickedAddress();return;}
+                if(addressToApply!=null){if("/user/add-address".equals(Uri.parse(url).getPath()))writePickedAddress();return;}
                 applyingPickedAddress=false;
                 if(accountOnly)return;
                 if(accountQuote){return;}
@@ -328,7 +328,7 @@ public final class DigikalaActivity extends Activity {
                 }
             },22000);
             status.setText(AppLanguage.text(DigikalaActivity.this,"در حال ثبت و بررسی موقعیت انتخاب‌شده در سوپرمارکت دیجی‌کالا…"));showProgress(AppLanguage.text(DigikalaActivity.this,"تأیید موقعیت انتخاب‌شده"),AppLanguage.text(DigikalaActivity.this,"سوپرمارکت دیجی‌کالا خدمات این نقطه را تأیید کرده است؛ در حال آماده‌سازی جست‌وجو…"));
-            shop.stopLoading();shop.loadUrl(HOME+"user/add-address");
+            RetailerSession.cancelPendingNavigation(shop);shop.stopLoading();shop.loadUrl(HOME+"user/add-address");
         }catch(Exception e){status.setText(AppLanguage.text(DigikalaActivity.this,"ثبت موقعیت کامل نشد؛ نشانی را دوباره انتخاب کنید."));beginLocationChange();}
     }
     private void writePickedAddress(){

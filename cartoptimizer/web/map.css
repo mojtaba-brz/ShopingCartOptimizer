@@ -13,6 +13,25 @@ html.map-page[data-theme=traditional]{--map-paper:#f6eedf;--map-ink:#213f4b;--ma
 html.map-page[data-color-scheme=dark]{--map-paper:#121b18;--map-ink:#edf4ef;--map-accent:#85c8a3;--map-on-accent:#102019;--map-surface:#1c2822;--map-line:#394d42}
 html.map-page[data-theme=modern][data-color-scheme=dark]{--map-paper:#101621;--map-ink:#edf2fc;--map-accent:#8cb5ff;--map-surface:#1a2434;--map-line:#33455e}
 html.map-page[data-theme=traditional][data-color-scheme=dark]{--map-paper:#191b19;--map-ink:#f4ead4;--map-accent:#8fcec8;--map-surface:#252a26;--map-line:#5a5746}
-html.map-page,html.map-page body{background:var(--map-paper);color:var(--map-ink);font-family:Vazirmatn,Inter,sans-serif}
-html.map-page .map-choose{width:calc(100% - 24px);min-height:48px;margin:10px 12px;padding:10px 12px;border:1px solid var(--map-accent);background:var(--map-accent);color:var(--map-on-accent);border-radius:9px;font:600 14px/1.6 Vazirmatn,Inter,sans-serif}
+html.map-page,html.map-page body{background:var(--map-paper);color:var(--map-ink);font-family:var(--app-font)}
+html.map-page .map-choose{width:calc(100% - 24px);min-height:48px;margin:10px 12px;padding:10px 12px;border:1px solid var(--map-accent);background:var(--map-accent);color:var(--map-on-accent);border-radius:9px;font:600 14px/1.6 var(--app-font)}
 html.map-page .map-controls button{background:var(--map-surface);color:var(--map-accent);border-color:var(--map-line)}
+
+/* Decorative themes in the standalone map and embedded map controls. */
+html.map-page[data-theme=rose]{--map-paper:#FAEAF1;--map-surface:#FFF9FC;--map-ink:#63394D;--map-accent:#AA426D;--map-line:#E9ABC3;--map-on-accent:#fff}
+html.map-page[data-theme=rose][data-color-scheme=dark]{--map-paper:#291A24;--map-surface:#36232E;--map-ink:#FCEAF2;--map-accent:#F2A9C6;--map-line:#72475C;--map-on-accent:#291A24}
+html.map-page[data-theme=pearl]{--map-paper:#FAF3E7;--map-surface:#FFFCF6;--map-ink:#554338;--map-accent:#805B37;--map-line:#E9D7BB;--map-on-accent:#fff}
+html.map-page[data-theme=pearl][data-color-scheme=dark]{--map-paper:#28211B;--map-surface:#362C24;--map-ink:#F8EEDD;--map-accent:#E6C29A;--map-line:#6B5540;--map-on-accent:#28211B}
+html.map-page[data-theme=pastel-blue]{--map-paper:#EBF4FC;--map-surface:#F9FCFF;--map-ink:#344B69;--map-accent:#486E9E;--map-line:#BCD8EF;--map-on-accent:#fff}
+html.map-page[data-theme=pastel-blue][data-color-scheme=dark]{--map-paper:#172335;--map-surface:#213148;--map-ink:#EAF4FF;--map-accent:#A9D0FA;--map-line:#49647F;--map-on-accent:#172335}
+html.map-page[data-theme=pastel-green]{--map-paper:#EDF6EC;--map-surface:#FAFDF9;--map-ink:#344F40;--map-accent:#437354;--map-line:#BCD9C0;--map-on-accent:#fff}
+html.map-page[data-theme=pastel-green][data-color-scheme=dark]{--map-paper:#1B2A22;--map-surface:#26382D;--map-ink:#EDF8EC;--map-accent:#A9D6B0;--map-line:#4C6D54;--map-on-accent:#1B2A22}
+html.map-page[data-theme=turquoise]{--map-paper:#E7F7F5;--map-surface:#F7FFFD;--map-ink:#285755;--map-accent:#226F70;--map-line:#A4DBD6;--map-on-accent:#fff}
+html.map-page[data-theme=turquoise][data-color-scheme=dark]{--map-paper:#142C2D;--map-surface:#1D3C3D;--map-ink:#E1F7F4;--map-accent:#91DBD2;--map-line:#477674;--map-on-accent:#142C2D}
+html.map-page[data-theme=pomegranate]{--map-paper:#FAE9EC;--map-surface:#FFF8F9;--map-ink:#632739;--map-accent:#982C49;--map-line:#E5A0AC;--map-on-accent:#fff}
+html.map-page[data-theme=pomegranate][data-color-scheme=dark]{--map-paper:#301A24;--map-surface:#402530;--map-ink:#FDECF0;--map-accent:#F3A4B5;--map-line:#7F4A5D;--map-on-accent:#301A24}
+html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate]) .map-choose{border-radius:16px}
+html.decorative-theme .app-map{border-color:var(--line);background:var(--lime)}
+html.decorative-theme .map-controls button,html.decorative-theme .map-status,html.decorative-theme .map-credit{background:var(--white);color:var(--ink);border-color:var(--line)}
+html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate]) .app-map{background:var(--map-surface);border-color:var(--map-line)}
+html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate]) :is(.map-status,.map-credit){background:var(--map-surface);color:var(--map-ink)}

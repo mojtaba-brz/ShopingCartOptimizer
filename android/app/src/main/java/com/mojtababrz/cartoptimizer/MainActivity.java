@@ -174,11 +174,17 @@ public final class MainActivity extends Activity {
             String source=getPackageManager().getInstallerPackageName(getPackageName());
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";
         }
+        @JavascriptInterface public String savedFont(){return AppAppearance.font(MainActivity.this);}
+        @JavascriptInterface public void setFont(String font){
+            if(!AppAppearance.validFont(font))return;
+            getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("font",font).apply();
+            runOnUiThread(()->AppAppearance.apply(MainActivity.this));
+        }
         @JavascriptInterface public String savedLanguage(){return AppLanguage.get(MainActivity.this);}
         @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));}
-        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->AppLanguage.apply(MainActivity.this));}
+        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->{AppLanguage.apply(MainActivity.this);AppAppearance.apply(MainActivity.this);});}
         @JavascriptInterface public void setAppearance(String theme) {
-            if("simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
+            if(AppAppearance.supported(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
             runOnUiThread(()->AppAppearance.apply(MainActivity.this));
         }
         @JavascriptInterface public String savedDelivery() {
@@ -188,7 +194,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String accountStatus(){return JetAccount.json(MainActivity.this);}
         @JavascriptInterface public void connectAccount(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_login",true),ACCOUNT_LOGIN));}
         @JavascriptInterface public void transferAccountCart(String payload){runOnUiThread(()->{
-            if(payload==null||payload.length()>100000||!JetAccount.enabled(MainActivity.this)||SearchForegroundService.isActive()){
+            if(payload==null||payload.length()>100000||!JetAccount.enabled(MainActivity.this)||SearchForegroundService.isActive()||SearchResult.hasPending(MainActivity.this)||deliveringPendingSearchResult){
                 if(webView!=null&&!isDestroyed())webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:account-transfer',{detail:{error:'انتقال در دسترس نیست؛ اتصال حساب و عملیات جاری را بررسی کنید.'}}));",null);return;
             }
             startActivityForResult(new Intent(MainActivity.this,CartTransferActivity.class).putExtra("transfer_data",payload),ACCOUNT_TRANSFER);

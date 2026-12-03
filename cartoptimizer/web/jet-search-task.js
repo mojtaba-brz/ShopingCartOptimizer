@@ -24,7 +24,7 @@
   const scroll=top=>{let more=false;for(const e of [document.scrollingElement,...document.querySelectorAll('*')])if(e&&e.clientHeight>200&&e.scrollHeight>e.clientHeight+200&&(e===document.scrollingElement||['auto','scroll'].includes(getComputedStyle(e).overflowY))){e.scrollTop=top?0:e.scrollTop+Math.max(400,e.clientHeight*.8);more=more||e.scrollTop+e.clientHeight<e.scrollHeight-20;}return more;};
   const verifyLocation=()=>{
    const pref=a.preference('read',{}),xy=String(pref.coordinates||'').split('|').map(Number),expected=String(options.coordinates||'').split('|').map(Number);
-   if(!pref.configured||xy.length!==2||expected.length!==2||xy.some((x,i)=>!Number.isFinite(x)||Math.abs(x-expected[i])>1e-7))throw Error('location');
+   if(!pref.configured||xy.length!==2||expected.length!==2||xy.some((x,i)=>!Number.isFinite(x)||!Number.isFinite(expected[i])||Math.abs(x-expected[i])>1e-7))throw Error('location');
   };
   const collect=()=>{
    check();

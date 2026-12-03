@@ -33,6 +33,14 @@
       "ku": "Selikê veguhezîne supermarketê Digikala",
       "az-Arab": "سبدی دیجی‌کالا سوپرمارکتینه کؤچور"
     },
+    "فونت برنامه": {"en":"App font","ckb":"فۆنتی بەرنامە","ku":"Fonta sepanê","az-Arab":"پروقرامین فونتو"},
+    "نوع فونت": {"en":"Font family","ckb":"جۆری فۆنت","ku":"Cureyê fontê","az-Arab":"فونت نوعو"},
+    "خودکار (متناسب با ظاهر)": {"en":"Automatic (match appearance)","ckb":"خۆکار (بەپێی ڕووکار)","ku":"Bixweber (li gorî dîmenê)","az-Arab":"آوتوماتیک (گؤرونوشه اویغون)"},
+    "وزیرمتن": {"en":"Vazirmatn","ckb":"وەزیرمەتن","ku":"Vazirmatn","az-Arab":"وزیرمتن"},
+    "امیری": {"en":"Amiri","ckb":"ئەمیری","ku":"Amiri","az-Arab":"امیری"},
+    "پیش‌فرض دستگاه": {"en":"Device default","ckb":"بنەڕەتی ئامێر","ku":"Standardê amûrê","az-Arab":"جیهازین پیش‌فرضی"},
+    "پیش‌نمایش فونت": {"en":"Font preview","ckb":"پێشبینینی فۆنت","ku":"Pêşdîtina fontê","az-Arab":"فونت پیش‌نماییشی"},
+    "سبدچین، همراه خرید شما": {"en":"Sabadchin, your shopping companion","ckb":"سەبەدچین، هاوڕێی کڕینەکانت","ku":"Sabadçîn, hevalê kirîna te","az-Arab":"سبدچین، آلیش‌وریش یولداشینیز"},
     "سبدچین": {
       "en": "Sabadchin",
       "ckb": "سەبەدچین",
@@ -2816,6 +2824,42 @@
       "ckb": "هەڵبژێردراو لە سەبەتەی پێشنیارکراو",
       "ku": "Hilbijartî di sepeta pêşniyarkirî de",
       "az-Arab": "تکلیف اولونان سبدده سئچیلن"
+    },
+    "رز صورتی": {
+      "en": "Pink rose",
+      "ckb": "گوڵی پەمەیی",
+      "ku": "Gula pembe",
+      "az-Arab": "صورتی گول"
+    },
+    "کرم و مروارید": {
+      "en": "Cream and pearl",
+      "ckb": "کرێم و مرواری",
+      "ku": "Krem û mirwarî",
+      "az-Arab": "کرم و مروارید"
+    },
+    "آبی پاستیلی": {
+      "en": "Pastel blue",
+      "ckb": "شینی پاستێلی",
+      "ku": "Şîna pastel",
+      "az-Arab": "پاستل آبی"
+    },
+    "سبز پاستیلی": {
+      "en": "Pastel green",
+      "ckb": "سەوزی پاستێلی",
+      "ku": "Keskê pastel",
+      "az-Arab": "پاستل یاشیل"
+    },
+    "فیروزه‌ای": {
+      "en": "Turquoise",
+      "ckb": "فیروزەیی",
+      "ku": "Fîrûze",
+      "az-Arab": "فیروزه‌یی"
+    },
+    "دانه اناری": {
+      "en": "Pomegranate",
+      "ckb": "هەناری",
+      "ku": "Hinarî",
+      "az-Arab": "انار رنگی"
     }
   }
 }

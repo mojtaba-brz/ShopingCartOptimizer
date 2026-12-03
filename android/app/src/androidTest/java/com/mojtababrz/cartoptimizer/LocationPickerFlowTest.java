@@ -36,12 +36,12 @@ public class LocationPickerFlowTest {
     @After public void release(){InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);}
     private ActivityScenario<DigikalaActivity> launch()throws Exception{
         ActivityScenario<DigikalaActivity> s=ActivityScenario.launchActivityForResult(new Intent(ApplicationProvider.getApplicationContext(),DigikalaActivity.class).putExtra("query","fixture"));
-        CountDownLatch loaded=new CountDownLatch(1);s.onActivity(a->{WebView web=RetailerFixtures.browser(a);WebViewClient original=web.getWebViewClient();web.stopLoading();web.setWebViewClient(new WebViewClient(){
+        CountDownLatch loaded=new CountDownLatch(1);s.onActivity(a->{WebView web=RetailerFixtures.browser(a);WebViewClient original=web.getWebViewClient();RetailerSession.cancelPendingNavigation(web);web.stopLoading();web.setWebViewClient(new WebViewClient(){
             public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
-                String html="<div id='root'></div><script>const raw=localStorage.getItem('persist:DKNow');const p=raw?JSON.parse(JSON.parse(raw).address).defaultAddress:{};window.fixtureHydratedAddress=p.addressAddress||'';document.getElementById('root').textContent=window.fixtureHydratedAddress;</script>";
+                String html="<!doctype html><meta charset='utf-8'><div id='root'></div><script>const raw=localStorage.getItem('persist:DKNow');const p=raw?JSON.parse(JSON.parse(raw).address).defaultAddress:{};window.fixtureHydratedAddress=p.addressAddress||'';document.getElementById('root').textContent=window.fixtureHydratedAddress;</script>";
                 return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8)));
             }
-            public void onPageFinished(WebView v,String url){v.evaluateJavascript("window.fixtureHydratedAddress||''",r->{hydrated.set(r);loaded.countDown();});original.onPageFinished(v,url);}
+            public void onPageFinished(WebView v,String url){if(!url.equals(v.getUrl()))return;v.evaluateJavascript("window.fixtureHydratedAddress||''",r->{if(r!=null&&!r.equals("\"\"")&&!r.equals("null"))hydrated.set(r);loaded.countDown();original.onPageFinished(v,url);});}
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return original.shouldOverrideUrlLoading(v,r);}
         });web.loadUrl("https://www.digikalajet.com/");});assertTrue(loaded.await(10,TimeUnit.SECONDS));return s;
     }
@@ -64,7 +64,7 @@ public class LocationPickerFlowTest {
             confirm(s);
             for(int i=0;i<150&&s.getState()!=Lifecycle.State.DESTROYED;i++)Thread.sleep(100);
             assertEquals(Lifecycle.State.DESTROYED,s.getState());assertEquals(Activity.RESULT_OK,s.getResult().getResultCode());
-            JSONObject data=new JSONObject(s.getResult().getResultData().getStringExtra("live_data"));assertEquals("ارسال به تهران، میدان ونک",data.getString("location"));assertEquals("35.75|51.4",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());assertTrue(hydrated.get().contains("میدان ونک"));
+            JSONObject data=new JSONObject(s.getResult().getResultData().getStringExtra("live_data"));assertEquals("ارسال به تهران، میدان ونک",data.getString("location"));assertEquals("35.75|51.4",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());assertTrue("Retailer document must hydrate the selected address: "+hydrated.get(),hydrated.get().contains("میدان ونک"));
             assertFalse("A delivery-point choice must not approve physical GPS",new DeliveryChoice(ApplicationProvider.getApplicationContext()).locationApproved());
         }
     }

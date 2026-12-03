@@ -19,7 +19,7 @@ public class PersianAppearanceTest {
         android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);
         String oldTheme=AppAppearance.theme(c);boolean oldNight=AppAppearance.night(c);
         try{
-            for(String theme:new String[]{"simple","modern","traditional"})for(boolean night:new boolean[]{false,true}){
+            for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"})for(boolean night:new boolean[]{false,true}){
                 prefs.edit().putString("theme",theme).putBoolean("night",night).commit();
                 try(ActivityScenario<DigikalaActivity> s=ActivityScenario.launch(new android.content.Intent(c,DigikalaActivity.class).putExtra("account_login",true))){
                     s.onActivity(a->{
@@ -41,7 +41,23 @@ public class PersianAppearanceTest {
         assertTrue(done.await(10,TimeUnit.SECONDS));return result.get();
     }
     private void ready(ActivityScenario<MainActivity> scenario)throws Exception{
-        for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(window.CartwiseAppearance && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
+        for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(window.CartwiseAppearance && window.CartwiseFont && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
+    }
+    @Test public void fontSelectionPersistsAcrossRecreation()throws Exception{
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            ready(scenario);
+            try{
+                assertEquals("true",eval(scenario,"Boolean(window.CartwiseFont && document.getElementById('app-font'))"));
+                for(String font:new String[]{"vazirmatn","amiri","inter","system","auto","amiri"}){
+                    assertEquals("true",eval(scenario,"CartwiseFont.setFont('"+font+"');document.documentElement.dataset.font==='"+font+"' && document.getElementById('app-font').value==='"+font+"'"));
+                    assertEquals("\""+font+"\"",eval(scenario,"CartwiseAndroid.savedFont()"));
+                }
+                eval(scenario,"CartwiseAppearance.setTheme('modern');CartwiseAppearance.setNightMode(true);true");
+                scenario.recreate();ready(scenario);
+                assertEquals("true",eval(scenario,"document.documentElement.dataset.font==='amiri' && getComputedStyle(document.body).fontFamily.startsWith('Amiri') && document.documentElement.dataset.theme==='modern' && document.documentElement.scrollWidth<=innerWidth"));
+                scenario.onActivity(a->assertEquals(R.style.AppFontAmiri,AppAppearance.fontStyle(a)));
+            }finally{eval(scenario,"CartwiseFont.setFont('auto');CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);true");}
+        }
     }
     private void rendered(ActivityScenario<MainActivity> scenario)throws Exception{
         CountDownLatch next=new CountDownLatch(1);
@@ -55,10 +71,10 @@ public class PersianAppearanceTest {
         progress("launching");try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             progress("launched");
             ready(scenario);progress("ready");assertEquals("true",eval(scenario,"document.documentElement.lang==='fa' && document.documentElement.dir==='rtl' && money(123450)==='۱۲٬۳۴۵'"));
-            eval(scenario,"localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر کم‌چرب ۱ لیتر',quantity:2},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];dirty.clear();save();showTab('list');true");
-            for(String theme:new String[]{"simple","modern","traditional"}){
+            eval(scenario,"localStorage.clear();CartwiseAppearance.setNightMode(false);state=initialState();state.items=[{id:'milk',name:'شیر کم‌چرب ۱ لیتر',quantity:2},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];dirty.clear();save();showTab('list');true");
+            for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"}){
                 assertEquals("true",eval(scenario,"CartwiseAppearance.setTheme('"+theme+"');document.documentElement.dataset.theme==='"+theme+"' && document.documentElement.scrollWidth<=innerWidth"));
-                String green=theme.equals("simple")?"#286349":theme.equals("modern")?"#165dce":"#164c78";
+                String green;switch(theme){case "rose":green="#AA426D";break;case "pearl":green="#805B37";break;case "pastel-blue":green="#486E9E";break;case "pastel-green":green="#437354";break;case "turquoise":green="#226F70";break;case "pomegranate":green="#982C49";break;default:green=theme.equals("simple")?"#286349":theme.equals("modern")?"#165dce":"#164c78";}
                 assertEquals("true",eval(scenario,"getComputedStyle(document.documentElement).getPropertyValue('--green').trim()==='"+green+"'"));
                 rendered(scenario);progress(theme+" checked");
                 // Android 16 headless emulator image capture can terminate the emulator.
@@ -69,6 +85,12 @@ public class PersianAppearanceTest {
                 directory.get().mkdirs();try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(directory.get(),theme+".png"))){bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}bitmap.recycle();
                 }
             }
+            for(String theme:new String[]{"rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"}){
+                assertEquals("true",eval(scenario,"CartwiseAppearance.setTheme('"+theme+"');CartwiseAppearance.setNightMode(true);document.documentElement.classList.contains('decorative-theme') && document.documentElement.scrollWidth<=innerWidth && localStorage.getItem('cartwise.theme.v1')==='"+theme+"'"));
+                scenario.onActivity(a->{assertEquals(theme,AppAppearance.theme(a));assertTrue(AppAppearance.night(a));});
+            }
+            scenario.recreate();ready(scenario);assertEquals("true",eval(scenario,"document.documentElement.dataset.theme==='pomegranate' && document.documentElement.dataset.colorScheme==='dark' && document.querySelectorAll('.item-row').length===2"));
+            eval(scenario,"CartwiseAppearance.setTheme('traditional');true");
             assertEquals("true",eval(scenario,"CartwiseAppearance.setNightMode(true);document.documentElement.dataset.colorScheme==='dark' && document.documentElement.scrollWidth<=innerWidth"));
             scenario.onActivity(a->{assertTrue(AppAppearance.night(a));assertEquals(android.graphics.Color.parseColor("#191b19"),AppAppearance.paper(a));});
             assertEquals("true",eval(scenario,"document.getElementById('my-lists').click();document.getElementById('saved-list-name').value='هفتگی';document.getElementById('save-list-form').requestSubmit();document.getElementById('saved-lists').close();JSON.parse(localStorage.getItem('cartwise.lists.v1'))[0].items.length===2"));
@@ -82,7 +104,7 @@ public class PersianAppearanceTest {
                 assertEquals("true",eval(scenario,"document.documentElement.dir==='"+(rtl?"rtl":"ltr")+"' && document.documentElement.scrollWidth<=innerWidth"));
             }
             progress("recreating");scenario.recreate();ready(scenario);assertEquals("true",eval(scenario,"document.documentElement.dataset.theme==='traditional' && document.documentElement.dataset.colorScheme==='dark' && document.querySelectorAll('.item-row').length===2 && JSON.parse(localStorage.getItem('cartwise.lists.v1'))[0].items.length===2"));
-            eval(scenario,"CartwiseAppearance.setNightMode(false);showTab('settings');true");assertEquals("true",eval(scenario,"!document.getElementById('tab-settings').hidden && document.querySelectorAll('[name=theme]').length===3"));
+            eval(scenario,"CartwiseAppearance.setNightMode(false);showTab('settings');true");assertEquals("true",eval(scenario,"!document.getElementById('tab-settings').hidden && document.querySelectorAll('[name=theme]').length===9"));
         }
     }
 }

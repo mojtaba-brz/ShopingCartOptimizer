@@ -85,6 +85,7 @@ class Handler(BaseHTTPRequestHandler):
                   '/fonts.css': ('fonts.css', 'text/css; charset=utf-8'),
                   '/design.css': ('design.css', 'text/css; charset=utf-8'),
                   '/design.js': ('design.js', 'text/javascript; charset=utf-8'),
+                  '/font-settings.js': ('font-settings.js', 'text/javascript; charset=utf-8'),
                   '/i18n.js': ('i18n.js', 'text/javascript; charset=utf-8'),
                   '/languages.json': ('languages.json', 'application/json; charset=utf-8'),
                   '/Vazirmatn.woff2': ('Vazirmatn.woff2', 'font/woff2'),

@@ -138,13 +138,28 @@ final class JetSearchPool {
                     if(!documentStart&&!bootstrapped){bootstrapped=true;v.evaluateJavascript(init,ignored->{if(!stopped&&!closed)v.loadUrl("https://www.digikalajet.com/user/add-address");});return;}
                     if(!"/user/add-address".equals(Uri.parse(u).getPath()))return;
                     loaded=true;
-                    // If the document-start hook was unavailable during initialization, restore
-                    // only an absent preference. Never overwrite an existing conflicting address.
-                    String verify=adapters+";(()=>{const p=window.CartwiseSearchAdapters.preference('read',{});return !p.configured&&!p.invalid_address;})()";
-                    v.evaluateJavascript(verify,missing->{
+                    initializeWorker(v,0);
+                }
+                private void initializeWorker(WebView v,int attempt){
                     if(stopped||closed)return;
-                    String boot=(documentStart&&!"true".equals(missing))?"":init+";";
-                    v.evaluateJavascript(boot+adapters+script+";Boolean(window.CartwiseSearchTask)",result->{if(!stopped&&!closed){if(!"true".equals(result)){startupFailed("بارگیری موتور جست‌وجو در مرورگر کامل نشد.");return;}ready=true;dispatch();}});});
+                    // The early hook may run before storage is available. The production
+                    // initializer uses restore, which preserves any registered or invalid
+                    // retailer address. Run it again on the loaded HTTPS document.
+                    String expected=JSONObject.quote(coordinates);
+                    String verify=";(()=>{const p=window.CartwiseSearchAdapters.preference('read',{}),actual=String(p.coordinates||'').split('|').map(Number),expected="+expected+".split('|').map(Number);if(p.invalid_address)return 'invalid';if(p.configured)return actual.length===2&&expected.length===2&&actual.every((n,i)=>Number.isFinite(n)&&Number.isFinite(expected[i])&&Math.abs(n-expected[i])<=1e-7)?'ready':'different';return 'unready';})()";
+                    v.evaluateJavascript(init+";"+adapters+verify,result->{
+                        if(stopped||closed)return;
+                        if("\"invalid\"".equals(result)||"\"different\"".equals(result)){fail("موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.");return;}
+                        if(!"\"ready\"".equals(result)){
+                            if(attempt<5){handler.postDelayed(()->initializeWorker(v,attempt+1),400);return;}
+                            startupFailed("موقعیت تحویل برای جست‌وجو تأیید نشد؛ نشانی را بررسی کنید.");return;
+                        }
+                        v.evaluateJavascript(script+";Boolean(window.CartwiseSearchTask)",installed->{
+                            if(stopped||closed)return;
+                            if(!"true".equals(installed)){startupFailed("بارگیری موتور جست‌وجو در مرورگر کامل نشد.");return;}
+                            ready=true;dispatch();
+                        });
+                    });
                 }
                 @Override public boolean onRenderProcessGone(WebView v,android.webkit.RenderProcessGoneDetail d){if(!closed&&!stopped)fail("پردازش مرورگر متوقف شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
             });
