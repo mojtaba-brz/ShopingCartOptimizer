@@ -29,3 +29,6 @@ html[data-font=parastoo]{--app-font:Parastoo,Vazirmatn,Inter,sans-serif;--displa
 html[data-font=shabnam]{--app-font:Shabnam,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
 @font-face{font-family:Samim;src:url('./Samim.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
 html[data-font=samim]{--app-font:Samim,Vazirmatn,Inter,sans-serif;--display-font:var(--app-font)}
+
+/* Use the bundled, readable Amiri as the temporary historical-style auto font. Explicit selections still win. */
+html[data-theme=ancient-iran][dir=rtl]:is([data-font=auto],:not([data-font])){--app-font:Amiri,Vazirmatn,Inter,serif;--display-font:var(--app-font)}
