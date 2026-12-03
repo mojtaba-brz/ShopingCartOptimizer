@@ -34,7 +34,7 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  // Independent enumeration: merchant assignment + separately charged store fees.
  for(let seed=1;seed<=15;seed++){
   const is=[item('m','شیر'),item('b','نان'),item('c','پنیر')],rs=is.map((i,n)=>({id:i.id,products:['a','b','c'].map((store,k)=>product(i.name,store,10+(seed*17+n*13+k*29)%100))}));
-  const winners=new Map(),refs=rs.map(r=>Math.min(...r.products.map(p=>p.regular_price)));for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){const picks=[a,b,c],stores=new Set(picks),key=[...stores].sort().join(',');const cost=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0)+stores.size*30,score=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price/refs[n],0),old=winners.get(key);if(!old||score<old.score-1e-9||Math.abs(score-old.score)<1e-9&&cost<old.cost)winners.set(key,{cost,score});}const expected=Math.min(...[...winners.values()].map(v=>v.cost));
+  const winners=new Map(),refs=rs.map(r=>Math.min(...r.products.map(p=>p.regular_price)));for(let a=0;a<3;a++)for(let b=0;b<3;b++)for(let c=0;c<3;c++){const picks=[a,b,c],stores=new Set(picks),key=[...stores].sort().join(',');const cost=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0)+stores.size*30,score=picks.reduce((sum,k,n)=>sum+rs[n].products[k].regular_price,0),old=winners.get(key);if(!old||score<old.score-1e-9||Math.abs(score-old.score)<1e-9&&cost<old.cost)winners.set(key,{cost,score});}const expected=Math.min(...[...winners.values()].map(v=>v.cost));
   const got=await basket.solve(is,rs,['a','b','c'].map(s=>quote(s,30)),{},{},{state_limit:80000,solve_ms:800});assert.equal(got.best.total,expected);assert.equal(got.three.total,expected);
  }
  const large=Array.from({length:15},(_,n)=>item('item'+n,'کالا'+n)),largeRows=large.map((i,n)=>({id:i.id,products:[product(i.name,'unique'+n,1),product(i.name,n<8?'sharedA':'sharedB',2)]}));
@@ -48,7 +48,15 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  const sizeRows=[{id:'r',products:[product('برنج 1 کیلوگرم','a',100),product('برنج 2 کیلوگرم','a',150),product('برنج 1 کیلوگرم','b',160)]}];
  const sizeItems=[item('r','برنج 1 کیلوگرم')];
  let byStore=await basket.solve(sizeItems,sizeRows,[quote('a',20),quote('b',30)]);assert.equal(byStore.best.total,170);assert.equal(byStore.best.picks[0].total,2000);
- byStore=await basket.solve(sizeItems,sizeRows,[quote('a',80),quote('b',10)]);assert.equal(byStore.best.total,170);assert.equal(byStore.best.picks[0].product.store_id,'b');assert.equal(byStore.unit.picks[0].total,2000);
+ byStore=await basket.solve(sizeItems,sizeRows,[quote('a',80),quote('b',10)]);assert.equal(byStore.best.total,230);assert.equal(byStore.best.picks[0].product.store_id,'a');assert.equal(byStore.unit.picks[0].total,2000);
+ // Regression: a smaller sticker price must not beat cheaper milk per litre.
+ const milkRows=[{id:'m',products:[product('شیر 2 لیتر','a',1000000),product('شیر 200 میلی لیتر','b',400000)]}];
+ const milk=[item('m','شیر')];
+ for(const [fee,store,score] of [[0,'a',500000],[1499999,'a',1999999],[1500001,'b',2000000]]){
+  const got=await basket.solve(milk,milkRows,[quote('a',fee),quote('b',0)],{},{},{selected_stores:['supermarket|id:a','supermarket|id:b']});
+  assert.equal(got.unit.unit_score,500000);assert.equal(got.unit.picks[0].product.store_id,'a');
+  for(const mode of ['best','single','two','three','selected']){assert.equal(got[mode].picks[0].product.store_id,store,mode);assert.equal(got[mode].optimization_score,score,mode);}
+ }
  // Preserve requested consumer pieces across different package sizes.
  const demand=[{id:'t',name:'دستمال کاغذی',quantity:3}],tissues=[{id:'t',products:[product('دستمال کاغذی 200 برگ بسته 10 عددی','a',100),product('دستمال کاغذی 200 برگ بسته 3 عددی','a',500),product('دستمال کاغذی 200 برگ','b',200)]}];
  for(const mode of ['best','single','two','three']){const v=(await basket.solve(demand,tissues))[mode];assert.equal(v.picks[0].consumer_total,3);assert.match(v.picks[0].product.title,/3 عددی/);}
