@@ -780,12 +780,14 @@ public final class DigikalaActivity extends Activity {
     private void captureAccountCart(){
         if(!accountQuote||resultReturned||isFinishing()||isDestroyed()||cartExpired()||accountReadPending)return;
         if(!JetAccount.enabled(this)){returnAccountCart(null,"ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.");return;}
-        if(!onCartOrLogin()){scanHandler.postDelayed(this::captureAccountCart,500);return;}
+        if(accountScript==null||checkoutScript==null){returnAccountCart(null,CART_UNVERIFIED);return;}
+        if(shop==null||shop.getUrl()==null||!retailer(Uri.parse(shop.getUrl()))){scanHandler.postDelayed(this::captureAccountCart,500);return;}
         accountReadPending=true;
-        shop.evaluateJavascript(pageScript(),raw->{accountReadPending=false;if(resultReturned||isFinishing()||isDestroyed()||cartExpired())return;try{
+        shop.evaluateJavascript("(()=>({account:("+accountScript+")(),checkout:"+checkoutScript+"}))()",raw->{accountReadPending=false;if(resultReturned||isFinishing()||isDestroyed()||cartExpired())return;try{
             JSONObject data=new JSONObject(raw),info=data.optJSONObject("account"),q=data.optJSONObject("checkout");
             if(info!=null&&info.optString("status").equals("login_required")){JetAccount.save(this,"login_required");returnAccountCart(null,"نشست سوپرمارکت دیجی‌کالا منقضی شده؛ دوباره وارد شوید.");return;}
-            if(q!=null&&"cart".equals(q.optString("page_kind"))&&q.optJSONObject("fields")!=null&&!q.getJSONObject("fields").isNull("total")){
+            if(q!=null&&"cart".equals(q.optString("page_kind"))&&q.optJSONObject("fields")!=null&&hasField(q.optJSONObject("fields"),"total")){
+                if(q.getJSONObject("fields").getJSONObject("total").optLong("value",-1)==0&&q.optJSONArray("cart_items")!=null&&q.optJSONArray("cart_items").length()==0){returnAccountCart(null,"سبد حساب خالی است.");return;}
                 q.put("delivery_verified",info!=null&&DeliveryChoice.usableLabel(info.optString("location"))&&DeliveryChoice.label(info.optString("location")).equals(DeliveryChoice.label(scanLocation)));
                 returnAccountCart(q,"");return;
             }
