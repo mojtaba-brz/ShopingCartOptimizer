@@ -19,7 +19,6 @@
   };
   document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('android-app');
-    document.querySelector('.market small').textContent = 'جست‌وجوی دیجی‌کالا؛ محاسبه روی گوشی';
     document.querySelector('.sidebar-foot').innerHTML = '<span class="local-dot"></span> ذخیره روی این گوشی<small>قیمت‌ها از دیجی‌کالا خوانده می‌شوند. از لیست خود پشتیبان بگیرید.</small>';
   });
 })();
