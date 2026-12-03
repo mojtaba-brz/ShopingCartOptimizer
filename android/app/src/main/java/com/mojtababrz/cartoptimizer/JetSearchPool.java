@@ -137,7 +137,14 @@ final class JetSearchPool {
                     if(stopped||closed||loaded||!DigikalaActivity.retailer(Uri.parse(u)))return;
                     if(!documentStart&&!bootstrapped){bootstrapped=true;v.evaluateJavascript(init,ignored->{if(!stopped&&!closed)v.loadUrl("https://www.digikalajet.com/user/add-address");});return;}
                     if(!"/user/add-address".equals(Uri.parse(u).getPath()))return;
-                    loaded=true;v.evaluateJavascript((documentStart?"":init+";")+adapters+script+";Boolean(window.CartwiseSearchTask)",result->{if(!stopped&&!closed){if(!"true".equals(result)){startupFailed("بارگیری موتور جست‌وجو در مرورگر کامل نشد.");return;}ready=true;dispatch();}});
+                    loaded=true;
+                    // If the document-start hook was unavailable during initialization, restore
+                    // only an absent preference. Never overwrite an existing conflicting address.
+                    String verify=adapters+";(()=>{const p=window.CartwiseSearchAdapters.preference('read',{});return !p.configured&&!p.invalid_address;})()";
+                    v.evaluateJavascript(verify,missing->{
+                    if(stopped||closed)return;
+                    String boot=(documentStart&&!"true".equals(missing))?"":init+";";
+                    v.evaluateJavascript(boot+adapters+script+";Boolean(window.CartwiseSearchTask)",result->{if(!stopped&&!closed){if(!"true".equals(result)){startupFailed("بارگیری موتور جست‌وجو در مرورگر کامل نشد.");return;}ready=true;dispatch();}});});
                 }
                 @Override public boolean onRenderProcessGone(WebView v,android.webkit.RenderProcessGoneDetail d){if(!closed&&!stopped)fail("پردازش مرورگر متوقف شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
             });

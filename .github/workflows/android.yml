@@ -189,6 +189,7 @@ jobs:
           script: |
             adb install apks/debug/app-debug.apk
             adb install apks/androidTest/debug/app-debug-androidTest.apk
+            if [ "${{ matrix.api }}" -ge 33 ]; then adb shell pm grant com.mojtababrz.cartoptimizer android.permission.POST_NOTIFICATIONS; fi
             adb shell am instrument -w -e class com.mojtababrz.cartoptimizer.PersianAppearanceTest com.mojtababrz.cartoptimizer.test/androidx.test.runner.AndroidJUnitRunner | tee instrumentation-appearance.txt
             adb shell am force-stop com.mojtababrz.cartoptimizer
             adb shell am force-stop com.mojtababrz.cartoptimizer.test
@@ -200,7 +201,7 @@ jobs:
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/traditional.png > screenshots/traditional.png; fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/qa/location-picker.png > screenshots/location-picker.png; fi
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
-            grep -Eq 'OK \(1 test\)' instrumentation-appearance.txt
+            grep -Eq 'OK \(2 tests\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -28,7 +28,9 @@ public class HeaderlessFlowTest {
         ApplicationProvider.getApplicationContext().getSharedPreferences("digikala-delivery",0).edit().clear().commit();
     }
     @After public void cleanup() {InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
-        for(Activity a:new java.util.ArrayList<>(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))) if(a instanceof DigikalaActivity)a.finish();
+        for(Activity a:new java.util.ArrayList<>(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))) if(a instanceof DigikalaActivity)a.findViewById(R.id.retailer_back).performClick();
+        SearchForegroundService.stop(ApplicationProvider.getApplicationContext());
+        SearchResult.clear(ApplicationProvider.getApplicationContext());
         RetailerSession.discard();
     });}
     private WebView planner(MainActivity a) {return (WebView)((ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);}

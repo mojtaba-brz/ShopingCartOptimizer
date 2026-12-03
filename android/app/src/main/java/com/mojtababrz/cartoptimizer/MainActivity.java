@@ -35,6 +35,8 @@ public final class MainActivity extends Activity {
     private WebView webView;
     private String pendingExport,queuedAutoItems,queuedFeeCache;
     private boolean deliveringPendingSearchResult;
+    private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable pendingPoll=this::pollPendingSearch;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
@@ -86,12 +88,12 @@ public final class MainActivity extends Activity {
                 if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
                 plannerReady=true;
                 rendererLost=false;
-                deliverPendingSearchResult();
+                pollPendingSearch();
                 schedulePreflight();
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
                 if(view!=webView)return true;
-                webView=null;plannerReady=false;rendererLost=true;
+                webView=null;plannerReady=false;rendererLost=true;deliveringPendingSearchResult=false;
                 // A terminated renderer cannot be reused. Do not call methods on it other than destroy.
                 if(view.getParent() instanceof android.view.ViewGroup)
                     ((android.view.ViewGroup)view.getParent()).removeView(view);
@@ -133,7 +135,7 @@ public final class MainActivity extends Activity {
         final WebView view=webView;
         if(!resumed||!plannerReady||preflightStarted||view==null||SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
         view.postDelayed(()->{
-            if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed())return;
+            if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed()||SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult)return;
             preflightStarted=true;
             startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
         },700);
@@ -148,11 +150,11 @@ public final class MainActivity extends Activity {
         super.onResume();resumed=true;
         recoverPlanner();
         if(webView!=null)webView.onResume();
-        deliverPendingSearchResult();
+        pollPendingSearch();
         schedulePreflight();
     }
     @Override protected void onPause() {
-        resumed=false;
+        resumed=false;pendingPollHandler.removeCallbacks(pendingPoll);
         if(webView!=null)webView.onPause();
         super.onPause();
     }
@@ -239,9 +241,12 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private void rejectAutomaticSearch(String message){
+        if(webView!=null)webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:"+JSONObject.quote(message)+"}}));",null);
+    }
     private void launchAutomaticSearch(String items,String cache) {
-        if(SearchForegroundService.isActive()){toast(AppLanguage.text(this,"جست‌وجوی قبلی هنوز در پس‌زمینه ادامه دارد؛ پس از پایان آن دوباره تلاش کنید."));return;}
-        if(SearchResult.hasPending(this)||deliveringPendingSearchResult){toast(AppLanguage.text(this,"نتیجهٔ جست‌وجوی قبلی در حال آماده‌سازی است؛ کمی صبر کنید."));return;}
+        if(SearchForegroundService.isActive()){rejectAutomaticSearch("جست‌وجوی قبلی هنوز در پس‌زمینه ادامه دارد؛ پس از پایان آن دوباره تلاش کنید.");return;}
+        if(SearchResult.hasPending(this)||deliveringPendingSearchResult){rejectAutomaticSearch("نتیجهٔ جست‌وجوی قبلی در حال آماده‌سازی است.");pollPendingSearch();return;}
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED
             &&!getSharedPreferences("cartwise-preferences",MODE_PRIVATE).getBoolean("search-notification-prompted",false)) {
             queuedAutoItems=items;queuedFeeCache=cache;
@@ -263,22 +268,33 @@ public final class MainActivity extends Activity {
             launchAutomaticSearch(items,cache);
         }
     }
+    private void pollPendingSearch(){
+        pendingPollHandler.removeCallbacks(pendingPoll);
+        if(!resumed||isDestroyed())return;
+        deliverPendingSearchResult();
+        if(SearchForegroundService.isActive()||SearchResult.hasPending(this)||deliveringPendingSearchResult)
+            pendingPollHandler.postDelayed(pendingPoll,1000);
+    }
     private void deliverPendingSearchResult() {
         final WebView target=webView;
-        if(!plannerReady||target==null||deliveringPendingSearchResult||!SearchResult.hasPending(this)||isDestroyed())return;
+        if(!resumed||!plannerReady||target==null||deliveringPendingSearchResult||!SearchResult.hasPending(this)||isDestroyed())return;
         deliveringPendingSearchResult=true;
         try {
             files.execute(()->{
-                String json=null;try{json=SearchResult.consumePending(MainActivity.this);}catch(Exception ignored){}
+                String json=null;try{json=SearchResult.peekPending(MainActivity.this);}catch(Exception ignored){}
                 final String payload=json;
                 runOnUiThread(()->{
-                    deliveringPendingSearchResult=false;
-                    if(payload==null)return;
-                    if(target!=webView||!plannerReady||isDestroyed()) {
-                        try{files.execute(()->{try{SearchResult.savePending(MainActivity.this,payload);}catch(Exception ignored){}});}catch(RuntimeException ignored){}
-                        return;
+                    if(payload==null||target!=webView||!plannerReady||!resumed||isDestroyed()){
+                        deliveringPendingSearchResult=false;return;
                     }
-                    target.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:"+JSONObject.quote(payload)+"}));",null);
+                    // Do not remove the file until the current planner has actually accepted it.
+                    target.evaluateJavascript("typeof window.CartwiseAcceptSearchResult==='function' && window.CartwiseAcceptSearchResult("+JSONObject.quote(payload)+")",accepted->{
+                        if(!"true".equals(accepted)){deliveringPendingSearchResult=false;return;}
+                        try{files.execute(()->{
+                            try{SearchResult.acknowledgePending(MainActivity.this,payload);}catch(Exception ignored){}
+                            runOnUiThread(()->deliveringPendingSearchResult=false);
+                        });}catch(RuntimeException ignored){deliveringPendingSearchResult=false;}
+                    });
                 });
             });
         } catch(RuntimeException error) {deliveringPendingSearchResult=false;}
@@ -360,7 +376,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
-        resumed=false;plannerReady=false;
+        resumed=false;plannerReady=false;pendingPollHandler.removeCallbacksAndMessages(null);
         files.shutdown();
         if (webView != null) {
             // WebView.destroy requires removal from the view system first.
