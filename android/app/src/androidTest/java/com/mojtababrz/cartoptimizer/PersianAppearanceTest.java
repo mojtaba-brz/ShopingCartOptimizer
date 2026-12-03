@@ -51,12 +51,12 @@ public class PersianAppearanceTest {
         try{
             prefs.edit().putString("theme","ancient-iran").putString("font","auto").putString("language","fa").putBoolean("night",false).commit();
             assertEquals(android.graphics.Color.parseColor("#593479"),AppAppearance.accent(c));
-            assertEquals(R.style.AppFontAmiri,AppAppearance.fontStyle(c));
+            assertEquals(R.style.AppFontParastoo,AppAppearance.fontStyle(c));
             prefs.edit().putBoolean("night",true).putString("language","en").commit();
             assertEquals(android.graphics.Color.parseColor("#EBCB82"),AppAppearance.accent(c));
             assertEquals(R.style.AppFontSerif,AppAppearance.fontStyle(c));
             String[] themes={"ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"};
-            int[] rtlStyles={R.style.AppFontAmiri,R.style.AppFontVazirmatn,R.style.AppFontEstedad,R.style.AppFontParastoo,R.style.AppFontShabnam,R.style.AppFontParastoo,R.style.AppFontSahel,R.style.AppFontSamim,R.style.AppFontEstedad,R.style.AppFontVazirmatn};
+            int[] rtlStyles={R.style.AppFontParastoo,R.style.AppFontVazirmatn,R.style.AppFontEstedad,R.style.AppFontParastoo,R.style.AppFontShabnam,R.style.AppFontParastoo,R.style.AppFontSahel,R.style.AppFontSamim,R.style.AppFontEstedad,R.style.AppFontVazirmatn};
             int[] latinStyles={R.style.AppFontSerif,R.style.AppFontSystem,R.style.AppFontSystem,R.style.AppFontSerif,R.style.AppFontSystem,R.style.AppFontSerif,R.style.AppFontSystem,R.style.AppFontSystem,R.style.AppFontSystem,R.style.AppFontSystem};
             for(int i=0;i<themes.length;i++){
                 for(String locale:new String[]{"fa","ckb","az-Arab","en","ku"}){
