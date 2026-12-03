@@ -29,7 +29,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15, ACCOUNT_LOGIN = 16, ACCOUNT_CART = 17;
+    private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15, ACCOUNT_LOGIN = 16, ACCOUNT_CART = 17, ACCOUNT_TRANSFER = 18;
     private static final int MAX_BYTES = 1_000_000, REQUEST_NOTIFICATIONS = 18;
     private static final String HOST = "appassets.androidplatform.net";
     private WebView webView;
@@ -187,6 +187,12 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA));}
         @JavascriptInterface public String accountStatus(){return JetAccount.json(MainActivity.this);}
         @JavascriptInterface public void connectAccount(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_login",true),ACCOUNT_LOGIN));}
+        @JavascriptInterface public void transferAccountCart(String payload){runOnUiThread(()->{
+            if(payload==null||payload.length()>100000||!JetAccount.enabled(MainActivity.this)||SearchForegroundService.isActive()){
+                if(webView!=null&&!isDestroyed())webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:account-transfer',{detail:{error:'انتقال در دسترس نیست؛ اتصال حساب و عملیات جاری را بررسی کنید.'}}));",null);return;
+            }
+            startActivityForResult(new Intent(MainActivity.this,CartTransferActivity.class).putExtra("transfer_data",payload),ACCOUNT_TRANSFER);
+        });}
         @JavascriptInterface public void readAccountCart(){runOnUiThread(()->startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("account_quote",true),ACCOUNT_CART));}
         @JavascriptInterface public void disconnectAccount(){runOnUiThread(()->JetAccount.disconnect(MainActivity.this,ok->{
             String json=JetAccount.json(MainActivity.this);if(!ok)try{json=new JSONObject(json).put("error","خروج از حساب کامل نشد؛ دوباره تلاش کنید.").toString();}catch(Exception ignored){}
@@ -314,6 +320,11 @@ public final class MainActivity extends Activity {
                 });
             } else if(webView!=null)webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);
             return;
+        }
+        if(requestCode==ACCOUNT_TRANSFER){
+            String json=data==null?null:data.getStringExtra("transfer_result");
+            if(json==null||json.length()>200000)json="{\"error\":\"انتقال متوقف شد؛ سبد حساب را بررسی کنید.\"}";
+            webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:account-transfer',{detail:"+JSONObject.quote(json)+"}));",null);return;
         }
         if(requestCode==ACCOUNT_LOGIN||requestCode==ACCOUNT_CART){
             String json=data==null?null:data.getStringExtra("account_data");
