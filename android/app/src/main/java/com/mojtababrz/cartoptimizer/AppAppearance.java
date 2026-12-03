@@ -9,6 +9,16 @@ import android.view.View;
 final class AppAppearance {
     static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",false);}
     static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","simple");}
+    static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system").contains(value);}
+    static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}
+    static int fontStyle(Context context){
+        String value=font(context);
+        if("amiri".equals(value))return R.style.AppFontAmiri;
+        // Inter is bundled as WOFF2 for the web; use native sans-serif for Latin and
+        // the existing Persian font for RTL native controls.
+        if("system".equals(value)||("inter".equals(value)&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR))return R.style.AppFontSystem;
+        return R.style.AppFontVazirmatn;
+    }
     static int paper(Context context){String theme=theme(context);return Color.parseColor(night(context)?theme.equals("modern")?"#101621":theme.equals("traditional")?"#191b19":"#121b18":theme.equals("modern")?"#EDF1F8":theme.equals("traditional")?"#F6EEDF":"#F4F6F3");}
     static int accent(Context context){String theme=theme(context);return Color.parseColor(night(context)?theme.equals("modern")?"#8CB5FF":theme.equals("traditional")?"#8FCEC8":"#85C8A3":theme.equals("modern")?"#165DCE":theme.equals("traditional")?"#164C78":"#286349");}
     static int dp(Context context,int value){return Math.round(value*context.getResources().getDisplayMetrics().density);}
@@ -38,6 +48,7 @@ final class AppAppearance {
     }
     static void apply(Activity activity){
         activity.setTheme(night(activity)?R.style.AppThemeDark:R.style.AppTheme);
+        activity.getTheme().applyStyle(fontStyle(activity),true);
         activity.getWindow().setStatusBarColor(paper(activity));activity.getWindow().setNavigationBarColor(paper(activity));
         int flags=activity.getWindow().getDecorView().getSystemUiVisibility();
         flags=night(activity)?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

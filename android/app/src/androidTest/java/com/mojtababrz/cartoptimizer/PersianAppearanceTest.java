@@ -43,6 +43,22 @@ public class PersianAppearanceTest {
     private void ready(ActivityScenario<MainActivity> scenario)throws Exception{
         for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(window.CartwiseAppearance && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
     }
+    @Test public void fontSelectionPersistsAcrossRecreation()throws Exception{
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            ready(scenario);
+            try{
+                assertEquals("true",eval(scenario,"Boolean(window.CartwiseFont && document.getElementById('app-font'))"));
+                for(String font:new String[]{"vazirmatn","amiri","inter","system","auto","amiri"}){
+                    assertEquals("true",eval(scenario,"CartwiseFont.setFont('"+font+"');document.documentElement.dataset.font==='"+font+"' && document.getElementById('app-font').value==='"+font+"'"));
+                    assertEquals("\""+font+"\"",eval(scenario,"CartwiseAndroid.savedFont()"));
+                }
+                eval(scenario,"CartwiseAppearance.setTheme('modern');CartwiseAppearance.setNightMode(true);true");
+                scenario.recreate();ready(scenario);
+                assertEquals("true",eval(scenario,"document.documentElement.dataset.font==='amiri' && getComputedStyle(document.body).fontFamily.startsWith('Amiri') && document.documentElement.dataset.theme==='modern' && document.documentElement.scrollWidth<=innerWidth"));
+                scenario.onActivity(a->assertEquals(R.style.AppFontAmiri,AppAppearance.fontStyle(a)));
+            }finally{eval(scenario,"CartwiseFont.setFont('auto');CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);true");}
+        }
+    }
     private void rendered(ActivityScenario<MainActivity> scenario)throws Exception{
         CountDownLatch next=new CountDownLatch(1);
         scenario.onActivity(a->{WebView w=(WebView)((ViewGroup)((ViewGroup)a.findViewById(android.R.id.content)).getChildAt(0)).getChildAt(0);

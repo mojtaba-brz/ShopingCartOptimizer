@@ -27,5 +27,19 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.waitForFunction(()=>document.querySelectorAll('.store-basket').length===2);
  assert.match(await page.locator('.store-basket').first().innerText(),/نامعلوم/);
  assert.equal(await page.locator('[data-proposal-mode=single]').isDisabled(),true);
+ await page.evaluate(()=>showTab('settings'));
+ for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui']]){
+  await page.locator('#app-font').selectOption(font);
+  assert.equal(await page.evaluate(()=>document.documentElement.dataset.font),font);
+  assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith(family));
+ }
+ await page.locator('#app-font').selectOption('amiri');
+ await page.evaluate(()=>CartwiseAppearance.setTheme('modern'));
+ await page.reload();await page.waitForFunction(()=>window.CartwiseFont?.font==='amiri');
+ assert.equal(await page.locator('#app-font').inputValue(),'amiri');
+ assert.ok((await page.evaluate(()=>getComputedStyle(document.querySelector('h2')).fontFamily)).startsWith('Amiri'));
+ await page.evaluate(()=>{CartwiseFont.setFont('invalid');CartwiseAppearance.setTheme('traditional');});
+ assert.equal(await page.evaluate(()=>window.CartwiseFont.font),'auto');
+ assert.ok((await page.evaluate(()=>getComputedStyle(document.querySelector('h2')).fontFamily)).startsWith('Amiri'));
  assert.deepEqual(errors,[]);await browser.close();console.log('Desktop list + location starts automatic search without reviewed offers; shared results retain >20 options and group separate merchant baskets');
 })().catch(e=>{console.error(e);process.exit(1)});
