@@ -91,7 +91,7 @@ final class DeliveryMap {
             }
         },"CartwiseMapBridge");
         String[] xy=DeliveryChoice.validCoordinates(coordinates)?coordinates.split("\\|"):new String[]{"35.6892","51.389"};
-        url="https://appassets.androidplatform.net/assets/map.html?lat="+Uri.encode(xy[0])+"&lon="+Uri.encode(xy[1])+"&lang="+Uri.encode(AppLanguage.get(activity))+"&night="+AppAppearance.night(activity)+"&theme="+Uri.encode(AppAppearance.theme(activity));
+        url="https://appassets.androidplatform.net/assets/map.html?lat="+Uri.encode(xy[0])+"&lon="+Uri.encode(xy[1])+"&lang="+Uri.encode(AppLanguage.get(activity))+"&night="+AppAppearance.night(activity)+"&theme="+Uri.encode(AppAppearance.theme(activity))+"&font="+Uri.encode(AppAppearance.font(activity));
     }
     private static String version(Activity a){try{return a.getPackageManager().getPackageInfo(a.getPackageName(),0).versionName;}catch(Exception ignored){return "unknown";}}
     private static int dp(Activity a,int value){return Math.round(value*a.getResources().getDisplayMetrics().density);}

@@ -9,6 +9,16 @@ import android.view.View;
 final class AppAppearance {
     static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",false);}
     static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","simple");}
+    static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system").contains(value);}
+    static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}
+    static int fontStyle(Context context){
+        String value=font(context);
+        if("amiri".equals(value))return R.style.AppFontAmiri;
+        // Inter is bundled as WOFF2 for the web; use native sans-serif for Latin and
+        // the existing Persian font for RTL native controls.
+        if("system".equals(value)||("inter".equals(value)&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR))return R.style.AppFontSystem;
+        return R.style.AppFontVazirmatn;
+    }
     static boolean supported(String theme){return "simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme)||"rose".equals(theme)||"pearl".equals(theme)||"pastel-blue".equals(theme)||"pastel-green".equals(theme)||"turquoise".equals(theme)||"pomegranate".equals(theme);}
     private static String[] decorativePalette(Context c){
         switch(theme(c)){
@@ -50,6 +60,7 @@ final class AppAppearance {
     }
     static void apply(Activity activity){
         activity.setTheme(night(activity)?R.style.AppThemeDark:R.style.AppTheme);
+        activity.getTheme().applyStyle(fontStyle(activity),true);
         activity.getWindow().setStatusBarColor(paper(activity));activity.getWindow().setNavigationBarColor(paper(activity));
         int flags=activity.getWindow().getDecorView().getSystemUiVisibility();
         flags=night(activity)?flags&~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR:flags|View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

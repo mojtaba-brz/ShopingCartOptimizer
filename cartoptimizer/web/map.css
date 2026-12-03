@@ -13,8 +13,8 @@ html.map-page[data-theme=traditional]{--map-paper:#f6eedf;--map-ink:#213f4b;--ma
 html.map-page[data-color-scheme=dark]{--map-paper:#121b18;--map-ink:#edf4ef;--map-accent:#85c8a3;--map-on-accent:#102019;--map-surface:#1c2822;--map-line:#394d42}
 html.map-page[data-theme=modern][data-color-scheme=dark]{--map-paper:#101621;--map-ink:#edf2fc;--map-accent:#8cb5ff;--map-surface:#1a2434;--map-line:#33455e}
 html.map-page[data-theme=traditional][data-color-scheme=dark]{--map-paper:#191b19;--map-ink:#f4ead4;--map-accent:#8fcec8;--map-surface:#252a26;--map-line:#5a5746}
-html.map-page,html.map-page body{background:var(--map-paper);color:var(--map-ink);font-family:Vazirmatn,Inter,sans-serif}
-html.map-page .map-choose{width:calc(100% - 24px);min-height:48px;margin:10px 12px;padding:10px 12px;border:1px solid var(--map-accent);background:var(--map-accent);color:var(--map-on-accent);border-radius:9px;font:600 14px/1.6 Vazirmatn,Inter,sans-serif}
+html.map-page,html.map-page body{background:var(--map-paper);color:var(--map-ink);font-family:var(--app-font)}
+html.map-page .map-choose{width:calc(100% - 24px);min-height:48px;margin:10px 12px;padding:10px 12px;border:1px solid var(--map-accent);background:var(--map-accent);color:var(--map-on-accent);border-radius:9px;font:600 14px/1.6 var(--app-font)}
 html.map-page .map-controls button{background:var(--map-surface);color:var(--map-accent);border-color:var(--map-line)}
 
 /* Decorative themes in the standalone map and embedded map controls. */
