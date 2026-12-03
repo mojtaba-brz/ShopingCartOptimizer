@@ -45,6 +45,7 @@ tasks.register('syncWebAssets', Copy) {
     from('../../cartoptimizer/web') {
         include '*.html', '*.css', '*.js'
         filter { line -> line.replace('href="/style.css"', 'href="/assets/style.css"')
+            .replace('href="/sabadchin-logo.webp"', 'href="/assets/sabadchin-logo.webp"')
             .replace('src="/app.js"', 'src="/assets/app.js"')
             .replace('src="/engine.js"', 'src="/assets/engine.js"')
             .replace('src="/mobile.js"', 'src="/assets/mobile.js"')
@@ -70,7 +71,7 @@ tasks.register('syncWebAssets', Copy) {
             .replace('src="/font-settings.js"', 'src="/assets/font-settings.js"')
             .replace('src="/i18n.js"', 'src="/assets/i18n.js"') }
     }
-    from('../../cartoptimizer/web') { include '*.ttf', '*.woff2', '*-OFL.txt', 'languages.json' }
+    from('../../cartoptimizer/web') { include '*.ttf', '*.woff2', '*-OFL.txt', 'languages.json', 'sabadchin-logo.webp' }
     from('../../cartoptimizer') { include 'demo.json', 'release.json' }
     into(layout.buildDirectory.dir('generated/webAssets'))
 }

@@ -68,6 +68,8 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/demo':
             return self.respond(200, EXAMPLE.read_bytes())
         assets = {'/': ('index.html', 'text/html; charset=utf-8'),
+                  '/sabadchin-logo.webp': ('sabadchin-logo.webp', 'image/webp'),
+                  '/favicon.ico': ('sabadchin-logo.webp', 'image/webp'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                   '/engine.js': ('engine.js', 'text/javascript; charset=utf-8'),
                   '/mobile.js': ('mobile.js', 'text/javascript; charset=utf-8'),

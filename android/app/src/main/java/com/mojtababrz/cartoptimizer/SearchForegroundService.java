@@ -66,7 +66,7 @@ public final class SearchForegroundService extends Service {
         Intent open=new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent content=PendingIntent.getActivity(this,7314,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this,CHANNEL)
-            .setSmallIcon(android.R.drawable.stat_notify_sync)
+            .setSmallIcon(R.drawable.ic_search_notification)
             .setContentTitle(completed?"جستجوی سبدچین تمام شد":"سبدچین")
             .setContentText(completed?"نتایج آماده مشاهده‌اند؛ برای باز کردن برنامه لمس کنید.":"جستجوی لیست خرید در پس‌زمینه ادامه دارد.")
             .setContentIntent(content).setCategory(Notification.CATEGORY_SERVICE)

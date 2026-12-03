@@ -15,13 +15,13 @@ with Image.open(logo_path) as source:
     icon=source.convert('RGB')
     assert icon.size == (512,512), 'Approved icon must be 512 × 512 pixels'
 icon.save(output/'icon-512.png')
-feature=Image.new('RGB',(1024,500),'#faf2e3');draw=ImageDraw.Draw(feature)
+feature=Image.new('RGB',(1024,500),'#F0E7F5');draw=ImageDraw.Draw(feature)
 for x in range(30,1030,60):
     for y in (25,475):tile(draw,x,y,16,'#b18445')
 feature.paste(icon.resize((278,278),Image.Resampling.LANCZOS),(52,111))
 font=lambda n:ImageFont.truetype(font_path,n)
-draw.text((960,192),'سبدچین',font=font(82),fill='#164c78',direction='rtl',anchor='ra')
-draw.text((960,290),'خرید حساب‌شده، به سلیقه شما',font=font(30),fill='#263952',direction='rtl',anchor='ra')
-draw.text((960,355),'ساده  •  مدرن  •  سنتی',font=font(25),fill='#59647a',direction='rtl',anchor='ra')
+draw.text((960,192),'سبدچین',font=font(82),fill='#42255E',direction='rtl',anchor='ra')
+draw.text((960,290),'خرید به‌صرفه، به سلیقه شما',font=font(30),fill='#30213F',direction='rtl',anchor='ra')
+draw.text((960,355),'ده تم رنگی، حالت روشن و تاریک',font=font(25),fill='#593479',direction='rtl',anchor='ra')
 feature.save(output/'feature-1024x500.png')
 print('Created original icon and feature graphic:',output)

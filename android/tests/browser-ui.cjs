@@ -8,6 +8,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await context.route('**/assets/product-image?**',r=>r.fulfill({contentType:'image/png',body:png}));
  await page.addInitScript(()=>{window.__autoSearchCalls=[];window.CartwiseAndroid={findAutomatically:raw=>window.__autoSearchCalls.push(JSON.parse(raw)),readCheckout:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'scheduled'}),openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelector('#live-card'));
+ assert.equal(await page.locator('link[rel=icon]').getAttribute('href'),'/sabadchin-logo.webp');
+ const logo=await page.request.get('/sabadchin-logo.webp'.replace(/^\//,'http://127.0.0.1:8765/'));assert.ok(logo.ok());assert.deepEqual(await logo.body(),fs.readFileSync('android/app/src/main/res/drawable-nodpi/sabadchin_logo.webp'));
  assert.equal(await page.locator('#jet-account,[data-connect-account],[data-read-account],[data-disconnect-account]').count(),0);
  assert.equal(await page.evaluate(()=>typeof window.CartwiseAccount),'undefined');
  assert.equal(await page.locator('.market small').textContent(),'منبع اطلاعات؛ سبدچین مستقل است');
