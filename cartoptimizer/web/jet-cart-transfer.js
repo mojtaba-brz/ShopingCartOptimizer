@@ -9,14 +9,14 @@
  const enabled=e=>visible(e)&&!e.disabled&&e.getAttribute('aria-disabled')!=='true';
  const point=s=>String(s||'').split('|').map(v=>v.trim()?Number(v):NaN);
  const a=point(address?.coordinates),b=point(delivery?.coordinates);
- const same=a.length===2&&b.length===2&&a.every((n,i)=>Number.isFinite(n)&&Number.isFinite(b[i])&&Math.abs(n-b[i])<0.00001);
+ const same=a.length===2&&b.length===2&&a.every((n,i)=>Number.isFinite(n)&&Number.isFinite(b[i])&&n===b[i]&&Math.abs(n)<=(i===0?90:180));
  if(location.protocol!=='https:'||!['www.digikalajet.com','digikalajet.com'].includes(location.hostname))return {state:'wrong-origin'};
  if(account?.status==='login_required')return {state:'login-required'};
  if(!address?.configured||address.editing||!same||delivery?.shipment_type!=='on_demand')return {state:'address-unverified'};
  if(command==='preflight')return {state:account?.status==='signed_in'?'ready':'account-unverified'};
  if(location.pathname!=='/search/shop'||new URLSearchParams(location.search).get('shopId')!==item.store_id||new URLSearchParams(location.search).get('q')!==item.title)return {state:'waiting'};
  const plus='button[data-cro-id="add-one-more-to-cart"]';
- const minus='button[data-cro-id="remove-one-from-cart"],button[data-cro-id="remove-one-more-from-cart"],button[data-cro-id="decrease-cart"],button[aria-label="کاهش تعداد"],button[aria-label="حذف کالا"]';
+ const minus='button[data-cro-id="remove-one-from-cart"],button[data-cro-id="remove-one-more-from-cart"],button[data-cro-id="decrease-cart"],button[data-cro-id*="remove"][data-cro-id*="cart"],button[data-cro-id*="decrease"],button[aria-label*="کاهش تعداد"],button[aria-label*="حذف کالا"]';
  const quantity='[data-testid="cart-item-quantity"],[data-testid="quantity"],[aria-label="تعداد"],input[type="number"]';
  const isProduct=e=>e.alt?.trim().length>=4&&!/(?:toman|logo|badge|amazing)\./i.test(e.getAttribute('src')||'')&&!['تومان','شگفت انگیز','شگفت‌انگیز'].includes(e.alt.trim());
  const cards=new Set();
@@ -57,6 +57,12 @@
    if([...card.querySelectorAll('button')].some(e=>e!==add&&visible(e)&&(e.matches(minus)||/^[−–-]$/.test(e.innerText.trim()))))return {state:'quantity-unknown'};
    const label=norm(add.innerText||add.getAttribute('aria-label'));
    if(!/^(?:\+|افزودن به سبد(?: خرید)?|افزودن|اضافه کردن)$/.test(label)&&add.querySelector('svg')===null)return {state:'quantity-unknown'};
+   // If the + lives beside a number or a second button, it may be an
+   // unrecognized existing-quantity control. Never assume that it is zero.
+   for(let row=add.parentElement,d=0;row&&row!==card&&d<2;row=row.parentElement,d++){
+     if([...row.querySelectorAll('button')].filter(visible).length!==1)return {state:'quantity-unknown'};
+     if([...row.querySelectorAll('span,p,output')].some(e=>visible(e)&&!e.closest('button')&&!e.children.length&&/^\d{1,2}$/.test(digits(e.innerText).trim())))return {state:'quantity-unknown'};
+   }
    count=0;
  }
  if(!Number.isSafeInteger(count)||count<0||count>999)return {state:'quantity-unknown'};
