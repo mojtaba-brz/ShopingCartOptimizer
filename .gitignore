@@ -34,3 +34,5 @@ android/.idea/
 android/gradle/
 android/gradlew
 android/gradlew.bat
+
+Release *
