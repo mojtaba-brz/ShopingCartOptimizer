@@ -31,7 +31,8 @@ public final class CartTransferActivity extends Activity {
     private String adapter,account,locationReader,checkout;
     private int index,previous=-1,clicks,stableQuantity=-1;
     private long deadline;
-    private boolean active,awaiting,profileFallback,checkingCart,returned;
+    private boolean active,awaiting,checkingCart,returned;
+    private int profileFallback;
     private String phase="preflight",error="";
     private String asset(String name)throws Exception{
         try(java.io.InputStream in=getAssets().open(name)){
@@ -74,7 +75,7 @@ public final class CartTransferActivity extends Activity {
             int total=0;HashSet<String> keys=new HashSet<>();
             for(int i=0;i<items.length();i++){
                 JSONObject item=items.getJSONObject(i);String title=item.getString("title"),store=item.getString("store_id"),name=item.getString("store_name"),id=item.optString("product_id");
-                int qty=item.getInt("quantity");
+                Object value=item.get("quantity");int qty=item.getInt("quantity");if(!(value instanceof Number)||((Number)value).doubleValue()!=qty)throw new IllegalArgumentException();
                 if(title.trim().isEmpty()||title.length()>300||name.trim().isEmpty()||name.length()>160||!store.matches("[A-Za-z0-9_-]{1,200}")||(!id.isEmpty()&&!id.matches("[A-Za-z0-9_-]{1,200}"))||qty<1||qty>750||!keys.add(store+"\n"+title))throw new IllegalArgumentException();
                 total+=qty;if(total>750)throw new IllegalArgumentException();
             }
@@ -93,7 +94,7 @@ public final class CartTransferActivity extends Activity {
     private void step(){
         if(!active||shop==null||isFinishing()||isDestroyed())return;
         if(SystemClock.elapsedRealtime()>=deadline){
-            if("preflight".equals(phase)&&!profileFallback){profileFallback=true;navigate(HOME+"profile",12000);return;}
+            if("preflight".equals(phase)&&profileFallback<2){navigate(HOME+(profileFallback++==0?"profile":"user/profile"),10000);return;}
             if(checkingCart){finishTransfer();return;}
             if("preflight".equals(phase)){stop("ورود یا نشانی حساب تأیید نشد؛ ابتدا حساب را دوباره متصل کنید.");return;}
             if(awaiting){record("uncertain",previous);stop("پاسخ افزایش تعداد نامشخص است؛ برای جلوگیری از افزودن تکراری، انتقال متوقف شد.");return;}
@@ -185,6 +186,10 @@ public final class CartTransferActivity extends Activity {
     private void stop(String reason){error=reason;active=false;handler.removeCallbacksAndMessages(null);if(back!=null)back.setText(AppLanguage.text(this,"بازگشت به سبدچین"));if(status!=null)label(reason);}
     private void returnResult(){
         if(returned)return;returned=true;
+        if(items!=null)for(int i=results.length();i<items.length();i++)try{
+            JSONObject row=items.getJSONObject(i);
+            results.put(new JSONObject().put("title",row.getString("title")).put("store_name",row.getString("store_name")).put("store_id",row.getString("store_id")).put("target",row.getInt("quantity")).put("quantity",-1).put("added",0).put("state","not-attempted"));
+        }catch(Exception ignored){}
         try{JSONObject data=new JSONObject().put("results",results).put("requested",items==null?0:items.length()).put("error",error).put("account_status",JetAccount.status(this));
             setResult(RESULT_OK,new Intent().putExtra("transfer_result",data.toString()));
         }catch(Exception e){setResult(RESULT_CANCELED);}
