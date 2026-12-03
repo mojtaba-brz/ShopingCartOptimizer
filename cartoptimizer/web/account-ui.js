@@ -15,17 +15,17 @@
  connect.onclick=()=>start('connectAccount','در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ پس از ورود به برنامه برگردید.');
  read.onclick=()=>start('readAccountCart','در حال خواندن سبد حساب…');
  logout.onclick=()=>start('disconnectAccount','در حال پاک‌کردن نشست سوپرمارکت دیجی‌کالا…');
- function transfer(picks,delivery,carts){
+ function transfer(picks,delivery,carts,requested=[]){
    if(working||busy){message('ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.',true);return;}
    if(!['saved','signed_in'].includes(status)){message('ابتدا وارد حساب سوپرمارکت دیجی‌کالا شوید.',true);connect.click();return;}
    try{
     const norm=s=>String(s||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim(),map=new Map();
     for(const pick of picks){
-     const p=pick.product||{},title=String(p.title||''),store_id=String(p.store_id||''),store_name=String(p.store_name||''),product_id=String(p.product_id||'');
+     const p=pick.product||{},title=String(p.title||''),store_id=String(p.store_id||''),store_name=String(p.store_name||''),product_id=String(p.product_id||''),search_query=String(requested.find(x=>x.id===pick.item_id)?.query||title).trim().slice(0,300);
      if(!title.trim()||title.length>300||!store_name.trim()||store_name.length>160||!/^[A-Za-z0-9_-]{1,200}$/.test(store_id)||product_id&&!/^[A-Za-z0-9_-]{1,200}$/.test(product_id)||!Number.isInteger(pick.quantity)||pick.quantity<1||pick.quantity>50)throw Error('شناسهٔ دقیق فروشگاه یا کالا در دسترس نیست: '+title+'؛ دوباره جست‌وجو کنید.');
      const key=store_id+'|'+norm(title),old=map.get(key);
      if(old&&(old.product_id!==product_id||norm(old.store_name)!==norm(store_name)))throw Error('چند کالای هم‌نام قابل تشخیص نیستند؛ انتخاب را بررسی کنید.');
-     if(old)old.quantity+=pick.quantity;else map.set(key,{title,store_id,store_name,product_id,quantity:pick.quantity});
+     if(old)old.quantity+=pick.quantity;else map.set(key,{title,store_id,store_name,product_id,search_query,quantity:pick.quantity});
     }
     const items=[...map.values()],total=items.reduce((n,i)=>n+i.quantity,0),d={location:delivery.location,coordinates:delivery.coordinates,shipment_type:delivery.shipment_type};
     if(!items.length||items.length>100||total>750||!d.location||!d.coordinates||d.shipment_type!=='on_demand')throw Error('تعداد کالاها یا نشانی تحویل قابل انتقال نیست.');
