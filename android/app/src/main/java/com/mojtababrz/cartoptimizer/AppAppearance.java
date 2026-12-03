@@ -7,7 +7,8 @@ import android.view.View;
 
 /** Shared light/dark preference for app-owned native screens and dialogs. */
 final class AppAppearance {
-    static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",false);}
+    static boolean systemNight(Context context){return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;}
+    static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",systemNight(context));}
     static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","simple");}
     static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system").contains(value);}
     static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}

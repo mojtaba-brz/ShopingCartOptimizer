@@ -181,6 +181,13 @@ public final class MainActivity extends Activity {
             getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("font",font).apply();
             runOnUiThread(()->AppAppearance.apply(MainActivity.this));
         }
+        @JavascriptInterface public boolean systemNightMode(){return AppAppearance.systemNight(MainActivity.this);}
+        @JavascriptInterface public void setNightModePreference(String preference){
+            if(!"system".equals(preference)&&!"true".equals(preference)&&!"false".equals(preference))return;
+            android.content.SharedPreferences.Editor edit=getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit();
+            if("system".equals(preference))edit.remove("night");else edit.putBoolean("night","true".equals(preference));
+            edit.apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));
+        }
         @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));}
         @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->{AppLanguage.apply(MainActivity.this);AppAppearance.apply(MainActivity.this);});}
         @JavascriptInterface public void setAppearance(String theme) {

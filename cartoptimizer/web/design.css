@@ -126,3 +126,23 @@ html.decorative-theme .brand small{color:var(--muted)}
 html.decorative-theme[data-color-scheme=dark][data-theme][dir] .sidebar,html.decorative-theme[data-color-scheme=dark][data-theme][dir] .topbar,html.decorative-theme[data-color-scheme=dark][data-theme][dir] .run-bar{background:linear-gradient(110deg,var(--white),var(--lime))!important}
 html.decorative-theme[data-color-scheme=dark] .basket-summary .hint,html.decorative-theme[data-color-scheme=dark] .basket-summary .repeat-order-note{color:var(--ink)!important}
 html.decorative-theme .section-heading>div{min-width:0}
+
+/* Match the focus halo to the actual choice control, not the text-input box. */
+html[dir] input[type=checkbox],html[dir] input[type=radio]{box-sizing:border-box;min-height:0;width:20px;height:20px;padding:0;flex:0 0 20px;aspect-ratio:1}
+html[dir] input[type=checkbox]{border-radius:3px}
+html[dir] input[type=radio]{border-radius:50%}
+html[dir] input:is([type=checkbox],[type=radio]):focus{outline:none}
+html[dir] input:is([type=checkbox],[type=radio]):focus-visible{outline:2px solid var(--focus-ring);outline-offset:3px}
+.language-settings .locale-control{display:flex;flex-direction:column;align-items:stretch}
+.language-settings .locale-control select{width:100%!important;min-height:46px!important;font-size:14px!important}
+html[dir] #tab-settings .live-card{margin:0 0 16px}
+@media(max-width:760px){
+ html[dir] #item-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:end;gap:8px}
+ html[dir] #item-form .grow{grid-column:1/-1;min-width:0}
+ html[dir] #item-form .qty-field{width:auto;min-width:0}
+ html[dir] #item-form button{width:100%;min-width:0;align-self:end;margin-bottom:12px}
+ html[data-theme][dir] body.shopping-input-active .run-bar,html[data-theme][dir] body.shopping-input-active .sidebar nav{display:none!important}
+ html[data-theme][dir] body.shopping-input-active main{padding-bottom:20px}
+ html[data-theme][dir] body.shopping-input-active .topbar{position:static}
+ #item-form{scroll-margin-block:12px}
+}
