@@ -95,15 +95,24 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark.png'});
  }
- // Ancient Iran is first, with independent relief motifs and a readable automatic font.
+ // The default theme and a shared shopping-focused icon system.
  await page.evaluate(()=>CartwiseI18n.ready);
  await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseFont.setFont('auto');});
  assert.equal(await page.locator('[name=theme]').first().inputValue(),'ancient-iran');
  await page.evaluate(()=>showTab('list'));
- assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),56);
- assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),'M3 9h18l-2 11H5z M7 9l4-6 M17 9l-4-6 M8 12l1 5 M12 12v5 M16 12l-1 5 M5 15h14');
- const reliefs=await page.evaluate(()=>['guardian','column','soldier','king'].map(k=>getComputedStyle(document.documentElement).getPropertyValue('--ancient-'+k)));
- assert.equal(new Set(reliefs).size,4);assert.ok(reliefs.every(s=>s.includes("data:image/webp;base64,")));
+ assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48);
+ assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 13l1 5 M12 13v5 M16 13l-1 5 M5 16h14");
+ assert.equal(await page.locator('.theme-swatch .sample-brand svg').count(),10);
+ for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
+  await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
+  assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
+  assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
+  assert.equal(await page.locator('.brand-icon').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:'/tmp/cartwise-ui/shopping-'+theme+'-'+(dark?'dark':'light')+'.png'});
+ }
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseAppearance.setNightMode(true);});
 
  for(const width of [412,1200]){
   await page.setViewportSize({width,height:915});
@@ -112,7 +121,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    const layout=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
     const style=s=>getComputedStyle(document.querySelector(s));
-    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.list-quantity').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:getComputedStyle(document.querySelector('#tab-list>.section-heading'),'::after').backgroundImage};
+    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.list-quantity').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:document.querySelector('#tab-list>.section-heading .section-icon svg path')?.getAttribute('d')};
    });
    assert.equal(layout.brand>layout.brandText,rtl,'Brand icon follows reading order');
    assert.equal(layout.input>layout.add,rtl,'Add button follows reading order');
@@ -121,8 +130,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
    else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
    assert.match(layout.font,rtl?/^Amiri/:/^Inter/);
-   assert.equal(layout.mirror!=='none',rtl);
-   assert.notEqual(layout.motif,'none');
+   assert.equal(layout.mirror,'none','Functional icons do not need mirroring; their position follows language direction');
+   assert.ok(layout.motif);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
   }
  }
@@ -134,7 +143,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');
  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
  await page.evaluate(()=>{CartwiseAppearance.setTheme('traditional');CartwiseAppearance.setNightMode(false);});
- assert.equal(await page.locator('.brand-icon svg').count(),0);
+ assert.equal(await page.locator('.brand-icon svg').count(),1);
  await page.click('[data-tab=settings]');assert.ok(await page.locator('#tab-settings').isVisible());
  await page.click('[data-tab=list]');
  await page.evaluate(()=>{

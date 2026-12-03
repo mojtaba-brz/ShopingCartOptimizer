@@ -120,7 +120,7 @@ public class PersianAppearanceTest {
                 assertEquals("true",eval(scenario,"document.documentElement.dir==='"+(rtl?"rtl":"ltr")+"' && document.documentElement.scrollWidth<=innerWidth"));
             }
             progress("recreating");scenario.recreate();ready(scenario);assertEquals("true",eval(scenario,"document.documentElement.dataset.theme==='traditional' && document.documentElement.dataset.colorScheme==='dark' && document.querySelectorAll('.item-row').length===2 && JSON.parse(localStorage.getItem('cartwise.lists.v1'))[0].items.length===2"));
-            eval(scenario,"CartwiseAppearance.setNightMode(false);showTab('settings');true");assertEquals("true",eval(scenario,"!document.getElementById('tab-settings').hidden && document.querySelectorAll('[name=theme]').length===9"));
+            eval(scenario,"CartwiseAppearance.setNightMode(false);showTab('settings');true");assertEquals("true",eval(scenario,"!document.getElementById('tab-settings').hidden && document.querySelectorAll('[name=theme]').length===10"));
         }
     }
 }
