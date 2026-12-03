@@ -142,7 +142,7 @@ async def transfer_cart(context, delivery, items, report, *, setup=None):
         else:await route.continue_()
     async def read(item,command='read',expected=-1):
         report()
-        return await page.evaluate(script,dict(item=item,command=command,expected=expected,delivery=delivery))
+        return await asyncio.wait_for(page.evaluate(script,dict(item=item,command=command,expected=expected,delivery=delivery)),timeout=12)
     async def poll(item,command='read',previous=None,seconds=12):
         end=time.monotonic()+seconds
         last={'state':'waiting'}
@@ -179,6 +179,12 @@ async def transfer_cart(context, delivery, items, report, *, setup=None):
             try:
                 await page.goto(HOME+'search/shop?'+urlencode({'q':item['title'],'shopId':item['store_id']}),wait_until='domcontentloaded',timeout=20000)
                 answer=await poll(item,seconds=15)
+                if answer.get('state')=='quantity':
+                    await asyncio.sleep(.65)
+                    repeated=await poll(item,seconds=8)
+                    if repeated.get('state')=='quantity' and repeated.get('quantity')!=answer.get('quantity'):
+                        answer={'state':'changed','quantity':repeated['quantity']}
+                    else:answer=repeated
                 state=answer.get('state')
                 while state=='quantity':
                     count=answer['quantity']
@@ -215,7 +221,7 @@ async def transfer_cart(context, delivery, items, report, *, setup=None):
             for _ in range(30):
                 report()
                 try:
-                    data=await page.evaluate('()=>({account:('+account+')(),address:('+address+')("read",{}),checkout:'+checkout+'})')
+                    data=await asyncio.wait_for(page.evaluate('()=>({account:('+account+')(),address:('+address+')("read",{}),checkout:'+checkout+'})'),timeout=12)
                     if data['account']['status']=='login_required':
                         status='login_required';error='نشست حساب منقضی شد؛ سبد را پس از ورود بررسی کنید.';break
                     a,q=data['address'],data['checkout']
