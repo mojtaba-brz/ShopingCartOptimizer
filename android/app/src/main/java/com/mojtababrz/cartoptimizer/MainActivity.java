@@ -173,6 +173,15 @@ public final class MainActivity extends Activity {
     private void toast(String text) { runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show()); }
 
     private final class Bridge {
+        @JavascriptInterface public boolean copyProductName(String title) {
+            if(title==null||title.trim().isEmpty()||title.length()>300)return false;
+            try {
+                android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                if(clipboard==null)return false;
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Product name",title));
+                return true;
+            } catch(RuntimeException e){return false;}
+        }
         @JavascriptInterface public String updateSource() {
             String source=getPackageManager().getInstallerPackageName(getPackageName());
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";
