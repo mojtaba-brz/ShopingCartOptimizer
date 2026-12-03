@@ -28,3 +28,35 @@ assert.equal(early.run('restore',{location:'ارسال به آزادی',coordina
 assert.equal(early.run('read').coordinates,expected.coordinates,'Repeated worker initialization must not replace a confirmed address');
 assert.equal(JSON.parse(early.data.get('persist:DKNow')).user,'{"token":"DO_NOT_COPY"}');
 console.log('Registered guest/account addresses without header/events, string coordinates, default rejection and preservation of new selections passed');
+
+
+// Exercise the shared worker's actual asynchronous collection path. A transient
+// unconfigured preference may recover; a changed/invalid point must never pass.
+const taskSource=fs.readFileSync('cartoptimizer/web/jet-search-task.js','utf8');
+async function runWorker(preference){
+ const url='https://www.digikalajet.com/search/v2/result?q=milk',point='35.75|51.4';
+ const location=new URL(url),document={body:{innerText:''},querySelector:()=>({}),querySelectorAll:()=>[],scrollingElement:null};
+ class Request{send(){}}
+ const context={location,document,URL,URLSearchParams,XMLHttpRequest:Request,fetch:async()=>({}),setTimeout:fn=>queueMicrotask(fn),getComputedStyle:()=>({overflowY:'visible'})};
+ context.CartwiseSearchAdapters={preference,reader:()=>({products:[{title:'fixture',store_name:'fixture',store_id:'s1',regular_price:1000}],shops:[]}),checkout:()=>null,navigation:()=>true};
+ vm.runInNewContext(taskSource,context);
+ context.CartwiseSearchTask.start({url,query:'milk',coordinates:point,seconds:30,kind:'global'});
+ for(let i=0;i<1000&&!context.cartwiseTask.done;i++)await Promise.resolve();
+ assert.equal(context.cartwiseTask.done,true);
+ return context.cartwiseTask;
+}
+(async()=>{
+ let reads=0;
+ const ready=()=>({configured:true,editing:false,coordinates:'35.75|51.4'});
+ let result=await runWorker(()=>++reads<3?{configured:false}:ready());
+ assert.equal(result.fatal,undefined);assert.equal(result.result.products.length,1);
+ for(const preference of [
+  ()=>({configured:true,coordinates:'36|52'}),
+  ()=>({invalid_address:true,configured:false}),
+  ()=>({configured:false})
+ ]){
+  result=await runWorker(preference);
+  assert.ok(result.fatal);assert.equal(result.result.products.length,0);
+ }
+ console.log('Worker waits for transient address hydration, rejects invalid/changed/missing location before collecting products');
+})().catch(error=>{console.error(error);process.exitCode=1;});
