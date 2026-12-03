@@ -228,7 +228,7 @@ def resource_budget():
 
 
 def browse(items, location, report, *, channel=None, page_setup=None, browser_options=None,
-           max_stores=40, page_seconds=20, item_seconds=30, workers=None, fee_cache=None)
+           max_stores=40, page_seconds=20, item_seconds=30, workers=None, fee_cache=None):
     import asyncio
     return asyncio.run(_browse(items, location, report, channel=channel, page_setup=page_setup,
         browser_options=browser_options, max_stores=max_stores, page_seconds=page_seconds,
@@ -236,7 +236,7 @@ def browse(items, location, report, *, channel=None, page_setup=None, browser_op
 
 
 async def _browse(items, location, report, *, channel, page_setup, browser_options,
-                  max_stores, page_seconds, item_seconds, workers, fee_cache)
+                  max_stores, page_seconds, item_seconds, workers, fee_cache):
     import asyncio
     import inspect
     from contextlib import AsyncExitStack, suppress
