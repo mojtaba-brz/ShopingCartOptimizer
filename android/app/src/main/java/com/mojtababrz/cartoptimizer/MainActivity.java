@@ -150,7 +150,7 @@ public final class MainActivity extends ComponentActivity {
         view.postDelayed(()->{
             if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed()||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult)return;
             preflightStarted=true;
-            startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
+            launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
         },700);
     }
 
@@ -221,9 +221,9 @@ public final class MainActivity extends ComponentActivity {
         @JavascriptInterface public String savedDelivery() {
             try {DeliveryChoice c=new DeliveryChoice(MainActivity.this);return new JSONObject().put("location",c.location()).put("coordinates",c.coordinates()).put("shipment_type",c.mode()).put("updated_at",c.updatedAt()).toString();}catch(Exception e){return "{}";}
         }
-        @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA);});}
+        @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA);});}
         @JavascriptInterface public void readCheckout() {
-            runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA);});
+            runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA);});
         }
         @JavascriptInterface public void clearPrivateData() {
             runOnUiThread(()->{if(preventRetailerConflict())return;AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
@@ -237,7 +237,7 @@ public final class MainActivity extends ComponentActivity {
         }
         @JavascriptInterface public void openDigikala(String itemId, String query, boolean locationOnly) {
             if (itemId == null || itemId.length() > 100 || query == null || query.length() > 300) return;
-            runOnUiThread(() -> {if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this, DigikalaActivity.class)
+            runOnUiThread(() -> {if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this, DigikalaActivity.class)
                 .putExtra("item_id",itemId).putExtra("query",query).putExtra("location_only",locationOnly), LIVE_DIGIKALA);});
         }
 
@@ -254,7 +254,7 @@ public final class MainActivity extends ComponentActivity {
             runOnUiThread(() -> {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json")
                     .addCategory(Intent.CATEGORY_OPENABLE);
-                try { startActivityForResult(intent, IMPORT_JSON); }
+                try { launchForResult(intent, IMPORT_JSON); }
                 catch (ActivityNotFoundException error) { toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
             });
         }
@@ -265,10 +265,24 @@ public final class MainActivity extends ComponentActivity {
                 pendingExport = content;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, filename);
-                try { startActivityForResult(intent, EXPORT_JSON); }
+                try { launchForResult(intent, EXPORT_JSON); }
                 catch (ActivityNotFoundException error) { pendingExport = null; toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
             });
         }
+    }
+
+    // Retain request codes: inline search reorders existing activities and may
+    // receive an intermediate cancelled result before the worker finishes.
+    private void launchForResult(Intent intent, int requestCode) {
+        launchForResult(intent, requestCode, null);
+    }
+    @SuppressWarnings("deprecation")
+    private void launchForResult(Intent intent, int requestCode, Bundle options) {
+        super.startActivityForResult(intent, requestCode, options);
+    }
+    @SuppressWarnings("deprecation")
+    private void requestNotificationPermission() {
+        super.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
     }
 
     private boolean searchInProgress(){return DigikalaActivity.inlineSearchActive()||SearchForegroundService.isActive();}
@@ -283,7 +297,7 @@ public final class MainActivity extends ComponentActivity {
             &&!getSharedPreferences("cartwise-preferences",MODE_PRIVATE).getBoolean("search-notification-prompted",false)) {
             queuedAutoItems=items;queuedFeeCache=cache;
             getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("search-notification-prompted",true).apply();
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATIONS);
+            requestNotificationPermission();
             return;
         }
         Intent intent=new Intent(this,DigikalaActivity.class).putExtra("automatic_items",items).putExtra("inline_search",true);
@@ -291,7 +305,7 @@ public final class MainActivity extends ComponentActivity {
         // A worker is only considered seen after its first real status; the
         // initial Activity transition is not evidence that a search was cancelled.
         inlineProgressSeen=false;
-        startActivityForResult(intent,AUTO_DIGIKALA,ActivityOptions.makeCustomAnimation(this,0,0).toBundle());
+        launchForResult(intent,AUTO_DIGIKALA,ActivityOptions.makeCustomAnimation(this,0,0).toBundle());
     }
     @SuppressWarnings("deprecation") // Keep the existing request-code permission flow.
     @Override public void onRequestPermissionsResult(int requestCode,@NonNull String[] permissions,@NonNull int[] grants) {
