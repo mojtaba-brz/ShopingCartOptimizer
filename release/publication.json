@@ -3,10 +3,10 @@
   "package_name": "ir.sabadchin.app",
   "developer_public_name": "Mojtaba Bahrami",
   "support_email": "mojtababahrami147@gmail.com",
-  "public_privacy_policy_url": null,
+  "public_privacy_policy_url": "https://github.com/mojtaba-brz/ShopingCartOptimizer/blob/main/PRIVACY.md",
   "retailer_integration_live_validated": false,
   "retailer_use_reviewed": false,
   "store_declarations_reviewed": false,
-  "production_signing_configured": false,
+  "production_signing_configured": true,
   "terms_of_use_legal_reviewed": false
 }
