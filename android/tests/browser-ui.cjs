@@ -69,7 +69,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
- for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
+ for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
   // Simulate the taller navigation seen with device font/display scaling.
@@ -84,10 +84,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await page.setViewportSize({width:412,height:915});
  }
  // Check decorative themes in both color schemes, including persisted settings and original-icon restoration.
- for(const theme of ["rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
+ for(const theme of ["rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>{CartwiseAppearance.setTheme(t);CartwiseAppearance.setNightMode(true);showTab('settings');},theme);
   assert.equal(await page.locator('[name=theme]:checked').inputValue(),theme);
-  assert.equal(await page.locator('[name=theme]').count(),9);
+  assert.equal(await page.locator('[name=theme]').count(),10);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.equal(await page.locator('.brand-icon svg').count(),1);
   await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark-settings.png',fullPage:true});
@@ -95,8 +95,37 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark.png'});
  }
+ // Ancient Iran is first, with independent relief motifs and a readable automatic font.
+ await page.evaluate(()=>CartwiseI18n.ready);
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseFont.setFont('auto');});
+ assert.equal(await page.locator('[name=theme]').first().inputValue(),'ancient-iran');
+ for(const width of [412,1200]){
+  await page.setViewportSize({width,height:915});
+  for(const [language,rtl] of [['fa',true],['en',false],['ckb',true],['ku',false],['az-Arab',true]]){
+   await page.evaluate(language=>{CartwiseI18n.setLanguage(language);showTab('list');},language);
+   const layout=await page.evaluate(()=>{
+    const rect=s=>document.querySelector(s).getBoundingClientRect();
+    const style=s=>getComputedStyle(document.querySelector(s));
+    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.list-quantity').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:getComputedStyle(document.querySelector('#tab-list>.section-heading'),'::after').backgroundImage};
+   });
+   assert.equal(layout.brand>layout.brandText,rtl,'Brand icon follows reading order');
+   assert.equal(layout.input>layout.add,rtl,'Add button follows reading order');
+   assert.equal(layout.align,rtl?'right':'left');
+   assert.equal(layout.actions,rtl?'rtl':'ltr');assert.equal(layout.stepper,rtl?'rtl':'ltr');
+   if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
+   else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
+   assert.match(layout.font,rtl?/^Amiri/:/^Inter/);
+   assert.equal(layout.mirror!=='none',rtl);
+   assert.notEqual(layout.motif,'none');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');
+  }
+ }
+ await page.evaluate(()=>{CartwiseI18n.setLanguage('fa');CartwiseFont.setFont('vazirmatn');});
+ assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/^Vazirmatn/,'Explicit font still overrides the automatic historical style');
+ await page.evaluate(()=>{CartwiseFont.setFont('auto');CartwiseAppearance.setNightMode(true);showTab('list');});
+ await page.setViewportSize({width:412,height:915});
  await page.reload();await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelectorAll('.item-row').length===2);
- assert.equal(await page.locator('html').getAttribute('data-theme'),'pomegranate');
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'ancient-iran');
  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
  await page.evaluate(()=>{CartwiseAppearance.setTheme('traditional');CartwiseAppearance.setNightMode(false);});
  assert.equal(await page.locator('.brand-icon svg').count(),0);

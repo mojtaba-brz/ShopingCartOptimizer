@@ -43,6 +43,21 @@ public class PersianAppearanceTest {
     private void ready(ActivityScenario<MainActivity> scenario)throws Exception{
         for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(window.CartwiseAppearance && window.CartwiseFont && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
     }
+    @Test public void ancientIranPaletteAndAutoFontFollowLanguage()throws Exception{
+        android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);
+        String oldTheme=AppAppearance.theme(c),oldLanguage=AppLanguage.get(c),oldFont=AppAppearance.font(c);boolean oldNight=AppAppearance.night(c);
+        try{
+            prefs.edit().putString("theme","ancient-iran").putString("font","auto").putString("language","fa").putBoolean("night",false).commit();
+            assertEquals(android.graphics.Color.parseColor("#593479"),AppAppearance.accent(c));
+            assertEquals(R.style.AppFontAmiri,AppAppearance.fontStyle(c));
+            prefs.edit().putBoolean("night",true).putString("language","en").commit();
+            assertEquals(android.graphics.Color.parseColor("#EBCB82"),AppAppearance.accent(c));
+            assertEquals(R.style.AppFontVazirmatn,AppAppearance.fontStyle(c));
+            prefs.edit().putString("font","sahel").commit();
+            assertEquals(R.style.AppFontSahel,AppAppearance.fontStyle(c));
+        }finally{prefs.edit().putString("theme",oldTheme).putString("language",oldLanguage).putString("font",oldFont).putBoolean("night",oldNight).commit();}
+    }
     @Test public void fontSelectionPersistsAcrossRecreation()throws Exception{
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             ready(scenario);

@@ -192,7 +192,7 @@ public final class MainActivity extends Activity {
             edit.apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));
         }
         @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));}
-        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->{AppLanguage.apply(MainActivity.this);AppAppearance.apply(MainActivity.this);});}
+        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->{AppLanguage.apply(MainActivity.this);if(plannerFrame!=null)plannerFrame.setLayoutDirection(AppLanguage.direction(MainActivity.this));AppAppearance.apply(MainActivity.this);});}
         @JavascriptInterface public void setAppearance(String theme) {
             if(AppAppearance.supported(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
             runOnUiThread(()->AppAppearance.apply(MainActivity.this));

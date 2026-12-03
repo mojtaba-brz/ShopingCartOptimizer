@@ -196,3 +196,5 @@ html[dir] .local-dot{margin-right:0;margin-inline-end:5px}
 html[dir] th{text-align:start}
 html[dir] :is(td,th):last-child{text-align:end}
 html[dir=rtl] .directional-icon{display:inline-block;transform:scaleX(-1)}
+
+html[dir=rtl] .theme-choice.ancient-iran .theme-swatch{transform:scaleX(-1)}
