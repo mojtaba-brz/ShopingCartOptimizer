@@ -36,7 +36,7 @@ html.decorative-theme .map-controls button,html.decorative-theme .map-status,htm
 html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate],[data-theme=ancient-iran]) .app-map{background:var(--map-surface);border-color:var(--map-line)}
 html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate],[data-theme=ancient-iran]) :is(.map-status,.map-credit){background:var(--map-surface);color:var(--map-ink)}
 
-html.map-page[data-theme=ancient-iran]{--map-paper:#EFE6F4;--map-surface:#FCF8FF;--map-ink:#30213F;--map-accent:#593479;--map-line:#CBB6D8;--map-on-accent:#fff}
+html.map-page[data-theme=ancient-iran]{--map-paper:#f7f1e8;--map-surface:#fffcf7;--map-ink:#30213F;--map-accent:#593479;--map-line:#d8c6df;--map-on-accent:#fff}
 html.map-page[data-theme=ancient-iran][data-color-scheme=dark]{--map-paper:#21152F;--map-surface:#322143;--map-ink:#F6E8FF;--map-accent:#EBCB82;--map-line:#77618A;--map-on-accent:#21152F}
 
 /* Map geometry stays geographic; only interface controls and labels mirror. */
@@ -45,3 +45,10 @@ html[dir=ltr] .map-controls{right:auto;left:10px}
 html[dir=rtl] .map-status{direction:rtl;text-align:start}
 html[dir=ltr] .map-status{direction:ltr;text-align:start}
 html[dir=rtl] .map-credit{right:auto;left:0}
+
+/* Consistent map controls without changing the map's touch or geographic geometry. */
+html.map-page .map-choose{border-radius:12px;box-shadow:0 2px 6px #00000018;font-weight:700}
+html.map-page .map-controls button{border-radius:12px;box-shadow:0 2px 6px #00000018}
+html.map-page .map-status{border:1px solid var(--map-line);border-radius:8px;padding:8px;background:var(--map-surface);color:var(--map-ink)}
+html.map-page .map-credit{border-radius:4px 4px 0 0;background:var(--map-surface);color:var(--map-ink)}
+html.map-page[data-theme=ancient-iran]:not([data-color-scheme=dark]) .map-choose{background:linear-gradient(125deg,#351448,#593479)}
