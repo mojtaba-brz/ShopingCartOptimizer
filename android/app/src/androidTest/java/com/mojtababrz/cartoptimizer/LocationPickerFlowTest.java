@@ -36,14 +36,16 @@ public class LocationPickerFlowTest {
     @After public void release(){InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);}
     private ActivityScenario<DigikalaActivity> launch()throws Exception{
         ActivityScenario<DigikalaActivity> s=ActivityScenario.launchActivityForResult(new Intent(ApplicationProvider.getApplicationContext(),DigikalaActivity.class).putExtra("query","fixture"));
-        CountDownLatch loaded=new CountDownLatch(1);s.onActivity(a->{WebView web=RetailerFixtures.browser(a);WebViewClient original=web.getWebViewClient();RetailerSession.cancelPendingNavigation(web);web.stopLoading();web.setWebViewClient(new WebViewClient(){
+        CountDownLatch loaded=new CountDownLatch(1);s.onActivity(a->{WebView web=RetailerFixtures.browser(a);WebViewClient original=web.getWebViewClient();RetailerSession.cancelPendingNavigation(web);web.stopLoading();RetailerFixtures.configureOffline(web);web.setWebViewClient(new WebViewClient(){
             public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 String html="<!doctype html><meta charset='utf-8'><div id='root'></div><script>const raw=localStorage.getItem('persist:DKNow');const p=raw?JSON.parse(JSON.parse(raw).address).defaultAddress:{};window.fixtureHydratedAddress=p.addressAddress||'';document.getElementById('root').textContent=window.fixtureHydratedAddress;</script>";
-                return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8)));
+                if("about".equals(r.getUrl().getScheme())||"data".equals(r.getUrl().getScheme()))return null;
+                return r.isForMainFrame()&&DigikalaActivity.retailer(r.getUrl())?RetailerFixtures.htmlResponse(html.getBytes(StandardCharsets.UTF_8)):RetailerFixtures.emptyResponse();
             }
-            public void onPageFinished(WebView v,String url){if(!url.equals(v.getUrl()))return;v.evaluateJavascript("window.fixtureHydratedAddress||''",r->{if(r!=null&&!r.equals("\"\"")&&!r.equals("null"))hydrated.set(r);loaded.countDown();original.onPageFinished(v,url);});}
+            private boolean requested;
+            public void onPageFinished(WebView v,String url){if("about:blank#location-fixture".equals(url)&&!requested){requested=true;v.loadUrl("https://www.digikalajet.com/");return;}if(!DigikalaActivity.retailer(android.net.Uri.parse(url))||!url.equals(v.getUrl()))return;v.evaluateJavascript("typeof window.fixtureHydratedAddress==='string'?window.fixtureHydratedAddress:null",r->{if(r==null||r.equals("null"))return;if(!r.equals("\"\""))hydrated.set(r);loaded.countDown();original.onPageFinished(v,url);});}
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return original.shouldOverrideUrlLoading(v,r);}
-        });web.loadUrl("https://www.digikalajet.com/");});assertTrue(loaded.await(10,TimeUnit.SECONDS));return s;
+        });web.loadUrl("about:blank#location-fixture");});assertTrue("Offline retailer fixture committed",loaded.await(15,TimeUnit.SECONDS));return s;
     }
     private AlertDialog dialog(DigikalaActivity a){try{java.lang.reflect.Field p=DigikalaActivity.class.getDeclaredField("addressPicker");p.setAccessible(true);java.lang.reflect.Field d=JetAddressPicker.class.getDeclaredField("dialog");d.setAccessible(true);return (AlertDialog)d.get(p.get(a));}catch(Exception e){throw new AssertionError(e);}}
     private String response(boolean covered){return "{\"status\":200,\"data\":{\"is_in_service_range\":"+covered+",\"approximate_address\":\"میدان ونک\",\"city_name\":\"تهران\"}}";}
