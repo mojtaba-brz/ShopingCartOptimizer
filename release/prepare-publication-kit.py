@@ -35,11 +35,11 @@ for api in [30,36]:
 
 The included test APK is installable. APK/AAB files in android-candidates are UNSIGNED release candidates requiring owner signing. Do not submit the debug-signed test APK to stores.
 
-Includes Persian/English store copy, original icon/feature graphic, policy draft, owner preflight, lint output, QA records and available native app screenshots using sample list data.
+Includes Persian/English store copy, original icon/feature graphic, privacy policy, owner preflight, lint output, QA records and available native app screenshots using sample list data.
 
-Publication still requires public publisher/support details, a public HTTPS privacy-policy page, owner signing and developer accounts, review of retailer integration/terms and store declarations, and live testing of the actual selected supermarket, location, fees and basket changes. No store submission has been made.
+Publication still requires checking the public privacy-policy URL after merge, verifying owner signing and developer account readiness, review of retailer integration/terms and store declarations, and live testing of the actual selected supermarket, location, fees and basket changes. No store submission has been made.
 
-VALIDATION.json reports actual completed checks, including incomplete coverage; it is not a claim that a failing or unfinished check passed. The policy and publisher fields remain drafts until the owner completes them. See README-fa.md for build/signing instructions and official store references.
+VALIDATION.json reports actual completed checks, including incomplete coverage; it is not a claim that a failing or unfinished check passed. The privacy policy and publisher contact fields are supplied; check the public URL and actual store declarations before submission. See README-fa.md for build/signing instructions and official store references.
 
 Source: https://github.com/mojtaba-brz/ShopingCartOptimizer/tree/main
 """)
