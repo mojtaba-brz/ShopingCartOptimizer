@@ -5,33 +5,49 @@
  const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><h3 class="search-title">نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div>';document.getElementById('tab-results').appendChild(progress);
  const list=progress.querySelector('.parallel-tasks'),count=progress.querySelector('[data-count]'),bar=progress.querySelector('progress'),searchError=progress.querySelector('[data-search-error]'),taskRows=new Map();
  const translate=s=>window.CartwiseI18n?.text(s)||s;
- function clearTasks(){for(const row of taskRows.values())clearTimeout(row.timer);taskRows.clear();list.replaceChildren();list.hidden=true;searchError.hidden=true;}
+ // One animation clock for all task rows; catch up after slow frames.
+ let typingFrame=0;
+ const animating=new Set();
+ function writeRow(row,target){const value=row.chars.slice(0,target).join('');row.shown=target;if(row.node.data!==value)row.node.data=value;}
+ function clearTasks(){if(typingFrame)cancelAnimationFrame(typingFrame);typingFrame=0;animating.clear();taskRows.clear();list.replaceChildren();list.hidden=true;searchError.hidden=true;}
+ function visibleTasks(){return !document.hidden&&!progress.hidden&&!progress.closest('.tab-panel[hidden]');}
+ function animate(now){
+  typingFrame=0;const visible=visibleTasks();
+  for(const row of animating){
+   const target=visible?Math.min(row.chars.length,row.initial+1+Math.floor(Math.max(0,now-row.started)/row.interval)):row.chars.length;
+   if(target!==row.shown)writeRow(row,target);
+   if(target===row.chars.length)animating.delete(row);
+  }
+  if(animating.size)typingFrame=requestAnimationFrame(animate);
+ }
  function typeRow(row,value){
   if(row.value===value)return;
-  clearTimeout(row.timer);
-  const old=Array.from(row.value),chars=Array.from(value);
+  const old=row.chars,chars=Array.from(value);
   let n=0;while(n<row.shown&&n<chars.length&&old[n]===chars[n])n++;
-  row.value=value;row.shown=n;row.el.textContent=chars.slice(0,n).join('');
-  const interval=Math.max(1,Math.round(150*value.trim().split(/\s+/).length/Math.max(1,chars.length)));
-  function tick(){if(row.shown>=chars.length)return;row.el.textContent=chars.slice(0,++row.shown).join('');if(row.shown<chars.length)row.timer=setTimeout(tick,interval);}
-  tick();
+  row.value=value;row.chars=chars;row.initial=n;row.started=performance.now();
+  row.interval=Math.max(1,150*value.trim().split(/\s+/).length/Math.max(1,chars.length));
+  if(!visibleTasks()||matchMedia('(prefers-reduced-motion: reduce)').matches){writeRow(row,chars.length);animating.delete(row);return;}
+  writeRow(row,Math.min(n+1,chars.length));
+  if(row.shown<chars.length){animating.add(row);if(!typingFrame)typingFrame=requestAnimationFrame(animate);}else animating.delete(row);
  }
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){for(const row of animating)writeRow(row,row.chars.length);animating.clear();if(typingFrame)cancelAnimationFrame(typingFrame);typingFrame=0;}});
  function renderTasks(tasks){
   const keep=new Set();
   for(const [index,t] of tasks.entries()){
    if(t.kind==='startup')continue;
    const id=String(t.id??index);keep.add(id);
    let row=taskRows.get(id);
-   if(!row){const el=document.createElement('li');el.dataset.noTranslate='';list.appendChild(el);row={el,value:'',shown:0,timer:0};taskRows.set(id,row);}
+   if(!row){const el=document.createElement('li');el.dataset.noTranslate='';list.appendChild(el);const node=document.createTextNode('');el.appendChild(node);row={el,node,value:'',chars:[],shown:0};taskRows.set(id,row);}
    typeRow(row,t.name+' · '+(t.store||translate('شناسایی فروشگاه‌ها'))+' · '+(window.CartwiseI18n?.number(t.products||0)??(t.products||0))+' '+translate('کالا'));
   }
-  for(const [id,row] of taskRows)if(!keep.has(id)){clearTimeout(row.timer);row.el.remove();taskRows.delete(id);}
+  for(const [id,row] of taskRows)if(!keep.has(id)){animating.delete(row);row.el.remove();taskRows.delete(id);}
   list.hidden=!taskRows.size;
  }
  function renderCount(s){
-  const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;stage.textContent=s.detail||'';
+  const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;const detail=s.detail||'';if(stage.dataset.raw!==detail){stage.dataset.raw=detail;stage.textContent=detail;}
   if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
-  count.textContent=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'');
+  const summary=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'');
+  if(count.dataset.raw!==summary){count.dataset.raw=summary;count.textContent=summary;}
  }
  // One persistent action bar, regardless of which tab is open.
  const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.id='stop-search';cancelButton.className='secondary';cancelButton.textContent='توقف جست‌وجو';cancelButton.hidden=true;document.querySelector('.run-bar').appendChild(cancelButton);
@@ -45,7 +61,7 @@
   if(active&&changed){message('');showTab('results');}
   else if(!active){clearTasks();cancelButton.disabled=false;addressButton.hidden=true;}
  }
- function nativeStatus(s){if(!s||!s.running)return;setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));}
+ function nativeStatus(s){if(!s||!s.running)return;const entering=progress.hidden;if(entering)setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));}
  window.CartwiseSearchProgress={nativeStatus,finish:()=>{setProgress(false);addressButton.hidden=true;cancelButton.disabled=false;}};
  if(window.CartwiseAndroid){
   window.CartwiseRetailer=window.CartwiseAndroid;
