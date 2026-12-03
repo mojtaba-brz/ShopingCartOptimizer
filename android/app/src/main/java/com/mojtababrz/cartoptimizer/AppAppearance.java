@@ -22,7 +22,7 @@ final class AppAppearance {
                 }
             }
             switch(theme(context)){
-                case "ancient-iran": value="amiri";break;
+                case "ancient-iran": value="parastoo";break;
                 case "modern": value="estedad";break;
                 case "traditional": value="parastoo";break;
                 case "rose": value="shabnam";break;
