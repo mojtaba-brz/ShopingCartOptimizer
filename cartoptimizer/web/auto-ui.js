@@ -75,7 +75,7 @@
    if(!title)return;
    let copied=false;
    try{
-     if(typeof window.CartwiseAndroid?.copyProductName==='function')copied=window.CartwiseAndroid.copyProductName(title)===true;
+     if(typeof window.CartwiseRetailer?.copyProductName==='function')copied=window.CartwiseRetailer.copyProductName(title)===true;
      else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(title);copied=true;}
    }catch{}
    button.textContent=copied?'نام کالا کپی شد':'کپی نام کالا ناموفق بود';
