@@ -31,7 +31,7 @@
  function renderCount(s){
   const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;stage.textContent=s.detail||'';
   if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
-  count.textContent=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' صفحهٔ هم‌زمان':'');
+  count.textContent=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'');
  }
  // One persistent action bar, regardless of which tab is open.
  const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.id='stop-search';cancelButton.className='secondary';cancelButton.textContent='توقف جست‌وجو';cancelButton.hidden=true;document.querySelector('.run-bar').appendChild(cancelButton);

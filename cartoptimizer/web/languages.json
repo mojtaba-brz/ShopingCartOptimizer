@@ -43,7 +43,8 @@
       "en": "Automatic (match appearance)",
       "ckb": "خۆکار (بەپێی ڕووکار)",
       "ku": "Bixweber (li gorî dîmenê)",
-      "az-Arab": "آوتوماتیک (گؤرونوشه اویغون)"
+      "az-Arab": "آوتوماتیک (گؤرونوشه اویغون)",
+      "fa": "خودکار (بر اساس ظاهر برنامه)"
     },
     "وزیرمتن": {
       "en": "Vazirmatn",
@@ -127,7 +128,8 @@
       "en": "Thoughtful everyday shopping",
       "ckb": "کڕینی زیرەک بە دڵی تۆ",
       "ku": "Kirîna bi hesab, li gorî te",
-      "az-Arab": "سلیقه‌نیزه اویغون آلیش"
+      "az-Arab": "سلیقه‌نیزه اویغون آلیش",
+      "fa": "خرید به‌صرفه، به سلیقه شما"
     },
     "سوپرمارکت دیجی‌کالا": {
       "en": "Digikala Supermarket",
@@ -169,7 +171,8 @@
       "en": "Your next shop",
       "ckb": "کڕینی داهاتووت",
       "ku": "Kirîna te ya pêş",
-      "az-Arab": "نؤوبتی آلیشینیز"
+      "az-Arab": "نؤوبتی آلیشینیز",
+      "fa": "لیست خرید شما"
     },
     "نام کالا و مقدار مورد نیاز را بنویسید؛ مثلاً برنج ۲ کیلوگرم یا تخم‌مرغ ۶ عدد.": {
       "en": "Enter an item and amount, e.g. 2 kg rice or 6 eggs.",
@@ -295,13 +298,15 @@
       "en": "Checking Digikala Supermarket service at this location…",
       "ckb": "پشکنینی خزمەتگوزاریی دیجی‌کاڵا لەم شوێنە…",
       "ku": "Xizmeta Digikala Supermarket li vî cihî tê kontrolkirin…",
-      "az-Arab": "بو یئرده دیجی‌کالا خیدمتی یوخلانیر…"
+      "az-Arab": "بو یئرده دیجی‌کالا خیدمتی یوخلانیر…",
+      "fa": "در حال بررسی امکان ارسال به این آدرس…"
     },
     "در حال بررسی موقعیت…": {
       "en": "Checking location…",
       "ckb": "پشکنینی شوێن…",
       "ku": "Cih tê kontrolkirin…",
-      "az-Arab": "یئر یوخلانیر…"
+      "az-Arab": "یئر یوخلانیر…",
+      "fa": "در حال بررسی آدرس…"
     },
     "جست‌وجوی کل لیست": {
       "en": "Search entire list",
@@ -349,37 +354,43 @@
       "en": "Starting the browser engine…",
       "ckb": "دەستپێکردنی بزوێنەری وێبگەڕ…",
       "ku": "Motora gerokê dest pê dike…",
-      "az-Arab": "براوزر موتورونا باشلانیر…"
+      "az-Arab": "براوزر موتورونا باشلانیر…",
+      "fa": "در حال اتصال به فروشگاه…"
     },
     "در حال باز کردن مرورگر جست‌وجو…": {
       "en": "Opening the search browser…",
       "ckb": "کردنەوەی وێبگەڕی گەڕان…",
       "ku": "Geroka lêgerînê vedike…",
-      "az-Arab": "آختاریش براوزری آچیلیر…"
+      "az-Arab": "آختاریش براوزری آچیلیر…",
+      "fa": "در حال باز کردن فروشگاه…"
     },
     "در حال آماده‌سازی موقعیت و صفحه‌های سوپرمارکت دیجی‌کالا…": {
       "en": "Preparing Digikala Supermarket location and pages…",
       "ckb": "ئامادەکردنی شوێن و پەڕەکانی دیجی‌کاڵا…",
       "ku": "Cih û rûpelên Digikala Supermarket amade dike…",
-      "az-Arab": "دیجی‌کالا یئری و صفحه‌لری حاضیرلانیر…"
+      "az-Arab": "دیجی‌کالا یئری و صفحه‌لری حاضیرلانیر…",
+      "fa": "در حال بررسی آدرس و آماده شدن فروشگاه…"
     },
     "بارگیری صفحهٔ سوپرمارکت دیجی‌کالا": {
       "en": "Loading Digikala Supermarket page",
       "ckb": "بارکردنی پەڕەی دیجی‌کاڵا",
       "ku": "Rûpela Digikala Supermarket bar dike",
-      "az-Arab": "دیجی‌کالا صفحه‌سی یوکلنیر"
+      "az-Arab": "دیجی‌کالا صفحه‌سی یوکلنیر",
+      "fa": "در حال باز شدن سوپرمارکت دیجی‌کالا"
     },
     "در انتظار آماده شدن صفحهٔ سوپرمارکت دیجی‌کالا": {
       "en": "Waiting for Digikala Supermarket to load",
       "ckb": "چاوەڕێی ئامادەبوونی دیجی‌کاڵا",
       "ku": "Li benda amadekirina Digikala Supermarket e",
-      "az-Arab": "دیجی‌کالا صفحه‌سینین حاضیرلانماسینی گؤزلَییر"
+      "az-Arab": "دیجی‌کالا صفحه‌سینین حاضیرلانماسینی گؤزلَییر",
+      "fa": "منتظر پاسخ سوپرمارکت دیجی‌کالا"
     },
     "تلاش دوباره برای راه‌اندازی": {
       "en": "Retrying startup",
       "ckb": "هەوڵی نوێ بۆ دەستپێکردن",
       "ku": "Destpêkirinê dîsa diceribîne",
-      "az-Arab": "باشلاتما یئنی‌دن یوخلانیر"
+      "az-Arab": "باشلاتما یئنی‌دن یوخلانیر",
+      "fa": "در حال تلاش دوباره…"
     },
     "صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.": {
       "en": "Digikala Supermarket is ready to search.",
@@ -397,7 +408,8 @@
       "en": "Finding shops",
       "ckb": "دۆزینەوەی فرۆشگاکان",
       "ku": "Dikanan dibîne",
-      "az-Arab": "ماغازالار تاپیلیر"
+      "az-Arab": "ماغازالار تاپیلیر",
+      "fa": "پیدا کردن فروشگاه‌ها"
     },
     "آماده‌سازی صفحه": {
       "en": "Preparing page",
@@ -409,7 +421,8 @@
       "en": "Parallel tasks",
       "ckb": "ئەرکە هاوکاتەکان",
       "ku": "Karên hevdem",
-      "az-Arab": "پارالل ایشلر"
+      "az-Arab": "پارالل ایشلر",
+      "fa": "جست‌وجوهای در حال انجام"
     },
     "مرورگر": {
       "en": "Browser",
@@ -421,13 +434,15 @@
       "en": "parallel pages",
       "ckb": "پەڕەی هاوکات",
       "ku": "rûpelên hevdem",
-      "az-Arab": "پارالل صفحه"
+      "az-Arab": "پارالل صفحه",
+      "fa": "جست‌وجوی هم‌زمان"
     },
     "صفحه در حال آماده‌سازی": {
       "en": "pages starting",
       "ckb": "پەڕە لە ئامادەکردندان",
       "ku": "rûpel tên amadekirin",
-      "az-Arab": "صفحه حاضیرلانیر"
+      "az-Arab": "صفحه حاضیرلانیر",
+      "fa": "در حال باز شدن فروشگاه"
     },
     "صفحه بررسی شد": {
       "en": "Page checked",
@@ -445,7 +460,8 @@
       "en": "Finding products and shops",
       "ckb": "دۆزینەوەی کاڵا و فرۆشگا",
       "ku": "Berhem û dikanan dibîne",
-      "az-Arab": "ماللار و ماغازالار تاپیلیر"
+      "az-Arab": "ماللار و ماغازالار تاپیلیر",
+      "fa": "پیدا کردن کالاها و فروشگاه‌ها"
     },
     "نتیجه خرید": {
       "en": "Shopping results",
@@ -457,13 +473,15 @@
       "en": "Better choices by unit price",
       "ckb": "هەڵبژاردنی باشتر بە نرخی یەکە",
       "ku": "Hilbijartina baştir bi bihayê yekîneyê",
-      "az-Arab": "واحد قییمتی ایله یاخشی سئچیم"
+      "az-Arab": "واحد قییمتی ایله یاخشی سئچیم",
+      "fa": "سبد پیشنهادی شما"
     },
     "مقایسه بر پایه قیمت هر کیلو، لیتر یا عدد؛ مقدار خرید و مبلغ پرداخت جداگانه نمایش داده می‌شوند.": {
       "en": "Compare unit prices, then review quantities and total cost.",
       "ckb": "نرخی یەکە بەراورد بکە، پاشان بڕ و کۆی نرخ ببینە.",
       "ku": "Bihayê yekîneyê berawird bike, paşê mîqdar û tevahî bibîne.",
-      "az-Arab": "واحد قییمتینی موقایسه ائدین، سونرا میقدار و جمعی یوخلایین."
+      "az-Arab": "واحد قییمتینی موقایسه ائدین، سونرا میقدار و جمعی یوخلایین.",
+      "fa": "قیمت هر کیلو، لیتر یا عدد مقایسه می‌شود. تعداد و مبلغ خرید را جداگانه می‌بینید."
     },
     "سبد دلخواه شما": {
       "en": "Your basket preferences",
@@ -505,7 +523,8 @@
       "en": "Update optimization",
       "ckb": "نوێکردنەوەی باشترین سەبەتە",
       "ku": "Sepetê nûve bike",
-      "az-Arab": "بهینه‌لشدیرمه‌نی یئنیله"
+      "az-Arab": "بهینه‌لشدیرمه‌نی یئنیله",
+      "fa": "محاسبه دوباره سبد"
     },
     "سبد کامل با این انتخاب‌ها پیدا نشد.": {
       "en": "No complete basket matches these choices.",
@@ -523,19 +542,22 @@
       "en": "Some items need review",
       "ckb": "هەندێک کاڵا پێویستی بە پشکنینە",
       "ku": "Hin tişt pêdivî bi kontrolê ne",
-      "az-Arab": "بعضی ماللار یوخلانمالیدیر"
+      "az-Arab": "بعضی ماللار یوخلانمالیدیر",
+      "fa": "چند کالا هنوز نیاز به بررسی دارند."
     },
     "ترکیب کامل در این حالت یافت نشد": {
       "en": "No complete basket in this mode",
       "ckb": "لەم دۆخەدا سەبەتەی تەواو نەدۆزرایەوە",
       "ku": "Di vê awayê de sepeta temam nehat dîtin",
-      "az-Arab": "بو حالدا تام سبد تاپیلمادی"
+      "az-Arab": "بو حالدا تام سبد تاپیلمادی",
+      "fa": "با این روش سبد کامل پیدا نشد."
     },
     "ترکیب کامل در سقف فعلی یافت نشد": {
       "en": "No complete basket within the current limit",
       "ckb": "لە سنووری ئێستادا سەبەتەی تەواو نییە",
       "ku": "Di sînorê niha de sepeta temam tune",
-      "az-Arab": "ایندیکی حددَه تام سبد تاپیلمادی"
+      "az-Arab": "ایندیکی حددَه تام سبد تاپیلمادی",
+      "fa": "با تعداد فروشگاه‌های مجاز، سبد کامل پیدا نشد."
     },
     "مقایسهٔ قیمت واحد و سبدهای فروشگاه‌ها": {
       "en": "Unit prices and shop baskets",
@@ -553,25 +575,29 @@
       "en": "Partial results",
       "ckb": "ئەنجامی ناتەواو",
       "ku": "Encamên netemam",
-      "az-Arab": "تام اولمایان نتیجه"
+      "az-Arab": "تام اولمایان نتیجه",
+      "fa": "بررسی هنوز کامل نیست"
     },
     "مبلغ معلوم؛ بخشی از هزینه‌ها نامعلوم است": {
       "en": "Known amount; some fees are unknown",
       "ckb": "بڕی زانراو؛ هەندێک تێچوو نادیارە",
       "ku": "Mîqdara zanîn; hin lêçûn nenas in",
-      "az-Arab": "بیلینن مبلغ؛ بعضی خَرجلر بیلینمیر"
+      "az-Arab": "بیلینن مبلغ؛ بعضی خَرجلر بیلینمیر",
+      "fa": "مبلغ فعلی؛ بعضی هزینه‌ها هنوز مشخص نیستند."
     },
     "مبلغ معلوم؛ هزینهٔ نامعلوم اضافه نشده": {
       "en": "Known amount; unknown fees excluded",
       "ckb": "بڕی زانراو؛ تێچووی نادیار زیاد نەکراوە",
       "ku": "Mîqdara zanîn; lêçûna nenas nehat zêdekirin",
-      "az-Arab": "بیلینن مبلغ؛ بیلینمه‌ین خَرج آرتیریلماییب"
+      "az-Arab": "بیلینن مبلغ؛ بیلینمه‌ین خَرج آرتیریلماییب",
+      "fa": "مبلغ فعلی؛ هزینه‌های نامشخص حساب نشده‌اند."
     },
     "برآورد قیمت و هزینه‌های خوانده‌شده": {
       "en": "Estimated price including known fees",
       "ckb": "نرخی خەمڵێنراو لەگەڵ تێچووی زانراو",
       "ku": "Bihayê texmînî bi lêçûnên zanîn",
-      "az-Arab": "بیلینن خَرجلرله تخمینی قییمت"
+      "az-Arab": "بیلینن خَرجلرله تخمینی قییمت",
+      "fa": "مبلغ تقریبی با هزینه‌های مشخص"
     },
     "مبلغ سبد مطابق سوپرمارکت دیجی‌کالا": {
       "en": "Matched Digikala Supermarket basket total",
@@ -583,13 +609,15 @@
       "en": "Comparable items total",
       "ckb": "کۆی کاڵا بەراوردکراوەکان",
       "ku": "Tevahiya tiştên têne berawirdkirin",
-      "az-Arab": "موقایسه اولونان ماللارین جمعی"
+      "az-Arab": "موقایسه اولونان ماللارین جمعی",
+      "fa": "جمع قیمت کالاهای قابل مقایسه"
     },
     "برآورد؛ قیمت پس از شگفت‌انگیز نامعلوم است": {
       "en": "Estimate; price after the deal is unknown",
       "ckb": "خەمڵاندن؛ نرخ دوای ئۆفەر نادیارە",
       "ku": "Texmîn; bihayê piştî derfetê nenas e",
-      "az-Arab": "تخمین؛ اؤزل اندیریمدن سونرا قییمت بیلینمیر"
+      "az-Arab": "تخمین؛ اؤزل اندیریمدن سونرا قییمت بیلینمیر",
+      "fa": "مبلغ تقریبی؛ قیمت پس از پایان تخفیف مشخص نیست."
     },
     "قیمت‌ها و هزینه‌ها": {
       "en": "Prices and fees",
@@ -601,7 +629,8 @@
       "en": "Refresh prices and fees",
       "ckb": "نوێکردنەوەی نرخ و تێچوو",
       "ku": "Biha û lêçûnan nûve bike",
-      "az-Arab": "قییمت و خَرجلری یئنیله"
+      "az-Arab": "قییمت و خَرجلری یئنیله",
+      "fa": "به‌روزرسانی خودکار قیمت‌ها و هزینه‌ها"
     },
     "نتیجه خرید اینجا نمایش داده می‌شود.": {
       "en": "Your basket will appear here.",
@@ -613,7 +642,8 @@
       "en": "Add your list and address. The app takes it from there.",
       "ckb": "لیست و ناونیشان بنووسە؛ بەرنامە کارەکە تەواو دەکات.",
       "ku": "Lîste û navnîşanê binivîse; sepan berdewam dike.",
-      "az-Arab": "لیست و آدرسی یازین؛ قالان ایشی پروقرام گؤره‌جک."
+      "az-Arab": "لیست و آدرسی یازین؛ قالان ایشی پروقرام گؤره‌جک.",
+      "fa": "لیست خرید و آدرس را وارد کنید، سپس جست‌وجو را بزنید."
     },
     "لیست خرید خالی است": {
       "en": "Your list is empty",
@@ -655,13 +685,15 @@
       "en": "Make Sabadchin yours",
       "ckb": "سەبەدچین بە دڵی خۆت",
       "ku": "Sabadçîn li gorî te",
-      "az-Arab": "سبدچینی اؤزونوزون ائدین"
+      "az-Arab": "سبدچینی اؤزونوزون ائدین",
+      "fa": "ظاهر سبدچین"
     },
     "ظاهر دلخواه روی همین گوشی ذخیره می‌شود.": {
       "en": "Your preferences are remembered on this device.",
       "ckb": "هەڵبژاردنەکانت لەم ئامێرە دەمێننەوە.",
       "ku": "Vebijêrkên te li ser vê amûrê tên parastin.",
-      "az-Arab": "سئچیم‌لرینیز بو دستگاهدا ساقلانیر."
+      "az-Arab": "سئچیم‌لرینیز بو دستگاهدا ساقلانیر.",
+      "fa": "تنظیمات ظاهر روی همین دستگاه ذخیره می‌شود."
     },
     "ظاهر برنامه": {
       "en": "Appearance",
@@ -691,19 +723,22 @@
       "en": "Quiet, clear and focused",
       "ckb": "ئارام و ڕوون و سادە",
       "ku": "Aram, zelal û sade",
-      "az-Arab": "آرام، آیدین و ساده"
+      "az-Arab": "آرام، آیدین و ساده",
+      "fa": "ساده و روشن"
     },
     "آرام، منظم و الهام‌گرفته از Windows 11": {
       "en": "Calm and structured, inspired by Windows 11",
       "ckb": "ئارام و ڕێکخراو، لە Windows 11 وەرگیراو",
       "ku": "Aram û rêkûpêk, ji Windows 11 îlhamgirtî",
-      "az-Arab": "آرام و منظم، Windows 11‌دن ایلهام‌لانان"
+      "az-Arab": "آرام و منظم، Windows 11‌دن ایلهام‌لانان",
+      "fa": "شبیه ویندوز ۱۱"
     },
     "ایوان، کاشی فیروزه‌ای و رنگ خاک": {
       "en": "Courtyards, turquoise tiles and earth tones",
       "ckb": "هەیوان، کاشی شین و ڕەنگی خاک",
       "ku": "Hewş, kaşiyên şîn û rengên axê",
-      "az-Arab": "ایوان، فیروزه‌ای کاشی و تورپاق رنگلری"
+      "az-Arab": "ایوان، فیروزه‌ای کاشی و تورپاق رنگلری",
+      "fa": "با طرح و رنگ سنتی ایرانی"
     },
     "انتخاب‌های دستی": {
       "en": "Manual choices",
@@ -715,31 +750,36 @@
       "en": "When changing optimization mode",
       "ckb": "لە گۆڕینی شێوازی هەڵبژاردندا",
       "ku": "Dema guhertina awayê hilbijartinê",
-      "az-Arab": "بهینه‌لشدیرمه حالینی دَییشَنده"
+      "az-Arab": "بهینه‌لشدیرمه حالینی دَییشَنده",
+      "fa": "هنگام تغییر روش انتخاب سبد"
     },
     "هر بار بپرس": {
       "en": "Ask every time",
       "ckb": "هەموو جارێک بپرسە",
       "ku": "Her car bipirse",
-      "az-Arab": "هر دفعه سوروش"
+      "az-Arab": "هر دفعه سوروش",
+      "fa": "هر بار از من بپرس"
     },
     "همیشه انتخاب‌های من حفظ شوند": {
       "en": "Always keep my choices",
       "ckb": "هەمیشە هەڵبژاردنەکانم بپارێزە",
       "ku": "Her gav hilbijartinên min biparêze",
-      "az-Arab": "سئچیم‌لریمی همیشه ساخلا"
+      "az-Arab": "سئچیم‌لریمی همیشه ساخلا",
+      "fa": "همیشه انتخاب‌های من را نگه دار"
     },
     "همیشه بازنشانی و دوباره بهینه‌سازی کن": {
       "en": "Always reset and optimize again",
       "ckb": "هەمیشە نوێ هەڵبژێرەوە",
       "ku": "Her gav ji nû ve hilbijêre",
-      "az-Arab": "همیشه یئنی‌دن بهینه‌لشدیر"
+      "az-Arab": "همیشه یئنی‌دن بهینه‌لشدیر",
+      "fa": "همیشه کالاها را دوباره انتخاب کن"
     },
     "این تنظیم شامل انتخاب کالا و تعداد بسته‌های تغییر داده‌شده است؛ لیست خرید شما پاک نمی‌شود.": {
       "en": "This applies to product and package choices, not your shopping list.",
       "ckb": "ئەمە بۆ کاڵا و ژمارەی پاکەتەکانە؛ لیستی کڕین ناسڕێتەوە.",
       "ku": "Ev ji bo berhem û paketan e; lîsteya te nayê jêbirin.",
-      "az-Arab": "بو تنظیم مال و بسته سئچیمینه آیددیر؛ آلیش لیستینیز سیلینمیر."
+      "az-Arab": "بو تنظیم مال و بسته سئچیمینه آیددیر؛ آلیش لیستینیز سیلینمیر.",
+      "fa": "این تنظیم فقط روی کالاها و تعداد بسته‌های انتخابی اثر دارد. لیست خرید پاک نمی‌شود."
     },
     "درباره سبدچین": {
       "en": "About Sabadchin",
@@ -751,7 +791,8 @@
       "en": "An independent shopping planner. Final prices and stock come from the shop. This app does not place orders or payments.",
       "ckb": "بەرنامەیەکی سەربەخۆی کڕینە. نرخ و کۆگای کۆتایی لەلایەن فرۆشگاوە دیاری دەکرێت. داوا و پارەدان تۆمار ناکات.",
       "ku": "Planerê kirînê yê serbixwe ye. Biha û stokê dawî dikan diyar dike. Sipariş an dravdanê tomar nake.",
-      "az-Arab": "موستقیل آلیش پلانلاشدیریجیسی. سون قییمت و مووجودلوغو ماغازا معین ائدیر. سیفاریش یا اؤده‌مه قئید ائتمیر."
+      "az-Arab": "موستقیل آلیش پلانلاشدیریجیسی. سون قییمت و مووجودلوغو ماغازا معین ائدیر. سیفاریش یا اؤده‌مه قئید ائتمیر.",
+      "fa": "سبدچین برنامه مستقلی برای مقایسه قیمت‌هاست و به سوپرمارکت دیجی‌کالا وابسته نیست. قیمت و موجودی نهایی را فروشگاه تعیین می‌کند. برنامه سفارش ثبت نمی‌کند و پرداختی انجام نمی‌دهد."
     },
     "حریم خصوصی شما": {
       "en": "Your privacy",
@@ -919,13 +960,15 @@
       "en": "Extra quantity; manual choice",
       "ckb": "بڕی زیاتر؛ هەڵبژاردنی دەستی",
       "ku": "Mîqdara zêde; hilbijartina destî",
-      "az-Arab": "آرتیق میقدار؛ ال ایله سئچیم"
+      "az-Arab": "آرتیق میقدار؛ ال ایله سئچیم",
+      "fa": "بیشتر از مقدار درخواستی (انتخاب شما)"
     },
     "واحد با درخواست شما سازگار نیست": {
       "en": "Unit does not match your request",
       "ckb": "یەکە لەگەڵ داواکاریی تۆ ناگوندیجی‌کاڵا",
       "ku": "Yekîne bi daxwaza te re nagunce",
-      "az-Arab": "واحد ایسته‌یینیزه اویغون دئییل"
+      "az-Arab": "واحد ایسته‌یینیزه اویغون دئییل",
+      "fa": "واحد اندازه‌گیری این کالا با درخواست شما فرق دارد."
     },
     "گزینه‌ای با این عبارت پیدا نشد.": {
       "en": "No matching choices found.",
@@ -943,13 +986,15 @@
       "en": "Suggested match; check the title",
       "ckb": "هاوتای پێشنیارکراو؛ ناوەکە بپشکنە",
       "ku": "Hevhatina pêşniyarkirî; navê kontrol bike",
-      "az-Arab": "تکلیف اولونان اویغونلوخ؛ آدی یوخلایین"
+      "az-Arab": "تکلیف اولونان اویغونلوخ؛ آدی یوخلایین",
+      "fa": "کالای مشابه؛ نام آن را بررسی کنید."
     },
     "برای مقایسه قابل اتکا، کالا یا اندازه مناسب پیدا نشد.": {
       "en": "No suitable product or size found.",
       "ckb": "کاڵا یان قەبارەی گونجاو نەدۆزرایەوە.",
       "ku": "Berhem an mezinahiya guncaw nehat dîtin.",
-      "az-Arab": "اویغون مال یا اؤلچو تاپیلمادی."
+      "az-Arab": "اویغون مال یا اؤلچو تاپیلمادی.",
+      "fa": "کالا یا اندازه مناسبی برای مقایسه پیدا نشد."
     },
     "دیدن و بررسی گزینه‌ها": {
       "en": "Review alternatives",
@@ -961,13 +1006,15 @@
       "en": "What about your manual choices?",
       "ckb": "هەڵبژاردنە دەستییەکان چی لێ بکرێت؟",
       "ku": "Bi hilbijartinên te yên destî çi bikin?",
-      "az-Arab": "ال ایله سئچیم‌لرینیز نه اولسون؟"
+      "az-Arab": "ال ایله سئچیم‌لرینیز نه اولسون؟",
+      "fa": "انتخاب‌های شما حفظ شوند؟"
     },
     "کالاها و تعداد بسته‌هایی که خودتان تغییر داده‌اید، حفظ شوند یا برنامه دوباره آن‌ها را انتخاب کند؟": {
       "en": "Keep your product and package choices, or let the app choose again?",
       "ckb": "کاڵا و ژمارەی پاکەتەکانی خۆت بپارێزین، یان بەرنامە دووبارە هەڵبژێرێت؟",
       "ku": "Hilbijartinên te biparêzin, an sepan dîsa hilbijêre?",
-      "az-Arab": "مال و بسته سئچیم‌لرینیز قالسین، یا پروقرام یئنی‌دن سئچسین؟"
+      "az-Arab": "مال و بسته سئچیم‌لرینیز قالسین، یا پروقرام یئنی‌دن سئچسین؟",
+      "fa": "کالاها و تعداد بسته‌هایی را که تغییر داده‌اید نگه داریم یا برنامه دوباره آن‌ها را انتخاب کند؟"
     },
     "دوباره نپرس": {
       "en": "Don't ask again",
@@ -979,7 +1026,8 @@
       "en": "Reset and optimize",
       "ckb": "نوێکردنەوە و باشکردن",
       "ku": "Ji nû ve hilbijêre",
-      "az-Arab": "یئنی‌دن بهینه‌لشدیر"
+      "az-Arab": "یئنی‌دن بهینه‌لشدیر",
+      "fa": "انتخاب دوباره کالاها"
     },
     "حفظ انتخاب‌های من": {
       "en": "Keep my choices",
@@ -1051,25 +1099,29 @@
       "en": "Regular price; no discount found",
       "ckb": "نرخی ئاسایی؛ داشکاندن نەدۆزرایەوە",
       "ku": "Bihayê asayî; daxistin nehat dîtin",
-      "az-Arab": "عادی قییمت؛ اندیریم تاپیلمادی"
+      "az-Arab": "عادی قییمت؛ اندیریم تاپیلمادی",
+      "fa": "قیمت عادی؛ تخفیفی پیدا نشد."
     },
     "قیمت عادی در صفحه خوانده نشد": {
       "en": "Regular price not available",
       "ckb": "نرخی ئاسایی بەردەست نییە",
       "ku": "Bihayê asayî ne amade ye",
-      "az-Arab": "عادی قییمت آلینمادی"
+      "az-Arab": "عادی قییمت آلینمادی",
+      "fa": "قیمت عادی مشخص نیست."
     },
     "قیمت خوانده نشد؛ مبلغ بعدی برآوردی است": {
       "en": "Next price unavailable; estimate only",
       "ckb": "نرخی دواتر نادیارە؛ تەنها خەمڵاندنە",
       "ku": "Bihayê piştre nenas e; tenê texmîn e",
-      "az-Arab": "سونراکی قییمت بیلینمیر؛ تخمیندیر"
+      "az-Arab": "سونراکی قییمت بیلینمیر؛ تخمیندیر",
+      "fa": "قیمت مشخص نیست؛ مبلغ بعدی تقریبی است."
     },
     "قیمت پس از شگفت‌انگیز خوانده نشده؛ مبلغ این قلم برآوردی است.": {
       "en": "Post-deal price unknown; this item is estimated.",
       "ckb": "نرخ دوای ئۆفەر نادیارە؛ ئەم کاڵایە خەمڵێنراوە.",
       "ku": "Bihayê piştî derfetê nenas e; ev tişt texmînî ye.",
-      "az-Arab": "اؤزل اندیریمدن سونرا قییمت بیلینمیر؛ بو مال تخمیندیر."
+      "az-Arab": "اؤزل اندیریمدن سونرا قییمت بیلینمیر؛ بو مال تخمیندیر.",
+      "fa": "قیمت بعد از پایان تخفیف شگفت‌انگیز مشخص نیست؛ مبلغ این کالا تقریبی است."
     },
     "شگفت‌انگیز": {
       "en": "Amazing deal",
@@ -1099,7 +1151,8 @@
       "en": "(from discount components)",
       "ckb": "(لە پێکهاتەکانی داشکاندن)",
       "ku": "(ji beşên daxistinê)",
-      "az-Arab": "(اندیریم بؤلوملریندن)"
+      "az-Arab": "(اندیریم بؤلوملریندن)",
+      "fa": "(محاسبه‌شده از تخفیف‌ها)"
     },
     "بسته": {
       "en": "package",
@@ -1129,7 +1182,8 @@
       "en": "equivalent two-ply sheets in the pack",
       "ckb": "پەڕەی هاوتای دووچین لە پاکەتدا",
       "ku": "pelên du-tebeqeyî yên hevta di paketê de",
-      "az-Arab": "بسته‌ده ایکی‌قاتلی ورق معادلی"
+      "az-Arab": "بسته‌ده ایکی‌قاتلی ورق معادلی",
+      "fa": "تعداد کل برگ‌های دولا در بسته"
     },
     "با شگفت‌انگیز": {
       "en": "at amazing price",
@@ -1141,7 +1195,8 @@
       "en": "at post-deal price; average",
       "ckb": "بە نرخی دوای ئۆفەر؛ تێکڕا",
       "ku": "bi bihayê piştî derfetê; navîn",
-      "az-Arab": "پای سونراسی قییمتی؛ اورتا"
+      "az-Arab": "پای سونراسی قییمتی؛ اورتا",
+      "fa": "میانگین قیمت با احتساب قیمت پس از سهمیه تخفیف"
     },
     "بیشتر از مقدار درخواستی": {
       "en": "Above requested quantity",
@@ -1183,13 +1238,15 @@
       "en": "results read",
       "ckb": "ئەنجام خوێندراوەتەوە",
       "ku": "encam hatine xwendin",
-      "az-Arab": "اوخونموش نتیجه"
+      "az-Arab": "اوخونموش نتیجه",
+      "fa": "نتیجه جست‌وجو"
     },
     "فروشگاه شناسایی‌شده": {
       "en": "shops found",
       "ckb": "فرۆشگا دۆزراوەتەوە",
       "ku": "dikan hatine dîtin",
-      "az-Arab": "تاپیلان ماغازا"
+      "az-Arab": "تاپیلان ماغازا",
+      "fa": "فروشگاه پیدا شده"
     },
     "از": {
       "en": "of",
@@ -1285,7 +1342,8 @@
       "en": "Estimate including known fees",
       "ckb": "خەمڵاندن لەگەڵ تێچووی زانراو",
       "ku": "Texmîn bi lêçûnên zanîn",
-      "az-Arab": "بیلینن خَرجلرله تخمین"
+      "az-Arab": "بیلینن خَرجلرله تخمین",
+      "fa": "مبلغ تقریبی با هزینه‌های مشخص"
     },
     "برآورد این قلم": {
       "en": "estimated item total",
@@ -1315,19 +1373,22 @@
       "en": "Separate orders have separate fees. Confirm the next order’s deal allowance and total at the shop.",
       "ckb": "هەر داوایەک تێچووی خۆی هەیە؛ بەش و کۆی داوای دواتر لە فرۆشگا پشتڕاست بکەوە.",
       "ku": "Her sipariş lêçûna xwe heye. Para derfetê û tevahiya siparişê li dikanê piştrast bike.",
-      "az-Arab": "هر سیفاریشین آیری خَرجی وار؛ نؤوبتی سیفاریشین پایینی و جمعینی ماغازادا تصدیق ائدین."
+      "az-Arab": "هر سیفاریشین آیری خَرجی وار؛ نؤوبتی سیفاریشین پایینی و جمعینی ماغازادا تصدیق ائدین.",
+      "fa": "هر سفارش هزینه جداگانه دارد. تخفیف و مبلغ نهایی سفارش بعدی باید در فروشگاه تأیید شوند."
     },
     "تا روشن شدن هزینه‌های نامعلوم، ارزان‌تر بودن مبلغ نهایی این پیشنهاد قابل تأیید نیست.": {
       "en": "Final savings cannot be confirmed until all fees are known.",
       "ckb": "تا هەموو تێچووەکان دیار نەبن، پاشەکەوتی کۆتایی پشتڕاست نابێتەوە.",
       "ku": "Heta hemû lêçûn ne diyar bin, teserûfa dawî nayê piştrastkirin.",
-      "az-Arab": "بوتون خَرجلر بیلینه‌نه‌دَک سون اوجوزلوق تصدیق اولونمور."
+      "az-Arab": "بوتون خَرجلر بیلینه‌نه‌دَک سون اوجوزلوق تصدیق اولونمور.",
+      "fa": "تا وقتی همه هزینه‌ها مشخص نباشند، نمی‌توان گفت این پیشنهاد ارزان‌تر است."
     },
     "قیمت پس از شگفت‌انگیز برای بعضی اقلام نامعلوم است؛ مبلغ نهایی این پیشنهاد تأیید نشده است.": {
       "en": "Some post-deal prices are unknown; the total is unconfirmed.",
       "ckb": "هەندێک نرخ دوای ئۆفەر نادیارە؛ کۆی کۆتایی پشتڕاست نەکراوەتەوە.",
       "ku": "Hin bihayên piştî derfetê nenas in; tevahiya dawî ne piştrast e.",
-      "az-Arab": "بعضی اؤزل اندیریم سونراسی قییمت‌لر بیلینمیر؛ جمع تصدیق اولونماییب."
+      "az-Arab": "بعضی اؤزل اندیریم سونراسی قییمت‌لر بیلینمیر؛ جمع تصدیق اولونماییب.",
+      "fa": "قیمت بعضی کالاها بعد از پایان تخفیف شگفت‌انگیز مشخص نیست؛ مبلغ نهایی هنوز تأیید نشده است."
     },
     "سوپرمارکت": {
       "en": "Supermarket",
@@ -1507,7 +1568,8 @@
       "en": "Reused valid results; no repeat search needed.",
       "ckb": "ئەنجامە دروستەکانی پێشوو بەکارهاتن؛ گەڕانی نوێ پێویست نەبوو.",
       "ku": "Encamên derbasdar hatin bikaranîn; lêgerîna nû ne pêwîst bû.",
-      "az-Arab": "قابیل نتیجه‌لر ایستیفاده اولوندو؛ تکرار آختاریش لازم اولمادی."
+      "az-Arab": "قابیل نتیجه‌لر ایستیفاده اولوندو؛ تکرار آختاریش لازم اولمادی.",
+      "fa": "نتایج قبلی هنوز معتبرند و نیازی به جست‌وجوی دوباره نیست."
     },
     "نتایج فروشگاه ناقص است. دوباره تلاش کنید.": {
       "en": "Shop results could not be read. Try again.",
@@ -1549,7 +1611,8 @@
       "en": "Stop the current search first.",
       "ckb": "سەرەتا گەڕانی ئێستا بوەستێنە.",
       "ku": "Pêşî lêgerîna niha rawestîne.",
-      "az-Arab": "اؤنجە ایندیکی آختاریشی دایاندیرین."
+      "az-Arab": "اؤنجە ایندیکی آختاریشی دایاندیرین.",
+      "fa": "ابتدا جست‌وجوی فعلی را متوقف کنید."
     },
     "ارتباط با برنامه کامل نشد.": {
       "en": "Could not connect to the app.",
@@ -1603,7 +1666,8 @@
       "en": "Clear the list, address, settings and Digikala Supermarket session? Backup files are kept.",
       "ckb": "لیست، ناونیشان، ڕێکخستن و دانیشتنی دیجی‌کاڵا بسڕێنەوە؟ فایلە پاشەکەوتەکان دەمێننەوە.",
       "ku": "Lîste, navnîşan, mîheng û daniştina Digikala Supermarket paqij bibin? Kopiyên ewle tên parastin.",
-      "az-Arab": "لیست، آدرس، تنظیملر و دیجی‌کالا نشست سیلینسین؟ یئدک فایللار قالیر."
+      "az-Arab": "لیست، آدرس، تنظیملر و دیجی‌کالا نشست سیلینسین؟ یئدک فایللار قالیر.",
+      "fa": "لیست خرید، آدرس، تنظیمات و اطلاعات ورود دیجی‌کالا از برنامه پاک شوند؟ فایل‌های پشتیبان حذف نمی‌شوند."
     },
     "بزرگ‌نمایی": {
       "en": "Zoom in",
@@ -1639,13 +1703,15 @@
       "en": "Search time limit reached; showing checked results.",
       "ckb": "کاتی گەڕان تەواو بوو؛ ئەنجامە پشکنراوەکان نیشان دەدرێن.",
       "ku": "Dema lêgerînê qediya; encamên kontrolkirî tên nîşandan.",
-      "az-Arab": "آختاریش واختی بیتدی؛ یوخلانمیش نتیجه‌لر گؤستریلیر."
+      "az-Arab": "آختاریش واختی بیتدی؛ یوخلانمیش نتیجه‌لر گؤستریلیر.",
+      "fa": "زمان جست‌وجو تمام شد. نتیجه‌هایی که تا اینجا پیدا شده‌اند نمایش داده می‌شوند."
     },
     "موتور مرورگر ظرف ۲۰ ثانیه پاسخ نداد؛ راه‌اندازی جست‌وجو متوقف شد.": {
       "en": "The browser engine did not respond within 20 seconds. Search startup stopped.",
       "ckb": "بزوێنەری وێبگەڕ لە ٢٠ چرکەدا وەڵامی نەدایەوە؛ دەستپێکردن وەستا.",
       "ku": "Motora gerokê di 20 çirkeyan de bersiv neda; destpêkirin rawestiya.",
-      "az-Arab": "براوزر موتورو ۲۰ ثانیه‌ده جواب وئرمه‌دی؛ آختاریشین باشلانماسی دایاندی."
+      "az-Arab": "براوزر موتورو ۲۰ ثانیه‌ده جواب وئرمه‌دی؛ آختاریشین باشلانماسی دایاندی.",
+      "fa": "فروشگاه در ۲۰ ثانیه پاسخ نداد. جست‌وجو شروع نشد."
     },
     "اطلاعات بیشتر": {
       "en": "More information",
@@ -1663,7 +1729,8 @@
       "en": "Sabadchin has no advertising or data-collection service. It does not read your shop password or sign-in token.",
       "ckb": "سەبەدچین ڕیکلام یان سیستەمی کۆکردنەوەی زانیاری نییە. وشەی نهێنی یان تۆکنی چوونەژوورەوە ناخوێنێتەوە.",
       "ku": "Sabadçîn reklam an servîsa berhevkirina daneyan nîne. Şîfre an tokena têketina te naxwîne.",
-      "az-Arab": "سبدچینده تبلیغات یا معلومات یغما سیستمی یوخدور. ماغازانین شیفره‌سینی یا گیریش توکنینی اوخومور."
+      "az-Arab": "سبدچینده تبلیغات یا معلومات یغما سیستمی یوخدور. ماغازانین شیفره‌سینی یا گیریش توکنینی اوخومور.",
+      "fa": "سبدچین تبلیغات ندارد و سامانه‌ای برای جمع‌آوری اطلاعات ندارد. برنامه رمز عبور یا کدهای ورود فروشگاه را نمی‌خواند."
     },
     "نقشه از OpenStreetMap بارگیری می‌شود؛ این سرویس IP و محدودهٔ نقشه را می‌بیند. لیست خرید و حساب فروشگاه برای نقشه ارسال نمی‌شوند.": {
       "en": "Map tiles come from OpenStreetMap, which sees your IP and map area. Your shopping list and shop account are not sent to the map service.",
@@ -1675,13 +1742,15 @@
       "en": "The shop handles its address and browsing session under its privacy policy. Device location is used only when you choose it.",
       "ckb": "فرۆشگا ناونیشان و دانیشتن بە پێی سیاسەتی تایبەتمەندیی خۆی بەڕێوە دەبات. شوێنی ئامێر تەنها بە هەڵبژاردنی تۆ بەکاردێت.",
       "ku": "Dikan navnîşan û daniştina xwe li gorî siyaseta nepenîyê rêve dibe. Cihê amûrê tenê bi hilbijartina te tê bikaranîn.",
-      "az-Arab": "ماغازا آدرس و براوزر نشستینی اؤز گیزلیلیک قایداسینا گؤره ایشله‌ییر. دستگاهین یئری یالنیز سیزین سئچیمینیزله ایستیفاده اولونور."
+      "az-Arab": "ماغازا آدرس و براوزر نشستینی اؤز گیزلیلیک قایداسینا گؤره ایشله‌ییر. دستگاهین یئری یالنیز سیزین سئچیمینیزله ایستیفاده اولونور.",
+      "fa": "فروشگاه آدرس و اطلاعات مرور شما را طبق سیاست حریم خصوصی خود استفاده می‌کند. موقعیت دستگاه فقط با اجازه شما استفاده می‌شود."
     },
     "پاک‌کردن اطلاعات، لیست، نشانی، تنظیمات و نشست فروشگاه را حذف می‌کند؛ فایل‌های پشتیبان باقی می‌مانند.": {
       "en": "Clearing data removes the list, address, settings and shop session. Backup files remain.",
       "ckb": "سڕینەوەی زانیاری لیست، ناونیشان، ڕێکخستن و دانیشتن دەسڕێتەوە؛ فایلە پاشەکەوتەکان دەمێننەوە.",
       "ku": "Paqijkirina daneyan lîste, navnîşan, mîheng û daniştinê jê dibe; kopiyên ewle dimînin.",
-      "az-Arab": "معلوماتین سیلینمه‌سی لیست، آدرس، تنظیملر و نشستینی حذف ائدیر؛ یئدک فایللار قالیر."
+      "az-Arab": "معلوماتین سیلینمه‌سی لیست، آدرس، تنظیملر و نشستینی حذف ائدیر؛ یئدک فایللار قالیر.",
+      "fa": "با پاک کردن اطلاعات، لیست خرید، آدرس، تنظیمات و اطلاعات ورود فروشگاه از برنامه حذف می‌شوند. فایل‌های پشتیبان باقی می‌مانند."
     },
     "پاک‌کردن اطلاعات این دستگاه": {
       "en": "Clear device data",
@@ -1753,13 +1822,15 @@
       "en": "Checking Digikala Supermarket service at this location…",
       "ckb": "پشکنینی خزمەتگوزاریی دیجی‌کاڵا لەم شوێنە…",
       "ku": "Xizmeta Digikala Supermarket li vî cihî tê kontrolkirin…",
-      "az-Arab": "بو یئرده دیجی‌کالا خیدمتی یوخلانیر…"
+      "az-Arab": "بو یئرده دیجی‌کالا خیدمتی یوخلانیر…",
+      "fa": "در حال بررسی امکان ارسال به این آدرس…"
     },
     "سوپرمارکت دیجی‌کالا این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید.": {
       "en": "Digikala Supermarket does not serve this location. Choose another address.",
       "ckb": "دیجی‌کاڵا لەم شوێنە خزمەت ناکات؛ ناونیشانێکی تر هەڵبژێرە.",
       "ku": "Digikala Supermarket li vî cihî xizmet nake; navnîşaneke din hilbijêre.",
-      "az-Arab": "دیجی‌کالا بو یئرده خیدمت گؤسترمیر؛ باشقا آدرس سئچین."
+      "az-Arab": "دیجی‌کالا بو یئرده خیدمت گؤسترمیر؛ باشقا آدرس سئچین.",
+      "fa": "سوپرمارکت دیجی‌کالا به این آدرس ارسال ندارد. آدرس دیگری انتخاب کنید."
     },
     "بررسی موقعیت کامل نشد؛ دوباره تأیید کنید یا نشانی دیگری انتخاب کنید.": {
       "en": "Location check did not finish. Retry or choose another address.",
@@ -1771,37 +1842,43 @@
       "en": "App and server versions differ. Close the old app and open the new version.",
       "ckb": "وەشانی بەرنامە و ڕاژەکار جیاوازن؛ بەرنامەی کۆن دابخە و نوێیەکە بکەرەوە.",
       "ku": "Guhertoyên sepan û serverê cuda ne; ya kevn bigire û ya nû veke.",
-      "az-Arab": "پروقرام و سرور نسخه‌لری فرقلی‌دیر؛ کؤهنه‌نی باغلایین و یئنی‌نی آچین."
+      "az-Arab": "پروقرام و سرور نسخه‌لری فرقلی‌دیر؛ کؤهنه‌نی باغلایین و یئنی‌نی آچین.",
+      "fa": "نسخه‌های برنامه هماهنگ نیستند. برنامه را ببندید و از پوشه نسخه جدید دوباره اجرا کنید (Ctrl+C در پنجره Python)."
     },
     "نسخهٔ سرور و رابط یکسان نیست؛ Python را با Ctrl+C متوقف و دوباره اجرا کنید.": {
       "en": "App and server versions differ. Restart the app.",
       "ckb": "وەشانی بەرنامە و ڕاژەکار جیاوازن؛ بەرنامە دووبارە بکەرەوە.",
       "ku": "Guhertoyên sepan û serverê cuda ne; sepanê dîsa veke.",
-      "az-Arab": "پروقرام و سرور نسخه‌لری فرقلی‌دیر؛ پروقرامی یئنی‌دن آچین."
+      "az-Arab": "پروقرام و سرور نسخه‌لری فرقلی‌دیر؛ پروقرامی یئنی‌دن آچین.",
+      "fa": "نسخه‌های برنامه هماهنگ نیستند. برنامه را با Ctrl+C در پنجره Python ببندید و دوباره اجرا کنید."
     },
     "راه‌اندازی یک صفحه کامل نشد؛ جست‌وجو با صفحه‌های آماده ادامه دارد.": {
       "en": "An extra page failed to start; ready pages will continue.",
       "ckb": "پەڕەیەک ئامادە نەبوو؛ پەڕە ئامادەکان بەردەوامن.",
       "ku": "Rûpelek dest pê nekir; rûpelên amade berdewam dikin.",
-      "az-Arab": "بیر صفحه باشلانمادی؛ حاضیر صفحه‌لر داوام ائدیر."
+      "az-Arab": "بیر صفحه باشلانمادی؛ حاضیر صفحه‌لر داوام ائدیر.",
+      "fa": "یکی از جست‌وجوها آماده نشد؛ بررسی با بقیه ادامه دارد."
     },
     "کاهش خودکار جست‌وجوی موازی برای روان ماندن دستگاه": {
       "en": "Reducing parallel searches to keep the device responsive",
       "ckb": "کەمکردنەوەی گەڕانی هاوکات بۆ خێرایی ئامێر",
       "ku": "Lêgerînên hevdem kêm dike da amûr bilez bimîne",
-      "az-Arab": "دستگاهین روان ایشله‌مه‌سی اوچون پارالل آختاریش آزالیر"
+      "az-Arab": "دستگاهین روان ایشله‌مه‌سی اوچون پارالل آختاریش آزالیر",
+      "fa": "برای جلوگیری از کند شدن دستگاه، تعداد جست‌وجوهای هم‌زمان کمتر شد."
     },
     "هنوز قیمتی خوانده نشده": {
       "en": "No prices read yet",
       "ckb": "هێشتا نرخ نەخوێندراوەتەوە",
       "ku": "Hê biha nehatine xwendin",
-      "az-Arab": "هله قییمت آلینماییب"
+      "az-Arab": "هله قییمت آلینماییب",
+      "fa": "هنوز قیمتی پیدا نشده است."
     },
     "در حال خواندن نسخه…": {
       "en": "Reading version…",
       "ckb": "خوێندنەوەی وەشان…",
       "ku": "Guherto tê xwendin…",
-      "az-Arab": "نسخه اوخونور…"
+      "az-Arab": "نسخه اوخونور…",
+      "fa": "در حال بررسی نسخه برنامه…"
     },
     "بازگشت": {
       "en": "Back",
@@ -1921,7 +1998,8 @@
       "en": "Checking Digikala Supermarket location",
       "ckb": "پشکنینی شوێنی دیجی‌کاڵا",
       "ku": "Cihê Digikala Supermarket kontrol dike",
-      "az-Arab": "دیجی‌کالا یئری یوخلانیر"
+      "az-Arab": "دیجی‌کالا یئری یوخلانیر",
+      "fa": "بررسی آدرس در سوپرمارکت دیجی‌کالا"
     },
     "تأیید موقعیت انتخاب‌شده": {
       "en": "Confirming selected location",
@@ -2005,19 +2083,22 @@
       "en": "Location received; confirming the saved choice…",
       "ckb": "زانیاریی شوێن وەرگیرا؛ پشتڕاستکردنەوەی هەڵبژاردن…",
       "ku": "Cih hat wergirtin; hilbijartina tomarkirî piştrast dike…",
-      "az-Arab": "یئر معلوماتی آلیندی؛ سئچیم تصدیق اولونور…"
+      "az-Arab": "یئر معلوماتی آلیندی؛ سئچیم تصدیق اولونور…",
+      "fa": "آدرس دریافت شد؛ در حال بررسی نهایی…"
     },
     "پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…": {
       "en": "Restoring and checking your location before searching…",
       "ckb": "پێش گەڕان شوێن دەگەڕێنرێتەوە و دەپشکنرێت…",
       "ku": "Berî lêgerînê cih tê vegerandin û kontrolkirin…",
-      "az-Arab": "آختاریشدان اؤنجه یئر قایتاریلیر و یوخلانیر…"
+      "az-Arab": "آختاریشدان اؤنجه یئر قایتاریلیر و یوخلانیر…",
+      "fa": "در حال بررسی آدرس قبلی پیش از جست‌وجو…"
     },
     "سوپرمارکت دیجی‌کالا خدمات این نقطه را تأیید کرده است؛ در حال آماده‌سازی جست‌وجو…": {
       "en": "Digikala Supermarket serves this location; preparing search…",
       "ckb": "دیجی‌کاڵا لەم شوێنە خزمەت دەکات؛ ئامادەکردنی گەڕان…",
       "ku": "Digikala Supermarket li vî cihî xizmet dike; lêgerîn amade dike…",
-      "az-Arab": "دیجی‌کالا بو یئرده خیدمت گؤستریر؛ آختاریش حاضیرلانیر…"
+      "az-Arab": "دیجی‌کالا بو یئرده خیدمت گؤستریر؛ آختاریش حاضیرلانیر…",
+      "fa": "ارسال به این آدرس تأیید شد. در حال آماده شدن جست‌وجو…"
     },
     "اتصال به سوپرمارکت دیجی‌کالا کامل نشد. نشانی انتخاب‌شده هنوز در برنامه تأیید نشده است.": {
       "en": "Digikala Supermarket connection failed. The address is not confirmed yet.",
@@ -2053,7 +2134,8 @@
       "en": "Your Digikala Supermarket location is remembered. Use Change location to update it.",
       "ckb": "شوێنی دیجی‌کاڵا پارێزراوە؛ بۆ گۆڕینی، گۆڕینی شوێن هەڵبژێرە.",
       "ku": "Cihê Digikala Supermarket hatiye parastin; ji bo nûvekirinê Cih biguherîne hilbijêre.",
-      "az-Arab": "دیجی‌کالا یئری ساقلانیر؛ یئنیله‌مک اوچون یئری دَییش دۆیمه‌سینی وورون."
+      "az-Arab": "دیجی‌کالا یئری ساقلانیر؛ یئنیله‌مک اوچون یئری دَییش دۆیمه‌سینی وورون.",
+      "fa": "آدرس قبلی حفظ شده است. اگر می‌خواهید عوضش کنید، «تغییر موقعیت» را بزنید."
     },
     "آدرس در سوپرمارکت دیجی‌کالا حفظ می‌شود؛ برای عوض کردن آن «تغییر موقعیت» را بزنید.": {
       "en": "Your Digikala Supermarket address is remembered. Use Change location to update it.",
@@ -2083,7 +2165,8 @@
       "en": "Digikala Supermarket rejected these coordinates. Update the location.",
       "ckb": "دیجی‌کاڵا ئەم کۆئۆردیناتانە پەسەند ناکات؛ شوێن نوێ بکەرەوە.",
       "ku": "Digikala Supermarket van koordînatan qebûl nake; cih nûve bike.",
-      "az-Arab": "دیجی‌کالا بو مختصاتلاری قبول ائتمه‌دی؛ یئری یئنیله‌یین."
+      "az-Arab": "دیجی‌کالا بو مختصاتلاری قبول ائتمه‌دی؛ یئری یئنیله‌یین.",
+      "fa": "سوپرمارکت دیجی‌کالا این آدرس را تأیید نکرد. از «تغییر موقعیت» آن را اصلاح کنید."
     },
     "بررسی هزینه‌ها و اصلاحات سبد": {
       "en": "Checking basket fees and updates",
@@ -2095,7 +2178,8 @@
       "en": "Item search finished; checking basket totals and notices.",
       "ckb": "گەڕانی کاڵا تەواو بوو؛ کۆ و ئاگادارکردنەوەکان دەپشکنرێن.",
       "ku": "Lêgerîna tiştan qediya; tevahî û agahdarî tên kontrolkirin.",
-      "az-Arab": "مال آختاریشی بیتدی؛ جمع و سبد پیاملاری یوخلانیر."
+      "az-Arab": "مال آختاریشی بیتدی؛ جمع و سبد پیاملاری یوخلانیر.",
+      "fa": "جست‌وجوی کالاها تمام شد. در حال بررسی مبلغ و پیام‌های سبد…"
     },
     "در حال بررسی هزینه ارسال و پیام‌های سبد سوپرمارکت دیجی‌کالا…": {
       "en": "Checking Digikala Supermarket delivery fees and basket updates…",
@@ -2125,7 +2209,8 @@
       "en": "Reading available prices and shops…",
       "ckb": "خوێندنەوەی نرخ و فرۆشگا بەردەستەکان…",
       "ku": "Biha û dikanên amade dixwîne…",
-      "az-Arab": "مووجود قییمتلر و ماغازالار اوخونور…"
+      "az-Arab": "مووجود قییمتلر و ماغازالار اوخونور…",
+      "fa": "در حال پیدا کردن قیمت‌ها و فروشگاه‌ها…"
     },
     "یافتن فروشگاه‌های بیشتر": {
       "en": "Finding more shops",
@@ -2143,25 +2228,29 @@
       "en": "Scrolling",
       "ckb": "جوڵاندنی پەڕە",
       "ku": "Guhastina rûpelê",
-      "az-Arab": "صفحه‌نی سوروشدورمه"
+      "az-Arab": "صفحه‌نی سوروشدورمه",
+      "fa": "بررسی کالاهای بیشتر"
     },
     "صفحهٔ هم‌زمان": {
       "en": "parallel pages",
       "ckb": "پەڕەی هاوکات",
       "ku": "rûpelên hevdem",
-      "az-Arab": "پارالل صفحه"
+      "az-Arab": "پارالل صفحه",
+      "fa": "جست‌وجوی هم‌زمان"
     },
     "قلم تکمیل شده": {
       "en": "items completed",
       "ckb": "کاڵا تەواو بوو",
       "ku": "tişt temam bûn",
-      "az-Arab": "مال تامام‌لاندی"
+      "az-Arab": "مال تامام‌لاندی",
+      "fa": "کالا بررسی شد"
     },
     "کالای خوانده‌شده": {
       "en": "products read",
       "ckb": "کاڵا خوێندرایەوە",
       "ku": "berhem hatin xwendin",
-      "az-Arab": "مال اوخوندو"
+      "az-Arab": "مال اوخوندو",
+      "fa": "کالای پیدا شده"
     },
     "فروشگاه شناسایی‌شده تکمیل شد…": {
       "en": "shops checked…",
@@ -2251,7 +2340,8 @@
       "en": "File picker unavailable.",
       "ckb": "هەڵبژێرەری فایل بەردەست نییە.",
       "ku": "Hilbijêra pelan ne amade ye.",
-      "az-Arab": "فایل سئچیجیسی مووجود دئییل."
+      "az-Arab": "فایل سئچیجیسی مووجود دئییل.",
+      "fa": "امکان انتخاب فایل وجود ندارد."
     },
     "حجم پشتیبان بیش از یک مگابایت است.": {
       "en": "Backup exceeds 1 MB.",
@@ -2305,7 +2395,8 @@
       "en": "Comparison ready. Review the amounts and your choices.",
       "ckb": "بەراورد ئامادەیە؛ بڕ و هەڵبژاردنەکان بپشکنە.",
       "ku": "Berawird amade ye. Qas û hilbijartinên xwe binêre.",
-      "az-Arab": "مقایسه حاضیردیر؛ میقدار و سئچیم‌لرینیزی یوخلایین."
+      "az-Arab": "مقایسه حاضیردیر؛ میقدار و سئچیم‌لرینیزی یوخلایین.",
+      "fa": "سبد پیشنهادی آماده است. کالاها و تعدادشان را بررسی کنید."
     },
     "گام اول": {
       "en": "Start here",
@@ -2329,7 +2420,8 @@
       "en": "Your previous delivery address is restored automatically.",
       "ckb": "ناونیشانی پێشووت خۆکارانە دەگەڕێتەوە.",
       "ku": "Navnîşana te ya berê bixwe tê vegerandin.",
-      "az-Arab": "اؤنجکی آدرسینیز اوتوماتیک قایتاریلیر."
+      "az-Arab": "اؤنجکی آدرسینیز اوتوماتیک قایتاریلیر.",
+      "fa": "برنامه آدرس قبلی شما را از سوپرمارکت دیجی‌کالا به یاد می‌آورد."
     },
     "جست‌وجو در پس‌زمینه انجام می‌شود و پیشرفت آن را می‌بینید.": {
       "en": "Search runs in the background. You can follow its progress.",
@@ -2353,7 +2445,8 @@
       "en": "Some item choices need your review.",
       "ckb": "هەڵبژاردەی هەندێک کاڵا پێویستی بە پشکنین هەیە.",
       "ku": "Hin hilbijartinên kelûpelan divê bên kontrolkirin.",
-      "az-Arab": "بعضی ماللارین سئچیمی یوخلانمالیدیر."
+      "az-Arab": "بعضی ماللارین سئچیمی یوخلانمالیدیر.",
+      "fa": "بعضی کالاها نیاز به بررسی دارند."
     },
     "آدرس ذخیره شد؛ حالا لیست خرید را جست‌وجو کنید.": {
       "en": "Address saved. You can search your shopping list now.",
@@ -2377,13 +2470,15 @@
       "en": "Search unfound items",
       "ckb": "گەڕان بۆ کاڵا نەدۆزراوەکان",
       "ku": "Li kelûpelên nedîtî bigere",
-      "az-Arab": "تاپیلمایان ماللاری آختار"
+      "az-Arab": "تاپیلمایان ماللاری آختار",
+      "fa": "جست‌وجوی کالاهای پیدا نشده"
     },
     "تلاش خودکار دوباره برای دریافت کالاها": {
       "en": "Automatically retrying product retrieval",
       "ckb": "هەوڵی خۆکارانەی دووبارە بۆ وەرگرتنی کاڵاکان",
       "ku": "Dîsa bixwe daneyên kelûpelan distîne",
-      "az-Arab": "ماللاری آلماق اوچون اوتوماتیک یئنی‌دن جهد"
+      "az-Arab": "ماللاری آلماق اوچون اوتوماتیک یئنی‌دن جهد",
+      "fa": "در حال تلاش دوباره برای پیدا کردن کالاها…"
     },
     "حالت شب": {
       "en": "Night mode",
@@ -2431,7 +2526,8 @@
       "en": "Saved lists could not be read.",
       "ckb": "خوێندنەوەی لیستە پاشەکەوتکراوەکان تەواو نەبوو.",
       "ku": "Lîsteyên tomarkirî nehatin xwendin.",
-      "az-Arab": "ساخلانمیش لیست‌لر اوخونمادی."
+      "az-Arab": "ساخلانمیش لیست‌لر اوخونمادی.",
+      "fa": "لیست‌های ذخیره‌شده باز نشدند."
     },
     "بارگذاری": {
       "en": "Load",
@@ -2503,7 +2599,8 @@
       "en": "File backup (optional)",
       "ckb": "پشتیوانەی فایل (ئارەزوومەندانە)",
       "ku": "Kopiya pelê (vebijarkî)",
-      "az-Arab": "فایل یئدکلمه‌سی (ایسته‌یه باغلی)"
+      "az-Arab": "فایل یئدکلمه‌سی (ایسته‌یه باغلی)",
+      "fa": "ذخیره یا بازیابی فایل پشتیبان"
     },
     "بررسی هزینه‌های فروشگاه": {
       "en": "Checking shop fees",
@@ -2551,7 +2648,8 @@
       "en": "No newer version is available in your release channel.",
       "ckb": "لە کەناڵی بڵاوکردنەوەی تۆ وەشانێکی نوێتر نییە.",
       "ku": "Di kanala te de guhertoyeke nûtir tune ye.",
-      "az-Arab": "سیزین یاییم کانالینیزدا داها یئنی نسخه یوخدور."
+      "az-Arab": "سیزین یاییم کانالینیزدا داها یئنی نسخه یوخدور.",
+      "fa": "در حال حاضر نسخه جدیدتری برای شما وجود ندارد."
     },
     "بررسی به‌روزرسانی انجام نشد؛ اتصال اینترنت را بررسی کنید.": {
       "en": "Could not check for updates. Check your internet connection.",
@@ -2581,7 +2679,8 @@
       "en": "Check account basket",
       "ckb": "پشکنینی سەبەدی هەژمار",
       "ku": "Sepeta hesabê kontrol bike",
-      "az-Arab": "حساب سبدینی یوخلا"
+      "az-Arab": "حساب سبدینی یوخلا",
+      "fa": "بررسی سبد خرید دیجی‌کالا"
     },
     "خروج از حساب در این برنامه": {
       "en": "Sign out in this app",
@@ -2599,7 +2698,8 @@
       "en": "A Digikala Supermarket session is saved on this device; sign-in is checked again when reading the basket.",
       "ckb": "دانیشتنی دیجی‌کاڵا لەم ئامێرە پاشەکەوت کراوە؛ لە خوێندنەوەی سەبەددا چوونەژوورەوە دووبارە دەپشکنرێت.",
       "ku": "Rûniştina Digikala Supermarket li vê amûrê hatiye tomarkirin; dema xwendina sepetê têketin dîsa tê kontrolkirin.",
-      "az-Arab": "دیجی‌کالا اوتورومو بو جیهازدا ساخالانیب؛ سبد اوخونارکن گیریش یئنی‌دن یوخلانیر."
+      "az-Arab": "دیجی‌کالا اوتورومو بو جیهازدا ساخالانیب؛ سبد اوخونارکن گیریش یئنی‌دن یوخلانیر.",
+      "fa": "اطلاعات ورود روی این دستگاه ذخیره شده است. هنگام بررسی سبد، وضعیت ورود دوباره بررسی می‌شود."
     },
     "ورود به حساب سوپرمارکت دیجی‌کالا در صفحهٔ رسمی تأیید شد.": {
       "en": "Sign-in was confirmed on Digikala Supermarket’s official page.",
@@ -2611,19 +2711,22 @@
       "en": "Your Digikala Supermarket session expired. Sign in again.",
       "ckb": "دانیشتنی دیجی‌کاڵا بەسەرچووە؛ دووبارە بچۆ ژوورەوە.",
       "ku": "Rûniştina Digikala Supermarket qediya; dîsa têkeve.",
-      "az-Arab": "دیجی‌کالا اوتورومونون واختی بیتیب؛ یئنی‌دن گیریش ائدین."
+      "az-Arab": "دیجی‌کالا اوتورومونون واختی بیتیب؛ یئنی‌دن گیریش ائدین.",
+      "fa": "مدت ورود شما به حساب تمام شده است. دوباره وارد شوید."
     },
     "برای خواندن هزینه‌های سبد حساب، یک‌بار در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید. نشست فقط در همین دستگاه نگهداری می‌شود.": {
       "en": "Sign in once on Digikala Supermarket’s official page to read account-basket fees. The session stays on this device.",
       "ckb": "بۆ خوێندنەوەی تێچووی سەبەد، جارێک لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە. دانیشتن تەنها لەم ئامێرە دەمێنێتەوە.",
       "ku": "Ji bo xwendina lêçûnên sepetê carekê li rûpela fermî ya Digikala Supermarket têkeve. Rûniştin li vê amûrê dimîne.",
-      "az-Arab": "حساب سبدینین خرجلرینی اوخوماق اوچون بیر دفعه دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین. اوتوروم یالنیز بو جیهازدا ساخالانیر."
+      "az-Arab": "حساب سبدینین خرجلرینی اوخوماق اوچون بیر دفعه دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین. اوتوروم یالنیز بو جیهازدا ساخالانیر.",
+      "fa": "برای بررسی هزینه‌های سبد، یک‌بار در صفحه رسمی سوپرمارکت دیجی‌کالا وارد حساب شوید. اطلاعات ورود فقط روی همین دستگاه می‌ماند."
     },
     "برنامه سبد فعلی را تغییر نمی‌دهد. مبلغ حساب فقط در صورت تطابق کالاها، تعداد و نشانی تأیید می‌شود.": {
       "en": "The existing basket is left intact. Its total is verified only when products, quantities and delivery address match.",
       "ckb": "سەبەدی ئێستا ناگۆڕدرێت. کۆی پارە تەنها بە یەکسانی کاڵا، ژمارە و ناونیشان پشتڕاست دەکرێتەوە.",
       "ku": "Sepeta heyî nayê guherandin. Tevahî tenê heke hilber, hejmar û navnîşan hev bigirin tê piştrastkirin.",
-      "az-Arab": "ایندیکی سبد دَییشدیریلمیر. مبلغ یالنیز مال، سای و اونوان اویغون گلنده تصدیقلنیر."
+      "az-Arab": "ایندیکی سبد دَییشدیریلمیر. مبلغ یالنیز مال، سای و اونوان اویغون گلنده تصدیقلنیر.",
+      "fa": "برنامه سبد خرید شما را تغییر نمی‌دهد. مبلغ فقط وقتی تأیید می‌شود که کالاها، تعداد و آدرس یکسان باشند."
     },
     "در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ پس از ورود به برنامه برگردید.": {
       "en": "Sign in on Digikala Supermarket’s official page, then return to the app.",
@@ -2635,31 +2738,36 @@
       "en": "Reading account basket…",
       "ckb": "خوێندنەوەی سەبەدی هەژمار…",
       "ku": "Sepeta hesabê tê xwendin…",
-      "az-Arab": "حساب سبدی اوخونور…"
+      "az-Arab": "حساب سبدی اوخونور…",
+      "fa": "در حال بررسی سبد خرید دیجی‌کالا…"
     },
     "در حال پاک‌کردن نشست سوپرمارکت دیجی‌کالا…": {
       "en": "Clearing Digikala Supermarket session…",
       "ckb": "سڕینەوەی دانیشتنی دیجی‌کاڵا…",
       "ku": "Rûniştina Digikala Supermarket tê jêbirin…",
-      "az-Arab": "دیجی‌کالا اوتورومو سیلینیر…"
+      "az-Arab": "دیجی‌کالا اوتورومو سیلینیر…",
+      "fa": "در حال خروج از حساب دیجی‌کالا در این برنامه…"
     },
     "ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.": {
       "en": "Stop the current operation or wait for it to finish.",
       "ckb": "کارەکەی ئێستا بوەستێنە یان چاوەڕێی تەواوبوونی بکە.",
       "ku": "Karê heyî rawestîne an li benda qedandina wê bimîne.",
-      "az-Arab": "ایندیکی عملیاتی دایاندیرین یا بیتماسینی گؤزلَیین."
+      "az-Arab": "ایندیکی عملیاتی دایاندیرین یا بیتماسینی گؤزلَیین.",
+      "fa": "صبر کنید کار فعلی تمام شود یا آن را متوقف کنید."
     },
     "بررسی نشست کامل نشد؛ دوباره تلاش کنید.": {
       "en": "Could not check the session. Try again.",
       "ckb": "پشکنینی دانیشتن تەواو نەبوو؛ دووبارە هەوڵ بدە.",
       "ku": "Rûniştin nehat kontrolkirin; dîsa biceribîne.",
-      "az-Arab": "اوتوروم یوخلاماسی تاماملانمادی؛ یئنی‌دن جهد ائدین."
+      "az-Arab": "اوتوروم یوخلاماسی تاماملانمادی؛ یئنی‌دن جهد ائدین.",
+      "fa": "وضعیت ورود به حساب مشخص نشد. دوباره تلاش کنید."
     },
     "خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.": {
       "en": "Could not finish reading the account basket. Its total is unverified.",
       "ckb": "خوێندنەوەی سەبەد تەواو نەبوو؛ کۆی پارە پشتڕاست نەکراوە.",
       "ku": "Xwendina sepetê temam nebû; tevahî nehatiye piştrastkirin.",
-      "az-Arab": "حساب سبدینین اوخونماسی تاماملانمادی؛ مبلغ تصدیقلنمه‌ییب."
+      "az-Arab": "حساب سبدینین اوخونماسی تاماملانمادی؛ مبلغ تصدیقلنمه‌ییب.",
+      "fa": "سبد خرید کامل بررسی نشد؛ مبلغ هنوز تأیید نشده است."
     },
     "سبد خوانده شد، اما نشانی آن قابل تأیید نبود؛ مبلغ هنوز تأیید نشده است.": {
       "en": "Basket read, but its delivery address could not be verified. The total remains unverified.",
@@ -2671,13 +2779,15 @@
       "en": "Account-basket fees were read; they apply only to matching products and quantities.",
       "ckb": "تێچووی سەبەد خوێندرایەوە؛ تەنها بۆ کاڵا و ژمارەی یەکسان بەکاردێت.",
       "ku": "Lêçûnên sepetê hatin xwendin; tenê ji bo hilber û hejmarên wekhev tên bikaranîn.",
-      "az-Arab": "حساب سبدینین خرجلری اوخوندو؛ یالنیز اویغون مال و سای اوچون ایشلنیر."
+      "az-Arab": "حساب سبدینین خرجلری اوخوندو؛ یالنیز اویغون مال و سای اوچون ایشلنیر.",
+      "fa": "هزینه‌های سبد دریافت شد؛ فقط برای کالاها و تعداد یکسان استفاده می‌شود."
     },
     "سبد حساب خالی است.": {
       "en": "The account basket is empty.",
       "ckb": "سەبەدی هەژمار بەتاڵە.",
       "ku": "Sepeta hesabê vala ye.",
-      "az-Arab": "حساب سبدی بوشدور."
+      "az-Arab": "حساب سبدی بوشدور.",
+      "fa": "سبد خرید دیجی‌کالا خالی است."
     },
     "ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.": {
       "en": "Sign in to Digikala Supermarket once first.",
@@ -2713,7 +2823,8 @@
       "en": "Reading fees without changing the basket…",
       "ckb": "خوێندنەوەی تێچوو بەبێ گۆڕینی سەبەد…",
       "ku": "Lêçûn bê guherandina sepetê tên xwendin…",
-      "az-Arab": "سبدی دَییشدیرمه‌دن خرجلر اوخونور…"
+      "az-Arab": "سبدی دَییشدیرمه‌دن خرجلر اوخونور…",
+      "fa": "در حال بررسی هزینه‌ها، بدون تغییر سبد…"
     },
     "ترکیب چند کالا برای یک درخواست": {
       "en": "Several products for one request",
@@ -2725,7 +2836,8 @@
       "en": "Average for the full combination you buy",
       "ckb": "تێکڕای کۆی پێکهاتەکە بۆ بڕی کڕینی تۆ",
       "ku": "Navîniya tevahiya berheman ji bo qasê kirîna te",
-      "az-Arab": "آلدیغینیز میقدار اوچون قارېشیغین اورتالاماسی"
+      "az-Arab": "آلدیغینیز میقدار اوچون قارېشیغین اورتالاماسی",
+      "fa": "میانگین قیمت کالاهای انتخاب‌شده برای مقدار خرید شما"
     },
     "کاهش تعداد درخواستی": {
       "en": "Decrease requested quantity",
@@ -2749,7 +2861,8 @@
       "en": "Choosing a product here replaces the entire combination.",
       "ckb": "هەڵبژاردنی بەرهەمێک لێرە جێگای هەموو پێکهاتەکە دەگرێتەوە.",
       "ku": "Hilbijartina berhemekê li vir hemû tevliheviyê diguherîne.",
-      "az-Arab": "بورادا بیر محصول سئچمک بوتون قارېشیغی عوض ائدیر."
+      "az-Arab": "بورادا بیر محصول سئچمک بوتون قارېشیغی عوض ائدیر.",
+      "fa": "اگر یک کالا انتخاب کنید، جای همه کالاهای این ترکیب را می‌گیرد."
     },
     "بخشی از ترکیب فعلی": {
       "en": "Part of the current combination",
@@ -2761,7 +2874,8 @@
       "en": "active pages · concurrent page limit:",
       "ckb": "پەڕەی چالاک · سنووری پەڕەی هاوکات:",
       "ku": "rûpelên çalak · sînorê rûpelên hevdem:",
-      "az-Arab": "فعال صفحه · پارالل صفحه حدّی:"
+      "az-Arab": "فعال صفحه · پارالل صفحه حدّی:",
+      "fa": "جست‌وجوی فعال · حداکثر جست‌وجوی هم‌زمان:"
     },
     "در حال بررسی کالا": {
       "en": "Checking item",
@@ -2899,7 +3013,49 @@
       "en": "Enter an item name; adjust its quantity in the list.",
       "ckb": "ناوی کاڵا بنووسە؛ ژمارەکەی لە لیستەکە ڕێک بخە.",
       "ku": "Navê berhemê binivîse; hejmarê di lîsteyê de eyar bike.",
-      "az-Arab": "مالین آدینی یازین؛ سایینی لیستده تنظیم ائدین."
+      "az-Arab": "مالین آدینی یازین؛ سایینی لیستده تنظیم ائدین.",
+      "fa": "نام کالا را وارد کنید. تعداد را در لیست تغییر دهید."
+    },
+    "پیروی از تنظیمات دستگاه": {
+      "fa": "هماهنگ با حالت روشن و تاریک دستگاه",
+      "en": "Follow device appearance",
+      "ckb": "هاوشێوەی ڕێکخستنەکانی ئامێر",
+      "ku": "Li gorî eyarên amûrê",
+      "az-Arab": "جیهاضین تنظیم‌لرینه اویغون"
+    },
+    "بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.": {
+      "fa": "زمان بررسی این کالا تمام شد. ممکن است همه گزینه‌ها پیدا نشده باشند."
+    },
+    "نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند": {
+      "fa": "در حال جست‌وجوی کالاهای لیست خرید…",
+      "en": "Searching the items in your shopping list…",
+      "ckb": "گەڕان بۆ کاڵاکانی لیستی کڕین…",
+      "ku": "Li berhemên lîsteya kirînê digere…",
+      "az-Arab": "آلیش لیستینده‌کی ماللار آختاریلیر…"
+    },
+    "صفحه در زمان بررسی کالای قابل خواندن نشان نداد.": {
+      "fa": "در این مدت کالایی در فروشگاه پیدا نشد."
+    },
+    "سقف پیمایش رسید؛ پوشش کامل تأیید نیست.": {
+      "fa": "بررسی همه گزینه‌ها کامل نشد."
+    },
+    "سقف حافظهٔ این جست‌وجو رسید؛ نتایج ممکن است کامل نباشند.": {
+      "fa": "به دلیل محدودیت حافظه، ممکن است همه کالاها پیدا نشده باشند."
+    },
+    "سقف بررسی فروشگاه‌ها رسید.": {
+      "fa": "ممکن است بعضی فروشگاه‌ها بررسی نشده باشند."
+    },
+    "خواندن بخشی از صفحه کامل نشد.": {
+      "fa": "بخشی از اطلاعات فروشگاه دریافت نشد."
+    },
+    "صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.": {
+      "fa": "فروشگاه به‌موقع پاسخ نداد."
+    },
+    "پردازش مرورگر متوقف شد؛ جست‌وجو را دوباره شروع کنید.": {
+      "fa": "ارتباط با فروشگاه قطع شد. دوباره جست‌وجو کنید."
+    },
+    "بارگیری موتور جست‌وجو در مرورگر کامل نشد.": {
+      "fa": "جست‌وجو آماده نشد. دوباره تلاش کنید."
     }
   }
 }
