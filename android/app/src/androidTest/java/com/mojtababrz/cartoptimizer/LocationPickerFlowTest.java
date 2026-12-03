@@ -36,13 +36,14 @@ public class LocationPickerFlowTest {
     @After public void release(){InstrumentationRegistry.getInstrumentation().runOnMainSync(RetailerSession::discard);}
     private ActivityScenario<DigikalaActivity> launch()throws Exception{
         ActivityScenario<DigikalaActivity> s=ActivityScenario.launchActivityForResult(new Intent(ApplicationProvider.getApplicationContext(),DigikalaActivity.class).putExtra("query","fixture"));
-        CountDownLatch loaded=new CountDownLatch(1);s.onActivity(a->{WebView web=RetailerFixtures.browser(a);WebViewClient original=web.getWebViewClient();RetailerSession.cancelPendingNavigation(web);web.stopLoading();web.setWebViewClient(new WebViewClient(){
+        CountDownLatch loaded=new CountDownLatch(1);s.onActivity(a->{WebView web=RetailerFixtures.browser(a);WebViewClient original=web.getWebViewClient();RetailerSession.cancelPendingNavigation(web);web.stopLoading();web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);web.setWebViewClient(new WebViewClient(){
             public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){
                 String html="<!doctype html><meta charset='utf-8'><div id='root'></div><script>const raw=localStorage.getItem('persist:DKNow');const p=raw?JSON.parse(JSON.parse(raw).address).defaultAddress:{};window.fixtureHydratedAddress=p.addressAddress||'';document.getElementById('root').textContent=window.fixtureHydratedAddress;</script>";
-                return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8)));
+                return RetailerFixtures.htmlResponse(html.getBytes(StandardCharsets.UTF_8));
             }
             public void onPageFinished(WebView v,String url){if(!url.equals(v.getUrl()))return;v.evaluateJavascript("window.fixtureHydratedAddress||''",r->{if(r!=null&&!r.equals("\"\"")&&!r.equals("null"))hydrated.set(r);loaded.countDown();original.onPageFinished(v,url);});}
             public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){return original.shouldOverrideUrlLoading(v,r);}
+            @Override public void onReceivedError(WebView v,WebResourceRequest r,android.webkit.WebResourceError error){RetailerFixtures.reportError(r,error);original.onReceivedError(v,r,error);}
         });web.loadUrl("https://www.digikalajet.com/");});assertTrue(loaded.await(10,TimeUnit.SECONDS));return s;
     }
     private AlertDialog dialog(DigikalaActivity a){try{java.lang.reflect.Field p=DigikalaActivity.class.getDeclaredField("addressPicker");p.setAccessible(true);java.lang.reflect.Field d=JetAddressPicker.class.getDeclaredField("dialog");d.setAccessible(true);return (AlertDialog)d.get(p.get(a));}catch(Exception e){throw new AssertionError(e);}}
@@ -72,7 +73,7 @@ public class LocationPickerFlowTest {
         CountDownLatch oldStarted=new CountDownLatch(1),releaseOld=new CountDownLatch(1);
         try(ActivityScenario<DigikalaActivity> s=launch()){
             s.onActivity(a->a.openAddressPicker(new JetAddressClient(path->{if(path.contains(android.net.Uri.encode("قدیمی"))){oldStarted.countDown();releaseOld.await(5,TimeUnit.SECONDS);return rows("قدیمی");}return path.startsWith("/map/search/")?rows("ونک"):response(false);})));search(s,"قدیمی");assertTrue(oldStarted.await(5,TimeUnit.SECONDS));search(s,"ونک");waitForRows(s,"ونک");releaseOld.countDown();Thread.sleep(150);waitForRows(s,"ونک");confirm(s);
-            for(int i=0;i<100;i++){AtomicReference<String> message=new AtomicReference<>();s.onActivity(a->message.set(((TextView)dialog(a).findViewById(R.id.address_message)).getText().toString()));if(message.get().contains("خارج از محدوده"))break;if(i==99)fail("Range error not shown");Thread.sleep(50);}
+            for(int i=0;i<100;i++){AtomicReference<String> message=new AtomicReference<>();s.onActivity(a->message.set(((TextView)dialog(a).findViewById(R.id.address_message)).getText().toString()));if(message.get().equals(AppLanguage.text(ApplicationProvider.getApplicationContext(),"سوپرمارکت دیجی‌کالا این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید.")))break;if(i==99)fail("Range error not shown: "+message.get());Thread.sleep(50);}
             assertEquals(Lifecycle.State.RESUMED,s.getState());assertEquals("",new DeliveryChoice(ApplicationProvider.getApplicationContext()).location());
         }finally{releaseOld.countDown();}
     }
