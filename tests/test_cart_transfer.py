@@ -7,7 +7,7 @@ from cartoptimizer.models import ValidationError
 class CartTransferValidationTests(unittest.TestCase):
     def setUp(self):
         self.delivery = dict(location='ارسال به ونک', coordinates='35.75|51.4', shipment_type='on_demand')
-        self.item = dict(title='شیر یک لیتری', store_name='نمونه', store_id='s1', product_id='p1', quantity=3)
+        self.item = dict(title='شیر یک لیتری', store_name='نمونه', store_id='s1', product_id='p1', quantity=3, search_query='شیر')
 
     def test_valid_selection(self):
         self.assertEqual(validate_transfer(dict(items=[self.item], delivery=self.delivery), self.delivery), [self.item])
