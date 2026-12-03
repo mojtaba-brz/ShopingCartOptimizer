@@ -197,9 +197,7 @@ html[dir] th{text-align:start}
 html[dir] :is(td,th):last-child{text-align:end}
 html[dir=rtl] .directional-icon{display:inline-block;transform:scaleX(-1)}
 
-html[dir=rtl] 
-
-/* Reliefs need enough space to be legible; keep them ornamental, not interactive. */
+/* Shopping icon layout follows the locale. */
 
 
 
@@ -266,3 +264,56 @@ html[data-theme][dir] .theme-choice .theme-swatch{display:flex;align-items:cente
 .sample-action{display:grid;place-items:center;height:19px;border-radius:4px;background:var(--sample-ink);color:var(--sample-card)}.sample-action svg{width:14px;height:14px}
 html[data-theme][dir] .theme-choice strong{padding-inline-end:24px}
 @media(max-width:760px){html[data-theme][dir] .sidebar{background:var(--paper)!important;border-bottom:1px solid var(--line)!important}html[data-theme=traditional][dir] .sidebar{background:#153e4c!important}html[data-theme][dir] .sidebar nav{border-radius:0;background:var(--white)!important;border:0;border-top:1px solid var(--line)}html[data-theme=traditional][dir] .sidebar nav{background:#153e4c!important}html[data-theme][dir] .section-heading>.section-icon{width:32px;height:32px;flex-basis:32px}.section-icon svg{width:20px;height:20px}html[data-theme][dir] .theme-choice .theme-swatch{height:68px;padding:5px;gap:4px}.theme-swatch .sample-brand{width:25px;height:25px;flex-basis:25px}.theme-swatch .sample-brand svg{width:19px;height:19px}.sample-content{padding:3px}}
+
+/* Text contrast and compact copy. Keep native accent colors unchanged. */
+html[data-theme=ancient-iran][data-color-scheme=light]{--muted:#6d597d;--readable-accent:#593479;--on-accent:#ffffff}
+html[data-theme=ancient-iran][data-color-scheme=dark]{--muted:#d1bedc;--readable-accent:#ebcb82;--on-accent:#21152F}
+html[data-theme=simple][data-color-scheme=light]{--muted:#5d6e66;--readable-accent:#286349;--on-accent:#ffffff}
+html[data-theme=simple][data-color-scheme=dark]{--muted:#b1c1b7;--readable-accent:#85c8a3;--on-accent:#121b18}
+html[data-theme=modern][data-color-scheme=light]{--muted:#5f6c82;--readable-accent:#165dce;--on-accent:#ffffff}
+html[data-theme=modern][data-color-scheme=dark]{--muted:#acbad0;--readable-accent:#8cb5ff;--on-accent:#101621}
+html[data-theme=traditional][data-color-scheme=light]{--muted:#586662;--readable-accent:#164c78;--on-accent:#ffffff}
+html[data-theme=traditional][data-color-scheme=dark]{--muted:#c1baa8;--readable-accent:#8fcec8;--on-accent:#191b19}
+html[data-theme=rose][data-color-scheme=light]{--muted:#805168;--readable-accent:#a33f69;--on-accent:#ffffff}
+html[data-theme=rose][data-color-scheme=dark]{--muted:#d4b5c5;--readable-accent:#f2a9c6;--on-accent:#291A24}
+html[data-theme=pearl][data-color-scheme=light]{--muted:#735f4f;--readable-accent:#805b37;--on-accent:#ffffff}
+html[data-theme=pearl][data-color-scheme=dark]{--muted:#d8c6af;--readable-accent:#e6c29a;--on-accent:#28211B}
+html[data-theme=pastel-blue][data-color-scheme=light]{--muted:#506783;--readable-accent:#426592;--on-accent:#ffffff}
+html[data-theme=pastel-blue][data-color-scheme=dark]{--muted:#b8cbe3;--readable-accent:#a9d0fa;--on-accent:#172335}
+html[data-theme=pastel-green][data-color-scheme=light]{--muted:#526b58;--readable-accent:#406e51;--on-accent:#ffffff}
+html[data-theme=pastel-green][data-color-scheme=dark]{--muted:#bdd0bd;--readable-accent:#a9d6b0;--on-accent:#1B2A22}
+html[data-theme=turquoise][data-color-scheme=light]{--muted:#416c69;--readable-accent:#226f70;--on-accent:#ffffff}
+html[data-theme=turquoise][data-color-scheme=dark]{--muted:#afd3d0;--readable-accent:#91dbd2;--on-accent:#142C2D}
+html[data-theme=pomegranate][data-color-scheme=light]{--muted:#845060;--readable-accent:#982c49;--on-accent:#ffffff}
+html[data-theme=pomegranate][data-color-scheme=dark]{--muted:#dab3bf;--readable-accent:#f3a4b5;--on-accent:#301A24}
+html[data-theme][dir] body{font-size:15px;line-height:1.75}
+html[data-theme][dir] :is(input,textarea,select):not([type=checkbox]):not([type=radio]){color:var(--ink);background:var(--paper)}
+html[data-theme][dir] :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+html[data-theme][dir] :is(.hint,.store-name,.pack-size,.result-source,.theme-choice small,.run-bar small,.section-heading p:last-child){color:var(--muted);font-size:13px!important;opacity:1;line-height:1.75}
+html[data-theme][dir] :is(.section-heading .eyebrow,.unit-price,.result-choice-label,.quiet,.text-button){color:var(--readable-accent)}
+html[data-theme][dir] .nav{color:var(--muted);font-size:13px!important}
+html[data-theme][dir] .nav.active{color:var(--readable-accent)!important;background:var(--lime)!important}
+html[data-theme][dir] .primary,html[data-theme][dir] .choice-sheet .choice-search>.secondary,html[data-theme][dir] .choice-units button[aria-pressed=true]{color:var(--on-accent)!important;background:var(--green)!important}
+html[data-theme][dir] .secondary{color:var(--readable-accent);background:var(--lime);border-color:var(--line)}
+html[data-theme][dir] .secondary.danger,html[data-theme][dir] .quiet.danger{color:var(--red,#9a302c)}
+html[data-theme][dir] :is(button,input,select):disabled{opacity:1;color:var(--muted)!important;background:var(--paper)!important;border-color:var(--line)!important}
+html[data-theme][dir] .offer-option:disabled{opacity:1}
+html[data-theme][dir] .basket-summary :is(small,p,.hint,.repeat-order-note,.summary-price,.summary-stats span,.result-source){color:inherit!important;opacity:1}
+html[data-theme][dir] .basket-summary .summary-stats span{background:transparent;border-color:currentColor}
+html[data-theme][dir] .basket-summary .hint{font-size:13px!important}
+html[data-theme][dir] .basket-summary .summary-price strong{color:inherit}
+html[data-theme][dir] .parallel-tasks li{color:var(--ink);font-size:13px}
+html[data-theme][dir] .search-progress [data-count]{color:var(--ink);font-size:13px}
+html[data-theme][dir] .search-progress [data-stage]{color:var(--muted);font-size:13px;min-height:0}
+html[data-theme][dir] .search-progress [data-stage][hidden]{display:none}
+html[data-theme][dir] .run-bar strong{font-size:13px!important}
+html[data-theme][dir] .run-bar button{font-size:14px!important;white-space:normal;line-height:1.6}
+html[data-theme][dir] .theme-choice strong{font-size:16px;line-height:1.6;overflow-wrap:anywhere}
+html[data-theme][dir] .theme-choice:has(small) small{overflow-wrap:anywhere}
+html[data-theme][dir] .theme-choice input{inset-inline-end:10px;top:10px}
+html[data-theme=traditional][dir] .sidebar :is(.brand,.brand small,.market,.market small,.sidebar-foot,.sidebar-foot small,.nav){color:#f9efd8!important}
+html[data-theme=traditional][dir] .sidebar .market{background:#ffffff0b!important}
+html[data-theme=traditional][dir] .sidebar .nav.active{color:#153e4c!important;background:#f5ecd8!important}
+html[data-theme=traditional][dir] .sidebar .brand-icon{color:#f1ddab!important}
+html[data-theme][dir] #run-hint[hidden]{display:none!important}
+@media(max-width:760px){html[data-theme][dir] .nav{font-size:12px!important}html[data-theme][dir] .run-bar button{font-size:13px!important}html[data-theme][dir] .tab-panel>.section-heading{gap:8px;flex-wrap:wrap}html[data-theme][dir] .tab-panel>.section-heading>div{flex:1 1 150px}html[data-theme][dir] .tab-panel>.section-heading>button{margin-inline-start:auto}html[data-theme][dir] .theme-choice{grid-template-columns:90px minmax(0,1fr)}}

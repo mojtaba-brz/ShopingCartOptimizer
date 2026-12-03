@@ -99,6 +99,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>CartwiseI18n.ready);
  await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseFont.setFont('auto');});
  assert.equal(await page.locator('[name=theme]').first().inputValue(),'ancient-iran');
+ await page.evaluate(()=>CartwiseI18n.setLanguage('fa'));
+ assert.equal(await page.locator('.theme-choice.ancient-iran strong').innerText(),'باستان');
+ assert.equal(await page.locator('#run-hint').isVisible(),false);
+ assert.equal(await page.locator('#tab-settings>.section-heading .eyebrow').count(),0);
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48);
  assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 13l1 5 M12 13v5 M16 13l-1 5 M5 16h14");
@@ -106,6 +110,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  // Check real computed foreground/background values, including placeholder and disabled controls.
+  const contrast=await page.evaluate(()=>{
+   const root=getComputedStyle(document.documentElement);
+   const hex=v=>{const s=v.trim().replace(/^#/,'');return (s.length===3?s.split('').map(c=>c+c).join(''):s).slice(0,6).match(/../g).map(c=>parseInt(c,16)/255);};
+   const l=c=>hex(c).reduce((sum,x,i)=>sum+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
+   const ratio=(a,b)=>(Math.max(l(a),l(b))+.05)/(Math.min(l(a),l(b))+.05);
+   const get=k=>root.getPropertyValue('--'+k);
+   const pairs=['muted','readable-accent','ink'].flatMap(a=>['paper','white','lime'].map(b=>[a,b]));
+   pairs.push(['on-accent','green']);
+   return pairs.map(([a,b])=>({a,b,ratio:ratio(get(a),get(b))}));
+  });
+  assert.ok(contrast.every(p=>p.ratio>=4.5),theme+'/'+dark+' insufficient palette contrast: '+JSON.stringify(contrast.filter(p=>p.ratio<4.5)));
+
   assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
   assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
   assert.equal(await page.locator('.brand-icon').evaluate(e=>getComputedStyle(e).backgroundImage),'none');

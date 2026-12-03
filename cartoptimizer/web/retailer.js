@@ -85,7 +85,7 @@
  async function cancel(){
   if(!activeJob){if(startingSearch){stopRequested=true;cancelButton.disabled=true;}return;}
   const id=activeJob;cancelButton.disabled=true;
-  try{await request('cancel',{id});}catch(error){cancelButton.disabled=false;stopRequested=false;searchError.textContent=error.message;searchError.hidden=false;message(error.message,true);return;}
+  try{await request('cancel',{id});}catch(error){cancelButton.disabled=false;stopRequested=false;searchError.textContent='';searchError.hidden=true;message(error.message,true);return;}
   if(activeJob===id){activeJob=null;setProgress(false);emit('cartwise:auto-cancelled');}
  }
  cancelButton.onclick=cancel;

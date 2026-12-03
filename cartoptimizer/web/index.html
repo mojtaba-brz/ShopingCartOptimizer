@@ -10,7 +10,7 @@
 <body>
 <aside class="sidebar">
   <a href="#" class="brand"><span class="brand-icon">▣</span><span>سبدچین<small>خرید حساب‌شده، به سلیقه شما</small></span></a>
-  <div class="market"><span class="market-dot"></span><div>سوپرمارکت دیجی‌کالا<small>همراه خرید روزمره شما</small></div></div>
+  <div class="market"><span class="market-dot"></span><div>سوپرمارکت دیجی‌کالا</div></div>
   <nav aria-label="بخش‌های برنامه">
     <button class="nav active" data-tab="list"><span>۰۱</span> لیست خرید <b id="list-count">0</b></button>
     <button class="nav" data-tab="offers"><span>۰۲</span> گزینه‌های کالا <b id="offer-count">0</b></button>
@@ -27,13 +27,13 @@
   <div class="snapshot-strip"><span id="source-badge" class="badge">اطلاعات دستی</span><span id="snapshot-time">هنوز قیمتی خوانده نشده</span><span class="spacer"></span><span>نمایش: <strong>تومان</strong> · فایل پشتیبان: ریال</span></div>
 
   <section id="tab-list" class="tab-panel">
-    <div class="section-heading"><div><p class="eyebrow">گام اول</p><h2>چه چیزهایی نیاز دارید؟</h2><p>نام کالا، برند دلخواه و در صورت نیاز وزن یا حجم را بنویسید.</p></div></div>
+    <div class="section-heading"><div><h2>چه چیزهایی نیاز دارید؟</h2><p>نام کالا، برند دلخواه و در صورت نیاز وزن یا حجم را بنویسید.</p></div></div>
     <div class="workspace-grid"><section class="card"><form id="item-form" class="inline-form"><label class="grow"><span class="item-field-label">نام کالا</span><input name="name" required maxlength="300" placeholder="نام کالا" dir="auto"></label><button class="primary" type="submit" aria-label="افزودن به لیست" title="افزودن به لیست">+</button></form><div id="items"></div></section>
     <aside class="card guide"><div class="icon-disc">↗</div><h3>یک نیاز، چند انتخاب</h3><p>برای هر کالا می‌توانید چند برند یا اندازه قابل قبول داشته باشید.</p><hr><p>گزینه‌های پیشنهادی را پیش از خرید مرور کنید.</p><button class="text-button" data-tab="offers">گزینه‌های کالا</button></aside></div>
   </section>
 
   <section id="tab-offers" class="tab-panel" hidden>
-    <div class="section-heading"><div><p class="eyebrow">گزینه‌های کالا</p><h2>گزینه‌های هر کالا</h2><p>قیمت عادی و تخفیف‌دار را جداگانه بررسی کنید. همه قیمت‌ها به تومان است.</p></div></div>
+    <div class="section-heading"><div><h2>گزینه‌های هر کالا</h2><p>قیمت عادی و تخفیف‌دار را جداگانه بررسی کنید. همه قیمت‌ها به تومان است.</p></div></div>
     <section class="card import-card"><form id="link-form" class="inline-form"><label class="grow">پیوند صفحه کالا<input name="url" type="url" required placeholder="https://www.digikala.com/product/dkp-…/"></label><button class="secondary" type="submit" id="fetch-product">خواندن صفحه کالا</button></form><p class="hint">قیمت، اندازه و فروشنده را پیش از تأیید بررسی کنید.</p></section>
     <section class="card"><h3 id="offer-form-title">افزودن گزینه</h3><form id="offer-form"><input name="id" type="hidden"><div class="form-grid">
       <label>قلم لیست خرید<select name="item_id" id="offer-item" required></select></label><label>فروشگاه / گروه ارسال<select name="store_id" id="offer-store" required></select></label>
@@ -46,7 +46,7 @@
   </section>
 
   <section id="tab-rules" class="tab-panel" hidden>
-    <div class="section-heading"><div><p class="eyebrow">هزینه‌ها و تخفیف</p><h2>هزینه‌های نهایی خرید</h2><p>هزینه‌ها باید مربوط به آدرس و روش ارسال فعلی باشند.</p></div></div>
+    <div class="section-heading"><div><h2>هزینه‌های نهایی خرید</h2><p>هزینه‌ها باید مربوط به آدرس و روش ارسال فعلی باشند.</p></div></div>
     <div class="workspace-grid"><section class="card"><h3>ارسال و شرایط سفارش</h3><form id="store-form"><label>فروشگاه / گروه ارسال<select name="id" id="store-edit"></select></label><div class="form-grid">
       <label class="span2">نام فروشگاه<input name="name" required maxlength="300"></label><label>ارسال هر سبد (تومان)<input name="delivery_fee" type="number" min="0" step="0.1" required></label><label>خدمات هر سبد (تومان)<input name="service_fee" type="number" min="0" step="0.1" required></label>
       <label>حداقل سفارش (تومان)<input name="minimum_order" type="number" min="0" step="0.1" required></label><label>حد ارسال رایگان (اختیاری)<input name="free_delivery_over" type="number" min="0" step="0.1"></label>
@@ -60,15 +60,15 @@
     <div id="coupons" class="offer-grid"></div>
   </section>
 
-  <section id="tab-results" class="tab-panel" hidden><div class="section-heading"><div><p class="eyebrow">نتیجه خرید</p><h2>خرید بعدی شما</h2><p>جمع نهایی تابع هزینه‌های تأییدشده فروشگاه است.</p></div><button id="export-plan" class="secondary" hidden>ذخیره نتیجه</button></div><div id="results"><div class="empty card"><span class="empty-icon">▤</span><h3>نتیجه خرید اینجا نمایش داده می‌شود.</h3><p>لیست و آدرس را مشخص کنید؛ ادامه کار با برنامه است.</p></div></div></section>
+  <section id="tab-results" class="tab-panel" hidden><div class="section-heading"><div><h2>خرید بعدی شما</h2><p>جمع نهایی تابع هزینه‌های تأییدشده فروشگاه است.</p></div><button id="export-plan" class="secondary" hidden>ذخیره نتیجه</button></div><div id="results"><div class="empty card"><span class="empty-icon">▤</span><h3>لیست و آدرس را مشخص کنید؛ ادامه کار با برنامه است.</h3></div></div></section>
 
   <footer class="run-bar"><div><strong id="summary">لیست خرید خالی است</strong><small id="run-hint">اولین کالا را به لیست اضافه کنید.</small></div><button class="primary" id="optimize">پیدا کردن سبد خرید <span class="directional-icon" aria-hidden="true">→</span></button></footer>
   <section id="tab-settings" class="tab-panel" hidden dir="rtl">
-    <div class="section-heading"><div><p class="eyebrow">به سلیقه شما</p><h2>رنگ و حال سبدچین</h2><p>ظاهر دلخواه روی همین گوشی ذخیره می‌شود.</p></div></div>
+    <div class="section-heading"><div><h2>تنظیمات</h2><p>ظاهر دلخواه روی همین گوشی ذخیره می‌شود.</p></div></div>
     <section class="card"><label class="checkbox"><input id="follow-system-theme" type="checkbox">پیروی از تنظیمات دستگاه</label><label class="checkbox night-mode"><input id="night-mode" type="checkbox">حالت شب</label><fieldset class="theme-picker"><legend>ظاهر برنامه</legend>
-      <label class="theme-choice ancient-iran decorative-choice"><input type="radio" name="theme" value="ancient-iran"><span class="theme-swatch" aria-hidden="true"></span><strong>ایران باستان</strong><small>بنفش و طلایی، با نقش سبد بافته‌شده</small></label>
-      <label class="theme-choice simple"><input type="radio" name="theme" value="simple"><span class="theme-swatch"></span><strong>سبز یشمی</strong><small>آرام، روشن و بی‌حاشیه</small></label>
-      <label class="theme-choice modern"><input type="radio" name="theme" value="modern"><span class="theme-swatch"></span><strong>مدرن</strong><small>آرام، منظم و الهام‌گرفته از Windows 11</small></label>
+      <label class="theme-choice ancient-iran decorative-choice"><input type="radio" name="theme" value="ancient-iran"><span class="theme-swatch" aria-hidden="true"></span><strong>باستان</strong></label>
+      <label class="theme-choice simple"><input type="radio" name="theme" value="simple"><span class="theme-swatch"></span><strong>سبز یشمی</strong></label>
+      <label class="theme-choice modern"><input type="radio" name="theme" value="modern"><span class="theme-swatch"></span><strong>مدرن</strong><small>الهام‌گرفته از ویندوز ۱۱</small></label>
       <label class="theme-choice traditional"><input type="radio" name="theme" value="traditional"><span class="theme-swatch"></span><strong>سنتی</strong><small>ایوان، کاشی فیروزه‌ای و رنگ خاک</small></label>
       <label class="theme-choice rose decorative-choice"><input type="radio" name="theme" value="rose"><span class="theme-swatch" aria-hidden="true"></span><strong>رز صورتی</strong></label>
       <label class="theme-choice pearl decorative-choice"><input type="radio" name="theme" value="pearl"><span class="theme-swatch" aria-hidden="true"></span><strong>کرم و مروارید</strong></label>
