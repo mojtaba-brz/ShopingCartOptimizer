@@ -49,15 +49,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
  await page.emulateMedia({colorScheme:'light'});
  await page.waitForFunction(()=>document.documentElement.dataset.colorScheme==='light');
- for(const theme of ['simple','modern','traditional','rose']){
-  await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);
+ for(const theme of ['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'])for(const dark of [false,true]){
+  await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);},{theme,dark});
   for(const [selector,radius] of [['#night-mode','3px'],['input[name=theme][value=modern]','50%']]){
    const control=page.locator(selector);await control.focus();
-   const style=await control.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {w:r.width,h:r.height,radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle};});
+   const style=await control.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {w:r.width,h:r.height,radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle,appearance:s.appearance,checked:e.checked,mark:getComputedStyle(e,'::after').opacity};});
    assert.equal(style.w,style.h,theme+' '+selector+' must not stretch');
-   assert.equal(style.radius,radius);assert.equal(style.outline,'none');assert.notEqual(style.shadow,'none');
+   assert.equal(style.appearance,'none');assert.equal(style.radius,radius);assert.equal(style.outline,'none');assert.notEqual(style.shadow,'none');
+   assert.equal(style.mark,style.checked?'1':'0',theme+' selection indicator must match the actual input state');
   }
  }
+ await page.evaluate(()=>CartwiseAppearance.followSystem());
+ const night=page.locator('#night-mode');await night.focus();await night.press('Space');assert.equal(await night.isChecked(),true);
+ assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
+ await night.press('Space');assert.equal(await night.isChecked(),false);
+ await page.evaluate(()=>CartwiseAppearance.followSystem());
  await page.evaluate(()=>CartwiseAppearance.setTheme('simple'));
 
  for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui'],['estedad','Estedad'],['sahel','Sahel'],['parastoo','Parastoo'],['shabnam','Shabnam'],['samim','Samim']]){

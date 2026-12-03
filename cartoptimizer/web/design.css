@@ -127,14 +127,30 @@ html.decorative-theme[data-color-scheme=dark][data-theme][dir] .sidebar,html.dec
 html.decorative-theme[data-color-scheme=dark] .basket-summary .hint,html.decorative-theme[data-color-scheme=dark] .basket-summary .repeat-order-note{color:var(--ink)!important}
 html.decorative-theme .section-heading>div{min-width:0}
 
-/* Choice controls must retain a square hit box, including on Android WebView.
-   Use a rounded shadow instead of the generic text-input outline. */
+/* Keep native input semantics, but draw the control ourselves: Chromium's
+   appearance:auto ignores border-radius on checkbox/radio controls. */
 html[data-theme][dir] input:is([type=checkbox],[type=radio]){
- box-sizing:border-box;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px;max-height:20px;padding:0!important;flex:0 0 20px;aspect-ratio:1;align-self:center;accent-color:var(--green)
+ -webkit-appearance:none;appearance:none;display:inline-grid;place-content:center;
+ box-sizing:border-box;width:20px!important;height:20px!important;min-width:20px!important;min-height:20px!important;max-width:20px;max-height:20px;padding:0!important;flex:0 0 20px;aspect-ratio:1;align-self:center;
+ background:var(--white);border:1.5px solid var(--readable-accent,var(--green));color:var(--on-accent,#fff);cursor:pointer
 }
 html[data-theme][dir] input[type=checkbox]{border-radius:3px!important}
 html[data-theme][dir] input[type=radio]{border-radius:50%!important}
+html[data-theme][dir] input:is([type=checkbox],[type=radio]):checked,
+html[data-theme][dir] input[type=checkbox]:indeterminate{background:var(--green);border-color:var(--green)}
+html[data-theme][dir] input:is([type=checkbox],[type=radio])::after{content:"";display:block;opacity:0}
+html[data-theme][dir] input[type=checkbox]::after{box-sizing:border-box;width:6px;height:11px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+html[data-theme][dir] input[type=checkbox]:indeterminate::after{width:10px;height:2px;border:0;background:currentColor;transform:none}
+html[data-theme][dir] input[type=radio]::after{width:8px;height:8px;border-radius:50%;background:currentColor}
+html[data-theme][dir] input:is([type=checkbox],[type=radio]):checked::after,
+html[data-theme][dir] input[type=checkbox]:indeterminate::after{opacity:1}
+html[data-theme][dir] input:is([type=checkbox],[type=radio]):disabled{cursor:default;border-color:var(--muted)!important}
 html[data-theme][dir] input:is([type=checkbox],[type=radio]):focus{outline:none!important;box-shadow:0 0 0 2px var(--white),0 0 0 4px var(--focus-ring)}
+@media(forced-colors:active){
+ html[data-theme][dir] input:is([type=checkbox],[type=radio]){-webkit-appearance:auto;appearance:auto}
+ html[data-theme][dir] input:is([type=checkbox],[type=radio])::after{display:none}
+ html[data-theme][dir] input:is([type=checkbox],[type=radio]):focus{outline:2px solid Highlight!important;outline-offset:2px;box-shadow:none}
+}
 .language-settings .locale-control{display:flex;flex-direction:column;align-items:stretch}
 .language-settings .locale-control select{width:100%!important;min-height:46px!important;font-size:14px!important}
 html[dir] #tab-settings .live-card{margin:0 0 16px}
