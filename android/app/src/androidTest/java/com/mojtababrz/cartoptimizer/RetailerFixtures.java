@@ -24,7 +24,7 @@ final class RetailerFixtures {
         String token=String.valueOf(sequence.incrementAndGet());
         String url=Uri.parse(base).buildUpon().appendQueryParameter("_fixture",token).build().toString();
         String clean=html.contains("persist:DKNow")?"":"<script>if(!sessionStorage.getItem('cartwise-fixture-initialized')){localStorage.removeItem('persist:DKNow');sessionStorage.setItem('cartwise-fixture-initialized','1');}</script>";
-        byte[] page=(clean+"<meta name='cartwise-fixture' content='"+token+"'>"+html).getBytes(StandardCharsets.UTF_8);
+        byte[] page=("<!doctype html><meta charset='utf-8'>"+clean+"<meta name='cartwise-fixture' content='"+token+"'>"+html).getBytes(StandardCharsets.UTF_8);
         WebViewClient original=view.getWebViewClient();
         RetailerSession.cancelPendingNavigation(view);view.stopLoading();view.getSettings().setBlockNetworkLoads(false);
         view.setWebViewClient(new WebViewClient(){
@@ -35,9 +35,14 @@ final class RetailerFixtures {
                 return new WebResourceResponse("text/plain","UTF-8",404,"Fixture only",null,new ByteArrayInputStream(new byte[0]));
             }
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r) {return original.shouldOverrideUrlLoading(v,r);}
-            @Override public void onPageFinished(WebView v,String u) {original.onPageFinished(v,u);}
+            private boolean fixtureCommitted;
+            @Override public void onPageFinished(WebView v,String u) {
+                if(url.equals(u))fixtureCommitted=true;
+                if(fixtureCommitted&&u.equals(v.getUrl()))original.onPageFinished(v,u);
+            }
         });
-        // Load the exact same HTTPS-origin fixture without waiting on a real TLS/network request.
-        view.loadDataWithBaseURL(url,new String(page,StandardCharsets.UTF_8),"text/html","UTF-8",url);return token;
+        // Use an actual intercepted HTTPS navigation. loadDataWithBaseURL
+        // does not exercise the same origin/document-start path on all WebViews.
+        view.loadUrl(url);return token;
     }
 }
