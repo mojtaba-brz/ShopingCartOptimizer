@@ -202,14 +202,24 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await context.setOffline(true);
  try{
   await guideDetails.locator(':scope > summary').click();
-  assert.equal(await guide.locator('.ug-chapter').count(),10);
-  assert.equal(await guide.locator('.ug-screen[aria-hidden=true]').count(),10);
-  assert.equal(await guide.locator('figure figcaption').count(),10);
+  assert.equal(await guide.locator('.ug-chapter').count(),11);
+  assert.equal(await guide.locator('.ug-screen[aria-hidden=true]').count(),11);
+  assert.equal(await guide.locator('figure figcaption').count(),11);
   assert.equal(await guide.locator('.ug-screen button,.ug-screen input,.ug-screen select,.ug-screen a').count(),0);
   await guide.locator('#guide-chapter-3 > summary').click();
   assert.equal(await guide.locator('#guide-chapter-3 svg').isVisible(),true);
   await guide.locator('#guide-chapter-8 > summary').click();
   assert.equal(await guide.locator('#guide-chapter-8 .ug-price').isVisible(),true);
+  await guide.locator('#guide-chapter-11 > summary').click();
+  assert.equal(await guide.locator('#guide-chapter-11 .ug-screen').isVisible(),true);
+  for(const [lang,dir] of [['en','ltr'],['ckb','rtl'],['ku','ltr'],['az-Arab','rtl'],['fa','rtl']]){
+   await page.evaluate(lang=>CartwiseI18n.setLanguage(lang),lang);
+   assert.equal(await guide.getAttribute('lang'),lang);
+   assert.equal(await guide.getAttribute('dir'),dir);
+   assert.equal(await guide.locator('#guide-chapter-11').evaluate(el=>el.open),true);
+   assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),lang+' guide fits narrow mobile viewport');
+  }
+
   assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Guide fits narrow mobile viewport');
   await page.evaluate(()=>CartwiseAppearance.setNightMode(true));
   assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
