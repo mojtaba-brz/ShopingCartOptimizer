@@ -277,7 +277,7 @@ public final class DigikalaActivity extends ComponentActivity {
                 geolocationDialog=new AlertDialog.Builder(DigikalaActivity.this).setMessage(AppLanguage.text(DigikalaActivity.this,"موقعیت گوشی با سوپرمارکت دیجی‌کالا به اشتراک گذاشته شود؟ این دسترسی اختیاری است؛ از «بستن نقشه» می‌توانید نشانی را بدون GPS انتخاب کنید."))
                     .setPositiveButton(AppLanguage.text(DigikalaActivity.this,"استفاده از موقعیت گوشی"), (d,w) -> {
                         if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {deliveryChoice.approveLocation();finishGeolocation(true);}
-                        else requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
+                        else requestLocationPermission();
                     }).setNegativeButton(AppLanguage.text(DigikalaActivity.this,"انتخاب بدون GPS"), (d,w) -> {finishGeolocation(false);closeOfficialMap();})
                     .setOnCancelListener(d -> finishGeolocation(false)).create();geolocationDialog.show();AppAppearance.dialogButtons(geolocationDialog);
             }
@@ -793,6 +793,10 @@ public final class DigikalaActivity extends ComponentActivity {
         }
     }
     @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(SearchForegroundService.isActive());super.onPause();CookieManager.getInstance().flush();}
+    @SuppressWarnings("deprecation")
+    private void requestLocationPermission() {
+        super.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
+    }
     @SuppressWarnings("deprecation") // Keep the existing request-code geolocation flow.
     @Override public void onRequestPermissionsResult(int code,@NonNull String[] permissions,@NonNull int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);
