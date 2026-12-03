@@ -344,7 +344,8 @@ $('optimize').addEventListener('click', async () => {
   catch (error) { message(error.message, true); }
   finally { busy = false; controls.forEach((el) => { el.disabled = false; }); $('optimize').innerHTML = 'پیدا کردن سبد خرید <span>→</span>'; }
 });
-(async () => {
+// Startup must not expose editable data until the persisted workspace has been validated.
+window.CartwiseWorkspaceReady = (async () => {
   try {
     const cached = localStorage.getItem(STORAGE);
     if (cached) { const value = JSON.parse(cached); state = (await api('/api/validate', value)).snapshot; }

@@ -12,7 +12,7 @@ android {
         targetSdk 36
         versionCode (cartwiseRelease.android_version_code as int)
         versionName cartwiseRelease.version.toString()
-        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        testInstrumentationRunner 'com.mojtababrz.cartoptimizer.OfflineTestRunner'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -33,7 +33,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            // CI release candidates must be unsigned unless owner credentials are supplied.
+            // Without the owner key, release candidates must remain unsigned, never debug-signed.
             if (System.getenv('CARTWISE_KEYSTORE_PATH')) signingConfig signingConfigs.ownerRelease
         }
     }
