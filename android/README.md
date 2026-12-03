@@ -137,7 +137,7 @@ the retailer's session, or sign out on Digikala.
 
 Download `Cartwise-Android-0.2.2-debug.apk` and open it. Allow installation from
 that browser/file manager when Android asks. This is a signed development build,
-not a Play Store release. The package ID is `com.mojtababrz.cartoptimizer`.
+not a Play Store release. The package ID of earlier development APKs was `com.mojtababrz.cartoptimizer`. New builds use the permanent application ID `ir.sabadchin.app` and install as a separate app. Export data from the old app and import it into the new one; existing data is not transferred automatically.
 
 **Export your existing workspace before installing.** Earlier builds used fresh debug keys, so Android may require uninstalling the
 previous version before this APK can be installed. Development builds currently use a fresh signing key on each runner. Uninstalling removes local data. Reimport your exported snapshot.
