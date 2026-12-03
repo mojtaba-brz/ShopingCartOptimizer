@@ -22,9 +22,24 @@
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
   const check=()=>{if(state.cancelled)throw Error('cancelled');if(Date.now()>deadline)throw Error('budget');};
   const scroll=top=>{let more=false;for(const e of [document.scrollingElement,...document.querySelectorAll('*')])if(e&&e.clientHeight>200&&e.scrollHeight>e.clientHeight+200&&(e===document.scrollingElement||['auto','scroll'].includes(getComputedStyle(e).overflowY))){e.scrollTop=top?0:e.scrollTop+Math.max(400,e.clientHeight*.8);more=more||e.scrollTop+e.clientHeight<e.scrollHeight-20;}return more;};
-  const verifyLocation=()=>{
+  const locationState=()=>{
    const pref=a.preference('read',{}),xy=String(pref.coordinates||'').split('|').map(Number),expected=String(options.coordinates||'').split('|').map(Number);
-   if(!pref.configured||xy.length!==2||expected.length!==2||xy.some((x,i)=>!Number.isFinite(x)||!Number.isFinite(expected[i])||Math.abs(x-expected[i])>1e-7))throw Error('location');
+   if(expected.length!==2||expected.some(x=>!Number.isFinite(x))||pref.invalid_address)return 'different';
+   if(pref.configured&&(xy.length!==2||xy.some((x,i)=>!Number.isFinite(x)||Math.abs(x-expected[i])>1e-7)))return 'different';
+   return pref.configured&&!pref.editing?'ready':'unready';
+  };
+  const verifyLocation=()=>{const result=locationState();if(result!=='ready'){state.location_state=result;throw Error(result==='different'?'location':'location-unready');}};
+  // A router transition can temporarily hide the address or open an editor.
+  // Wait briefly for the same verified address; never accept a changed point
+  // or write an old preference over a new retailer selection.
+  const waitForLocation=async()=>{
+   for(let n=0;n<12;n++){
+    check();const result=locationState();
+    if(result==='ready')return;
+    if(result==='different'){state.location_state=result;throw Error('location');}
+    await sleep(250);
+   }
+   verifyLocation();
   };
   const collect=()=>{
    check();
@@ -65,6 +80,7 @@
   async function scan(){
    let quiet=0,prior='',empty=0;
    for(let step=0;step<120;step++){
+    await waitForLocation();
     const d=collect(),fp=JSON.stringify((d.products||[]).map(p=>[p.title,p.regular_price,p.promo_price,p.store_name]));
     const more=scroll(false);quiet=fp===prior&&!more&&!network.pending?quiet+1:0;prior=fp;
     if(d.products?.length&&quiet>=3)return;
@@ -87,7 +103,7 @@
       feeChecks.push({store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed:Object.keys(fields).length>0});
       if(quotes.length<100&&(Object.keys(fields).length||unknown.length))quotes.push({quote:{source:meta.fee_fields?'digikala-public-store':'digikala-visible-checkout',page_kind:'store',page_url:url.origin+url.pathname,captured_at:new Date().toISOString(),store_name:options.store_name,store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,fields,unknown_fields:unknown,notices:[]}});
      };
-     await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href);quoteFees();
+     await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href);await waitForLocation();quoteFees();
 
     }
 
@@ -113,7 +129,7 @@
      else warnings.push('شناسهٔ فروشگاه «'+name+'» تأیید نشد.');
     }
    }catch(e){
-    if(e.message==='location'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.':'سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
+    if(e.message==='location'||e.message==='location-unready'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.':e.message==='location-unready'?'موقعیت تحویل پس از بارگذاری صفحه تأیید نشد؛ جست‌وجو متوقف شد.':'سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
     else if(e.message!=='cancelled')warnings.push(e.message==='budget'?'بودجهٔ زمانی جست‌وجو تمام شد؛ نتایج بررسی‌شده نمایش داده می‌شوند.':'خواندن بخشی از صفحه کامل نشد.');
    }finally{
     state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,error:[...new Set(warnings)].join('؛ ')||null};state.done=true;

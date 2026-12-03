@@ -193,6 +193,8 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-snapshot -noaudio -no-boot-anim -gpu ${{ matrix.api == 36 && 'swangle' || 'swiftshader' }} -feature -Vulkan -memory 3072 -cores 2
           script: |
+            adb shell dumpsys webviewupdate
+            adb logcat -c
             adb install apks/debug/app-debug.apk
             adb install apks/androidTest/debug/app-debug-androidTest.apk
             if [ "${{ matrix.api }}" -ge 33 ]; then adb shell pm grant com.mojtababrz.cartoptimizer android.permission.POST_NOTIFICATIONS; fi
@@ -211,6 +213,7 @@ jobs:
               done
             fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/qa/location-picker.png > screenshots/location-picker.png; fi
+            adb logcat -d -s CartwiseFixture chromium AndroidRuntime > webview-diagnostics.txt || true
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
             grep -Eq 'OK \(3 tests\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
@@ -219,6 +222,7 @@ jobs:
           name: android-smoke-log-${{ matrix.api }}
           path: |
             instrumentation.txt
+            webview-diagnostics.txt
             screenshots/*.png
 
   publication-kit:
