@@ -29,7 +29,7 @@ public final class CartTransferActivity extends Activity {
     private JSONArray items, results=new JSONArray();
     private JSONObject delivery;
     private String adapter,account,locationReader,checkout;
-    private int index,previous=-1,clicks;
+    private int index,previous=-1,clicks,stableQuantity=-1;
     private long deadline;
     private boolean active,awaiting,profileFallback,checkingCart,returned;
     private String phase="preflight",error="";
@@ -43,13 +43,14 @@ public final class CartTransferActivity extends Activity {
     private void label(String text){status.setText(AppLanguage.text(this,text));}
     @Override public void onCreate(Bundle saved){
         super.onCreate(saved);AppAppearance.apply(this);AppLanguage.apply(this);
+        if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::onBackPressed);
         if(saved!=null){setResult(RESULT_CANCELED);finish();return;}
         LinearLayout root=new LinearLayout(this);root.setOrientation(LinearLayout.VERTICAL);root.setLayoutDirection(AppLanguage.direction(this));
         status=new TextView(this);status.setPadding(16,12,16,12);root.addView(status);
         back=new Button(this);AppAppearance.button(back,false);back.setText(AppLanguage.text(this,"توقف انتقال"));back.setOnClickListener(v->{if(active)stop("انتقال متوقف شد؛ سبد را بررسی کنید.");else returnResult();});
         shop=RetailerSession.acquire(this);
         root.addView(shop,new LinearLayout.LayoutParams(-1,0,1));root.addView(back);setContentView(root);
-        shop.getSettings().setJavaScriptEnabled(true);shop.getSettings().setDomStorageEnabled(true);
+        shop.getSettings().setJavaScriptEnabled(true);shop.getSettings().setDomStorageEnabled(true);shop.getSettings().setGeolocationEnabled(false);
         shop.getSettings().setAllowFileAccess(false);shop.getSettings().setAllowContentAccess(false);shop.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         shop.getSettings().setSupportMultipleWindows(false);shop.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         CookieManager.getInstance().setAcceptCookie(true);CookieManager.getInstance().setAcceptThirdPartyCookies(shop,false);
@@ -78,7 +79,7 @@ public final class CartTransferActivity extends Activity {
                 total+=qty;if(total>750)throw new IllegalArgumentException();
             }
             adapter=asset("jet-cart-transfer.js");account=asset("jet-account.js");locationReader=asset("jet-location.js");checkout=asset("digikala-checkout.js");
-            active=true;label("در حال تأیید نشست حساب و نشانی تحویل…");navigate(HOME+"checkout/cart",12000);
+            active=true;label("در حال تأیید نشست حساب و نشانی تحویل…");navigate(HOME+"checkout/cart",12000);handler.postDelayed(this::watchdog,1000);
         }catch(Exception e){stop("انتقال آغاز نشد؛ ورود به حساب، نشانی و اطلاعات کالاها را بررسی کنید.");}
     }
     private void navigate(String url,long millis){
@@ -87,6 +88,7 @@ public final class CartTransferActivity extends Activity {
         RetailerSession.cancelPendingNavigation(shop);shop.loadUrl(url);schedule(700);
     }
     private void schedule(long ms){handler.postDelayed(this::step,ms);}
+    private void watchdog(){if(!active)return;if(SystemClock.elapsedRealtime()>deadline+1500){if(awaiting)record("uncertain",previous);stop("پاسخ فروشگاه دریافت نشد؛ سبد حساب را بررسی کنید.");return;}handler.postDelayed(this::watchdog,1000);}
     private JSONObject item(){return items.optJSONObject(index);}
     private void step(){
         if(!active||shop==null||isFinishing()||isDestroyed())return;
@@ -132,8 +134,9 @@ public final class CartTransferActivity extends Activity {
                 if(awaiting){
                     if(qty==previous){schedule(500);return;}
                     if(qty!=previous+1){record("uncertain",qty);stop("تعداد کالا برخلاف انتظار تغییر کرد؛ سبد را بررسی کنید.");return;}
-                    awaiting=false;clicks++;previous=qty;deadline=SystemClock.elapsedRealtime()+12000;
+                    awaiting=false;clicks++;previous=qty;stableQuantity=qty;deadline=SystemClock.elapsedRealtime()+12000;
                 }
+                if(stableQuantity!=qty){stableQuantity=qty;schedule(650);return;}
                 if(qty>=target){record(qty==target?"card-confirmed":"excess-existing",qty);next();return;}
                 previous=qty;
                 String add="("+adapter+")("+item()+",'add',"+qty+","+info+","+pref+","+delivery+")";
@@ -155,7 +158,7 @@ public final class CartTransferActivity extends Activity {
     }
     private void nextItem(){
         if(index>=items.length()){checkingCart=true;label("در حال بررسی نهایی سبد حساب…");navigate(HOME+"checkout/cart",15000);return;}
-        previous=-1;clicks=0;awaiting=false;
+        previous=-1;clicks=0;awaiting=false;stableQuantity=-1;
         JSONObject row=item();label("انتقال "+(index+1)+" از "+items.length()+" — "+row.optString("title"));
         navigate(HOME+"search/shop?q="+Uri.encode(row.optString("title"))+"&shopId="+Uri.encode(row.optString("store_id")),15000);
     }
