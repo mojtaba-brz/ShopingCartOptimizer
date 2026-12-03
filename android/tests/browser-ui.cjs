@@ -126,11 +126,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('#tab-settings>.section-heading .eyebrow').count(),0);
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48);
- assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 13l1 5 M12 13v5 M16 13l-1 5 M5 16h14");
+ assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 20h18 M5 17v-6h3v6z M10.5 17V7h3v10z M16 17V3h3v14z");
  assert.equal(await page.locator('.theme-swatch .sample-brand svg').count(),10);
  for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  const visual=await page.evaluate(()=>{
+   const row=document.querySelector('#items .item-row'),brand=document.querySelector('.brand'),nav=document.querySelector('.nav.active'),stepper=row.querySelector('.list-quantity');
+   const styles=e=>getComputedStyle(e);
+   return {header:styles(brand).backgroundImage,rowBorder:styles(row).borderTopWidth,rowRadius:styles(row).borderRadius,stepperBorder:styles(stepper).borderTopWidth,activeNavBorder:styles(nav).borderTopWidth,settingsIcons:document.querySelectorAll('#tab-settings .setting-icon[aria-hidden=true] svg').length};
+  });
+  assert.match(visual.header,/linear-gradient/);
+  assert.equal(visual.rowBorder,'1px');assert.ok(parseFloat(visual.rowRadius)>0);
+  assert.equal(visual.stepperBorder,'1px');assert.equal(visual.activeNavBorder,'1px');
+  assert.ok(visual.settingsIcons>=7,theme+' settings use decorative icons');
+ 
   assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
   const expectedFonts={"ancient-iran":{"body":"Parastoo","heading":"Parastoo"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
   const actualFonts=await page.evaluate(async ({body,heading})=>{
@@ -157,6 +167,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
 
   assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
   assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
+  // Both settings icons use the same centred, unclipped gear in every theme.
+  const settingsGear=await page.evaluate(()=>{
+   const nav=document.querySelector('.nav[data-tab=settings] svg path');
+   const heading=document.querySelector('#tab-settings>.section-heading .section-icon svg path');
+   const box=nav.getBBox(),stroke=parseFloat(getComputedStyle(nav).strokeWidth)/2;
+   return {same:nav.getAttribute('d')===heading.getAttribute('d'),centerX:box.x+box.width/2,centerY:box.y+box.height/2,inside:box.x-stroke>=0&&box.y-stroke>=0&&box.x+box.width+stroke<=24&&box.y+box.height+stroke<=24};
+  });
+  assert.equal(settingsGear.same,true);
+  assert.ok(Math.abs(settingsGear.centerX-12)<0.05&&Math.abs(settingsGear.centerY-12)<0.05,theme+' gear must be centred');
+  assert.equal(settingsGear.inside,true,theme+' gear stroke must fit its viewBox');
+
   assert.equal(await page.locator('.brand-icon').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'/tmp/cartwise-ui/shopping-'+theme+'-'+(dark?'dark':'light')+'.png'});
