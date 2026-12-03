@@ -153,7 +153,7 @@ Verified public merchant IDs are queued during global discovery, so a carousel t
 
 ### 0.20.0 optional Jet session
 
-Settings now provides an optional official Jet login. The app-owned browser keeps the session locally across restarts; credentials and session material never cross the app bridge or enter backups. Disconnect clears the retailer session while keeping shopping lists and delivery choice. Search reuses the saved session and reads the existing `/checkout/cart` without changing goods or placing orders. Only exact product, quantity and visibly confirmed delivery-address matches verify its total; unavailable fees remain unknown. Synthetic browser/native tests distinguish session persistence from real authenticated-account verification, which still requires an account on the device.
+Dedicated retailer account connection and automatic account-basket reading are not supported. Automatic searches use public catalogue and store-fee information. Existing manual checkout observations remain separate and do not place orders or modify baskets.
 
 A shopping line may now combine several matching products or brands, including distinct Amazing SKUs and an ordinary-discount remainder. Physical-piece requests are exact (including multipack contents), while measured demand rounds only to necessary whole packs. Merchant limits, shared promotion allocation, separately charged orders and fees still apply. The original line contributes one effective unit price. Manual whole-line choices stay locked until reset. Large searches retain bounded-solver disclosure.
 
