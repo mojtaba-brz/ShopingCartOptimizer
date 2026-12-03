@@ -7,7 +7,7 @@ android {
     compileSdk 36
     buildToolsVersion '35.0.0'
     defaultConfig {
-        applicationId 'com.mojtababrz.cartoptimizer'
+        applicationId 'ir.sabadchin.app'
         minSdk 26
         targetSdk 36
         versionCode (cartwiseRelease.android_version_code as int)
