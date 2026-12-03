@@ -27,14 +27,54 @@
     }
   },
   "phrases": {
-    "فونت برنامه": {"en":"App font","ckb":"فۆنتی بەرنامە","ku":"Fonta sepanê","az-Arab":"پروقرامین فونتو"},
-    "نوع فونت": {"en":"Font family","ckb":"جۆری فۆنت","ku":"Cureyê fontê","az-Arab":"فونت نوعو"},
-    "خودکار (متناسب با ظاهر)": {"en":"Automatic (match appearance)","ckb":"خۆکار (بەپێی ڕووکار)","ku":"Bixweber (li gorî dîmenê)","az-Arab":"آوتوماتیک (گؤرونوشه اویغون)"},
-    "وزیرمتن": {"en":"Vazirmatn","ckb":"وەزیرمەتن","ku":"Vazirmatn","az-Arab":"وزیرمتن"},
-    "امیری": {"en":"Amiri","ckb":"ئەمیری","ku":"Amiri","az-Arab":"امیری"},
-    "پیش‌فرض دستگاه": {"en":"Device default","ckb":"بنەڕەتی ئامێر","ku":"Standardê amûrê","az-Arab":"جیهازین پیش‌فرضی"},
-    "پیش‌نمایش فونت": {"en":"Font preview","ckb":"پێشبینینی فۆنت","ku":"Pêşdîtina fontê","az-Arab":"فونت پیش‌نماییشی"},
-    "سبدچین، همراه خرید شما": {"en":"Sabadchin, your shopping companion","ckb":"سەبەدچین، هاوڕێی کڕینەکانت","ku":"Sabadçîn, hevalê kirîna te","az-Arab":"سبدچین، آلیش‌وریش یولداشینیز"},
+    "فونت برنامه": {
+      "en": "App font",
+      "ckb": "فۆنتی بەرنامە",
+      "ku": "Fonta sepanê",
+      "az-Arab": "پروقرامین فونتو"
+    },
+    "نوع فونت": {
+      "en": "Font family",
+      "ckb": "جۆری فۆنت",
+      "ku": "Cureyê fontê",
+      "az-Arab": "فونت نوعو"
+    },
+    "خودکار (متناسب با ظاهر)": {
+      "en": "Automatic (match appearance)",
+      "ckb": "خۆکار (بەپێی ڕووکار)",
+      "ku": "Bixweber (li gorî dîmenê)",
+      "az-Arab": "آوتوماتیک (گؤرونوشه اویغون)"
+    },
+    "وزیرمتن": {
+      "en": "Vazirmatn",
+      "ckb": "وەزیرمەتن",
+      "ku": "Vazirmatn",
+      "az-Arab": "وزیرمتن"
+    },
+    "امیری": {
+      "en": "Amiri",
+      "ckb": "ئەمیری",
+      "ku": "Amiri",
+      "az-Arab": "امیری"
+    },
+    "پیش‌فرض دستگاه": {
+      "en": "Device default",
+      "ckb": "بنەڕەتی ئامێر",
+      "ku": "Standardê amûrê",
+      "az-Arab": "جیهازین پیش‌فرضی"
+    },
+    "پیش‌نمایش فونت": {
+      "en": "Font preview",
+      "ckb": "پێشبینینی فۆنت",
+      "ku": "Pêşdîtina fontê",
+      "az-Arab": "فونت پیش‌نماییشی"
+    },
+    "سبدچین، همراه خرید شما": {
+      "en": "Sabadchin, your shopping companion",
+      "ckb": "سەبەدچین، هاوڕێی کڕینەکانت",
+      "ku": "Sabadçîn, hevalê kirîna te",
+      "az-Arab": "سبدچین، آلیش‌وریش یولداشینیز"
+    },
     "سبدچین": {
       "en": "Sabadchin",
       "ckb": "سەبەدچین",
@@ -2525,155 +2565,17 @@
       "ku": "Ji firoşgeha ku te sepan jê saz kiriye nûve bike.",
       "az-Arab": "اوْیغولامانی قوراشدیردیغینیز ماغازادان گۆنجل‌له‌یین."
     },
-    "حساب سوپرمارکت دیجی‌کالا": {
-      "en": "Digikala Supermarket account",
-      "ckb": "هەژماری دیجی‌کاڵا",
-      "ku": "Hesabê Digikala Supermarket",
-      "az-Arab": "دیجی‌کالا حسابی"
-    },
-    "ورود به سوپرمارکت دیجی‌کالا": {
-      "en": "Sign in to Digikala Supermarket",
-      "ckb": "چوونەژوورەوەی دیجی‌کاڵا",
-      "ku": "Têkeve Digikala Supermarket",
-      "az-Arab": "دیجی‌کالاه گیریش"
-    },
-    "بررسی سبد حساب": {
-      "en": "Check account basket",
-      "ckb": "پشکنینی سەبەدی هەژمار",
-      "ku": "Sepeta hesabê kontrol bike",
-      "az-Arab": "حساب سبدینی یوخلا"
-    },
-    "خروج از حساب در این برنامه": {
-      "en": "Sign out in this app",
-      "ckb": "چوونەدەرەوە لەم ئەپە",
-      "ku": "Di vê sepanê de derkeve",
-      "az-Arab": "بو اویغولامادا حسابدان چیخ"
-    },
-    "حساب سوپرمارکت دیجی‌کالا متصل نشده است.": {
-      "en": "No Digikala Supermarket account session is saved.",
-      "ckb": "دانیشتنی هەژماری دیجی‌کاڵا پاشەکەوت نەکراوە.",
-      "ku": "Rûniştina hesabê Digikala Supermarket nehatiye tomarkirin.",
-      "az-Arab": "دیجی‌کالا حسابینین اوتورومو ساخالانماییب."
-    },
-    "نشست سوپرمارکت دیجی‌کالا روی این دستگاه ذخیره شده است؛ ورود هنگام خواندن سبد دوباره بررسی می‌شود.": {
-      "en": "A Digikala Supermarket session is saved on this device; sign-in is checked again when reading the basket.",
-      "ckb": "دانیشتنی دیجی‌کاڵا لەم ئامێرە پاشەکەوت کراوە؛ لە خوێندنەوەی سەبەددا چوونەژوورەوە دووبارە دەپشکنرێت.",
-      "ku": "Rûniştina Digikala Supermarket li vê amûrê hatiye tomarkirin; dema xwendina sepetê têketin dîsa tê kontrolkirin.",
-      "az-Arab": "دیجی‌کالا اوتورومو بو جیهازدا ساخالانیب؛ سبد اوخونارکن گیریش یئنی‌دن یوخلانیر."
-    },
-    "ورود به حساب سوپرمارکت دیجی‌کالا در صفحهٔ رسمی تأیید شد.": {
-      "en": "Sign-in was confirmed on Digikala Supermarket’s official page.",
-      "ckb": "چوونەژوورەوە لە پەڕەی فەرمی دیجی‌کاڵا پشتڕاست کرایەوە.",
-      "ku": "Têketin li rûpela fermî ya Digikala Supermarket hat piştrastkirin.",
-      "az-Arab": "دیجی‌کالاین رسمی صفحه‌سینده گیریش تصدیقلندی."
-    },
-    "نشست سوپرمارکت دیجی‌کالا منقضی شده؛ دوباره وارد شوید.": {
-      "en": "Your Digikala Supermarket session expired. Sign in again.",
-      "ckb": "دانیشتنی دیجی‌کاڵا بەسەرچووە؛ دووبارە بچۆ ژوورەوە.",
-      "ku": "Rûniştina Digikala Supermarket qediya; dîsa têkeve.",
-      "az-Arab": "دیجی‌کالا اوتورومونون واختی بیتیب؛ یئنی‌دن گیریش ائدین."
-    },
-    "برای خواندن هزینه‌های سبد حساب، یک‌بار در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید. نشست فقط در همین دستگاه نگهداری می‌شود.": {
-      "en": "Sign in once on Digikala Supermarket’s official page to read account-basket fees. The session stays on this device.",
-      "ckb": "بۆ خوێندنەوەی تێچووی سەبەد، جارێک لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە. دانیشتن تەنها لەم ئامێرە دەمێنێتەوە.",
-      "ku": "Ji bo xwendina lêçûnên sepetê carekê li rûpela fermî ya Digikala Supermarket têkeve. Rûniştin li vê amûrê dimîne.",
-      "az-Arab": "حساب سبدینین خرجلرینی اوخوماق اوچون بیر دفعه دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین. اوتوروم یالنیز بو جیهازدا ساخالانیر."
-    },
-    "برنامه سبد فعلی را تغییر نمی‌دهد. مبلغ حساب فقط در صورت تطابق کالاها، تعداد و نشانی تأیید می‌شود.": {
-      "en": "The existing basket is left intact. Its total is verified only when products, quantities and delivery address match.",
-      "ckb": "سەبەدی ئێستا ناگۆڕدرێت. کۆی پارە تەنها بە یەکسانی کاڵا، ژمارە و ناونیشان پشتڕاست دەکرێتەوە.",
-      "ku": "Sepeta heyî nayê guherandin. Tevahî tenê heke hilber, hejmar û navnîşan hev bigirin tê piştrastkirin.",
-      "az-Arab": "ایندیکی سبد دَییشدیریلمیر. مبلغ یالنیز مال، سای و اونوان اویغون گلنده تصدیقلنیر."
-    },
-    "در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ پس از ورود به برنامه برگردید.": {
-      "en": "Sign in on Digikala Supermarket’s official page, then return to the app.",
-      "ckb": "لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە، پاشان بگەڕێوە بۆ ئەپەکە.",
-      "ku": "Li rûpela fermî ya Digikala Supermarket têkeve, paşê vegere sepanê.",
-      "az-Arab": "دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین، سونرا اویغولامایا قاییدین."
-    },
-    "در حال خواندن سبد حساب…": {
-      "en": "Reading account basket…",
-      "ckb": "خوێندنەوەی سەبەدی هەژمار…",
-      "ku": "Sepeta hesabê tê xwendin…",
-      "az-Arab": "حساب سبدی اوخونور…"
-    },
-    "در حال پاک‌کردن نشست سوپرمارکت دیجی‌کالا…": {
-      "en": "Clearing Digikala Supermarket session…",
-      "ckb": "سڕینەوەی دانیشتنی دیجی‌کاڵا…",
-      "ku": "Rûniştina Digikala Supermarket tê jêbirin…",
-      "az-Arab": "دیجی‌کالا اوتورومو سیلینیر…"
-    },
     "ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.": {
       "en": "Stop the current operation or wait for it to finish.",
       "ckb": "کارەکەی ئێستا بوەستێنە یان چاوەڕێی تەواوبوونی بکە.",
       "ku": "Karê heyî rawestîne an li benda qedandina wê bimîne.",
       "az-Arab": "ایندیکی عملیاتی دایاندیرین یا بیتماسینی گؤزلَیین."
     },
-    "بررسی نشست کامل نشد؛ دوباره تلاش کنید.": {
-      "en": "Could not check the session. Try again.",
-      "ckb": "پشکنینی دانیشتن تەواو نەبوو؛ دووبارە هەوڵ بدە.",
-      "ku": "Rûniştin nehat kontrolkirin; dîsa biceribîne.",
-      "az-Arab": "اوتوروم یوخلاماسی تاماملانمادی؛ یئنی‌دن جهد ائدین."
-    },
-    "خواندن سبد حساب کامل نشد؛ مبلغ تأیید نشده است.": {
-      "en": "Could not finish reading the account basket. Its total is unverified.",
-      "ckb": "خوێندنەوەی سەبەد تەواو نەبوو؛ کۆی پارە پشتڕاست نەکراوە.",
-      "ku": "Xwendina sepetê temam nebû; tevahî nehatiye piştrastkirin.",
-      "az-Arab": "حساب سبدینین اوخونماسی تاماملانمادی؛ مبلغ تصدیقلنمه‌ییب."
-    },
-    "سبد خوانده شد، اما نشانی آن قابل تأیید نبود؛ مبلغ هنوز تأیید نشده است.": {
-      "en": "Basket read, but its delivery address could not be verified. The total remains unverified.",
-      "ckb": "سەبەد خوێندرایەوە، بەڵام ناونیشان پشتڕاست نەکرایەوە؛ کۆی پارە پشتڕاست نەکراوە.",
-      "ku": "Sepet hat xwendin lê navnîşan nehat piştrastkirin; tevahî nepiştrast e.",
-      "az-Arab": "سبد اوخوندو، لاکین اونوانی تصدیقلنمه‌دی؛ مبلغ تصدیقلنمه‌ییب."
-    },
-    "هزینه‌های سبد حساب خوانده شد؛ فقط برای کالاها و تعداد مطابق استفاده می‌شود.": {
-      "en": "Account-basket fees were read; they apply only to matching products and quantities.",
-      "ckb": "تێچووی سەبەد خوێندرایەوە؛ تەنها بۆ کاڵا و ژمارەی یەکسان بەکاردێت.",
-      "ku": "Lêçûnên sepetê hatin xwendin; tenê ji bo hilber û hejmarên wekhev tên bikaranîn.",
-      "az-Arab": "حساب سبدینین خرجلری اوخوندو؛ یالنیز اویغون مال و سای اوچون ایشلنیر."
-    },
-    "سبد حساب خالی است.": {
-      "en": "The account basket is empty.",
-      "ckb": "سەبەدی هەژمار بەتاڵە.",
-      "ku": "Sepeta hesabê vala ye.",
-      "az-Arab": "حساب سبدی بوشدور."
-    },
-    "ابتدا یک‌بار وارد حساب سوپرمارکت دیجی‌کالا شوید.": {
-      "en": "Sign in to Digikala Supermarket once first.",
-      "ckb": "سەرەتا جارێک بچۆ ژوورەوەی هەژماری دیجی‌کاڵا.",
-      "ku": "Pêşî carekê têkeve hesabê Digikala Supermarket.",
-      "az-Arab": "اؤنجە بیر دفعه دیجی‌کالا حسابینا گیریش ائدین."
-    },
-    "ورود انجام شد": {
-      "en": "I have signed in",
-      "ckb": "چوومە ژوورەوە",
-      "ku": "Min têket",
-      "az-Arab": "گیریش ائتدیم"
-    },
     "بازگشت به برنامه": {
       "en": "Return to the app",
       "ckb": "گەڕانەوە بۆ ئەپ",
       "ku": "Vegere sepanê",
       "az-Arab": "اویغولامایا قاییت"
-    },
-    "در صفحهٔ رسمی سوپرمارکت دیجی‌کالا وارد شوید؛ سپس «ورود انجام شد» را بزنید.": {
-      "en": "Sign in on Digikala Supermarket’s official page, then tap “I have signed in”.",
-      "ckb": "لە پەڕەی فەرمی دیجی‌کاڵا بچۆ ژوورەوە، پاشان «چوومە ژوورەوە» بکە.",
-      "ku": "Li rûpela fermî ya Digikala Supermarket têkeve, paşê “Min têket” hilbijêre.",
-      "az-Arab": "دیجی‌کالاین رسمی صفحه‌سینه گیریش ائدین، سونرا «گیریش ائتدیم» دویمه‌سینی باسین."
-    },
-    "ورود هنوز کامل نشده است؛ ادامه را در صفحهٔ سوپرمارکت دیجی‌کالا انجام دهید.": {
-      "en": "Sign-in is not complete. Continue on Digikala Supermarket’s page.",
-      "ckb": "چوونەژوورەوە تەواو نەبووە؛ لە پەڕەی دیجی‌کاڵا بەردەوام بە.",
-      "ku": "Têketin temam nebûye; li rûpela Digikala Supermarket bidomîne.",
-      "az-Arab": "گیریش هله تاماملانماییب؛ دیجی‌کالا صفحه‌سینده داوام ائدین."
-    },
-    "خواندن هزینه‌ها بدون تغییر سبد…": {
-      "en": "Reading fees without changing the basket…",
-      "ckb": "خوێندنەوەی تێچوو بەبێ گۆڕینی سەبەد…",
-      "ku": "Lêçûn bê guherandina sepetê tên xwendin…",
-      "az-Arab": "سبدی دَییشدیرمه‌دن خرجلر اوخونور…"
     },
     "ترکیب چند کالا برای یک درخواست": {
       "en": "Several products for one request",

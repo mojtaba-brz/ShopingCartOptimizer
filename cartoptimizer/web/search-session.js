@@ -46,12 +46,12 @@
    if(this.context&&this.context!==context)this.reset(context);this.context=context;const now=Date.now();
    for(const i of items){const e=result.items.find(x=>x.id===i.id);if(e)this.entries.set(this.key(i),{row:e,time:now});}
    saveResults(context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
-   const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;this.accountNotice=result.account_notice||'';
+   const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
   }
   result(items,delivery,invalidIds=new Set()){
    const keys=new Set(items.map(i=>this.key(i)));for(const k of this.entries.keys())if(!keys.has(k))this.entries.delete(k);
    saveResults(this.context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
-   return {source:'digikala-automatic',...delivery,captured_at:new Date(Math.min(Date.now(),...items.map(i=>this.entries.get(this.key(i))?.time||Date.now()))).toISOString(),items:items.map(i=>invalidIds.has(i.id)?{id:i.id,products:[]}:{...this.entries.get(this.key(i))?.row,id:i.id,products:this.entries.get(this.key(i))?.row.products||[]}),checkout_quotes:this.quotes,resources:this.resources,account_notice:this.accountNotice||''};
+   return {source:'digikala-automatic',...delivery,captured_at:new Date(Math.min(Date.now(),...items.map(i=>this.entries.get(this.key(i))?.time||Date.now()))).toISOString(),items:items.map(i=>invalidIds.has(i.id)?{id:i.id,products:[]}:{...this.entries.get(this.key(i))?.row,id:i.id,products:this.entries.get(this.key(i))?.row.products||[]}),checkout_quotes:this.quotes,resources:this.resources};
   }
  }
  root.CartwiseSearchSession=Session;if(typeof module!=='undefined')module.exports=Session;

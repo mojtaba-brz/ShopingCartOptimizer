@@ -183,7 +183,6 @@ store-specific pages inherit only the name matched to their current shopId.
 Every discovered merchant's full result page is scrolled before returning to the
 global search for more merchants. Limits: 40 merchants, 1,000 offers and five minutes
 per requested item; reaching a bound is reported as incomplete, never full coverage.
-A user-supplied account-transfer URL must never be embedded in the app or logs.
 
 ## Location recognition in 0.9.2
 
@@ -211,4 +210,4 @@ The native picker sends the entered query to Jet's public `GET /map/search/`, th
 
 Tests cover live public address lookup/range from Android, native confirmation and hydration, out-of-order search, outside-service results, cancellation during verification, native map exit, and kept-mounted closed-map recognition. Actual phone and authenticated retailer checkout validation remains owner testing.
 
-Optional account connection opens the official Jet login page. The private WebView retains the session; only visible account status and read-only cart quotes cross into the planner. Disconnect preserves app lists and location. Account session fixtures test persistence and expiry; they do not prove live account-specific prices or future-order eligibility.
+There is no dedicated account connection or automatic account-basket read. Manual checkout observations remain read-only.

@@ -13,6 +13,27 @@ POINT = {'latitude': 35.75, 'longitude': 51.4, 'address': 'تهران، ونک'}
 
 
 class DesktopTests(unittest.TestCase):
+    def test_removed_account_profile_is_not_used_for_search(self):
+        options = {}
+        def runner(items, location, report, **kwargs):
+            options.update(kwargs)
+            return {'items': items}
+        with tempfile.TemporaryDirectory() as folder:
+            service = DesktopService(folder, runner)
+            service.location = POINT
+            service.account_file.write_text(json.dumps({'status':'signed_in','channel':'chromium'}))
+            service.account_directory.mkdir()
+            job = service.start(ITEMS)['id']
+            for _ in range(100):
+                if service.status(job)['state'] != 'running': break
+                time.sleep(.01)
+            self.assertEqual(service.status(job)['state'], 'done')
+            self.assertNotIn('session_directory', options)
+            self.assertFalse(hasattr(service, 'account_job'))
+            service.clear()
+            self.assertFalse(service.account_file.exists())
+            self.assertFalse(service.account_directory.exists())
+
     def test_validated_location_survives_restart_and_clear(self):
         with tempfile.TemporaryDirectory() as folder:
             service = DesktopService(folder)
