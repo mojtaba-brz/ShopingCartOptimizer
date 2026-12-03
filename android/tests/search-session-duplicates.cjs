@@ -14,5 +14,6 @@ assert.deepEqual(result.items.map(x=>x.id),['a','b','c'],'Cached products are ex
 assert.equal(result.items.length,3);assert.equal(result.items[0].products.length,1);assert.equal(result.items[1].products.length,1);
 const renamed={id:'renamed',name:'ماست پرچرب ۱ کیلوگرم',query:'ماست پرچرب',department:'supermarket',quantity:1};
 assert.deepEqual(s.pending([a,b,c,renamed],context,false,['renamed']).map(x=>x.id),['renamed'],'A genuinely new name is forced into incremental search');
+const invalid={...a,name:'شیر پرچرب ۱ لیتر'};const partial=s.result([invalid,b,c],{},new Set(['a']));assert.equal(partial.items[0].products.length,0);assert.equal(partial.items[1].products.length,1);assert.equal(partial.items[2].products.length,1);
 assert.equal(s.pending([a,b,c],context,true).length,3,'Explicit full-list search refreshes all duplicate rows');
 console.log('Duplicate list rows retain independent IDs, quantities and cached results; new names retry; full search refreshes all.');

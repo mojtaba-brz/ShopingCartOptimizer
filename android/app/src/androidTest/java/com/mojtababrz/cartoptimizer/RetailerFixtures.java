@@ -23,13 +23,13 @@ final class RetailerFixtures {
     static String load(WebView view,String base,String html) {
         String token=String.valueOf(sequence.incrementAndGet());
         String url=Uri.parse(base).buildUpon().appendQueryParameter("_fixture",token).build().toString();
-        String clean=html.contains("persist:DKNow")?"":"<script>localStorage.removeItem('persist:DKNow');</script>";
+        String clean=html.contains("persist:DKNow")?"":"<script>if(!sessionStorage.getItem('cartwise-fixture-initialized')){localStorage.removeItem('persist:DKNow');sessionStorage.setItem('cartwise-fixture-initialized','1');}</script>";
         byte[] page=(clean+"<meta name='cartwise-fixture' content='"+token+"'>"+html).getBytes(StandardCharsets.UTF_8);
         WebViewClient original=view.getWebViewClient();
         RetailerSession.cancelPendingNavigation(view);view.stopLoading();view.getSettings().setBlockNetworkLoads(false);
         view.setWebViewClient(new WebViewClient(){
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r) {
-                original.shouldInterceptRequest(v,r);
+                if(!r.isForMainFrame())original.shouldInterceptRequest(v,r);
                 if(r.isForMainFrame() && url.equals(r.getUrl().toString()))
                     return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(page));
                 return new WebResourceResponse("text/plain","UTF-8",404,"Fixture only",null,new ByteArrayInputStream(new byte[0]));

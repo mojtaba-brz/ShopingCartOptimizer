@@ -68,7 +68,8 @@ public class CheckoutFlowTest {
             for(int n=0;n<280&&scenario.getState()!=Lifecycle.State.DESTROYED;n++)Thread.sleep(100);
             assertEquals("Independent deadline returns the result even without a callback",Lifecycle.State.DESTROYED,scenario.getState());
             assertEquals(Activity.RESULT_OK,scenario.getResult().getResultCode());
-            JSONObject result=new JSONObject(SearchResult.read(context,scenario.getResult().getResultData()));
+            assertTrue(scenario.getResult().getResultData().getBooleanExtra("auto_pending",false));
+            JSONObject result=new JSONObject(SearchResult.consumePending(context));
             assertFalse(result.has("error"));assertEquals("35.75|51.4",result.getString("coordinates"));
             assertEquals("milk",result.getJSONArray("items").getJSONObject(0).getString("id"));
             assertEquals(1,result.getJSONArray("items").getJSONObject(0).getJSONArray("products").length());
