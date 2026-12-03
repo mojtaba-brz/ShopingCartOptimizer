@@ -22,8 +22,16 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.click('[data-tab=settings]');
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,tasks:[]}));
  assert.equal(await page.locator('#tab-settings').isVisible(),true,'Updates must not force navigation away from the selected tab');
+ assert.equal(await page.locator('#stop-search').isVisible(),true,'Stop is available even on Settings');
  await page.click('[data-tab=results]');
- await page.locator('.search-progress .search-actions button').last().click();
+ assert.equal(await page.locator('.run-bar #stop-search').isVisible(),true);
+ assert.equal(await page.locator('#optimize').isVisible(),false);
+ assert.equal(await page.locator('#search-new').isVisible(),false);
+ assert.equal(await page.locator('.sidebar nav').isVisible(),true);
+ await page.locator('.run-bar #stop-search').click();
+ assert.equal(await page.locator('#optimize').isVisible(),true);
+ assert.equal(await page.locator('#search-new').isVisible(),true);
+ assert.equal(await page.locator('#stop-search').isVisible(),false);
  assert.equal(await page.evaluate(()=>window.__cancelledInline&&!busy),true);
  assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('.search-progress').isVisible(),false);

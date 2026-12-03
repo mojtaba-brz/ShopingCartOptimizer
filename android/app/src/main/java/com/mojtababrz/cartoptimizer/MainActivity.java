@@ -276,7 +276,9 @@ public final class MainActivity extends Activity {
         }
         Intent intent=new Intent(this,DigikalaActivity.class).putExtra("automatic_items",items).putExtra("inline_search",true);
         if(cache!=null)intent.putExtra("fee_cache",cache);
-        inlineProgressSeen=true;
+        // A worker is only considered seen after its first real status; the
+        // initial Activity transition is not evidence that a search was cancelled.
+        inlineProgressSeen=false;
         startActivityForResult(intent,AUTO_DIGIKALA);
         overridePendingTransition(0,0);
     }
@@ -337,7 +339,11 @@ public final class MainActivity extends Activity {
         // An in-flight job belongs to the old JS document; never send it to a replacement planner.
         if(requestCode!=EXPORT_JSON&&(webView==null||rendererLost||isDestroyed()))return;
         if (requestCode == AUTO_DIGIKALA) {
+            // Reordering the retailer Activity can deliver a cancelled Activity
+            // result before the actual search ends. Its live worker is authoritative.
+            if(DigikalaActivity.inlineSearchActive()){pollPendingSearch();return;}
             inlineProgressSeen=false;
+            if(SearchResult.hasPending(this)||deliveringPendingSearchResult){pollPendingSearch();return;}
             if(resultCode==RESULT_OK&&data!=null&&data.getBooleanExtra("auto_pending",false))deliverPendingSearchResult();
             else if(resultCode==RESULT_OK&&data!=null){
                 final WebView target=webView;

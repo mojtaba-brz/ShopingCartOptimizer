@@ -225,10 +225,10 @@ public class HeaderlessFlowTest {
                     assertEquals("Search window must be visible",android.view.View.VISIBLE,retailer.getWindowVisibility());
                     assertTrue("Search page needs a real viewport",retailer.getWidth()>0&&retailer.getHeight()>0);
                 });
-                waitFor(main,"busy && !document.querySelector('#tab-results>.search-progress').hidden && document.querySelector('#results').hidden && document.querySelector('.nav.active').dataset.tab==='results'");
+                waitFor(main,"busy && !document.querySelector('#tab-results>.search-progress').hidden && document.querySelector('#results').hidden && document.querySelector('.nav.active').dataset.tab==='results' && !document.getElementById('stop-search').hidden && document.getElementById('optimize').hidden && document.getElementById('search-new').hidden");
                 eval(main,"showTab('settings');true");Thread.sleep(1200);
                 assertEquals("true",eval(main,"document.querySelector('.nav.active').dataset.tab==='settings' && busy"));
-                eval(main,"showTab('results');document.querySelector('.search-progress button:last-child').click();true");
+                eval(main,"showTab('results');document.getElementById('stop-search').click();true");
                 waitFor(main,"!busy && document.querySelector('.search-progress').hidden && !document.querySelector('#results').hidden");
                 AtomicReference<Boolean> active=new AtomicReference<>(true);
                 InstrumentationRegistry.getInstrumentation().runOnMainSync(()->active.set(DigikalaActivity.inlineSearchActive()));

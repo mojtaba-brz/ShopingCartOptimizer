@@ -21,9 +21,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.getByRole('button',{name:'ونک — تهران، ونک',exact:true}).click();await page.locator('#tab-results>.search-progress').waitFor();
  assert.equal(await page.locator('#results').isVisible(),false);
  assert.equal(await page.locator('dialog.search-progress').count(),0);
+ assert.equal(await page.locator('.run-bar #stop-search').isVisible(),true);
+ assert.equal(await page.locator('#optimize').isVisible(),false);
+ assert.equal(await page.locator('#search-new').isVisible(),false);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
  holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1);
  assert.equal(await page.locator('#tab-results>.search-progress').isVisible(),false);
+ assert.equal(await page.locator('#stop-search').isVisible(),false);
+ assert.equal(await page.locator('#optimize').isVisible(),true);
+ assert.equal(await page.locator('#search-new').isVisible(),true);
  assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(requests.length,1);assert.equal(requests[0].items[0].name,'شیر کم چرب ۱ لیتر');assert.ok(!('offers' in requests[0]));
  assert.match(await page.locator('#results').innerText(),/فروشگاه ونک/);assert.match(await page.locator('#results').innerText(),/۳۵ نتیجه/);

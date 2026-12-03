@@ -154,12 +154,18 @@ html[data-theme][dir] #item-form>button{width:48px;min-width:48px;height:48px;mi
 /* Search is a state of the results tab, not a blocking desktop dialog. */
 html[dir] #tab-results>.search-progress{max-height:none;overflow:visible;margin-top:16px}
 html[dir] #tab-results>.search-progress .choice-search{max-height:none;overflow:visible}
-html[dir] #tab-results>.search-progress .search-actions{border-radius:0 0 var(--radius) var(--radius)}
+
 
 .search-progress .search-title{text-align:center;margin:0;font-size:16px}
 .search-progress [data-stage]{margin:0;text-align:center;overflow-wrap:anywhere}
-html[dir] #tab-results>.search-progress .search-actions{flex-wrap:wrap;gap:8px}
 
-/* While the results tab shows search progress, the stop action replaces the disabled search bar. */
-html[data-theme][dir] body.search-running[data-view=results] .run-bar{display:none!important}
-@media(max-width:760px){html[data-theme][dir] body.search-running[data-view=results] main{padding-bottom:calc(var(--mobile-nav-height,76px) + 16px)}}
+
+/* The search uses the same tab and fixed bottom bar as the normal basket.
+   Only the two search buttons are replaced; the navigation never disappears. */
+html[data-theme][dir] .run-bar #stop-search{flex:1;min-height:48px;min-width:0;border-radius:12px}
+@media(max-width:760px){
+ html[data-theme][dir] .run-bar #stop-search{grid-column:1/-1;width:100%}
+ html[data-theme][dir] body.search-running .topbar:has(.toolbar:not(:has(> :not([hidden])))){display:none}
+}
+html[dir] #tab-results>.search-progress .parallel-tasks{max-height:min(35vh,300px);overflow-y:auto;overscroll-behavior:contain}
+
