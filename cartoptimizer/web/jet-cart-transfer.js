@@ -14,7 +14,7 @@
  if(account?.status==='login_required')return {state:'login-required'};
  if(!address?.configured||address.editing||!same||delivery?.shipment_type!=='on_demand')return {state:'address-unverified'};
  if(command==='preflight')return {state:account?.status==='signed_in'?'ready':'account-unverified'};
- if(location.pathname!=='/search/shop'||new URLSearchParams(location.search).get('shopId')!==item.store_id||new URLSearchParams(location.search).get('q')!==item.title)return {state:'waiting'};
+ if(location.pathname!=='/search/shop'||new URLSearchParams(location.search).get('shopId')!==item.store_id||![item.title,item.search_query].filter(Boolean).includes(new URLSearchParams(location.search).get('q')))return {state:'waiting'};
  const plus='button[data-cro-id="add-one-more-to-cart"]';
  const minus='button[data-cro-id="remove-one-from-cart"],button[data-cro-id="remove-one-more-from-cart"],button[data-cro-id="decrease-cart"],button[data-cro-id*="remove"][data-cro-id*="cart"],button[data-cro-id*="decrease"],button[aria-label*="کاهش تعداد"],button[aria-label*="حذف کالا"]';
  const quantity='[data-testid="cart-item-quantity"],[data-testid="quantity"],[aria-label="تعداد"],input[type="number"]';
@@ -27,7 +27,18 @@
      if(row.querySelector('img[src*="/toman."]')&&row.querySelector(plus)){cards.add(row);break;}
    }
  }
- if(cards.size!==1)return {state:cards.size?'ambiguous':'waiting'};
+ if(!cards.size){
+   // The retailer may virtualize results. Scroll only while looking for an
+   // exact card, and let the host deadline bound the search.
+   if(command==='read'){
+     const first=[...document.querySelectorAll('img[alt]')].find(e=>isProduct(e)&&visible(e));
+     let scroller=null;
+     for(let p=first?.parentElement;p;p=p.parentElement)if(/auto|scroll/.test(getComputedStyle(p).overflowY)&&p.scrollHeight>p.clientHeight+10){scroller=p;break;}
+     if(scroller)scroller.scrollBy(0,Math.max(300,scroller.clientHeight*.8));else window.scrollBy(0,Math.max(300,innerHeight*.8));
+   }
+   return {state:'waiting'};
+ }
+ if(cards.size!==1)return {state:'ambiguous'};
  const card=[...cards][0],buttons=[...card.querySelectorAll(plus)].filter(visible);
  if(buttons.length!==1)return {state:'ambiguous'};
  const add=buttons[0],merchant=card.closest('[data-store-id],[data-seller-id]');
