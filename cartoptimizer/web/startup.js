@@ -9,9 +9,9 @@
   retry.hidden=false;
  }
  async function start(){
-  if(!document.body.classList.contains('automatic')||!window.CartwiseAppearance||!window.CartwiseFont||!window.CartwiseI18n?.ready||!document.querySelector('.brand-icon svg')||!document.getElementById('search-new')){failed();return;}
+  if(!document.body.classList.contains('automatic')||!window.CartwiseAppearance||!window.CartwiseFont||!window.CartwiseI18n?.ready||!window.CartwiseWorkspaceReady||!document.querySelector('.brand-icon svg')||!document.getElementById('search-new')){failed();return;}
   try{
-   await window.CartwiseI18n.ready;
+   await Promise.all([window.CartwiseI18n.ready,window.CartwiseWorkspaceReady]);
    if(document.fonts){
     // Load the selected face before revealing; a bounded wait avoids trapping users
     // if a device cannot load a bundled font. CSS retains its normal fallbacks.

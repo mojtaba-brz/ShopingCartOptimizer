@@ -34,7 +34,7 @@ public class OfflineSmokeTest {
     }
     @Test public void savedEditedItemSurvivesBackgroundAndPlannerRendererLoss() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
-            waitFor(scenario,"Boolean(window.CartwiseEngine && document.getElementById('items'))");
+            waitFor(scenario,"Boolean(document.documentElement.dataset.uiReady==='true' && window.CartwiseEngine && document.getElementById('items'))");
             eval(scenario,"localStorage.clear();state=initialState();state.items=[{id:'chocolate',name:'شکلات',quantity:1}];save();state.items[0].name='شکلات تلخ';save();true");
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED);
             scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED);
@@ -44,7 +44,7 @@ public class OfflineSmokeTest {
                 WebView web=RetailerFixtures.browser(a);old.set(web);
                 assertTrue(web.getWebViewClient().onRenderProcessGone(web,null));
             });
-            waitFor(scenario,"Boolean(window.CartwiseEngine && state.items[0] && state.items[0].name==='شکلات تلخ')");
+            waitFor(scenario,"Boolean(document.documentElement.dataset.uiReady==='true' && window.CartwiseEngine && state.items[0] && state.items[0].name==='شکلات تلخ')");
             scenario.onActivity(a->assertTrue(old.get()!=RetailerFixtures.browser(a)));
         }
     }

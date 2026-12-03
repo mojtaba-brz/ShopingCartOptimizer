@@ -1,10 +1,9 @@
 package com.mojtababrz.cartoptimizer;
 
-import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,6 +17,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.webkit.WebViewAssetLoader;
 import org.json.JSONObject;
 import java.io.ByteArrayInputStream;
@@ -28,7 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends BackNavigationActivity {
     private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15;
     private static final int MAX_BYTES = 1_000_000, REQUEST_NOTIFICATIONS = 18;
     private static final String HOST = "appassets.androidplatform.net";
@@ -47,15 +47,20 @@ public final class MainActivity extends Activity {
         AppLanguage.apply(this);
         RetailerSession.initialize(this);
         preflightStarted=savedInstanceState!=null&&savedInstanceState.getBoolean("delivery-preflight-started",false);
-        if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
         files.execute(() -> {
             SearchResult.cleanup(MainActivity.this);
-            for (String name : new String[]{"qwen2.5-1.5b-int8.litertlm", "qwen3-1.7b-int4.litertlm", "qwen3-0.6b-mixed-int4.litertlm", "offline-model.download"})
-                new java.io.File(getFilesDir(), name).delete();
+            for (String name : new String[]{"qwen2.5-1.5b-int8.litertlm", "qwen3-1.7b-int4.litertlm", "qwen3-0.6b-mixed-int4.litertlm", "offline-model.download"}) {
+                java.io.File obsolete = new java.io.File(getFilesDir(), name);
+                if (obsolete.exists() && !obsolete.delete() && obsolete.exists())
+                    android.util.Log.w("MainActivity", "Could not remove obsolete model: " + name);
+            }
         });
         createPlanner();
     }
 
+    // JavaScript is required by the packaged planner; CSP, the asset loader and
+    // navigation restrictions isolate it from retailer pages and external frames.
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
     private void createPlanner() {
         plannerReady=false;
         if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
@@ -78,8 +83,8 @@ public final class MainActivity extends Activity {
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
-        settings.setAllowFileAccessFromFileURLs(false);
-        settings.setAllowUniversalAccessFromFileURLs(false);
+        // File-URL cross-origin access defaults to false for target SDK >= 17.
+        // Never load file:// pages; packaged assets use HTTPS via WebViewAssetLoader.
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setJavaScriptCanOpenWindowsAutomatically(false);
         settings.setSupportMultipleWindows(false);
@@ -108,7 +113,7 @@ public final class MainActivity extends Activity {
             @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if(trusted(uri)&&"/assets/product-image".equals(uri.getPath())&&"GET".equals(request.getMethod()))return ProductImages.read(uri.getQueryParameter("u"));
-                if ("GET".equals(request.getMethod()) && "https://api.github.com/repos/mojtaba-brz/ShopingCartOptimizer/releases?per_page=10".equals(uri.toString())) return null;
+                if (!request.isForMainFrame() && "GET".equals(request.getMethod()) && "https://api.github.com/repos/mojtaba-brz/ShopingCartOptimizer/releases?per_page=10".equals(uri.toString())) return null;
                 WebResourceResponse response = trusted(uri) ? loader.shouldInterceptRequest(uri) : null;
                 if (response != null) return response;
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked", null,
@@ -140,7 +145,7 @@ public final class MainActivity extends Activity {
         view.postDelayed(()->{
             if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed()||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult)return;
             preflightStarted=true;
-            startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
+            launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
         },700);
     }
 
@@ -172,6 +177,15 @@ public final class MainActivity extends Activity {
     }
     private void toast(String text) { runOnUiThread(() -> Toast.makeText(this, text, Toast.LENGTH_LONG).show()); }
 
+    @SuppressWarnings("deprecation") // Installer API required on Android 8–10.
+    private String installerPackage() {
+        if (Build.VERSION.SDK_INT < 30) return getPackageManager().getInstallerPackageName(getPackageName());
+        try { return getPackageManager().getInstallSourceInfo(getPackageName()).getInstallingPackageName(); }
+        catch (android.content.pm.PackageManager.NameNotFoundException e) { return null; }
+    }
+
+    // Called by JavaScript, not by Java; names are part of the web/native contract.
+    @SuppressWarnings("unused")
     private final class Bridge {
         @JavascriptInterface public boolean copyProductName(String title) {
             if(title==null||title.trim().isEmpty()||title.length()>300)return false;
@@ -183,7 +197,7 @@ public final class MainActivity extends Activity {
             } catch(RuntimeException e){return false;}
         }
         @JavascriptInterface public String updateSource() {
-            String source=getPackageManager().getInstallerPackageName(getPackageName());
+            String source=installerPackage();
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";
         }
         @JavascriptInterface public String savedLanguage(){return AppLanguage.get(MainActivity.this);}
@@ -211,9 +225,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String savedDelivery() {
             try {DeliveryChoice c=new DeliveryChoice(MainActivity.this);return new JSONObject().put("location",c.location()).put("coordinates",c.coordinates()).put("shipment_type",c.mode()).put("updated_at",c.updatedAt()).toString();}catch(Exception e){return "{}";}
         }
-        @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA);});}
+        @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA);});}
         @JavascriptInterface public void readCheckout() {
-            runOnUiThread(()->{if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA);});
+            runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA);});
         }
         @JavascriptInterface public void clearPrivateData() {
             runOnUiThread(()->{if(preventRetailerConflict())return;AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
@@ -227,7 +241,7 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void openDigikala(String itemId, String query, boolean locationOnly) {
             if (itemId == null || itemId.length() > 100 || query == null || query.length() > 300) return;
-            runOnUiThread(() -> {if(!preventRetailerConflict())startActivityForResult(new Intent(MainActivity.this, DigikalaActivity.class)
+            runOnUiThread(() -> {if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this, DigikalaActivity.class)
                 .putExtra("item_id",itemId).putExtra("query",query).putExtra("location_only",locationOnly), LIVE_DIGIKALA);});
         }
 
@@ -244,7 +258,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json")
                     .addCategory(Intent.CATEGORY_OPENABLE);
-                try { startActivityForResult(intent, IMPORT_JSON); }
+                try { launchForResult(intent, IMPORT_JSON); }
                 catch (ActivityNotFoundException error) { toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
             });
         }
@@ -255,10 +269,24 @@ public final class MainActivity extends Activity {
                 pendingExport = content;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, filename);
-                try { startActivityForResult(intent, EXPORT_JSON); }
+                try { launchForResult(intent, EXPORT_JSON); }
                 catch (ActivityNotFoundException error) { pendingExport = null; toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
             });
         }
+    }
+
+    // Retain request codes: inline search reorders existing activities and may
+    // receive an intermediate cancelled result before the worker finishes.
+    private void launchForResult(Intent intent, int requestCode) {
+        launchForResult(intent, requestCode, null);
+    }
+    @SuppressWarnings("deprecation")
+    private void launchForResult(Intent intent, int requestCode, Bundle options) {
+        super.startActivityForResult(intent, requestCode, options);
+    }
+    @SuppressWarnings("deprecation")
+    private void requestNotificationPermission() {
+        super.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
     }
 
     private boolean searchInProgress(){return DigikalaActivity.inlineSearchActive()||SearchForegroundService.isActive();}
@@ -273,7 +301,7 @@ public final class MainActivity extends Activity {
             &&!getSharedPreferences("cartwise-preferences",MODE_PRIVATE).getBoolean("search-notification-prompted",false)) {
             queuedAutoItems=items;queuedFeeCache=cache;
             getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("search-notification-prompted",true).apply();
-            requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATIONS);
+            requestNotificationPermission();
             return;
         }
         Intent intent=new Intent(this,DigikalaActivity.class).putExtra("automatic_items",items).putExtra("inline_search",true);
@@ -281,10 +309,10 @@ public final class MainActivity extends Activity {
         // A worker is only considered seen after its first real status; the
         // initial Activity transition is not evidence that a search was cancelled.
         inlineProgressSeen=false;
-        startActivityForResult(intent,AUTO_DIGIKALA);
-        overridePendingTransition(0,0);
+        launchForResult(intent,AUTO_DIGIKALA,ActivityOptions.makeCustomAnimation(this,0,0).toBundle());
     }
-    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grants) {
+    @SuppressWarnings("deprecation") // Keep the existing request-code permission flow.
+    @Override public void onRequestPermissionsResult(int requestCode,@NonNull String[] permissions,@NonNull int[] grants) {
         super.onRequestPermissionsResult(requestCode,permissions,grants);
         if(requestCode!=REQUEST_NOTIFICATIONS)return;
         String items=queuedAutoItems,cache=queuedFeeCache;queuedAutoItems=null;queuedFeeCache=null;
@@ -301,7 +329,7 @@ public final class MainActivity extends Activity {
         JSONObject status=DigikalaActivity.inlineSearchStatus();
         if(status!=null&&plannerReady&&webView!=null){
             inlineProgressSeen=true;
-            webView.evaluateJavascript("window.CartwiseSearchProgress?.nativeStatus("+status.toString()+")",null);
+            webView.evaluateJavascript("window.CartwiseSearchProgress?.nativeStatus("+status+")",null);
         }else if(status==null&&inlineProgressSeen&&plannerReady&&webView!=null&&!searchInProgress()){
             inlineProgressSeen=false;
             if(!SearchResult.hasPending(this)&&!deliveringPendingSearchResult)
@@ -336,6 +364,7 @@ public final class MainActivity extends Activity {
         } catch(RuntimeException error) {deliveringPendingSearchResult=false;}
     }
 
+    @SuppressWarnings("deprecation") // Existing request-code routing and inline activity handoff.
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         // An in-flight job belongs to the old JS document; never send it to a replacement planner.
@@ -389,15 +418,15 @@ public final class MainActivity extends Activity {
                         if (out.size() + count > MAX_BYTES) throw new IllegalArgumentException();
                         out.write(buffer, 0, count);
                     }
-                    String json = out.toString(StandardCharsets.UTF_8.name());
+                    String json = new String(out.toByteArray(), StandardCharsets.UTF_8);
                     String script = "window.dispatchEvent(new CustomEvent('cartwise:import',{detail:" + JSONObject.quote(json) + "}));";
                     runOnUiThread(() -> { if (!isFinishing() && !isDestroyed() && webView!=null) webView.evaluateJavascript(script, null); });
                 } catch (Exception error) { toast(AppLanguage.text(MainActivity.this,"فایل خوانده نشد؛ یک فایل پشتیبان کوچک‌تر از یک مگابایت انتخاب کنید.")); }
             });
         }
     }
-    @Override protected void onSaveInstanceState(Bundle out){out.putBoolean("delivery-preflight-started",preflightStarted);super.onSaveInstanceState(out);}
-    private void handleBack() {
+    @Override protected void onSaveInstanceState(@NonNull Bundle out){out.putBoolean("delivery-preflight-started",preflightStarted);super.onSaveInstanceState(out);}
+    @Override protected void handleBack() {
         final WebView target=webView;
         if(target==null){recoverPlanner();return;}
         target.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return 'dialog';}return document.querySelector('.nav.active').dataset.tab})()", value -> {
@@ -409,7 +438,6 @@ public final class MainActivity extends Activity {
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"خروج"), (d, w) -> finish()).setNegativeButton(AppLanguage.text(MainActivity.this,"ماندن"), null).show());
         });
     }
-    @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
         resumed=false;plannerReady=false;pendingPollHandler.removeCallbacksAndMessages(null);
         if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
