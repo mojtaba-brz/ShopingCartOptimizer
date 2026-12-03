@@ -194,6 +194,33 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>{CartwiseAppearance.setTheme('traditional');CartwiseAppearance.setNightMode(false);});
  assert.equal(await page.locator('.brand-icon svg').count(),1);
  await page.click('[data-tab=settings]');assert.ok(await page.locator('#tab-settings').isVisible());
+ // The illustrated manual is bundled with the app, and its mock controls cannot mutate the shopping list.
+ const guide=page.locator('#user-guide'),guideDetails=guide.locator('#user-guide-details');
+ assert.equal(await guide.isVisible(),true);assert.equal(await guideDetails.evaluate(el=>el.open),false);
+ const beforeGuide=await page.evaluate(()=>JSON.stringify(state));
+ await page.setViewportSize({width:320,height:680});
+ await context.setOffline(true);
+ try{
+  await guideDetails.locator(':scope > summary').click();
+  assert.equal(await guide.locator('.ug-chapter').count(),10);
+  assert.equal(await guide.locator('.ug-screen[aria-hidden=true]').count(),10);
+  assert.equal(await guide.locator('figure figcaption').count(),10);
+  assert.equal(await guide.locator('.ug-screen button,.ug-screen input,.ug-screen select,.ug-screen a').count(),0);
+  await guide.locator('#guide-chapter-3 > summary').click();
+  assert.equal(await guide.locator('#guide-chapter-3 svg').isVisible(),true);
+  await guide.locator('#guide-chapter-8 > summary').click();
+  assert.equal(await guide.locator('#guide-chapter-8 .ug-price').isVisible(),true);
+  assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Guide fits narrow mobile viewport');
+  await page.evaluate(()=>CartwiseAppearance.setNightMode(true));
+  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
+  assert.equal(await guide.locator('.ug-screen:visible').first().evaluate(el=>getComputedStyle(el).backgroundColor),await page.evaluate(()=>{const el=document.createElement('span');el.style.backgroundColor='var(--paper)';document.body.append(el);const color=getComputedStyle(el).backgroundColor;el.remove();return color;}));
+  assert.equal(await page.evaluate(()=>JSON.stringify(state)),beforeGuide);
+  await guideDetails.locator(':scope > summary').click();
+  assert.equal(await guide.locator('#guide-chapter-3 svg').isVisible(),false);
+ }finally{
+  await context.setOffline(false);await page.setViewportSize({width:412,height:915});await page.evaluate(()=>CartwiseAppearance.setNightMode(false));
+ }
+
  await page.click('[data-tab=list]');
  await page.evaluate(()=>{
   window.__autoSearchCalls=[];window.__solveCalls=0;window.__originalBasketSolve=CartwiseBasket.solve;
