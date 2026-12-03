@@ -110,6 +110,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
   const expectedFonts={"ancient-iran":{"body":"Amiri","heading":"Amiri"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
   const actualFonts=await page.evaluate(async ({body,heading})=>{
    const samples=await Promise.all([document.fonts.load('400 16px '+body,'سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px '+heading,'سبدچین')]);
