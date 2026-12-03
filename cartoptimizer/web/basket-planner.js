@@ -68,8 +68,9 @@
    const seen=new Set(),searchOptions=options.filter(p=>{const keys=storeKeys(p),f=keys.length===1?rule(keys[0]):{},signature=keys.sort().join(',');const keep=!!p.parts||hasAmazing||hasQuotedCart||f.minimum_order||f.free_delivery_over||!seen.has(signature);seen.add(signature);return keep;});
    required.push({item,options:searchOptions,unitOptions:options});
   }
-  const references=new Map(required.map(x=>[x.item.id,Math.min(...x.unitOptions.map(p=>p.effective_unit_price).filter(v=>v!==null))]));
-  for(const x of required)for(const p of x.unitOptions){p.score_weight=p.total?(['g','ml'].includes(p.unit)?1000:1)/p.total/(references.get(p.item_id)||1):0;for(const part of parts(p))part.score_weight=p.score_weight;}
+  // Sum actual effective unit prices in rials, not ratios to the cheapest offer.
+  // Mixed SKUs contribute one weighted average for the original requested line.
+  for(const x of required)for(const p of x.unitOptions){p.score_weight=p.total?(['g','ml'].includes(p.unit)?1000:1)/p.total:0;for(const part of parts(p))part.score_weight=p.score_weight;}
   function score(picks){return picks.reduce((sum,p)=>sum+p.cost*p.score_weight,0);}
   const ordered=[...required].sort((x,y)=>x.options.length-y.options.length);
   let best=null,single=null,two=null,three=null,unit=null,nodes=0,bounded=false,exploredLimit=3;
@@ -90,7 +91,7 @@
    if(priceCache.size>=300)priceCache.clear();priceCache.set(cacheKey,options);return options;
   }
   // For fixed goods, choose promotion allocations and order splits by payable cost.
-  // Product/package selection within a store combination remains unit-price-first.
+  // The final basket comparison uses unit prices plus fees, not payable cost.
   const cheaper=(x,y)=>!y||x.known_total<y.known_total||x.known_total===y.known_total&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(x.subtotal<y.subtotal||x.subtotal===y.subtotal&&less(x.unit_score,y.unit_score)));
   function summary(carts){return {carts,subtotal:carts.reduce((n,c)=>n+c.subtotal,0),unit_score:carts.reduce((n,c)=>n+c.unit_score,0),known_total:carts.reduce((n,c)=>n+c.known_total,0),price_unknown:carts.reduce((n,c)=>n+c.price_unknown,0)};}
   function portion(p,quantity){return {...p,quantity,total:p.total===null?null:p.total*quantity/p.quantity,cost:p.cost*quantity/p.quantity,line:{...p.line,quantity}};}
@@ -156,7 +157,8 @@
    const finalized=chosen.carts.map(c=>{const index=(orders.get(c.id)||0)+1;orders.set(c.id,index);return {...c,store_key:c.id,id:c.id+'|order:'+index,order_index:index,store_orders:counts.get(c.id)};});
    // UI and checkout comparisons retain the requested total, not the last split.
    const combined=picks.map(p=>{const parts=finalized.flatMap(c=>c.picks).filter(x=>x.item_id===p.item_id&&x.store_key===p.store_key&&x.product.key===p.product.key),cost=parts.reduce((n,x)=>n+x.cost,0);return {...p,cost,amazing_quantity:parts.reduce((n,x)=>n+x.amazing_quantity,0),base_quantity:parts.reduce((n,x)=>n+x.base_quantity,0),post_amazing_price:parts[0].post_amazing_price,price_unknown:parts.some(x=>x.price_unknown),effective_unit_price:p.total?cost*(['g','ml'].includes(p.unit)?1000:1)/p.total:null,order_count:parts.length,line:{...p.line,subtotal:cost}};});
-   return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,complete:unresolved.length===0};
+   const knownFees=finalized.reduce((n,c)=>n+(c.delivery_fee??0)+(c.service_fee??0)+Object.values(c.extra_fees).reduce((sum,v)=>sum+(v??0),0),0);
+   return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,known_fees:knownFees,optimization_score:chosen.unit_score+knownFees,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,complete:unresolved.length===0};
   }
 
   function better(x,y){
@@ -165,21 +167,23 @@
    // Prefer a complete cost estimate over one with explicitly missing charges.
    const known=!x.unknown_fees&&!x.price_unknown,priorKnown=!y.unknown_fees&&!y.price_unknown;
    if(known!==priorKnown)return known;
-   return x.total<y.total||x.total===y.total&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&x.carts.length<y.carts.length)));
+   return less(x.optimization_score,y.optimization_score)||same(x.optimization_score,y.optimization_score)&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&(x.total<y.total||x.total===y.total&&x.carts.length<y.carts.length))));
   }
-  // Two distinct objectives, not a single comparator that changes depending on
-  // the competing plans (which would be non-transitive). Select products by unit
-  // price within each exact merchant set; compare those basket winners by total.
-  const winners=new Map();
+  // Maintain the independent unit-price baseline and fee-adjusted winners.
+  // A higher sticker subtotal must not displace a better unit-price basket.
+  // Do not discard same-merchant alternatives before comparing fee thresholds.
   function remember(value){
    if(!value)return;
-   const key=JSON.stringify([...new Set(value.carts.map(c=>c.store_key))].sort()),prior=winners.get(key);
-   if(!prior||less(value.unit_score,prior.unit_score)||same(value.unit_score,prior.unit_score)&&better(value,prior))winners.set(key,value);
+   if(!unit||less(value.unit_score,unit.unit_score)||same(value.unit_score,unit.unit_score)&&better(value,unit))unit=value;
+   if(better(value,best))best=value;
+   if(value.store_count===1&&better(value,single))single=value;
+   if(value.store_count<=2&&better(value,two))two=value;
+   if(value.store_count<=3&&better(value,three))three=value;
   }
   // Seed across the full candidate list before bounded enumeration, including
   // combinations requiring >3 stores when the hardware budget permits them.
   const priceSeed=required.map(x=>x.options[0]);remember(await evaluate(priceSeed,allowed));
-  const unitSeed=required.map(x=>[...x.unitOptions].sort((p,q)=>(p.effective_unit_price??Infinity)-(q.effective_unit_price??Infinity)||p.cost-q.cost)[0]);unit=await evaluate(unitSeed,allowed);remember(unit);
+  const unitSeed=required.map(x=>x.unitOptions[0]);remember(await evaluate(unitSeed,allowed));
   const keys=new Set(required.flatMap(x=>x.options.flatMap(storeKeys))),within=(p,keys)=>storeKeys(p).every(k=>keys.has(k));
   for(const key of keys){const picks=required.map(x=>x.options.find(p=>within(p,new Set([key]))));if(picks.every(Boolean))remember(await evaluate(picks,1));}
   // Find useful shared-store covers before enumerating combinations. Otherwise
@@ -208,7 +212,6 @@
    for(const p of ordered[index].options){const fresh=storeKeys(p).filter(k=>!stores.has(k));if(stores.size+fresh.length>limit)continue;fresh.forEach(k=>stores.add(k));picks.push(p);await visit(index+1,picks,stores,limit);picks.pop();fresh.forEach(k=>stores.delete(k));if(bounded)return;}
   }
   for(let limit=Math.min(3,keys.size||1);limit<=Math.min(allowed,keys.size);limit++){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}
-  for(const value of winners.values()){if(better(value,best))best=value;if(value.store_count===1&&better(value,single))single=value;if(value.store_count<=2&&better(value,two))two=value;if(value.store_count<=3&&better(value,three))three=value;}
   return {best,single,two,three,unit,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:bounded||splitBounded||mixedBounded,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و سهمیهٔ تخفیف باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
  async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
@@ -222,7 +225,7 @@
    for(const key of ['best','single','two','three','unit','selected'])for(const c of run[key]?.carts||[]){c.department=department;c.store_type=c.picks[0]?.product.store_type||department;}
    sections.push({department,label:types.labels[department],...run});
   }
-  const aggregate=key=>{const values=sections.map(s=>s[key]).filter(Boolean);if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),complete:values.length===sections.length&&values.every(v=>v.complete)};};
+  const aggregate=key=>{const values=sections.map(s=>s[key]).filter(Boolean);if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),complete:values.length===sections.length&&values.every(v=>v.complete)};};
   return {groups:sections,best:aggregate('best'),single:aggregate('single'),two:aggregate('two'),three:aggregate('three'),unit:aggregate('unit'),selected:aggregate('selected'),unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:sections.some(s=>s.bounded),hardware_limit:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
  }
  const api={solve,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
