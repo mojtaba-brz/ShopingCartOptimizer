@@ -12,7 +12,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.match(await page.locator('#live-location').innerText(),/انقلاب/);
  await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
- for(const theme of ['simple','modern','traditional']){
+ for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
   // Simulate the taller navigation seen with device font/display scaling.
@@ -26,7 +26,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   }
   await page.setViewportSize({width:412,height:915});
  }
- await page.reload();await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelectorAll('.item-row').length===2);assert.equal(await page.locator('html').getAttribute('data-theme'),'traditional');
+ // Check decorative themes in both color schemes, including persisted settings and original-icon restoration.
+ for(const theme of ["rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
+  await page.evaluate(t=>{CartwiseAppearance.setTheme(t);CartwiseAppearance.setNightMode(true);showTab('settings');},theme);
+  assert.equal(await page.locator('[name=theme]:checked').inputValue(),theme);
+  assert.equal(await page.locator('[name=theme]').count(),9);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await page.locator('.brand-icon svg').count(),1);
+  await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark-settings.png',fullPage:true});
+  await page.evaluate(()=>showTab('list'));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark.png'});
+ }
+ await page.reload();await page.waitForFunction(()=>window.CartwiseAppearance&&document.querySelectorAll('.item-row').length===2);
+ assert.equal(await page.locator('html').getAttribute('data-theme'),'pomegranate');
+ assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('traditional');CartwiseAppearance.setNightMode(false);});
+ assert.equal(await page.locator('.brand-icon svg').count(),0);
  await page.click('[data-tab=settings]');assert.ok(await page.locator('#tab-settings').isVisible());
  await page.click('[data-tab=list]');
  await page.evaluate(()=>{

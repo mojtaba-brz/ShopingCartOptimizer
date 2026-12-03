@@ -10,6 +10,11 @@
  wide.addEventListener('change',()=>showTab(current));document.addEventListener('DOMContentLoaded',()=>showTab(current));showTab(current);
  const paths={list:'M5 5h14v15H5z M9 3v4h6V3 M8 11h8 M8 15h6',results:'M4 8h16l-1 12H5z M8 8V6a4 4 0 0 1 8 0v2',settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M5 19l2-2 M17 7l2-2'};
  for(const button of document.querySelectorAll('.nav')){const span=button.querySelector('span'),path=paths[button.dataset.tab];if(span&&path){span.className='nav-icon';span.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;}}
+ // Decorative themes use delicate line icons; restore the original artwork for other themes.
+ const decorativePaths={list:'M6 4Q6 3 8 3H16Q18 3 18 5V20H6Z M9 8l1 1 2-2 M13 8h2 M9 13l1 1 2-2 M13 13h2 M9 17h6',results:'M5 9Q4 9 5 11L7 20H17L19 11Q20 9 19 9Z M8 9V7a4 4 0 0 1 8 0v2 M12 12c-3-3-6 2 0 5 6-3 3-8 0-5',settings:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2'};
+ const brandIcon=document.querySelector('.brand-icon'),originalBrand=brandIcon.innerHTML;
+ function appearanceIcons(){const decorative=document.documentElement.classList.contains('decorative-theme');brandIcon.innerHTML=decorative?'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12Q6 12 7 15L9 26H23L25 15Q26 12 25 12Z M11 12V9a5 5 0 0 1 10 0v3 M16 17c-4-5-9 2 0 7 9-5 4-12 0-7 M4 5v4M2 7h4"/></svg>':originalBrand;for(const b of document.querySelectorAll('.nav')){const path=(decorative?decorativePaths:paths)[b.dataset.tab],el=b.querySelector('.nav-icon path');if(path&&el)el.setAttribute('d',path);}}
+ document.addEventListener('cartwise:theme',appearanceIcons);appearanceIcons();
  // Measure the real fixed bars instead of assuming a fixed navigation height.
  const nav=document.querySelector('.sidebar nav'),actions=document.querySelector('.run-bar');
  function measureBars(){for(const [el,key] of [[nav,'--mobile-nav-height'],[actions,'--mobile-actions-height']]){const value=Math.ceil(el.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue(key)!==value)document.documentElement.style.setProperty(key,value);}}
