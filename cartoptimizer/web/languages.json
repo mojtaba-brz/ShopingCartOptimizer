@@ -27,6 +27,24 @@
     }
   },
   "phrases": {
+    "کپی نام کالا": {
+      "en": "Copy product name",
+      "ckb": "کۆپیکردنی ناوی کاڵا",
+      "ku": "Navê berhemê kopî bike",
+      "az-Arab": "مالین آدینی کوپی ائت"
+    },
+    "نام کالا کپی شد": {
+      "en": "Product name copied",
+      "ckb": "ناوی کاڵا کۆپی کرا",
+      "ku": "Navê berhemê hat kopîkirin",
+      "az-Arab": "مالین آدی کوپی اولدو"
+    },
+    "کپی نام کالا ناموفق بود": {
+      "en": "Could not copy product name",
+      "ckb": "کۆپیکردنی ناوی کاڵا سەرکەوتوو نەبوو",
+      "ku": "Navê berhemê nehat kopîkirin",
+      "az-Arab": "مالین آدی کوپی اولمادی"
+    },
     "فونت برنامه": {
       "en": "App font",
       "ckb": "فۆنتی بەرنامە",
