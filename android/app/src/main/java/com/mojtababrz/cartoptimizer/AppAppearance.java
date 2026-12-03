@@ -53,7 +53,7 @@ final class AppAppearance {
             case "pastel-green": return night(c)?new String[]{"#1B2A22","#A9D6B0","#26382D","#4C6D54","#344E39"}:new String[]{"#EDF6EC","#437354","#FAFDF9","#BCD9C0","#DDEEDD"};
             case "turquoise": return night(c)?new String[]{"#142C2D","#91DBD2","#1D3C3D","#477674","#285353"}:new String[]{"#E7F7F5","#226F70","#F7FFFD","#A4DBD6","#CDEDE8"};
             case "pomegranate": return night(c)?new String[]{"#301A24","#F3A4B5","#402530","#7F4A5D","#57303E"}:new String[]{"#FAE9EC","#982C49","#FFF8F9","#E5A0AC","#F3D5DC"};
-            case "ancient-iran": return night(c)?new String[]{"#21152F","#EBCB82","#322143","#77618A","#49335E"}:new String[]{"#EFE6F4","#593479","#FCF8FF","#CBB6D8","#E9DBF1"};
+            case "ancient-iran": return night(c)?new String[]{"#21152F","#EBCB82","#322143","#77618A","#49335E"}:new String[]{"#F7F1E8","#593479","#FFFCF7","#D8C6DF","#EFE4F5"};
             default:return null;
         }
     }
