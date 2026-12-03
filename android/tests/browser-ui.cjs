@@ -167,6 +167,17 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
 
   assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
   assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
+  // Both settings icons use the same centred, unclipped gear in every theme.
+  const settingsGear=await page.evaluate(()=>{
+   const nav=document.querySelector('.nav[data-tab=settings] svg path');
+   const heading=document.querySelector('#tab-settings>.section-heading .section-icon svg path');
+   const box=nav.getBBox(),stroke=parseFloat(getComputedStyle(nav).strokeWidth)/2;
+   return {same:nav.getAttribute('d')===heading.getAttribute('d'),centerX:box.x+box.width/2,centerY:box.y+box.height/2,inside:box.x-stroke>=0&&box.y-stroke>=0&&box.x+box.width+stroke<=24&&box.y+box.height+stroke<=24};
+  });
+  assert.equal(settingsGear.same,true);
+  assert.ok(Math.abs(settingsGear.centerX-12)<0.05&&Math.abs(settingsGear.centerY-12)<0.05,theme+' gear must be centred');
+  assert.equal(settingsGear.inside,true,theme+' gear stroke must fit its viewBox');
+
   assert.equal(await page.locator('.brand-icon').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.screenshot({path:'/tmp/cartwise-ui/shopping-'+theme+'-'+(dark?'dark':'light')+'.png'});
