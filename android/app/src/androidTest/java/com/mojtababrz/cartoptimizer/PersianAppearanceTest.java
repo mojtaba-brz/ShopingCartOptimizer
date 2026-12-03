@@ -55,7 +55,7 @@ public class PersianAppearanceTest {
         progress("launching");try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             progress("launched");
             ready(scenario);progress("ready");assertEquals("true",eval(scenario,"document.documentElement.lang==='fa' && document.documentElement.dir==='rtl' && money(123450)==='۱۲٬۳۴۵'"));
-            eval(scenario,"localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر کم‌چرب ۱ لیتر',quantity:2},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];dirty.clear();save();showTab('list');true");
+            eval(scenario,"localStorage.clear();CartwiseAppearance.setNightMode(false);state=initialState();state.items=[{id:'milk',name:'شیر کم‌چرب ۱ لیتر',quantity:2},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];dirty.clear();save();showTab('list');true");
             for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"}){
                 assertEquals("true",eval(scenario,"CartwiseAppearance.setTheme('"+theme+"');document.documentElement.dataset.theme==='"+theme+"' && document.documentElement.scrollWidth<=innerWidth"));
                 String green;switch(theme){case "rose":green="#AA426D";break;case "pearl":green="#805B37";break;case "pastel-blue":green="#486E9E";break;case "pastel-green":green="#437354";break;case "turquoise":green="#226F70";break;case "pomegranate":green="#982C49";break;default:green=theme.equals("simple")?"#286349":theme.equals("modern")?"#165dce":"#164c78";}
@@ -73,6 +73,7 @@ public class PersianAppearanceTest {
                 assertEquals("true",eval(scenario,"CartwiseAppearance.setTheme('"+theme+"');CartwiseAppearance.setNightMode(true);document.documentElement.classList.contains('decorative-theme') && document.documentElement.scrollWidth<=innerWidth && localStorage.getItem('cartwise.theme.v1')==='"+theme+"'"));
                 scenario.onActivity(a->{assertEquals(theme,AppAppearance.theme(a));assertTrue(AppAppearance.night(a));});
             }
+            scenario.recreate();ready(scenario);assertEquals("true",eval(scenario,"document.documentElement.dataset.theme==='pomegranate' && document.documentElement.dataset.colorScheme==='dark' && document.querySelectorAll('.item-row').length===2"));
             eval(scenario,"CartwiseAppearance.setTheme('traditional');true");
             assertEquals("true",eval(scenario,"CartwiseAppearance.setNightMode(true);document.documentElement.dataset.colorScheme==='dark' && document.documentElement.scrollWidth<=innerWidth"));
             scenario.onActivity(a->{assertTrue(AppAppearance.night(a));assertEquals(android.graphics.Color.parseColor("#191b19"),AppAppearance.paper(a));});

@@ -2,6 +2,8 @@ name: Android APK
 on:
   push:
     branches: ['main', 'codex/**']
+  pull_request:
+    branches: ['main']
   workflow_dispatch:
 permissions:
   contents: read
@@ -196,10 +198,15 @@ jobs:
             mkdir -p screenshots
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/simple.png > screenshots/simple.png; fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/modern.png > screenshots/modern.png; fi
-            if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/traditional.png > screenshots/traditional.png; fi
+            if [ "${{ matrix.api }}" = "30" ]; then
+              for theme in traditional rose pearl pastel-blue pastel-green turquoise pomegranate; do
+                adb exec-out run-as com.mojtababrz.cartoptimizer cat files/store-screenshots/$theme.png > screenshots/$theme.png
+                test -s screenshots/$theme.png
+              done
+            fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as com.mojtababrz.cartoptimizer cat files/qa/location-picker.png > screenshots/location-picker.png; fi
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
-            grep -Eq 'OK \(1 test\)' instrumentation-appearance.txt
+            grep -Eq 'OK \(2 tests\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

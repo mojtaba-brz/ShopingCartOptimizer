@@ -121,3 +121,8 @@ html.decorative-theme .brand small{color:var(--muted)}
  html.decorative-theme .section-heading::after{width:30px;height:30px;flex-basis:30px}
  html.decorative-theme .section-heading{flex-wrap:wrap}
 }
+
+/* Preserve summary contrast and the decorative bars in night mode. */
+html.decorative-theme[data-color-scheme=dark][data-theme][dir] .sidebar,html.decorative-theme[data-color-scheme=dark][data-theme][dir] .topbar,html.decorative-theme[data-color-scheme=dark][data-theme][dir] .run-bar{background:linear-gradient(110deg,var(--white),var(--lime))!important}
+html.decorative-theme[data-color-scheme=dark] .basket-summary .hint,html.decorative-theme[data-color-scheme=dark] .basket-summary .repeat-order-note{color:var(--ink)!important}
+html.decorative-theme .section-heading>div{min-width:0}
