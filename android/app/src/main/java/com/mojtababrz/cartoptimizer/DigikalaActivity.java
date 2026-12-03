@@ -581,7 +581,7 @@ public final class DigikalaActivity extends Activity {
         JSONObject item=autoItems.optJSONObject(autoIndex);autoQuery=item.optString("query",item.optString("name"));
         collectedProducts=new JSONArray();collectedKeys=new java.util.HashSet<>();showProgress(AppLanguage.text(DigikalaActivity.this,"جست‌وجوی «")+autoQuery+"»",AppLanguage.text(DigikalaActivity.this,"دریافت قیمت‌ها و فروشگاه‌های قابل مشاهده…"));
         status.setText(AppLanguage.text(DigikalaActivity.this,"در حال جست‌وجوی «")+autoQuery+"» ("+java.text.NumberFormat.getInstance(new java.util.Locale("fa")).format(autoIndex+1)+AppLanguage.text(DigikalaActivity.this," از ")+java.text.NumberFormat.getInstance(new java.util.Locale("fa")).format(autoItems.length())+")…");
-        String url=shop.getUrl();String q=url==null?null:Uri.parse(url).getQueryParameter("q");sameQuery=autoQuery.equals(q);
+        String url=shop.getUrl();Uri current=url==null?null:Uri.parse(url);String q=retailer(current)?current.getQueryParameter("q"):null;sameQuery=autoQuery.equals(q);
         scanStarted=System.currentTimeMillis();queryStarted=scanStarted;expandedStores.clear();activeStore="";activeShopId="";globalScrolls=0;completedStores=0;seenStores.clear();returningToGlobal=false;lastFingerprint="";stableCount=0;
         shop.evaluateJavascript(pageScript(),raw->{
             if(!scanning || shop==null)return;
@@ -594,10 +594,12 @@ public final class DigikalaActivity extends Activity {
         if(!scanning || autoSearchUnavailable() || shop==null)return;
         if(!scanLocation.equals(RetailerSession.deliveryLocation()) || !scanMode.equals(RetailerSession.deliveryMode())) {finishAutoError("موقعیت یا روش ارسال تغییر کرد؛ دوباره تلاش کنید.");return;}
         if(System.currentTimeMillis()-scanStarted>20000) {if(!activeStore.isEmpty()){returnToGlobal();return;}recordSearch(collectedProducts,"نتیجه قابل خواندن پیدا نشد یا جست‌وجو تمام نشد.");return;}
-        String url=shop.getUrl();String query=url==null?null:Uri.parse(url).getQueryParameter("q");
+        String url=shop.getUrl();Uri current=url==null?null:Uri.parse(url);
+        if(!retailer(current)){scanHandler.postDelayed(this::pollSearch,400);return;}
+        String query=current.getQueryParameter("q");
         if(!activeStore.isEmpty()){
-            if(!"/search/shop".equals(Uri.parse(url).getPath())||Uri.parse(url).getQueryParameter("shopId")==null){scanHandler.postDelayed(this::pollSearch,400);return;}
-            activeShopId=Uri.parse(url).getQueryParameter("shopId");
+            if(!"/search/shop".equals(current.getPath())||current.getQueryParameter("shopId")==null){scanHandler.postDelayed(this::pollSearch,400);return;}
+            activeShopId=current.getQueryParameter("shopId");
         }
         if(!autoQuery.equals(query)) {scanHandler.postDelayed(this::pollSearch,400);return;}
         shop.evaluateJavascript(pageScript(),raw->{

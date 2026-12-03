@@ -27,6 +27,12 @@
     }
   },
   "phrases": {
+    "انتقال سبد به سوپرمارکت دیجی‌کالا": {
+      "en": "Transfer basket to Digikala Supermarket",
+      "ckb": "گواستنەوەی سەبەت بۆ سوپەرمارکێتی دیجی‌کاڵا",
+      "ku": "Selikê veguhezîne supermarketê Digikala",
+      "az-Arab": "سبدی دیجی‌کالا سوپرمارکتینه کؤچور"
+    },
     "سبدچین": {
       "en": "Sabadchin",
       "ckb": "سەبەدچین",
