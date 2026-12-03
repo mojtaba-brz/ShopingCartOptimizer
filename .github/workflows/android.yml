@@ -41,6 +41,8 @@ jobs:
           node android/tests/checkout.cjs
           node --check cartoptimizer/web/auto-ui.js
           node --check cartoptimizer/web/jet-dom.js
+          node --check cartoptimizer/web/jet-cart-transfer.js
+          node --check cartoptimizer/web/account-ui.js
           node --check cartoptimizer/web/jet-location.js
           node --check cartoptimizer/web/live.js
           node --check cartoptimizer/web/digikala-capture.js
@@ -138,6 +140,7 @@ jobs:
           node android/tests/ui016.cjs
           node android/tests/workflow017.cjs
           node android/tests/account-ui.cjs
+          node android/tests/cart-transfer.cjs
           node android/tests/mixed-ui.cjs
           python -m tests.desktop_browser_check
           python -m tests.account_browser_check
