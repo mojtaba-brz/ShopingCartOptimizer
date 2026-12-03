@@ -10,6 +10,11 @@
  wide.addEventListener('change',()=>showTab(current));document.addEventListener('DOMContentLoaded',()=>showTab(current));showTab(current);
  // Shopping, comparison and settings have the same meaning in every theme.
  const iconSets={"clean":{"list":"M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 11l1 1 2-2 M13 11h3 M8 16l1 1 2-2 M13 16h3","results":"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 16h2 M14 13h2 M14 16h2 M14 19h2","settings":"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4","brand":"M4 10h24l-3 17H7z M9 10l5-7 M23 10l-5-7 M12 18l3 3 6-7"},"modern":{"list":"M5 3h14v18H5z M8 7h8 M8 11h8 M8 15h5 M8 18h8","results":"M4 20V4h3 M4 20h17 M8 17v-6h3v6z M13 17V8h3v9z M18 17V4h3v13z","settings":"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4","brand":"M4 10h24l-3 17H7z M9 10l5-7 M23 10l-5-7 M12 22v-5h3v5 M18 22v-9h3v9"},"royal":{"list":"M6 3h12l2 2v16H4V5z M8 3v3h8V3 M8 10h8 M8 14h8 M8 18h5","results":"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 13l1 5 M12 13v5 M16 13l-1 5 M5 16h14","settings":"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4","brand":"M4 10h24l-3 17H7z M9 10l5-7 M23 10l-5-7 M8 14h16 M8 22h16 M12 14v8 M20 14v8 M13 18l3 3 5-6"},"market":{"list":"M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 11l1 1 2-2 M13 11h3 M8 16l1 1 2-2 M13 16h3","results":"M4 9h16l-2 12H6z M8 9V7a4 4 0 0 1 8 0v2 M8 13h8 M9 17h6 M12 13v7","settings":"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4","brand":"M4 12h24l-3 15H7z M9 12V9a7 7 0 0 1 14 0v3 M9 16h14 M10 21h12 M13 16v10 M19 16v10"},"soft":{"list":"M7 3h10q2 0 2 2v14q0 2-2 2H7q-2 0-2-2V5q0-2 2-2z M8 8l1 1 2-2 M13 8h3 M8 13l1 1 2-2 M13 13h3 M8 17h8","results":"M5 9Q3 9 4 12l2 7q0 2 2 2h8q2 0 2-2l2-7q1-3-1-3z M8 9V7a4 4 0 0 1 8 0v2 M9 15l2 2 4-5","settings":"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4","brand":"M6 11Q4 11 5 14l2 11Q7 27 10 27h12q3 0 3-2l2-11q1-3-1-3z M10 11V9a6 6 0 0 1 12 0v2 M12 19l3 3 6-7"},"pearl":{"list":"M8 5H5v16h14V5h-3 M9 3h6v4H9z M8 11l1 1 2-2 M13 11h3 M8 16l1 1 2-2 M13 16h3","results":"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 16h2 M14 13h2 M14 16h2 M14 19h2","settings":"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4","brand":"M6 11h20l-2 16H8z M11 11V8a5 5 0 0 1 10 0v3 M12 18h8 M12 22h5 M23 4l3 3-3 3-3-3z"}};
+ // Familiar comparison and settings symbols across themes; basket brands remain theme-specific.
+ for(const set of Object.values(iconSets)){
+  set.results="M3 20h18 M5 17v-6h3v6z M10.5 17V7h3v10z M16 17V3h3v14z";
+  set.settings="M10 3h4l.5 2.5 2 .9 2.2-1.4 2.8 2.8-1.4 2.2.9 2L23 12l-2 2-.9 2 1.4 2.2-2.8 2.8-2.2-1.4-2 .9L14 23h-4l-.5-2.5-2-.9L5.3 21 2.5 18.2 4 16l-.9-2L1 12l2.1-2 .9-2-1.5-2.2 2.8-2.8 2.2 1.4 2-.9z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0";
+ }
  const themeStyles={"ancient-iran":"royal","simple":"clean","modern":"modern","traditional":"market","rose":"soft","pearl":"pearl","pastel-blue":"soft","pastel-green":"soft","turquoise":"market","pomegranate":"royal"};
  const svg=(path,size=24)=>`<svg viewBox="0 0 ${size} ${size}" aria-hidden="true" focusable="false"><path d="${path}"/></svg>`;
  const brandIcon=document.querySelector('.brand-icon');
@@ -52,6 +57,28 @@
  // The toolbar is now empty; retain only the desktop breadcrumb.
  document.querySelector('.topbar').classList.add('toolbar-empty');
  const language=document.createElement('label');language.className='locale-control';language.innerHTML='<span>زبان</span><select id="app-language" aria-label="زبان برنامه"><option value="fa">فارسی</option><option value="en">English</option><option value="ckb">کوردی · سۆرانی</option><option value="ku">Kurdî · Kurmancî</option><option value="az-Arab">تۆرکجه · آذربایجانی</option></select>';const languageCard=document.createElement('section');languageCard.className='card language-settings';languageCard.append(language);settings.prepend(languageCard);
+ // Decorative settings icons do not change labels, tab order, or accessible names.
+ const settingSymbols={
+  language:"M3 5h12 M9 3v2 M5 5c0 5 4 9 10 11 M13 5c-1 6-4 9-10 12 M14 21l4-10 4 10 M15.5 18h5",
+  address:"M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0z M15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0",
+  theme:"M12 3a9 9 0 0 0 0 18h1a2 2 0 0 0 1-3.7 1.5 1.5 0 0 1 1-2.8h2a4 4 0 0 0 4-4c0-4-4-7.5-9-7.5z M7 10h.1 M10 6h.1 M15 6h.1 M18 10h.1",
+  font:"M3 20L9 4l6 16 M5 15h8 M16 10h5 M18.5 10v10 M16 20h5",
+  book:"M12 6C8 3 4 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-2-1-6-1-10 2z M12 6v15",
+  info:"M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0z M12 11v6 M12 7h.01",
+  backup:"M4 13v7h16v-7 M12 3v12 M8 11l4 4 4-4",
+  shield:"M12 2l9 4v6c0 5-4 8-9 10-5-2-9-5-9-10V6z M8 12l3 3 5-6",
+  choice:"M4 6h16M4 12h16M4 18h16 M8 4v4 M16 10v4 M10 16v4"
+ };
+ function settingIcon(el,key){if(!el)return;el.classList.add('setting-title');const icon=document.createElement('span');icon.className='setting-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML=svg(settingSymbols[key]);el.prepend(icon);}
+ settingIcon(language.querySelector('span'),'language');
+ settingIcon(settings.querySelector('#live-card h3'),'address');
+ settingIcon(settings.querySelector('#user-guide>div>details>summary'),'book');
+ settingIcon(settings.querySelector('.theme-picker legend'),'theme');
+ settingIcon(settings.querySelector('.font-settings h3'),'font');
+ settingIcon(settings.querySelector('#manual-selection-policy')?.closest('section')?.querySelector('h3'),'choice');
+ settingIcon(settings.querySelector('#app-version')?.closest('section')?.querySelector('h3'),'info');
+ settingIcon(settings.querySelector('#terms-of-use h3'),'shield');
+ settingIcon(utilities.querySelector('summary'),'backup');
  // Keep the entry row visible above the existing fixed bars; never hide navigation.
  const itemForm=document.getElementById('item-form');
  function revealItemForm(){
