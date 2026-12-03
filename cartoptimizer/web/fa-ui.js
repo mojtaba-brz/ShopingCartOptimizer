@@ -1,8 +1,8 @@
 (function(){
   'use strict';
   const key='cartwise.theme.v1', themes=['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'];
-  function theme(value){if(!themes.includes(value))value='simple';window.CartwiseAndroid?.setAppearance?.(value);document.documentElement.dataset.theme=value;document.documentElement.classList.toggle('decorative-theme',themes.indexOf(value)>=3);document.dispatchEvent(new Event('cartwise:theme'));for(const input of document.querySelectorAll('[name=theme]'))input.checked=input.value===value;try{localStorage.setItem(key,value);}catch{}}
-  let saved='simple';try{saved=localStorage.getItem(key)||saved;}catch{}theme(saved);
+  function theme(value){if(!themes.includes(value))value='ancient-iran';window.CartwiseAndroid?.setAppearance?.(value);document.documentElement.dataset.theme=value;document.documentElement.classList.toggle('decorative-theme',themes.indexOf(value)>=3);document.dispatchEvent(new Event('cartwise:theme'));for(const input of document.querySelectorAll('[name=theme]'))input.checked=input.value===value;try{localStorage.setItem(key,value);}catch{}}
+  let saved='ancient-iran';try{saved=localStorage.getItem(key)||saved;}catch{}theme(saved);
   document.querySelectorAll('[name=theme]').forEach(input=>input.addEventListener('change',()=>theme(input.value)));
   const nightKey='cartwise.night.v1',system=matchMedia('(prefers-color-scheme: dark)'),nightToggle=document.getElementById('night-mode'),followToggle=document.getElementById('follow-system-theme');
   let nightPreference='system';try{const saved=localStorage.getItem(nightKey);if(saved==='true'||saved==='false')nightPreference=saved;}catch{}

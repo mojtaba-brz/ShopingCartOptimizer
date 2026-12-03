@@ -9,7 +9,7 @@ import android.view.View;
 final class AppAppearance {
     static boolean systemNight(Context context){return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;}
     static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",systemNight(context));}
-    static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","simple");}
+    static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","ancient-iran");}
     static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system","estedad","sahel","parastoo","shabnam","samim").contains(value);}
     static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}
     static int fontStyle(Context context){
