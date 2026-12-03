@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.locator('.product-result').count(),1);
  await page.locator('[data-tab=list]').click();await page.locator('#live-location-button').click();await page.locator('[data-map]').click();await page.locator('[data-map-confirm]').click();await page.waitForFunction(()=>!document.querySelector('dialog[aria-label="انتخاب موقعیت تحویل"]').open);
  await page.evaluate(()=>{const original=CartwiseRetailer.savedDelivery;CartwiseRetailer.savedDelivery=()=>JSON.stringify({...JSON.parse(original()),coordinates:'35.8|51.5'});window.dispatchEvent(new CustomEvent('cartwise:live',{detail:{source:'digikala-live-page',location_only:true,location:'ارسال به ونک',shipment_type:'on_demand',captured_at:new Date().toISOString(),products:[]}}));});
- assert.equal(await page.locator('.product-result').count(),0,'Changing only coordinates immediately clears the old-address proposal');assert.match(await page.locator('#results').innerText(),/دوباره جست‌وجو/);
+ assert.equal(await page.locator('.product-result').count(),0,'Changing only coordinates immediately clears the old-address proposal');assert.match(await page.locator('#results').innerText(),/دوباره جستجو/);
  await page.evaluate(()=>{state.items[0].department='pastry';save();});await page.reload();await page.waitForFunction(()=>state.items[0]?.department==='pastry');assert.equal(await page.locator('select[aria-label^="نوع فروشگاه"]').inputValue(),'pastry');
  assert.deepEqual(errors,[]);await browser.close();console.log('Parallel task list, incremental reuse/deletion/quantity edits, typed single-store plans and app-owned map passed');
 })().catch(e=>{console.error(e);process.exit(1)});

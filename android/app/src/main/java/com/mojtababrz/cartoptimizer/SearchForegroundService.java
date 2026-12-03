@@ -48,8 +48,8 @@ public final class SearchForegroundService extends Service {
         super.onCreate();instance=this;
         NotificationManager manager=getSystemService(NotificationManager.class);
         if(manager!=null&&Build.VERSION.SDK_INT>=26) {
-            NotificationChannel channel=new NotificationChannel(CHANNEL,"جست‌وجوی سبدچین",NotificationManager.IMPORTANCE_LOW);
-            channel.setDescription("وضعیت جست‌وجوی فعال لیست خرید");
+            NotificationChannel channel=new NotificationChannel(CHANNEL,"جستجوی سبدچین",NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("وضعیت جستجوی فعال لیست خرید");
             manager.createNotificationChannel(channel);
         }
     }
@@ -67,8 +67,8 @@ public final class SearchForegroundService extends Service {
         PendingIntent content=PendingIntent.getActivity(this,7314,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         return new Notification.Builder(this,CHANNEL)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
-            .setContentTitle(completed?"جست‌وجوی سبدچین تمام شد":"سبدچین")
-            .setContentText(completed?"نتایج آماده مشاهده‌اند؛ برای باز کردن برنامه لمس کنید.":"جست‌وجوی لیست خرید در پس‌زمینه ادامه دارد.")
+            .setContentTitle(completed?"جستجوی سبدچین تمام شد":"سبدچین")
+            .setContentText(completed?"نتایج آماده مشاهده‌اند؛ برای باز کردن برنامه لمس کنید.":"جستجوی لیست خرید در پس‌زمینه ادامه دارد.")
             .setContentIntent(content).setCategory(Notification.CATEGORY_SERVICE)
             .setOnlyAlertOnce(true).setOngoing(!completed).setAutoCancel(completed)
             .setVisibility(Notification.VISIBILITY_PRIVATE).build();
