@@ -103,7 +103,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),56);
  assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),'M3 9h18l-2 11H5z M7 9l4-6 M17 9l-4-6 M8 12l1 5 M12 12v5 M16 12l-1 5 M5 15h14');
  const reliefs=await page.evaluate(()=>['guardian','column','soldier','king'].map(k=>getComputedStyle(document.documentElement).getPropertyValue('--ancient-'+k)));
- assert.equal(new Set(reliefs).size,4);assert.ok(reliefs.every(s=>decodeURIComponent(s).includes('viewBox="0 0 96 96"')));
+ assert.equal(new Set(reliefs).size,4);assert.ok(reliefs.every(s=>s.includes("data:image/webp;base64,")));
 
  for(const width of [412,1200]){
   await page.setViewportSize({width,height:915});
