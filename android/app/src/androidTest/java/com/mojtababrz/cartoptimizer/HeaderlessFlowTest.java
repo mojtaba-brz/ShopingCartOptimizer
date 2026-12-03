@@ -200,10 +200,11 @@ public class HeaderlessFlowTest {
             waitFor(main,"Boolean(window.CartwiseSearchProgress && window.CartwiseAuto)");
             // Freeze the retailer document before any real prices are read. The test
             // exercises the native Activity handoff, not retailer network availability.
+            AtomicReference<WebView> retailerPage=new AtomicReference<>();
             androidx.test.runner.lifecycle.ActivityLifecycleCallback freeze=(activity,stage)->{
                 if(activity instanceof DigikalaActivity&&stage==Stage.CREATED){
                     WebView web=browser((DigikalaActivity)activity);
-                    if(web!=null)RetailerFixtures.load(web,"https://www.digikalajet.com/user/add-address","<p>Fixture: location verification pending</p>");
+                    if(web!=null){retailerPage.set(web);RetailerFixtures.load(web,"https://www.digikalajet.com/user/add-address","<p>Fixture: location verification pending</p>");}
                 }
             };
             InstrumentationRegistry.getInstrumentation().runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(freeze));
@@ -216,6 +217,14 @@ public class HeaderlessFlowTest {
                     if(active.get()){handedOff=true;break;}Thread.sleep(100);
                 }
                 assertTrue("The planner must be the resumed Activity while the native search remains active",handedOff);
+                assertNotNull(retailerPage.get());
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+                    WebView retailer=retailerPage.get();
+                    assertTrue("Search page must be attached",retailer.isAttachedToWindow());
+                    assertEquals("Search page must share the active planner window",main.getWindowToken(),retailer.getWindowToken());
+                    assertEquals("Search window must be visible",android.view.View.VISIBLE,retailer.getWindowVisibility());
+                    assertTrue("Search page needs a real viewport",retailer.getWidth()>0&&retailer.getHeight()>0);
+                });
                 waitFor(main,"busy && !document.querySelector('#tab-results>.search-progress').hidden && document.querySelector('#results').hidden && document.querySelector('.nav.active').dataset.tab==='results'");
                 eval(main,"showTab('settings');true");Thread.sleep(1200);
                 assertEquals("true",eval(main,"document.querySelector('.nav.active').dataset.tab==='settings' && busy"));

@@ -34,6 +34,10 @@ public final class DigikalaActivity extends Activity {
     // Main-thread-only handoff. The retailer Activity still owns its WebViews and
     // foreground-service lifecycle; the planner owns the visible progress UI.
     private static DigikalaActivity inlineWorker;
+    private FrameLayout inlineContent;
+    private LinearLayout inlineContentHome;
+    private int inlineContentIndex;
+    private android.view.ViewGroup.LayoutParams inlineContentParams;
     private boolean inlineSearch,inlineHandedOff,inlineEditRequested,inlineMetrics;
     private int inlineProducts,inlineStores,inlineWorkers;
     private String inlineDetail="";
@@ -53,11 +57,42 @@ public final class DigikalaActivity extends Activity {
     static boolean editInlineAddress(Activity caller){
         DigikalaActivity worker=inlineWorker;
         if(worker==null||worker.scanning||worker.resultReturned||worker.isFinishing()||worker.isDestroyed()||worker.addressFallback==null||worker.addressFallback.getVisibility()!=android.view.View.VISIBLE)return false;
-        worker.inlineEditRequested=true;worker.inlineHandedOff=false;
+        worker.inlineEditRequested=true;worker.inlineHandedOff=false;worker.restoreInlineContent();
         caller.startActivity(new Intent(caller,DigikalaActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP));
         return true;
     }
-    private void releaseInlineSearch(){if(inlineWorker==this)inlineWorker=null;}
+    // The search pages must have a real, visible window and normal viewport.
+    // Moving the existing frame (not recreating WebViews) preserves cookies,
+    // scripts, worker ownership and the same parent used by JetSearchPool.
+    static void attachInlineContent(FrameLayout host){
+        DigikalaActivity worker=inlineWorker;
+        if(worker==null||worker.resultReturned||!worker.inlineHandedOff||worker.inlineContent==null||host==null)return;
+        FrameLayout content=worker.inlineContent;
+        if(content.getParent()==host)return;
+        if(content.getParent() instanceof ViewGroup)((ViewGroup)content.getParent()).removeView(content);
+        content.clearFocus();
+        content.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        content.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        // Keep the frame VISIBLE: hiding it or using a stopped Activity window
+        // throttles JavaScript and can prevent lazy-loaded catalogue cards.
+        host.addView(content,0,new FrameLayout.LayoutParams(-1,-1));
+        if(worker.shop!=null)worker.shop.onResume();
+    }
+    static void detachInlineContent(FrameLayout host){
+        DigikalaActivity worker=inlineWorker;
+        if(worker!=null&&worker.inlineContent!=null&&worker.inlineContent.getParent()==host)worker.restoreInlineContent();
+    }
+    private void restoreInlineContent(){
+        if(inlineContent==null||inlineContent.getParent()==inlineContentHome)return;
+        if(inlineContent.getParent() instanceof ViewGroup)((ViewGroup)inlineContent.getParent()).removeView(inlineContent);
+        inlineContent.setDescendantFocusability(ViewGroup.FOCUS_AFTER_DESCENDANTS);
+        inlineContent.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        if(inlineContentHome!=null&&!isDestroyed()&&!isFinishing())
+            inlineContentHome.addView(inlineContent,Math.min(inlineContentIndex,inlineContentHome.getChildCount()),inlineContentParams);
+    }
+    private void releaseInlineSearch(){
+        if(inlineWorker==this){restoreInlineContent();inlineWorker=null;}
+    }
     private void handoffInlineSearch(){
         if(!inlineSearch||inlineHandedOff||!activityResumed||resultReturned||isFinishing()||isDestroyed())return;
         inlineHandedOff=true;clearTaskTyping();
@@ -183,6 +218,7 @@ public final class DigikalaActivity extends Activity {
         updateStatus();
         FrameLayout content=new FrameLayout(this);content.addView(shop,new FrameLayout.LayoutParams(-1,-1));
         root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        if(inlineSearch){inlineContent=content;inlineContentHome=root;inlineContentIndex=root.indexOfChild(content);inlineContentParams=content.getLayoutParams();}
         buildProgress(content);
         root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         if(automated())showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),AppLanguage.text(DigikalaActivity.this,"پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…"));

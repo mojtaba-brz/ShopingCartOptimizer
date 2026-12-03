@@ -33,6 +33,7 @@ public final class MainActivity extends Activity {
     private static final int MAX_BYTES = 1_000_000, REQUEST_NOTIFICATIONS = 18;
     private static final String HOST = "appassets.androidplatform.net";
     private WebView webView;
+    private FrameLayout plannerFrame;
     private String pendingExport,queuedAutoItems,queuedFeeCache;
     private boolean deliveringPendingSearchResult,inlineProgressSeen;
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -57,11 +58,13 @@ public final class MainActivity extends Activity {
 
     private void createPlanner() {
         plannerReady=false;
-        FrameLayout frame = new FrameLayout(this);frame.setLayoutDirection(AppLanguage.direction(this));
+        if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
+        FrameLayout frame = new FrameLayout(this);plannerFrame=frame;frame.setLayoutDirection(AppLanguage.direction(this));
         frame.setBackgroundColor(AppAppearance.paper(this));
         webView = new WebView(this);webView.setBackgroundColor(AppAppearance.paper(this));
         frame.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
+        DigikalaActivity.attachInlineContent(frame);
         if (Build.VERSION.SDK_INT >= 35) {
             frame.setOnApplyWindowInsetsListener((view, insets) -> {
                 android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
@@ -290,6 +293,7 @@ public final class MainActivity extends Activity {
     private void pollPendingSearch(){
         pendingPollHandler.removeCallbacks(pendingPoll);
         if(!resumed||isDestroyed())return;
+        DigikalaActivity.attachInlineContent(plannerFrame);
         JSONObject status=DigikalaActivity.inlineSearchStatus();
         if(status!=null&&plannerReady&&webView!=null){
             inlineProgressSeen=true;
@@ -407,6 +411,8 @@ public final class MainActivity extends Activity {
     @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
         resumed=false;plannerReady=false;pendingPollHandler.removeCallbacksAndMessages(null);
+        if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
+        plannerFrame=null;
         files.shutdown();
         if (webView != null) {
             // WebView.destroy requires removal from the view system first.
