@@ -2,6 +2,7 @@ package com.mojtababrz.cartoptimizer;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -21,6 +22,9 @@ import android.widget.TextView;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.view.ViewGroup;
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
+import androidx.annotation.NonNull;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import android.os.Handler;
@@ -29,7 +33,7 @@ import org.json.JSONTokener;
 import java.nio.charset.StandardCharsets;
 
 /** Official site, its location/map picker and live price reading. No JS interfaces. */
-public final class DigikalaActivity extends Activity {
+public final class DigikalaActivity extends ComponentActivity {
     private WebView shop;
     // Main-thread-only handoff. The retailer Activity still owns its WebViews and
     // foreground-service lifecycle; the planner owns the visible progress UI.
@@ -97,8 +101,8 @@ public final class DigikalaActivity extends Activity {
         if(!inlineSearch||inlineHandedOff||!activityResumed||resultReturned||isFinishing()||isDestroyed())return;
         inlineHandedOff=true;clearTaskTyping();
         // Reorder, never CLEAR_TOP: the existing retailer Activity must remain alive.
-        startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP));
-        overridePendingTransition(0,0);
+        startActivity(new Intent(this,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            ActivityOptions.makeCustomAnimation(this,0,0).toBundle());
     }
     private JetSearchPool searchPool;
     private JSONObject searchResources;
@@ -157,10 +161,14 @@ public final class DigikalaActivity extends Activity {
             && (uri.getPort() == -1 || uri.getPort() == 443)
             && ("www.digikalajet.com".equals(uri.getHost()) || "digikalajet.com".equals(uri.getHost()));
     }
+    // The official retailer requires JavaScript. This WebView has no native JS bridge.
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);AppAppearance.apply(this);
         AppLanguage.apply(this);
-        if(android.os.Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,this::handleBack);
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() { handleBack(); }
+        });
         deliveryChoice=new DeliveryChoice(this);
         appPicker=getIntent().getBooleanExtra("app_picker",false);
         cartOnly=getIntent().getBooleanExtra("checkout_only",false);preparing=getIntent().getBooleanExtra("prepare_location",false);
@@ -217,7 +225,7 @@ public final class DigikalaActivity extends Activity {
         WebSettings s = shop.getSettings();
         s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
-        s.setAllowFileAccessFromFileURLs(false); s.setAllowUniversalAccessFromFileURLs(false);
+        // File-URL cross-origin access defaults to false for target SDK >= 17.
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setSupportMultipleWindows(false); s.setJavaScriptCanOpenWindowsAutomatically(false);
         CookieManager.getInstance().setAcceptCookie(true);
@@ -785,7 +793,8 @@ public final class DigikalaActivity extends Activity {
         }
     }
     @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(SearchForegroundService.isActive());super.onPause();CookieManager.getInstance().flush();}
-    @Override public void onRequestPermissionsResult(int code,String[] permissions,int[] grants) {
+    @SuppressWarnings("deprecation") // Keep the existing request-code geolocation flow.
+    @Override public void onRequestPermissionsResult(int code,@NonNull String[] permissions,@NonNull int[] grants) {
         super.onRequestPermissionsResult(code,permissions,grants);
         if(code==LOCATION_REQUEST && locationCallback!=null) {
             boolean allowed=checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
@@ -798,10 +807,8 @@ public final class DigikalaActivity extends Activity {
         if(geolocationDialog!=null){geolocationDialog.dismiss();geolocationDialog=null;}
         if(callback!=null)callback.invoke(origin,allowed,allowed);
     }
-    @Override protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); }
     private void handleBack() { if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
     private void cancelSearch(){releaseInlineSearch();scanning=false;resultReturned=true;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;return;}setResult(RESULT_CANCELED);finish();}
-    @Override public void onBackPressed() {handleBack();}
     @Override protected void onDestroy() {
         boolean preserveSearch=scanning&&SearchForegroundService.isActive();
         clearTaskTyping();if(searchPool!=null&&!preserveSearch)searchPool.stop();
