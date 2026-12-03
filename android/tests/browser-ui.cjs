@@ -28,6 +28,26 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('.search-progress').isVisible(),false);
  await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('list');});
+ // Adding an item requires only a name and a square plus button. Quantity lives in the list.
+ await page.evaluate(()=>showTab('list'));
+ assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
+ assert.equal(await page.locator('#item-form button').textContent(),'+');
+ for(const width of [320,390,412]){
+  await page.setViewportSize({width,height:520});
+  await page.locator('#item-form [name=name]').focus();
+  await page.waitForFunction(()=>{const a=document.querySelector('#item-form input').getBoundingClientRect(),b=document.querySelector('#item-form button').getBoundingClientRect(),bar=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.height===b.height&&b.bottom<=bar.top+1&&document.querySelector('#item-form button').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+  assert.equal(await page.locator('.sidebar nav').isVisible(),true);
+  assert.equal(await page.locator('.run-bar').isVisible(),true);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ }
+ await page.locator('#item-form [name=name]').fill('نان آزمایشی');
+ await page.locator('#item-form button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),1);
+ await page.locator('#items [data-quantity]').last().fill('3');
+ await page.locator('#items [data-quantity]').last().press('Tab');
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
+ await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
+ await page.setViewportSize({width:412,height:915});
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
  for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});

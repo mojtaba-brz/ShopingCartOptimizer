@@ -37,12 +37,16 @@
  library.querySelector('form').onsubmit=e=>{e.preventDefault();try{if(busy)throw Error('ابتدا جست‌وجوی جاری را متوقف کنید.');commitShoppingDraft();if(!state.items.length)throw Error('ابتدا لیست خرید را وارد کنید.');const name=$('saved-list-name').value.trim();if(!name)throw Error('نام لیست را وارد کنید.');const rows=storedLists(),entry={name,items:state.items.map(i=>({id:i.id,name:i.name,quantity:i.quantity,department:CartwiseTypes.item(i)}))},at=rows.findIndex(r=>r.name===name);if(at<0)rows.push(entry);else rows[at]=entry;localStorage.setItem(listsKey,JSON.stringify(rows));paintLists();listMessage('لیست داخل برنامه ذخیره شد.');}catch(e){listMessage(e.name==='QuotaExceededError'?'فضای ذخیره‌سازی دستگاه کافی نیست؛ لیست‌های قبلی حفظ شدند.':e.message,true);}};
  const utilities=document.createElement('details');utilities.className='card utility-actions';utilities.innerHTML='<summary>پشتیبان‌گیری فایلی (اختیاری)</summary><div class="utility-buttons"></div>';for(const id of ['import','export','reset','file'])utilities.querySelector('div').append(document.getElementById(id));settings.append(utilities);document.getElementById('demo').hidden=true;
  const language=document.createElement('label');language.className='locale-control';language.innerHTML='<span>زبان</span><select id="app-language" aria-label="زبان برنامه"><option value="fa">فارسی</option><option value="en">English</option><option value="ckb">کوردی · سۆرانی</option><option value="ku">Kurdî · Kurmancî</option><option value="az-Arab">تۆرکجه · آذربایجانی</option></select>';const languageCard=document.createElement('section');languageCard.className='card language-settings';languageCard.append(language);settings.prepend(languageCard);
- // Give the keyboard and submit control priority over fixed bars while composing an item.
+ // Keep the entry row visible above the existing fixed bars; never hide navigation.
  const itemForm=document.getElementById('item-form');
- function editing(){const active=document.activeElement;document.body.classList.toggle('shopping-input-active',itemForm.contains(active)&&active.matches('input,button'));}
- function revealItemForm(){if(document.body.classList.contains('shopping-input-active')&&matchMedia('(max-width:760px)').matches)itemForm.scrollIntoView({block:'nearest'});}
- itemForm.addEventListener('focusin',()=>{editing();requestAnimationFrame(revealItemForm);});
- itemForm.addEventListener('focusout',()=>requestAnimationFrame(editing));
- itemForm.addEventListener('submit',()=>requestAnimationFrame(()=>{if(itemForm.elements.name.value===''){document.activeElement?.blur();editing();}}));
+ function revealItemForm(){
+  if(!itemForm.contains(document.activeElement)||!matchMedia('(max-width:760px)').matches||itemForm.closest('[hidden]'))return;
+  const row=itemForm.getBoundingClientRect(),top=(window.visualViewport?.offsetTop||0)+8;
+  const bottom=Math.min(window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:innerHeight,nav.getBoundingClientRect().top,actions.getBoundingClientRect().top)-8;
+  if(bottom-top<row.height)return;
+  if(row.bottom>bottom)window.scrollBy(0,row.bottom-bottom);
+  else if(row.top<top)window.scrollBy(0,row.top-top);
+ }
+ itemForm.addEventListener('focusin',()=>requestAnimationFrame(revealItemForm));
  window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(revealItemForm));
 })();

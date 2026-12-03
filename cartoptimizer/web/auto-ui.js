@@ -5,7 +5,7 @@
  const cmp=CartwiseComparison,fa=n=>window.CartwiseI18n?.number(n)??Number(n).toLocaleString('fa-IR'),labels={g:'کیلوگرم',ml:'لیتر',count:'عدد',sheet:'برگ دولا',unknown:'اندازه نامشخص'};
  document.body.classList.add('automatic','catalogue-ui');
  document.querySelector('#tab-list .section-heading h2').textContent='خرید بعدی شما';
- document.querySelector('#tab-list .section-heading p:last-child').textContent='نام کالا و مقدار مورد نیاز را بنویسید؛ مثلاً برنج ۲ کیلوگرم یا تخم‌مرغ ۶ عدد.';
+ document.querySelector('#tab-list .section-heading p:last-child').textContent='نام کالا را بنویسید؛ تعداد را در لیست تنظیم کنید.';
  document.querySelector('#tab-results .section-heading h2').textContent='انتخاب بهتر، با قیمت واحد';
  document.querySelector('#tab-results .section-heading p:last-child').textContent='مقایسه بر پایه قیمت هر کیلو، لیتر یا عدد؛ مقدار خرید و مبلغ پرداخت جداگانه نمایش داده می‌شوند.';
  $('live-location-button').onclick=()=>{if(busy){message('ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.',true);return;}return window.CartwiseRetailer.chooseDelivery?window.CartwiseRetailer.chooseDelivery():window.CartwiseRetailer.openDigikala('','',true);};

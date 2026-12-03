@@ -7,14 +7,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{localStorage.clear();state=initialState();dirty.clear();save();});
  await page.locator('#item-form [name=name]').fill('پاک شود');await page.locator('#item-form [name=name]').fill('');assert.equal(await page.evaluate(()=>dirty.has('item-form')),false,'Restored form values clear stale dirty state');
  await page.evaluate(()=>dirty.add('settings-form'));
- await page.locator('#item-form [name=name]').fill('دستمال کاغذی');await page.locator('#item-form [name=quantity]').fill('2');await page.locator('#optimize').click();
- assert.equal(await page.evaluate(()=>window.testSearches.length),1);assert.equal(await page.evaluate(()=>state.items[0].quantity),2);assert.equal(await page.evaluate(()=>dirty.has('item-form')),false);
+ await page.locator('#item-form [name=name]').fill('دستمال کاغذی');await page.locator('#optimize').click();
+ assert.equal(await page.evaluate(()=>window.testSearches.length),1);assert.equal(await page.evaluate(()=>state.items[0].quantity),1);assert.equal(await page.evaluate(()=>dirty.has('item-form')),false);
  const first=await page.evaluate(()=>window.testSearches[0][0]);
  const emit=async(items)=>page.evaluate(items=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',coordinates:'35.7|51.4',shipment_type:'on_demand',items}})),items);
  await emit([{id:first.id,products:[{title:'دستمال کاغذی 200 برگ دولا بسته 2 عددی',store_name:'الف',store_id:'a',store_type:'supermarket',regular_price:100000,promo_price:80000,amazing:false}]}]);
  await page.waitForFunction(()=>document.querySelector('.product-result')?.textContent.includes('برگ دولا'));assert.match(await page.locator('[data-selected-product]').innerText(),/۱/);assert.match(await page.locator('.product-result .unit-price').innerText(),/۲۰ تومان/);
- await page.locator('[data-tab=list]').click();await page.locator('#item-form [name=name]').fill('تن ماهی');await page.locator('#item-form [name=quantity]').fill('0');await page.locator('#search-new').click();assert.equal(await page.evaluate(()=>window.testSearches.length),1);assert.equal(await page.evaluate(()=>busy),false);
- await page.locator('#item-form [name=quantity]').fill('3');await page.locator('#search-new').click();assert.equal(await page.evaluate(()=>window.testSearches.length),2);assert.equal(await page.evaluate(()=>window.testSearches[1].length),1);
+ await page.locator('[data-tab=list]').click();await page.locator('#item-form [name=name]').fill('تن ماهی');await page.locator('#item-form button[type=submit]').click();await page.locator('#items [data-quantity]').last().evaluate(e=>e.value='0');await page.locator('#search-new').click();assert.equal(await page.evaluate(()=>window.testSearches.length),1);assert.equal(await page.evaluate(()=>busy),false);
+ await page.locator('#items [data-quantity]').last().fill('3');await page.locator('#search-new').click();assert.equal(await page.evaluate(()=>window.testSearches.length),2);assert.equal(await page.evaluate(()=>window.testSearches[1].length),1);
  const second=await page.evaluate(()=>window.testSearches[1][0]);await emit([{id:second.id,products:[{title:'تن ماهی 180 گرمی بسته 3 عددی',store_name:'الف',store_id:'a',store_type:'supermarket',regular_price:120000,promo_price:90000,amazing:false}]}]);await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2);assert.match(await page.locator('.product-result').nth(1).innerText(),/۰٫۵۴ کیلوگرم/);
  // Android-host flow, same HTML/JS: ordinary discounts repeat and a supermarket's
  // two amazing packages are shared across all three lines.

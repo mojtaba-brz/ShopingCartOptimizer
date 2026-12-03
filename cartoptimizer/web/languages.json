@@ -27,14 +27,54 @@
     }
   },
   "phrases": {
-    "فونت برنامه": {"en":"App font","ckb":"فۆنتی بەرنامە","ku":"Fonta sepanê","az-Arab":"پروقرامین فونتو"},
-    "نوع فونت": {"en":"Font family","ckb":"جۆری فۆنت","ku":"Cureyê fontê","az-Arab":"فونت نوعو"},
-    "خودکار (متناسب با ظاهر)": {"en":"Automatic (match appearance)","ckb":"خۆکار (بەپێی ڕووکار)","ku":"Bixweber (li gorî dîmenê)","az-Arab":"آوتوماتیک (گؤرونوشه اویغون)"},
-    "وزیرمتن": {"en":"Vazirmatn","ckb":"وەزیرمەتن","ku":"Vazirmatn","az-Arab":"وزیرمتن"},
-    "امیری": {"en":"Amiri","ckb":"ئەمیری","ku":"Amiri","az-Arab":"امیری"},
-    "پیش‌فرض دستگاه": {"en":"Device default","ckb":"بنەڕەتی ئامێر","ku":"Standardê amûrê","az-Arab":"جیهازین پیش‌فرضی"},
-    "پیش‌نمایش فونت": {"en":"Font preview","ckb":"پێشبینینی فۆنت","ku":"Pêşdîtina fontê","az-Arab":"فونت پیش‌نماییشی"},
-    "سبدچین، همراه خرید شما": {"en":"Sabadchin, your shopping companion","ckb":"سەبەدچین، هاوڕێی کڕینەکانت","ku":"Sabadçîn, hevalê kirîna te","az-Arab":"سبدچین، آلیش‌وریش یولداشینیز"},
+    "فونت برنامه": {
+      "en": "App font",
+      "ckb": "فۆنتی بەرنامە",
+      "ku": "Fonta sepanê",
+      "az-Arab": "پروقرامین فونتو"
+    },
+    "نوع فونت": {
+      "en": "Font family",
+      "ckb": "جۆری فۆنت",
+      "ku": "Cureyê fontê",
+      "az-Arab": "فونت نوعو"
+    },
+    "خودکار (متناسب با ظاهر)": {
+      "en": "Automatic (match appearance)",
+      "ckb": "خۆکار (بەپێی ڕووکار)",
+      "ku": "Bixweber (li gorî dîmenê)",
+      "az-Arab": "آوتوماتیک (گؤرونوشه اویغون)"
+    },
+    "وزیرمتن": {
+      "en": "Vazirmatn",
+      "ckb": "وەزیرمەتن",
+      "ku": "Vazirmatn",
+      "az-Arab": "وزیرمتن"
+    },
+    "امیری": {
+      "en": "Amiri",
+      "ckb": "ئەمیری",
+      "ku": "Amiri",
+      "az-Arab": "امیری"
+    },
+    "پیش‌فرض دستگاه": {
+      "en": "Device default",
+      "ckb": "بنەڕەتی ئامێر",
+      "ku": "Standardê amûrê",
+      "az-Arab": "جیهازین پیش‌فرضی"
+    },
+    "پیش‌نمایش فونت": {
+      "en": "Font preview",
+      "ckb": "پێشبینینی فۆنت",
+      "ku": "Pêşdîtina fontê",
+      "az-Arab": "فونت پیش‌نماییشی"
+    },
+    "سبدچین، همراه خرید شما": {
+      "en": "Sabadchin, your shopping companion",
+      "ckb": "سەبەدچین، هاوڕێی کڕینەکانت",
+      "ku": "Sabadçîn, hevalê kirîna te",
+      "az-Arab": "سبدچین، آلیش‌وریش یولداشینیز"
+    },
     "سبدچین": {
       "en": "Sabadchin",
       "ckb": "سەبەدچین",
@@ -2854,6 +2894,12 @@
       "ckb": "هەناری",
       "ku": "Hinarî",
       "az-Arab": "انار رنگی"
+    },
+    "نام کالا را بنویسید؛ تعداد را در لیست تنظیم کنید.": {
+      "en": "Enter an item name; adjust its quantity in the list.",
+      "ckb": "ناوی کاڵا بنووسە؛ ژمارەکەی لە لیستەکە ڕێک بخە.",
+      "ku": "Navê berhemê binivîse; hejmarê di lîsteyê de eyar bike.",
+      "az-Arab": "مالین آدینی یازین؛ سایینی لیستده تنظیم ائدین."
     }
   }
 }

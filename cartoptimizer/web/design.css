@@ -138,16 +138,15 @@ html[data-theme][dir] input:is([type=checkbox],[type=radio]):focus{outline:none!
 .language-settings .locale-control{display:flex;flex-direction:column;align-items:stretch}
 .language-settings .locale-control select{width:100%!important;min-height:46px!important;font-size:14px!important}
 html[dir] #tab-settings .live-card{margin:0 0 16px}
-@media(max-width:760px){
- html[dir] #item-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:end;gap:8px}
- html[dir] #item-form .grow{grid-column:1/-1;min-width:0}
- html[dir] #item-form .qty-field{width:auto;min-width:0}
- html[dir] #item-form button{width:100%;min-width:0;align-self:end;margin-bottom:12px}
- html[data-theme][dir] body.shopping-input-active .run-bar,html[data-theme][dir] body.shopping-input-active .sidebar nav{display:none!important}
- html[data-theme][dir] body.shopping-input-active main{padding-bottom:20px}
- html[data-theme][dir] body.shopping-input-active .topbar{position:static}
- #item-form{scroll-margin-block:12px}
+/* Compact shopping entry: name and add in one row. The existing list owns quantity. */
+html[data-theme][dir] #item-form{
+ display:grid;grid-template-columns:minmax(0,1fr) 48px;align-items:center;gap:8px;
+ min-width:0;scroll-margin-block:12px;
 }
+html[data-theme][dir] #item-form>label{min-width:0;width:100%;margin:0;position:relative}
+#item-form .item-field-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-theme][dir] #item-form input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;height:48px;margin:0;padding:8px 12px}
+html[data-theme][dir] #item-form>button{width:48px;min-width:48px;height:48px;min-height:48px;margin:0;padding:0;display:grid;place-items:center;font-size:28px;line-height:1}
 
 /* Search is a state of the results tab, not a blocking desktop dialog. */
 html[dir] #tab-results>.search-progress{max-height:none;overflow:visible;margin-top:16px}
