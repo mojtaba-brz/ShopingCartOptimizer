@@ -103,7 +103,7 @@
   if(window.CartwiseRetailer?.transferAccountCart){
    const transfer=document.createElement('button');transfer.type='button';transfer.className='primary';transfer.id='transfer-basket';transfer.textContent='انتقال سبد به سوپرمارکت دیجی‌کالا';
    transfer.disabled=!proposal?.complete||!!missing.length||!proposal?.picks?.length;
-   transfer.onclick=()=>{if(generation!==calculation||invalidateContext()||busy)return;window.CartwiseAccount?.transfer(proposal.picks,lastResult,proposal.carts);};
+   transfer.onclick=()=>{if(generation!==calculation||invalidateContext()||busy)return;window.CartwiseAccount?.transfer(proposal.picks,lastResult,proposal.carts,requested);};
    $('results').querySelector('.basket-summary').appendChild(transfer);
   }
   $('results').querySelectorAll('[data-proposal-mode]').forEach(b=>b.onclick=()=>{if(proposalMode!==b.dataset.proposalMode)chooseOptimization(()=>{proposalMode=b.dataset.proposalMode;});});
