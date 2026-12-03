@@ -163,7 +163,7 @@ async def transfer_cart(context, delivery, items, report, *, setup=None):
         await page.route('**/*',allowed)
         if setup:await setup(page)
         report(detail='در حال تأیید نشست حساب و نشانی تحویل…')
-        for url in (CART, HOME+'profile'):
+        for url in (CART, HOME+'profile', HOME+'user/profile'):
             await page.goto(url,wait_until='domcontentloaded',timeout=20000)
             ready=await poll({},'preflight')
             if ready.get('state') in ('ready','login-required'):break
@@ -241,5 +241,7 @@ async def transfer_cart(context, delivery, items, report, *, setup=None):
         error='ارتباط با فروشگاه کامل نشد؛ تعداد کالاهای حساب را بررسی کنید.'
     finally:
         await page.close()
+    for item in items[len(results):]:
+        results.append(dict(title=item['title'],store_name=item['store_name'],store_id=item['store_id'],target=item['quantity'],quantity=-1,added=0,state='not-attempted'))
     return dict(results=results,requested=len(items),account_status=status,error=error)
 
