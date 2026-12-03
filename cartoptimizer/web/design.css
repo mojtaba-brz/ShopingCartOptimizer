@@ -541,7 +541,7 @@ html[data-theme][dir] #tab-settings .live-card #live-location{overflow-wrap:anyw
  html[data-theme][dir] .basket-modes .choice-units{grid-template-columns:minmax(0,1fr)}
  html[data-theme][dir] .basket-summary{padding:18px!important}
  html[data-theme][dir] .product-results-grid .product-result{padding:14px!important}
- html[data-theme][dir] .product-results-grid .product-main{grid-template-columns:64px minmax(0,1fr);gap:10px}
+ html[data-theme][dir] .product-results-grid .product-main{gap:10px}
 }
 @media(max-width:360px){
  html[data-theme][dir] #tab-list .workspace-grid>section.card{padding:10px}
