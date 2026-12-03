@@ -11,6 +11,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>Promise.all([document.fonts.load('16px Amiri','سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px Amiri','سبدچین')]));assert.ok(await page.evaluate(()=>document.fonts.check('16px Amiri')&&document.fonts.check('700 16px Amiri')));assert.match(await page.locator('body').evaluate(e=>getComputedStyle(e).fontFamily),/Vazirmatn/);
  assert.equal(await page.locator('html').getAttribute('dir'),'rtl');assert.match(await page.locator('#live-location').innerText(),/انقلاب/);
  await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
+ // Android bridge progress is rendered in the actual results panel.
+ await page.evaluate(()=>{window.CartwiseAndroid.cancelAutomaticSearch=()=>{window.__cancelledInline=true;window.dispatchEvent(new Event('cartwise:auto-cancelled'));};window.CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,products:8,stores:2,active_workers:2,tasks:[{id:'milk',name:'شیر',products:8}]});});
+ assert.equal(await page.locator('#tab-results>.search-progress').isVisible(),true);
+ assert.equal(await page.locator('#results').isVisible(),false);
+ assert.equal(await page.locator('dialog.search-progress').count(),0);
+ assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),50);
+ await page.waitForFunction(()=>document.querySelector('.parallel-tasks li')?.textContent.includes('شیر'));
+ await page.click('[data-tab=settings]');
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,tasks:[]}));
+ assert.equal(await page.locator('#tab-settings').isVisible(),true,'Updates must not force navigation away from the selected tab');
+ await page.click('[data-tab=results]');
+ await page.locator('.search-progress .search-actions button').last().click();
+ assert.equal(await page.evaluate(()=>window.__cancelledInline&&!busy),true);
+ assert.equal(await page.locator('#results').isVisible(),true);
+ assert.equal(await page.locator('.search-progress').isVisible(),false);
+ await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('list');});
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
  for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});

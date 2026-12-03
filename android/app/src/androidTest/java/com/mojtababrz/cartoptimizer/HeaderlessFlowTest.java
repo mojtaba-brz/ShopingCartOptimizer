@@ -28,6 +28,7 @@ public class HeaderlessFlowTest {
         ApplicationProvider.getApplicationContext().getSharedPreferences("digikala-delivery",0).edit().clear().commit();
     }
     @After public void cleanup() {InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+        DigikalaActivity.cancelInlineSearch();
         for(Activity a:new java.util.ArrayList<>(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))) if(a instanceof DigikalaActivity)a.findViewById(R.id.retailer_back).performClick();
         SearchForegroundService.stop(ApplicationProvider.getApplicationContext());
         SearchResult.clear(ApplicationProvider.getApplicationContext());
@@ -188,6 +189,42 @@ public class HeaderlessFlowTest {
             assertTrue(new DeliveryChoice(ApplicationProvider.getApplicationContext()).isJet());
             assertEquals("35.7|51.4",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());
             assertEquals("on_demand",RetailerSession.deliveryMode());
+        }
+    }
+
+    @Test public void activeSearchReturnsToBasketTabAndCanBeCancelledThere() throws Exception {
+        android.content.Context context=ApplicationProvider.getApplicationContext();
+        new DeliveryChoice(context).rememberJet("ارسال به ونک","35.7|51.4");
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            AtomicReference<WebView> ref=new AtomicReference<>();scenario.onActivity(a->ref.set(planner(a)));WebView main=ref.get();
+            waitFor(main,"Boolean(window.CartwiseSearchProgress && window.CartwiseAuto)");
+            // Freeze the retailer document before any real prices are read. The test
+            // exercises the native Activity handoff, not retailer network availability.
+            androidx.test.runner.lifecycle.ActivityLifecycleCallback freeze=(activity,stage)->{
+                if(activity instanceof DigikalaActivity&&stage==Stage.CREATED){
+                    WebView web=browser((DigikalaActivity)activity);
+                    if(web!=null)RetailerFixtures.load(web,"https://www.digikalajet.com/user/add-address","<p>Fixture: location verification pending</p>");
+                }
+            };
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(freeze));
+            try{
+                eval(main,"localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر',quantity:1}];dirty.clear();save();document.getElementById('optimize').click();true");
+                long until=System.currentTimeMillis()+15000;boolean handedOff=false;
+                while(System.currentTimeMillis()<until){
+                    AtomicReference<Boolean> active=new AtomicReference<>(false);
+                    InstrumentationRegistry.getInstrumentation().runOnMainSync(()->active.set(DigikalaActivity.inlineSearchActive()&&ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).stream().anyMatch(a->a instanceof MainActivity)));
+                    if(active.get()){handedOff=true;break;}Thread.sleep(100);
+                }
+                assertTrue("The planner must be the resumed Activity while the native search remains active",handedOff);
+                waitFor(main,"busy && !document.querySelector('#tab-results>.search-progress').hidden && document.querySelector('#results').hidden && document.querySelector('.nav.active').dataset.tab==='results'");
+                eval(main,"showTab('settings');true");Thread.sleep(1200);
+                assertEquals("true",eval(main,"document.querySelector('.nav.active').dataset.tab==='settings' && busy"));
+                eval(main,"showTab('results');document.querySelector('.search-progress button:last-child').click();true");
+                waitFor(main,"!busy && document.querySelector('.search-progress').hidden && !document.querySelector('#results').hidden");
+                AtomicReference<Boolean> active=new AtomicReference<>(true);
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(()->active.set(DigikalaActivity.inlineSearchActive()));
+                assertFalse("Cancel must stop the native worker",active.get());
+            }finally{InstrumentationRegistry.getInstrumentation().runOnMainSync(()->ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(freeze));}
         }
     }
 
