@@ -148,3 +148,8 @@ html[dir] #tab-settings .live-card{margin:0 0 16px}
  html[data-theme][dir] body.shopping-input-active .topbar{position:static}
  #item-form{scroll-margin-block:12px}
 }
+
+/* Search is a state of the results tab, not a blocking desktop dialog. */
+html[dir] #tab-results>.search-progress{max-height:none;overflow:visible;margin-top:16px}
+html[dir] #tab-results>.search-progress .choice-search{max-height:none;overflow:visible}
+html[dir] #tab-results>.search-progress .search-actions{border-radius:0 0 var(--radius) var(--radius)}
