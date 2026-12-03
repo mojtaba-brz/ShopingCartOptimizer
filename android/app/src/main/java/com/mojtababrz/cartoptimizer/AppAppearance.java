@@ -25,7 +25,7 @@ final class AppAppearance {
         if("system".equals(value)||("inter".equals(value)&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR))return R.style.AppFontSystem;
         return R.style.AppFontVazirmatn;
     }
-    static boolean supported(String theme){return "simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme)||"rose".equals(theme)||"pearl".equals(theme)||"pastel-blue".equals(theme)||"pastel-green".equals(theme)||"turquoise".equals(theme)||"pomegranate".equals(theme);}
+    static boolean supported(String theme){return "simple".equals(theme)||"modern".equals(theme)||"traditional".equals(theme)||"rose".equals(theme)||"pearl".equals(theme)||"pastel-blue".equals(theme)||"pastel-green".equals(theme)||"turquoise".equals(theme)||"pomegranate".equals(theme)||"ancient-iran".equals(theme);}
     private static String[] decorativePalette(Context c){
         switch(theme(c)){
             case "rose": return night(c)?new String[]{"#291A24","#F2A9C6","#36232E","#72475C","#4C2B3C"}:new String[]{"#FAEAF1","#AA426D","#FFF9FC","#E9ABC3","#F5DCE7"};
@@ -34,6 +34,7 @@ final class AppAppearance {
             case "pastel-green": return night(c)?new String[]{"#1B2A22","#A9D6B0","#26382D","#4C6D54","#344E39"}:new String[]{"#EDF6EC","#437354","#FAFDF9","#BCD9C0","#DDEEDD"};
             case "turquoise": return night(c)?new String[]{"#142C2D","#91DBD2","#1D3C3D","#477674","#285353"}:new String[]{"#E7F7F5","#226F70","#F7FFFD","#A4DBD6","#CDEDE8"};
             case "pomegranate": return night(c)?new String[]{"#301A24","#F3A4B5","#402530","#7F4A5D","#57303E"}:new String[]{"#FAE9EC","#982C49","#FFF8F9","#E5A0AC","#F3D5DC"};
+            case "ancient-iran": return night(c)?new String[]{"#172332","#E5C47F","#223345","#786A50","#34465B"}:new String[]{"#F3E9D5","#204F78","#FFFAEE","#CDB88D","#E9DBB8"};
             default:return null;
         }
     }

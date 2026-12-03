@@ -14,6 +14,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // Android bridge progress is rendered in the actual results panel.
  await page.evaluate(()=>{window.CartwiseAndroid.cancelAutomaticSearch=()=>{window.__cancelledInline=true;window.dispatchEvent(new Event('cartwise:auto-cancelled'));};window.CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,products:8,stores:2,active_workers:2,tasks:[{id:'milk',name:'شیر',products:8}]});});
  assert.equal(await page.locator('#tab-results>.search-progress').isVisible(),true);
+ for(const theme of ['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'])for(const dark of [false,true]){
+  await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);},{theme,dark});
+  assert.equal(await page.locator('.topbar').isVisible(),false,'Empty mobile toolbar must not paint a second background');
+  const styles=await page.locator('.search-progress').evaluate(e=>{const a=getComputedStyle(e),b=getComputedStyle(e.querySelector('.choice-search'));return {overflow:a.overflow,radius:a.borderRadius,inner:b.backgroundColor,border:b.borderBottomWidth,padding:a.padding};});
+  assert.equal(styles.overflow,'hidden');assert.ok(parseFloat(styles.radius)>0);assert.equal(styles.inner,'rgba(0, 0, 0, 0)');assert.equal(styles.border,'0px');assert.equal(styles.padding,'0px');
+  assert.equal(await page.locator('#stop-search').isVisible(),true);
+ }
+ await page.evaluate(()=>{CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);});
  assert.equal(await page.locator('#results').isVisible(),false);
  assert.equal(await page.locator('dialog.search-progress').count(),0);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');

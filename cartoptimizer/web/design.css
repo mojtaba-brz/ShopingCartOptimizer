@@ -152,8 +152,8 @@ html[data-theme][dir=ltr] #item-form input{text-align:left}
 html[data-theme][dir] #item-form>button{width:48px;min-width:48px;height:48px;min-height:48px;margin:0;padding:0;display:grid;place-items:center;font-size:28px;line-height:1}
 
 /* Search is a state of the results tab, not a blocking desktop dialog. */
-html[dir] #tab-results>.search-progress{max-height:none;overflow:visible;margin-top:16px}
-html[dir] #tab-results>.search-progress .choice-search{max-height:none;overflow:visible}
+html[data-theme][dir] #tab-results>.search-progress{max-height:none;overflow:hidden;padding:0;margin-top:16px;background-clip:padding-box;isolation:isolate}
+html[data-theme][dir] #tab-results>.search-progress .choice-search{max-height:none;overflow:visible;min-width:0;width:100%;border:0;background:transparent;border-radius:inherit;box-shadow:none;padding:20px;box-sizing:border-box}
 
 
 .search-progress .search-title{text-align:center;margin:0;font-size:16px}
@@ -165,7 +165,17 @@ html[dir] #tab-results>.search-progress .choice-search{max-height:none;overflow:
 html[data-theme][dir] .run-bar #stop-search{flex:1;min-height:48px;min-width:0;border-radius:12px}
 @media(max-width:760px){
  html[data-theme][dir] .run-bar #stop-search{grid-column:1/-1;width:100%}
- html[data-theme][dir] body.search-running .topbar:has(.toolbar:not(:has(> :not([hidden])))){display:none}
+ html[data-theme][dir] .topbar.toolbar-empty{display:none!important;min-height:0;height:0;padding:0!important;border:0!important;background:none!important;box-shadow:none}
 }
 html[dir] #tab-results>.search-progress .parallel-tasks{max-height:min(35vh,300px);overflow-y:auto;overscroll-behavior:contain}
 
+
+/* Ancient Iran — Achaemenid-inspired stone, lapis and gold rosettes. */
+html[data-theme=ancient-iran]{--paper:#F3E9D5;--white:#FFFAEE;--ink:#283A48;--muted:#665B49;--green:#204F78;--lime:#E9DBB8;--line:#CDB88D;--ornament:#9C7135;--radius:18px;--motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%20stroke%3D%22%239C7135%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%225%22%2F%3E%3Cg%20id%3D%22p%22%3E%3Cpath%20d%3D%22M32%2026Q20%2016%2032%205Q44%2016%2032%2026Z%22%2F%3E%3C%2Fg%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(45%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(90%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(135%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(180%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(225%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(270%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(315%2032%2032)%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2229%22%2F%3E%3C%2Fsvg%3E")}
+html[data-theme=ancient-iran][data-color-scheme=dark]{--paper:#172332;--white:#223345;--ink:#F6E8CA;--muted:#C7BBA6;--green:#E5C47F;--lime:#34465B;--line:#786A50;--ornament:#E5C47F;--motif:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%20stroke%3D%22%23E5C47F%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%225%22%2F%3E%3Cg%20id%3D%22p%22%3E%3Cpath%20d%3D%22M32%2026Q20%2016%2032%205Q44%2016%2032%2026Z%22%2F%3E%3C%2Fg%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(45%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(90%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(135%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(180%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(225%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(270%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(315%2032%2032)%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2229%22%2F%3E%3C%2Fsvg%3E")}
+.theme-choice.ancient-iran .theme-swatch{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%20fill%3D%22none%22%20stroke%3D%22%23D6B477%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%225%22%2F%3E%3Cg%20id%3D%22p%22%3E%3Cpath%20d%3D%22M32%2026Q20%2016%2032%205Q44%2016%2032%2026Z%22%2F%3E%3C%2Fg%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(45%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(90%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(135%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(180%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(225%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(270%2032%2032)%22%2F%3E%3Cuse%20href%3D%22%23p%22%20transform%3D%22rotate(315%2032%2032)%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2232%22%20r%3D%2229%22%2F%3E%3C%2Fsvg%3E") center/54px no-repeat,linear-gradient(120deg,#183B62,#285A83 60%,#B58B4B);border:1px solid #9C7135}
+html[data-theme=ancient-iran][dir] .brand-icon{background:var(--motif) center/30px no-repeat,var(--lime);font-size:0}
+html[data-theme=ancient-iran][dir] .brand-icon svg{visibility:hidden}
+html[data-theme=ancient-iran][dir] .section-heading{border-bottom:3px double var(--ornament)}
+html[data-theme=ancient-iran][dir] .basket-summary{color:#fff!important}
+html[data-theme=ancient-iran][data-color-scheme=dark][dir] .basket-summary{color:#172332!important}

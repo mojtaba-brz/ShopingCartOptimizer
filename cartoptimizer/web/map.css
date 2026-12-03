@@ -30,8 +30,11 @@ html.map-page[data-theme=turquoise]{--map-paper:#E7F7F5;--map-surface:#F7FFFD;--
 html.map-page[data-theme=turquoise][data-color-scheme=dark]{--map-paper:#142C2D;--map-surface:#1D3C3D;--map-ink:#E1F7F4;--map-accent:#91DBD2;--map-line:#477674;--map-on-accent:#142C2D}
 html.map-page[data-theme=pomegranate]{--map-paper:#FAE9EC;--map-surface:#FFF8F9;--map-ink:#632739;--map-accent:#982C49;--map-line:#E5A0AC;--map-on-accent:#fff}
 html.map-page[data-theme=pomegranate][data-color-scheme=dark]{--map-paper:#301A24;--map-surface:#402530;--map-ink:#FDECF0;--map-accent:#F3A4B5;--map-line:#7F4A5D;--map-on-accent:#301A24}
-html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate]) .map-choose{border-radius:16px}
+html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate],[data-theme=ancient-iran]) .map-choose{border-radius:16px}
 html.decorative-theme .app-map{border-color:var(--line);background:var(--lime)}
 html.decorative-theme .map-controls button,html.decorative-theme .map-status,html.decorative-theme .map-credit{background:var(--white);color:var(--ink);border-color:var(--line)}
-html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate]) .app-map{background:var(--map-surface);border-color:var(--map-line)}
-html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate]) :is(.map-status,.map-credit){background:var(--map-surface);color:var(--map-ink)}
+html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate],[data-theme=ancient-iran]) .app-map{background:var(--map-surface);border-color:var(--map-line)}
+html.map-page:is([data-theme=rose],[data-theme=pearl],[data-theme=pastel-blue],[data-theme=pastel-green],[data-theme=turquoise],[data-theme=pomegranate],[data-theme=ancient-iran]) :is(.map-status,.map-credit){background:var(--map-surface);color:var(--map-ink)}
+
+html.map-page[data-theme=ancient-iran]{--map-paper:#F3E9D5;--map-surface:#FFFAEE;--map-ink:#283A48;--map-accent:#204F78;--map-line:#CDB88D;--map-on-accent:#fff}
+html.map-page[data-theme=ancient-iran][data-color-scheme=dark]{--map-paper:#172332;--map-surface:#223345;--map-ink:#F6E8CA;--map-accent:#E5C47F;--map-line:#786A50;--map-on-accent:#172332}

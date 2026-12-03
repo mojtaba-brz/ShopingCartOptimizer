@@ -19,7 +19,7 @@ public class PersianAppearanceTest {
         android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);
         String oldTheme=AppAppearance.theme(c);boolean oldNight=AppAppearance.night(c);
         try{
-            for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"})for(boolean night:new boolean[]{false,true}){
+            for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"})for(boolean night:new boolean[]{false,true}){
                 prefs.edit().putString("theme",theme).putBoolean("night",night).commit();
                 try(ActivityScenario<DigikalaActivity> s=ActivityScenario.launch(new android.content.Intent(c,DigikalaActivity.class).putExtra("account_login",true))){
                     s.onActivity(a->{
@@ -72,9 +72,9 @@ public class PersianAppearanceTest {
             progress("launched");
             ready(scenario);progress("ready");assertEquals("true",eval(scenario,"document.documentElement.lang==='fa' && document.documentElement.dir==='rtl' && money(123450)==='۱۲٬۳۴۵'"));
             eval(scenario,"localStorage.clear();CartwiseAppearance.setNightMode(false);state=initialState();state.items=[{id:'milk',name:'شیر کم‌چرب ۱ لیتر',quantity:2},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];dirty.clear();save();showTab('list');true");
-            for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"}){
+            for(String theme:new String[]{"simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"}){
                 assertEquals("true",eval(scenario,"CartwiseAppearance.setTheme('"+theme+"');document.documentElement.dataset.theme==='"+theme+"' && document.documentElement.scrollWidth<=innerWidth"));
-                String green;switch(theme){case "rose":green="#AA426D";break;case "pearl":green="#805B37";break;case "pastel-blue":green="#486E9E";break;case "pastel-green":green="#437354";break;case "turquoise":green="#226F70";break;case "pomegranate":green="#982C49";break;default:green=theme.equals("simple")?"#286349":theme.equals("modern")?"#165dce":"#164c78";}
+                String green;switch(theme){case "rose":green="#AA426D";break;case "pearl":green="#805B37";break;case "pastel-blue":green="#486E9E";break;case "pastel-green":green="#437354";break;case "turquoise":green="#226F70";break;case "pomegranate":green="#982C49";break;case "ancient-iran":green="#204F78";break;default:green=theme.equals("simple")?"#286349":theme.equals("modern")?"#165dce":"#164c78";}
                 assertEquals("true",eval(scenario,"getComputedStyle(document.documentElement).getPropertyValue('--green').trim()==='"+green+"'"));
                 rendered(scenario);progress(theme+" checked");
                 // Android 16 headless emulator image capture can terminate the emulator.
@@ -85,11 +85,11 @@ public class PersianAppearanceTest {
                 directory.get().mkdirs();try(java.io.FileOutputStream out=new java.io.FileOutputStream(new java.io.File(directory.get(),theme+".png"))){bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,out);}bitmap.recycle();
                 }
             }
-            for(String theme:new String[]{"rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"}){
+            for(String theme:new String[]{"rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"}){
                 assertEquals("true",eval(scenario,"CartwiseAppearance.setTheme('"+theme+"');CartwiseAppearance.setNightMode(true);document.documentElement.classList.contains('decorative-theme') && document.documentElement.scrollWidth<=innerWidth && localStorage.getItem('cartwise.theme.v1')==='"+theme+"'"));
                 scenario.onActivity(a->{assertEquals(theme,AppAppearance.theme(a));assertTrue(AppAppearance.night(a));});
             }
-            scenario.recreate();ready(scenario);assertEquals("true",eval(scenario,"document.documentElement.dataset.theme==='pomegranate' && document.documentElement.dataset.colorScheme==='dark' && document.querySelectorAll('.item-row').length===2"));
+            scenario.recreate();ready(scenario);assertEquals("true",eval(scenario,"document.documentElement.dataset.theme==='ancient-iran' && document.documentElement.dataset.colorScheme==='dark' && document.querySelectorAll('.item-row').length===2"));
             eval(scenario,"CartwiseAppearance.setTheme('traditional');true");
             assertEquals("true",eval(scenario,"CartwiseAppearance.setNightMode(true);document.documentElement.dataset.colorScheme==='dark' && document.documentElement.scrollWidth<=innerWidth"));
             scenario.onActivity(a->{assertTrue(AppAppearance.night(a));assertEquals(android.graphics.Color.parseColor("#191b19"),AppAppearance.paper(a));});
