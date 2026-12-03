@@ -3,7 +3,25 @@ pluginManagement {
 }
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-    repositories { google(); mavenCentral() }
+    repositories {
+        // Optional trusted Google Maven mirror for networks where dl.google.com
+        // is inaccessible. Set sabadchinGoogleMavenMirror in user gradle.properties
+        // or with -P; never silently select a third-party repository.
+        def mirror = providers.gradleProperty('sabadchinGoogleMavenMirror').orNull
+        if (mirror != null && !mirror.trim().isEmpty()) {
+            def endpoint = java.net.URI.create(mirror.trim())
+            if (!'https'.equalsIgnoreCase(endpoint.scheme) || endpoint.host == null || endpoint.userInfo != null) {
+                throw new GradleException('sabadchinGoogleMavenMirror must be a trusted HTTPS Maven repository URL')
+            }
+            maven {
+                name = 'SabadchinGoogleMavenMirror'
+                url = endpoint
+                content { includeGroupByRegex('androidx[.].*') }
+            }
+        }
+        google()
+        mavenCentral()
+    }
 }
 rootProject.name = 'Cartwise'
 include ':app'
