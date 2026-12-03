@@ -44,6 +44,25 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.evaluate(()=>window.CartwiseI18n.ready);
  assert.equal(await page.locator('#tab-settings #live-card').count(),1);
  assert.equal(await page.locator('#tab-settings #app-language').count(),1);
+ // Settings help is readable in place with keyboard controls, even in a non-Persian UI.
+ const guide=page.locator('#user-guide'),guideSummary=guide.locator('#user-guide-details > summary');
+ assert.equal(await guide.isVisible(),true);assert.equal(await guide.locator('#user-guide-details').evaluate(el=>el.open),false);
+ await guideSummary.focus();await page.keyboard.press('Enter');
+ assert.equal(await guide.locator('#user-guide-details').evaluate(el=>el.open),true);
+ assert.equal(await guide.locator('.ug-chapter').count(),10);
+ const firstChapter=guide.locator('#guide-chapter-1 > summary');await firstChapter.focus();await page.keyboard.press('Enter');
+ assert.equal(await guide.locator('#guide-chapter-1 .ug-screen').isVisible(),true);
+ assert.ok(await guide.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await page.evaluate(()=>CartwiseI18n.setLanguage('en'));
+ assert.equal(await guide.getAttribute('lang'),'fa');
+ assert.equal(await guide.locator('.ug-screen:visible').first().evaluate(el=>getComputedStyle(el).direction),'rtl');
+ assert.match(await guideSummary.innerText(),/راهنمای تصویری کاربر/);
+ await page.evaluate(()=>CartwiseI18n.setLanguage('fa'));
+ await guideSummary.focus();await page.keyboard.press('Enter');
+ assert.equal(await guide.locator('#guide-chapter-1 .ug-screen').isVisible(),false);
+ await page.evaluate(()=>showTab('list'));assert.equal(await guide.isVisible(),false);
+ await page.evaluate(()=>showTab('settings'));assert.equal(await guide.isVisible(),true);
+
  await page.emulateMedia({colorScheme:'dark'});
  await page.evaluate(()=>CartwiseAppearance.followSystem());
  assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
