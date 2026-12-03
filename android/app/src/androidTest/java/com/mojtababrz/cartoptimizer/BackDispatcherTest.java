@@ -1,0 +1,53 @@
+package com.mojtababrz.cartoptimizer;
+
+import android.view.ViewGroup;
+import android.webkit.WebView;
+import androidx.test.core.app.ActivityScenario;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
+
+@RunWith(AndroidJUnit4.class)
+public class BackDispatcherTest {
+    private String evaluate(ActivityScenario<MainActivity> scenario, String script) throws Exception {
+        CountDownLatch done = new CountDownLatch(1);
+        AtomicReference<String> result = new AtomicReference<>();
+        scenario.onActivity(activity -> {
+            ViewGroup root = activity.findViewById(android.R.id.content);
+            WebView web = (WebView) ((ViewGroup) root.getChildAt(0)).getChildAt(0);
+            web.evaluateJavascript(script, value -> { result.set(value); done.countDown(); });
+        });
+        assertTrue("JavaScript callback timed out", done.await(5, TimeUnit.SECONDS));
+        return result.get();
+    }
+
+    private void awaitTrue(ActivityScenario<MainActivity> scenario, String condition) throws Exception {
+        for (int i = 0; i < 100; i++) {
+            if ("true".equals(evaluate(scenario, condition))) return;
+            Thread.sleep(100);
+        }
+        fail("Condition not reached: " + condition);
+    }
+
+    @Test public void dispatcherClosesDialogThenReturnsToListAfterRecreation() throws Exception {
+        try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            scenario.recreate();
+            awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
+            evaluate(scenario, "document.querySelector('.nav[data-tab=settings]').click(); true");
+            awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'");
+            evaluate(scenario, "(()=>{const d=document.createElement('dialog');d.id='back-test';document.body.appendChild(d);d.showModal();return true})()");
+            scenario.onActivity(activity -> {
+                assertTrue(activity.getOnBackPressedDispatcher().hasEnabledCallbacks());
+                activity.getOnBackPressedDispatcher().onBackPressed();
+            });
+            awaitTrue(scenario, "!document.getElementById('back-test').open");
+            assertEquals("true", evaluate(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'"));
+            scenario.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
+            awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='list'");
+        }
+    }
+}
