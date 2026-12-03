@@ -142,7 +142,7 @@ class DesktopService:
                     self._save_account(result)
                 result={'account_status':result['status']}
             else:
-                result=self._read_account_cart(payload if kind=='transfer' else None,report)
+                result=self._read_account_cart(payload,report) if kind=='transfer' else self._read_account_cart()
                 with self.lock:
                     report()
                     if result.get('account_status')=='login_required':self._save_account({**self._account(),'status':'login_required'})
