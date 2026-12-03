@@ -14,3 +14,15 @@ The existing theme IDs and the Ancient default are unchanged. Display names foll
 | pastel-green | سبز پاستیلی | Samim | Samim | Inter |
 | turquoise | فیروزه‌ای | Estedad | Estedad | Inter |
 | pomegranate | زرشکی اناری | Vazirmatn | Vazirmatn | Inter |
+
+## Shared visual system
+The ten saved themes retain their identifiers and automatic/manual font choices.
+All use a high-contrast branded header, card-based shopping rows, grouped
+quantity controls, consistent comparison/settings icons, clearly selected basket
+modes, unit-price highlights, and itemized store totals. Mobile navigation and
+search controls retain measured safe-area-aware heights; desktop keeps the
+existing shopping workspace. The Ancient Iran light palette combines cream
+surfaces with purple and gold lotus-inspired line art; the corresponding native
+and standalone map palettes use the same cream surfaces. All other theme
+palettes and search/optimization behavior are unchanged. No advertising mockup
+features (direct checkout, unsupported retailers, or videos) were added.
