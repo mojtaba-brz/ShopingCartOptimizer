@@ -146,6 +146,9 @@ html[data-theme][dir] #item-form{
 html[data-theme][dir] #item-form>label{min-width:0;width:100%;margin:0;position:relative}
 #item-form .item-field-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 html[data-theme][dir] #item-form input{box-sizing:border-box;width:100%;min-width:0;min-height:48px;height:48px;margin:0;padding:8px 12px}
+/* Align item entry with the app language, even when the name begins with Latin characters. */
+html[data-theme][dir=rtl] #item-form input{text-align:right}
+html[data-theme][dir=ltr] #item-form input{text-align:left}
 html[data-theme][dir] #item-form>button{width:48px;min-width:48px;height:48px;min-height:48px;margin:0;padding:0;display:grid;place-items:center;font-size:28px;line-height:1}
 
 /* Search is a state of the results tab, not a blocking desktop dialog. */

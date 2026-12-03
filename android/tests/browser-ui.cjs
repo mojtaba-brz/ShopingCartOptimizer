@@ -32,6 +32,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
  assert.equal(await page.locator('#item-form button').textContent(),'+');
+ assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right');
+ await page.locator('#item-form input').fill('Dark chocolate');
+ assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right','Latin item names must remain right-aligned in the Persian interface');
+ await page.locator('#item-form input').fill('');
  for(const width of [320,390,412]){
   await page.setViewportSize({width,height:520});
   await page.locator('#item-form [name=name]').focus();
