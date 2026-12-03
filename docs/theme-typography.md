@@ -4,7 +4,7 @@ The existing theme IDs and the Ancient default are unchanged. Display names foll
 
 | Theme ID | Persian name | RTL body | RTL headings | LTR web |
 |---|---|---|---|---|
-| ancient-iran | باستان (بنفش و طلایی) | Amiri | Amiri | Georgia / platform serif |
+| ancient-iran | باستان (بنفش و طلایی) | Parastoo | Parastoo | Georgia / platform serif |
 | simple | سبز یشمی | Vazirmatn | Vazirmatn | Inter |
 | modern | آبی شاهی | Estedad | Estedad | Inter |
 | traditional | آبی نفتی و کرم | Parastoo | Amiri | Georgia / platform serif |
