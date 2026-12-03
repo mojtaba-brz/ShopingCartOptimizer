@@ -7,5 +7,6 @@
   "retailer_integration_live_validated": false,
   "retailer_use_reviewed": false,
   "store_declarations_reviewed": false,
-  "production_signing_configured": false
+  "production_signing_configured": false,
+  "terms_of_use_legal_reviewed": false
 }
