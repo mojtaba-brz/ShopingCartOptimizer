@@ -347,7 +347,7 @@ html.booting #startup-screen{display:flex;position:fixed;inset:0;z-index:2147483
 
 /* Offline illustrated help: all examples are inert, theme-aware HTML/SVG. */
 #user-guide{color:var(--ink);min-width:0}
-#user-guide>details>summary{font-size:1.15rem;font-weight:700;cursor:pointer;line-height:1.8}
+#user-guide>div>details>summary{font-size:1.15rem;font-weight:700;cursor:pointer;line-height:1.8}
 #user-guide summary{overflow-wrap:anywhere;min-height:44px;padding-block:9px}
 #user-guide summary:focus-visible{outline:3px solid var(--green);outline-offset:3px;border-radius:6px}
 #user-guide .ug-intro{color:var(--muted);line-height:1.9;margin:8px 0 16px}
