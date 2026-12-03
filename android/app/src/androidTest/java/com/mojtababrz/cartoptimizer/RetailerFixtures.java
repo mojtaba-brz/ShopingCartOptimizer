@@ -26,23 +26,52 @@ final class RetailerFixtures {
         String clean=html.contains("persist:DKNow")?"":"<script>if(!sessionStorage.getItem('cartwise-fixture-initialized')){localStorage.removeItem('persist:DKNow');sessionStorage.setItem('cartwise-fixture-initialized','1');}</script>";
         byte[] page=("<!doctype html><meta charset='utf-8'>"+clean+"<meta name='cartwise-fixture' content='"+token+"'>"+html).getBytes(StandardCharsets.UTF_8);
         WebViewClient original=view.getWebViewClient();
-        RetailerSession.cancelPendingNavigation(view);view.stopLoading();view.getSettings().setBlockNetworkLoads(false);
+        // Cancel the real initial request before installing the fixture client.
+        // Match the decoded token rather than raw URL spelling (WebView may
+        // canonicalise the path/query). Keep the fixture entirely offline.
+        RetailerSession.cancelPendingNavigation(view);view.stopLoading();
+        configureOffline(view);
+        String barrier="about:blank#fixture-"+token;
         view.setWebViewClient(new WebViewClient(){
+            private boolean requested,fixtureCommitted;
+            private WebResourceResponse response(Uri uri,boolean mainFrame){
+                if("about".equals(uri.getScheme())||"data".equals(uri.getScheme()))return null;
+                if(mainFrame&&DigikalaActivity.retailer(uri)&&token.equals(uri.getQueryParameter("_fixture")))
+                    return htmlResponse(page);
+                return emptyResponse();
+            }
             @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r) {
                 if(!r.isForMainFrame())original.shouldInterceptRequest(v,r);
-                if(r.isForMainFrame() && url.equals(r.getUrl().toString()))
-                    return new WebResourceResponse("text/html","UTF-8",new ByteArrayInputStream(page));
-                return new WebResourceResponse("text/plain","UTF-8",404,"Fixture only",null,new ByteArrayInputStream(new byte[0]));
+                return response(r.getUrl(),r.isForMainFrame());
             }
-            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r) {return original.shouldOverrideUrlLoading(v,r);}
-            private boolean fixtureCommitted;
+            @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r) {
+                return !r.isForMainFrame()?false:!DigikalaActivity.retailer(r.getUrl())&&!"about".equals(r.getUrl().getScheme());
+            }
             @Override public void onPageFinished(WebView v,String u) {
-                if(url.equals(u))fixtureCommitted=true;
+                if(barrier.equals(u)&&!requested){requested=true;v.loadUrl(url);return;}
+                if(DigikalaActivity.retailer(Uri.parse(u))&&token.equals(Uri.parse(u).getQueryParameter("_fixture")))fixtureCommitted=true;
                 if(fixtureCommitted&&u.equals(v.getUrl()))original.onPageFinished(v,u);
             }
+            @Override public void onReceivedError(WebView v,WebResourceRequest r,android.webkit.WebResourceError error){
+                if(r.isForMainFrame())android.util.Log.w("CartwiseFixture","Main-frame fixture error "+error.getErrorCode()+": "+error.getDescription()+" route="+r.getUrl().getPath());
+            }
         });
-        // Use an actual intercepted HTTPS navigation. loadDataWithBaseURL
-        // does not exercise the same origin/document-start path on all WebViews.
-        view.loadUrl(url);return token;
+        // Wait for a unique blank-document commit so a late callback from the
+        // cancelled initial request cannot replace the fixture document.
+        view.loadUrl(barrier);
+        return token;
+    }
+    static void configureOffline(WebView view){
+        view.getSettings().setBlockNetworkLoads(false);
+        view.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);
+        view.getSettings().setSafeBrowsingEnabled(false); // Instrumentation only; never used by the app.
+    }
+    static WebResourceResponse htmlResponse(byte[] page){
+        return new WebResourceResponse("text/html","UTF-8",200,"OK",
+            java.util.Collections.singletonMap("Cache-Control","no-store"),new ByteArrayInputStream(page));
+    }
+    static WebResourceResponse emptyResponse(){
+        return new WebResourceResponse("text/plain","UTF-8",404,"Fixture only",
+            java.util.Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
     }
 }
