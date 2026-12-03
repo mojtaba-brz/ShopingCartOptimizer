@@ -8,3 +8,13 @@ html[dir=ltr]{--app-font:Inter,Vazirmatn,"Segoe UI",sans-serif;--display-font:In
 body,html[dir] body{font-family:var(--app-font);font-size:14px;line-height:1.8}
 button,input,select,textarea{font-family:inherit}h1,h2,h3,.brand{font-family:var(--display-font)!important;font-weight:700;letter-spacing:0;line-height:1.55}
 html[data-theme=traditional][dir=rtl]{--display-font:Amiri,Vazirmatn,serif}
+
+/* Explicit choices override language/theme defaults without changing the theme. */
+html[data-font=vazirmatn]{--app-font:Vazirmatn,Inter,Tahoma,sans-serif;--display-font:var(--app-font)}
+html[data-font=amiri]{--app-font:Amiri,Vazirmatn,Inter,serif;--display-font:var(--app-font)}
+html[data-font=inter]{--app-font:Inter,Vazirmatn,Tahoma,sans-serif;--display-font:var(--app-font)}
+html[data-font=system]{--app-font:system-ui,Vazirmatn,sans-serif;--display-font:var(--app-font)}
+html[data-theme=traditional][dir=rtl][data-font]:not([data-font=auto]){--display-font:var(--app-font)}
+.font-preview{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--paper);overflow-wrap:anywhere}
+.font-preview p{margin:4px 0;font-size:16px;line-height:1.9}
+.font-preview strong{font-family:var(--display-font);font-weight:700}
