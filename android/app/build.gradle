@@ -33,7 +33,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-            signingConfig signingConfigs.debug
+            // CI release candidates must be unsigned unless owner credentials are supplied.
             if (System.getenv('CARTWISE_KEYSTORE_PATH')) signingConfig signingConfigs.ownerRelease
         }
     }
