@@ -17,8 +17,6 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
-import androidx.activity.ComponentActivity;
-import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.webkit.WebViewAssetLoader;
 import org.json.JSONObject;
@@ -30,7 +28,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public final class MainActivity extends ComponentActivity {
+public final class MainActivity extends BackNavigationActivity {
     private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15;
     private static final int MAX_BYTES = 1_000_000, REQUEST_NOTIFICATIONS = 18;
     private static final String HOST = "appassets.androidplatform.net";
@@ -49,9 +47,6 @@ public final class MainActivity extends ComponentActivity {
         AppLanguage.apply(this);
         RetailerSession.initialize(this);
         preflightStarted=savedInstanceState!=null&&savedInstanceState.getBoolean("delivery-preflight-started",false);
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override public void handleOnBackPressed() { handleBack(); }
-        });
         files.execute(() -> {
             SearchResult.cleanup(MainActivity.this);
             for (String name : new String[]{"qwen2.5-1.5b-int8.litertlm", "qwen3-1.7b-int4.litertlm", "qwen3-0.6b-mixed-int4.litertlm", "offline-model.download"}) {
@@ -431,7 +426,7 @@ public final class MainActivity extends ComponentActivity {
         }
     }
     @Override protected void onSaveInstanceState(@NonNull Bundle out){out.putBoolean("delivery-preflight-started",preflightStarted);super.onSaveInstanceState(out);}
-    private void handleBack() {
+    @Override protected void handleBack() {
         final WebView target=webView;
         if(target==null){recoverPlanner();return;}
         target.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return 'dialog';}return document.querySelector('.nav.active').dataset.tab})()", value -> {

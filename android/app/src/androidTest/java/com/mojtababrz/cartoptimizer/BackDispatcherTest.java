@@ -1,9 +1,11 @@
 package com.mojtababrz.cartoptimizer;
 
+import android.view.KeyEvent;
 import android.view.ViewGroup;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -33,20 +35,17 @@ public class BackDispatcherTest {
         fail("Condition not reached: " + condition);
     }
 
-    @Test public void dispatcherClosesDialogThenReturnsToListAfterRecreation() throws Exception {
+    @Test public void systemBackClosesDialogThenReturnsToListAfterRecreation() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             scenario.recreate();
             awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
             evaluate(scenario, "document.querySelector('.nav[data-tab=settings]').click(); true");
             awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'");
             evaluate(scenario, "(()=>{const d=document.createElement('dialog');d.id='back-test';document.body.appendChild(d);d.showModal();return true})()");
-            scenario.onActivity(activity -> {
-                assertTrue(activity.getOnBackPressedDispatcher().hasEnabledCallbacks());
-                activity.getOnBackPressedDispatcher().onBackPressed();
-            });
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             awaitTrue(scenario, "!document.getElementById('back-test').open");
             assertEquals("true", evaluate(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'"));
-            scenario.onActivity(activity -> activity.getOnBackPressedDispatcher().onBackPressed());
+            InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='list'");
         }
     }

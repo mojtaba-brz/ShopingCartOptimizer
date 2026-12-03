@@ -22,8 +22,6 @@ import android.widget.TextView;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.view.ViewGroup;
-import androidx.activity.ComponentActivity;
-import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import org.json.JSONObject;
 import org.json.JSONArray;
@@ -33,7 +31,7 @@ import org.json.JSONTokener;
 import java.nio.charset.StandardCharsets;
 
 /** Official site, its location/map picker and live price reading. No JS interfaces. */
-public final class DigikalaActivity extends ComponentActivity {
+public final class DigikalaActivity extends BackNavigationActivity {
     private WebView shop;
     // Main-thread-only handoff. The retailer Activity still owns its WebViews and
     // foreground-service lifecycle; the planner owns the visible progress UI.
@@ -166,9 +164,6 @@ public final class DigikalaActivity extends ComponentActivity {
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);AppAppearance.apply(this);
         AppLanguage.apply(this);
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override public void handleOnBackPressed() { handleBack(); }
-        });
         deliveryChoice=new DeliveryChoice(this);
         appPicker=getIntent().getBooleanExtra("app_picker",false);
         cartOnly=getIntent().getBooleanExtra("checkout_only",false);preparing=getIntent().getBooleanExtra("prepare_location",false);
@@ -811,7 +806,7 @@ public final class DigikalaActivity extends ComponentActivity {
         if(geolocationDialog!=null){geolocationDialog.dismiss();geolocationDialog=null;}
         if(callback!=null)callback.invoke(origin,allowed,allowed);
     }
-    private void handleBack() { if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
+    @Override protected void handleBack() { if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
     private void cancelSearch(){releaseInlineSearch();scanning=false;resultReturned=true;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;return;}setResult(RESULT_CANCELED);finish();}
     @Override protected void onDestroy() {
         boolean preserveSearch=scanning&&SearchForegroundService.isActive();
