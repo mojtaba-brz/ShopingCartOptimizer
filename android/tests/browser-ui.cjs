@@ -126,11 +126,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('#tab-settings>.section-heading .eyebrow').count(),0);
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48);
- assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 9h18l-2 12H5z M7 9l4-6 M17 9l-4-6 M8 13l1 5 M12 13v5 M16 13l-1 5 M5 16h14");
+ assert.equal(await page.locator('.nav[data-tab=results] path').getAttribute('d'),"M3 20h18 M5 17v-6h3v6z M10.5 17V7h3v10z M16 17V3h3v14z");
  assert.equal(await page.locator('.theme-swatch .sample-brand svg').count(),10);
  for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  const visual=await page.evaluate(()=>{
+   const row=document.querySelector('#items .item-row'),brand=document.querySelector('.brand'),nav=document.querySelector('.nav.active'),stepper=row.querySelector('.list-quantity');
+   const styles=e=>getComputedStyle(e);
+   return {header:styles(brand).backgroundImage,rowBorder:styles(row).borderTopWidth,rowRadius:styles(row).borderRadius,stepperBorder:styles(stepper).borderTopWidth,activeNavBorder:styles(nav).borderTopWidth,settingsIcons:document.querySelectorAll('#tab-settings .setting-icon[aria-hidden=true] svg').length};
+  });
+  assert.match(visual.header,/linear-gradient/);
+  assert.equal(visual.rowBorder,'1px');assert.ok(parseFloat(visual.rowRadius)>0);
+  assert.equal(visual.stepperBorder,'1px');assert.equal(visual.activeNavBorder,'1px');
+  assert.ok(visual.settingsIcons>=7,theme+' settings use decorative icons');
+ 
   assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
   const expectedFonts={"ancient-iran":{"body":"Parastoo","heading":"Parastoo"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
   const actualFonts=await page.evaluate(async ({body,heading})=>{
