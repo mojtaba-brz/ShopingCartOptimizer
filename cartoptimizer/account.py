@@ -117,8 +117,11 @@ def validate_transfer(payload, delivery):
         key = (sid,_norm(title))
         if key in seen:
             raise ValidationError('کالاهای تکراری باید پیش از انتقال تجمیع شوند.')
+        search_query=row.get('search_query',title)
+        if not isinstance(search_query,str) or not 1<=len(search_query.strip())<=300:
+            raise ValidationError('عبارت جست‌وجو معتبر نیست.')
         seen.add(key);total+=qty
-        clean.append(dict(title=title,store_name=name,store_id=sid,product_id=pid,quantity=qty))
+        clean.append(dict(title=title,store_name=name,store_id=sid,product_id=pid,quantity=qty,search_query=search_query))
     if total>750:
         raise ValidationError('تعداد بسته‌ها بیش از حد انتقال است.')
     return clean
@@ -179,6 +182,9 @@ async def transfer_cart(context, delivery, items, report, *, setup=None):
             try:
                 await page.goto(HOME+'search/shop?'+urlencode({'q':item['title'],'shopId':item['store_id']}),wait_until='domcontentloaded',timeout=20000)
                 answer=await poll(item,seconds=15)
+                if answer.get('state') in ('waiting','timeout') and item['search_query']!=item['title']:
+                    await page.goto(HOME+'search/shop?'+urlencode({'q':item['search_query'],'shopId':item['store_id']}),wait_until='domcontentloaded',timeout=20000)
+                    answer=await poll(item,seconds=15)
                 if answer.get('state')=='quantity':
                     await asyncio.sleep(.65)
                     repeated=await poll(item,seconds=8)
