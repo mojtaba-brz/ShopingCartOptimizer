@@ -22,7 +22,7 @@
     const norm=s=>String(s||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim(),map=new Map();
     for(const pick of picks){
      const p=pick.product||{},title=String(p.title||''),store_id=String(p.store_id||''),store_name=String(p.store_name||''),product_id=String(p.product_id||'');
-     if(!title.trim()||title.length>300||!store_name.trim()||store_name.length>160||!/^[A-Za-z0-9_-]{1,200}$/.test(store_id)||product_id&&!/^[A-Za-z0-9_-]{1,200}$/.test(product_id)||!Number.isInteger(pick.quantity)||pick.quantity<1||pick.quantity>50)throw Error('شناسهٔ دقیق فروشگاه یا کالا در دسترس نیست؛ دوباره جست‌وجو کنید.');
+     if(!title.trim()||title.length>300||!store_name.trim()||store_name.length>160||!/^[A-Za-z0-9_-]{1,200}$/.test(store_id)||product_id&&!/^[A-Za-z0-9_-]{1,200}$/.test(product_id)||!Number.isInteger(pick.quantity)||pick.quantity<1||pick.quantity>50)throw Error('شناسهٔ دقیق فروشگاه یا کالا در دسترس نیست: '+title+'؛ دوباره جست‌وجو کنید.');
      const key=store_id+'|'+norm(title),old=map.get(key);
      if(old&&(old.product_id!==product_id||norm(old.store_name)!==norm(store_name)))throw Error('چند کالای هم‌نام قابل تشخیص نیستند؛ انتخاب را بررسی کنید.');
      if(old)old.quantity+=pick.quantity;else map.set(key,{title,store_id,store_name,product_id,quantity:pick.quantity});
@@ -37,7 +37,7 @@
  }
  function finishTransfer(data){
    quote=null;update(data);window.dispatchEvent(new Event('cartwise:account-quote-changed'));
-   const labels={verified:'تعداد در سبد حساب تأیید شد','card-confirmed':'تعداد در صفحه کالا تأیید شد؛ سبد حساب هنوز تأیید نشده','excess-existing':'تعداد موجود بیشتر است؛ بدون تغییر','not-found':'کالا پیدا نشد',ambiguous:'کالا یا فروشگاه مبهم است','quantity-unknown':'تعداد خوانده نشد',unavailable:'افزودن در دسترس نیست',uncertain:'نتیجه نامشخص؛ سبد را بررسی کنید',changed:'تعداد تغییر کرده؛ دوباره بررسی کنید'};
+   const labels={verified:'تعداد در سبد حساب تأیید شد','card-confirmed':'تعداد در صفحه کالا تأیید شد؛ سبد حساب هنوز تأیید نشده','excess-existing':'تعداد موجود بیشتر است؛ بدون تغییر','not-found':'کالا پیدا نشد',ambiguous:'کالا یا فروشگاه مبهم است','quantity-unknown':'تعداد خوانده نشد','not-attempted':'انتقال انجام نشد',unavailable:'افزودن در دسترس نیست',uncertain:'نتیجه نامشخص؛ سبد را بررسی کنید',changed:'تعداد تغییر کرده؛ دوباره بررسی کنید'};
    const rows=Array.isArray(data.results)?data.results:[],verified=rows.filter(x=>x.state==='verified').length;
    const dialog=document.createElement('dialog');dialog.className='choice-sheet';dialog.setAttribute('aria-label','نتیجه انتقال سبد');
    const body=document.createElement('div');body.className='choice-search';const heading=document.createElement('h3');heading.textContent='نتیجه انتقال سبد';body.appendChild(heading);
