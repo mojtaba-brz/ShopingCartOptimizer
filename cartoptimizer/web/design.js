@@ -12,8 +12,12 @@
  for(const button of document.querySelectorAll('.nav')){const span=button.querySelector('span'),path=paths[button.dataset.tab];if(span&&path){span.className='nav-icon';span.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;}}
  // Decorative themes use delicate line icons; restore the original artwork for other themes.
  const decorativePaths={list:'M6 4Q6 3 8 3H16Q18 3 18 5V20H6Z M9 8l1 1 2-2 M13 8h2 M9 13l1 1 2-2 M13 13h2 M9 17h6',results:'M5 9Q4 9 5 11L7 20H17L19 11Q20 9 19 9Z M8 9V7a4 4 0 0 1 8 0v2 M12 12c-3-3-6 2 0 5 6-3 3-8 0-5',settings:'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6 M12 3v3 M12 18v3 M3 12h3 M18 12h3 M6 6l2 2 M16 16l2 2 M6 18l2-2 M16 8l2-2'};
+ // Ancient Iran uses recognizable functional symbols with carved-tablet, woven basket and rosette details.
+ const ancientPaths={list:'M6 3h12l2 2v16H4V5z M8 3v3h8V3 M8 10h8 M8 14h8 M8 18h5',results:'M3 9h18l-2 11H5z M7 9l4-6 M17 9l-4-6 M8 12l1 5 M12 12v5 M16 12l-1 5 M5 15h14',settings:''};
+ // Use a clean, symmetric rosette for Settings (no direction flip).
+ ancientPaths.settings='M12 2l2.1 3.3 3.8-.5.8 3.8L22 12l-3.3 3.4-.8 3.8-3.8-.5L12 22l-2.1-3.3-3.8.5-.8-3.8L2 12l3.3-3.4.8-3.8 3.8.5z M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8';
  const brandIcon=document.querySelector('.brand-icon'),originalBrand=brandIcon.innerHTML;
- function appearanceIcons(){const decorative=document.documentElement.classList.contains('decorative-theme');brandIcon.innerHTML=decorative?'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12Q6 12 7 15L9 26H23L25 15Q26 12 25 12Z M11 12V9a5 5 0 0 1 10 0v3 M16 17c-4-5-9 2 0 7 9-5 4-12 0-7 M4 5v4M2 7h4"/></svg>':originalBrand;for(const b of document.querySelectorAll('.nav')){const path=(decorative?decorativePaths:paths)[b.dataset.tab],el=b.querySelector('.nav-icon path');if(path&&el)el.setAttribute('d',path);}}
+ function appearanceIcons(){const decorative=document.documentElement.classList.contains('decorative-theme');brandIcon.innerHTML=decorative?'<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 12Q6 12 7 15L9 26H23L25 15Q26 12 25 12Z M11 12V9a5 5 0 0 1 10 0v3 M16 17c-4-5-9 2 0 7 9-5 4-12 0-7 M4 5v4M2 7h4"/></svg>':originalBrand;for(const b of document.querySelectorAll('.nav')){const path=(document.documentElement.dataset.theme==='ancient-iran'?ancientPaths:decorative?decorativePaths:paths)[b.dataset.tab],el=b.querySelector('.nav-icon path');if(path&&el)el.setAttribute('d',path);}}
  document.addEventListener('cartwise:theme',appearanceIcons);appearanceIcons();
  // Measure the real fixed bars instead of assuming a fixed navigation height.
  const nav=document.querySelector('.sidebar nav'),actions=document.querySelector('.run-bar');
