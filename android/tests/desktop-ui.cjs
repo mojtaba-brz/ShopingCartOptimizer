@@ -47,10 +47,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  }
  await page.evaluate(()=>CartwiseAppearance.setTheme('simple'));
 
- for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui']]){
+ for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui'],['estedad','Estedad'],['sahel','Sahel'],['parastoo','Parastoo'],['shabnam','Shabnam'],['samim','Samim']]){
   await page.locator('#app-font').selectOption(font);
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.font),font);
   assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith(family));
+  if(!['system-ui','Inter'].includes(family))assert.ok(await page.evaluate(async family=>(await document.fonts.load('400 16px '+family,'سبدچین گچپژ')).length>0,family));
  }
  await page.locator('#app-font').selectOption('amiri');
  await page.evaluate(()=>CartwiseAppearance.setTheme('modern'));

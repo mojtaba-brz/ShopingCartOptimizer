@@ -77,8 +77,8 @@ tasks.register('syncWebAssets', Copy) {
 }
 tasks.register('syncAmiriFonts', Copy) {
     from('../../cartoptimizer/web') {
-        include 'Amiri-Regular.ttf', 'Amiri-Bold.ttf', 'Vazirmatn.ttf'
-        rename { it == 'Vazirmatn.ttf' ? 'vazirmatn_regular.ttf' : it == 'Amiri-Regular.ttf' ? 'amiri_regular.ttf' : 'amiri_bold.ttf' }
+        include 'Amiri-Regular.ttf', 'Amiri-Bold.ttf', 'Vazirmatn.ttf', 'Estedad.ttf', 'Sahel.ttf', 'Parastoo.ttf', 'Shabnam.ttf', 'Samim.ttf'
+        rename { it == 'Vazirmatn.ttf' ? 'vazirmatn_regular.ttf' : it == 'Amiri-Regular.ttf' ? 'amiri_regular.ttf' : it == 'Amiri-Bold.ttf' ? 'amiri_bold.ttf' : it.toLowerCase(java.util.Locale.ROOT) }
     }
     into(layout.buildDirectory.dir('generated/fontResources/font'))
 }

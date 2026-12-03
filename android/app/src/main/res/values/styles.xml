@@ -21,4 +21,9 @@
     <style name="AppFontAmiri"><item name="android:fontFamily">@font/amiri</item></style>
     <style name="AppFontVazirmatn"><item name="android:fontFamily">@font/vazirmatn</item></style>
     <style name="AppFontSystem"><item name="android:fontFamily">sans-serif</item></style>
+    <style name="AppFontEstedad"><item name="android:fontFamily">@font/estedad</item></style>
+    <style name="AppFontSahel"><item name="android:fontFamily">@font/sahel</item></style>
+    <style name="AppFontParastoo"><item name="android:fontFamily">@font/parastoo</item></style>
+    <style name="AppFontShabnam"><item name="android:fontFamily">@font/shabnam</item></style>
+    <style name="AppFontSamim"><item name="android:fontFamily">@font/samim</item></style>
 </resources>

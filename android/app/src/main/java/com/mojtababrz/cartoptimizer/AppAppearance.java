@@ -10,11 +10,16 @@ final class AppAppearance {
     static boolean systemNight(Context context){return (context.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)==android.content.res.Configuration.UI_MODE_NIGHT_YES;}
     static boolean night(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getBoolean("night",systemNight(context));}
     static String theme(Context context){return context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("theme","simple");}
-    static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system").contains(value);}
+    static boolean validFont(String value){return java.util.Arrays.asList("auto","vazirmatn","amiri","inter","system","estedad","sahel","parastoo","shabnam","samim").contains(value);}
     static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}
     static int fontStyle(Context context){
         String value=font(context);
         if("amiri".equals(value))return R.style.AppFontAmiri;
+        if("estedad".equals(value))return R.style.AppFontEstedad;
+        if("sahel".equals(value))return R.style.AppFontSahel;
+        if("parastoo".equals(value))return R.style.AppFontParastoo;
+        if("shabnam".equals(value))return R.style.AppFontShabnam;
+        if("samim".equals(value))return R.style.AppFontSamim;
         // Inter is bundled as WOFF2 for the web; use native sans-serif for Latin and
         // the existing Persian font for RTL native controls.
         if("system".equals(value)||("inter".equals(value)&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR))return R.style.AppFontSystem;
