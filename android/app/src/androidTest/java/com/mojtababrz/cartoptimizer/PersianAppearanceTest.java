@@ -54,7 +54,16 @@ public class PersianAppearanceTest {
             assertEquals(R.style.AppFontAmiri,AppAppearance.fontStyle(c));
             prefs.edit().putBoolean("night",true).putString("language","en").commit();
             assertEquals(android.graphics.Color.parseColor("#EBCB82"),AppAppearance.accent(c));
-            assertEquals(R.style.AppFontVazirmatn,AppAppearance.fontStyle(c));
+            assertEquals(R.style.AppFontSerif,AppAppearance.fontStyle(c));
+            String[] themes={"ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"};
+            int[] rtlStyles={R.style.AppFontAmiri,R.style.AppFontVazirmatn,R.style.AppFontEstedad,R.style.AppFontParastoo,R.style.AppFontShabnam,R.style.AppFontParastoo,R.style.AppFontSahel,R.style.AppFontSamim,R.style.AppFontEstedad,R.style.AppFontVazirmatn};
+            int[] latinStyles={R.style.AppFontSerif,R.style.AppFontSystem,R.style.AppFontSystem,R.style.AppFontSerif,R.style.AppFontSystem,R.style.AppFontSerif,R.style.AppFontSystem,R.style.AppFontSystem,R.style.AppFontSystem,R.style.AppFontSystem};
+            for(int i=0;i<themes.length;i++){
+                for(String locale:new String[]{"fa","ckb","az-Arab","en","ku"}){
+                    prefs.edit().putString("theme",themes[i]).putString("language",locale).commit();
+                    assertEquals(themes[i]+"/"+locale,("en".equals(locale)||"ku".equals(locale))?latinStyles[i]:rtlStyles[i],AppAppearance.fontStyle(c));
+                }
+            }
             prefs.edit().putString("font","sahel").commit();
             assertEquals(R.style.AppFontSahel,AppAppearance.fontStyle(c));
         }finally{prefs.edit().putString("theme",oldTheme).putString("language",oldLanguage).putString("font",oldFont).putBoolean("night",oldNight).commit();}

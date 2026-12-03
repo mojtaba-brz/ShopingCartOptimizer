@@ -75,7 +75,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.evaluate(()=>{CartwiseFont.setFont('invalid');CartwiseAppearance.setTheme('traditional');});
  assert.equal(await page.evaluate(()=>window.CartwiseFont.font),'auto');
  assert.ok((await page.evaluate(()=>getComputedStyle(document.querySelector('h2')).fontFamily)).startsWith('Amiri'));
+ assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith('Parastoo'));
  await page.evaluate(()=>CartwiseI18n.setLanguage('en'));
+ assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith('Georgia'));
  assert.equal(await page.locator('#app-font option[value=auto]').textContent(),'Automatic (match appearance)');
  await page.locator('#app-font').selectOption('amiri');
  assert.ok((await page.evaluate(()=>getComputedStyle(document.body).fontFamily)).startsWith('Amiri'));

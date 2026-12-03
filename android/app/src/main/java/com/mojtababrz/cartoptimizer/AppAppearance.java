@@ -14,7 +14,26 @@ final class AppAppearance {
     static String font(Context context){String value=context.getSharedPreferences("cartwise-preferences",Context.MODE_PRIVATE).getString("font","auto");return validFont(value)?value:"auto";}
     static int fontStyle(Context context){
         String value=font(context);
-        if("amiri".equals(value)||("auto".equals(value)&&"ancient-iran".equals(theme(context))&&AppLanguage.direction(context)==View.LAYOUT_DIRECTION_RTL))return R.style.AppFontAmiri;
+        if("auto".equals(value)){
+            if(AppLanguage.direction(context)==View.LAYOUT_DIRECTION_LTR){
+                switch(theme(context)){
+                    case "ancient-iran": case "traditional": case "pearl": return R.style.AppFontSerif;
+                    default: return R.style.AppFontSystem;
+                }
+            }
+            switch(theme(context)){
+                case "ancient-iran": value="amiri";break;
+                case "modern": value="estedad";break;
+                case "traditional": value="parastoo";break;
+                case "rose": value="shabnam";break;
+                case "pearl": value="parastoo";break;
+                case "pastel-blue": value="sahel";break;
+                case "pastel-green": value="samim";break;
+                case "turquoise": value="estedad";break;
+                default: value="vazirmatn";break;
+            }
+        }
+        if("amiri".equals(value))return R.style.AppFontAmiri;
         if("estedad".equals(value))return R.style.AppFontEstedad;
         if("sahel".equals(value))return R.style.AppFontSahel;
         if("parastoo".equals(value))return R.style.AppFontParastoo;

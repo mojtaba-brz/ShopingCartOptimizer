@@ -100,7 +100,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseFont.setFont('auto');});
  assert.equal(await page.locator('[name=theme]').first().inputValue(),'ancient-iran');
  await page.evaluate(()=>CartwiseI18n.setLanguage('fa'));
- assert.equal(await page.locator('.theme-choice.ancient-iran strong').innerText(),'باستان');
+ assert.equal(await page.locator('.theme-choice.ancient-iran strong').innerText(),'باستان (بنفش و طلایی)');
  assert.equal(await page.locator('#run-hint').isVisible(),false);
  assert.equal(await page.locator('#tab-settings>.section-heading .eyebrow').count(),0);
  await page.evaluate(()=>showTab('list'));
@@ -110,6 +110,16 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const theme of ["ancient-iran","simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate"])for(const dark of [false,true]){
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
+  const expectedFonts={"ancient-iran":{"body":"Amiri","heading":"Amiri"},"simple":{"body":"Vazirmatn","heading":"Vazirmatn"},"modern":{"body":"Estedad","heading":"Estedad"},"traditional":{"body":"Parastoo","heading":"Amiri"},"rose":{"body":"Shabnam","heading":"Shabnam"},"pearl":{"body":"Parastoo","heading":"Parastoo"},"pastel-blue":{"body":"Sahel","heading":"Sahel"},"pastel-green":{"body":"Samim","heading":"Samim"},"turquoise":{"body":"Estedad","heading":"Estedad"},"pomegranate":{"body":"Vazirmatn","heading":"Vazirmatn"}}[theme];
+  const actualFonts=await page.evaluate(async ({body,heading})=>{
+   const samples=await Promise.all([document.fonts.load('400 16px '+body,'سبدچین گچپژ ۱۲۳'),document.fonts.load('700 16px '+heading,'سبدچین')]);
+   return {body:getComputedStyle(document.body).fontFamily,heading:getComputedStyle(document.querySelector('#tab-list h2')).fontFamily,button:getComputedStyle(document.querySelector('#optimize')).fontFamily,loaded:samples.every(f=>f.length>0),setting:CartwiseFont.font};
+  },expectedFonts);
+  assert.ok(actualFonts.body.startsWith(expectedFonts.body),theme+' body font: '+actualFonts.body);
+  assert.ok(actualFonts.heading.startsWith(expectedFonts.heading),theme+' heading font: '+actualFonts.heading);
+  assert.ok(actualFonts.button.startsWith(expectedFonts.body),theme+' button font: '+actualFonts.button);
+  assert.equal(actualFonts.loaded,true,theme+' bundled fonts must load');assert.equal(actualFonts.setting,'auto');
+
   // Check real computed foreground/background values, including placeholder and disabled controls.
   const contrast=await page.evaluate(()=>{
    const root=getComputedStyle(document.documentElement);
@@ -146,7 +156,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    assert.equal(layout.actions,rtl?'rtl':'ltr');assert.equal(layout.stepper,rtl?'rtl':'ltr');
    if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
    else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
-   assert.match(layout.font,rtl?/^Amiri/:/^Inter/);
+   assert.match(layout.font,rtl?/^Amiri/:/^Georgia/);
    assert.equal(layout.mirror,'none','Functional icons do not need mirroring; their position follows language direction');
    assert.ok(layout.motif);
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'No horizontal overflow');

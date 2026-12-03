@@ -3267,6 +3267,42 @@
       "ckb": "ژمارەکان لە لیستەکە بگۆڕە.",
       "ku": "Hejmaran di lîsteyê de biguherîne.",
       "az-Arab": "سایلاری لیستده دَییشدیرین."
+    },
+    "باستان (بنفش و طلایی)": {
+      "en": "Ancient (purple and gold)",
+      "ckb": "کۆن (مۆر و زێڕ)",
+      "ku": "Kevnar (mor û zêr)",
+      "az-Arab": "قدیم (بنفش و قیزیل)"
+    },
+    "آبی شاهی": {
+      "en": "Royal blue",
+      "ckb": "شینی شاهانە",
+      "ku": "Şîna şahane",
+      "az-Arab": "شاهانه گؤی"
+    },
+    "آبی نفتی و کرم": {
+      "en": "Petrol blue and cream",
+      "ckb": "شینی نەوتی و کرێم",
+      "ku": "Şîna petrolê û krem",
+      "az-Arab": "نفتی گؤی و کرم"
+    },
+    "صورتی رزی": {
+      "en": "Rose pink",
+      "ckb": "پەمەیی گوڵی سوور",
+      "ku": "Pembe ya gulê",
+      "az-Arab": "گول صورتی‌سی"
+    },
+    "کرم کاراملی": {
+      "en": "Caramel cream",
+      "ckb": "کرێمی کارامێل",
+      "ku": "Krema karamelê",
+      "az-Arab": "کارامل کرمی"
+    },
+    "زرشکی اناری": {
+      "en": "Pomegranate burgundy",
+      "ckb": "سووری تۆخە هەناری",
+      "ku": "Bordo ya hinarê",
+      "az-Arab": "انار بوردوسو"
     }
   }
 }
