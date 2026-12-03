@@ -2756,6 +2756,30 @@
       "ckb": "هەناری",
       "ku": "Hinarî",
       "az-Arab": "انار رنگی"
+    },
+    "قیمت، موجودی، تخفیف و هزینه ارسال ممکن است تغییر کنند. مبلغ پیشنهادی تضمین قیمت نهایی نیست؛ پیش از پرداخت، سبد و مبلغ نهایی را در فروشگاه بررسی کنید.": {
+      "en": "Prices, availability, discounts and delivery fees may change. The suggested amount is not a guaranteed final price; check your cart and final amount at the retailer before paying.",
+      "ckb": "نرخ، بەردەستبوون، داشکاندن و تێچووی گەیاندن دەکرێت بگۆڕێن. بڕی پێشنیارکراو دڵنیایی نییە؛ پێش پارەدان سەبەتە و بڕی کۆتایی لە فرۆشگا بپشکنە.",
+      "ku": "Biha, hebûn, daxistin û lêçûna gihandinê dikarin biguherin. Bihayê pêşniyarkirî ne garantî ye; berî dayînê sepet û bihayê dawî li firoşgehê kontrol bike.",
+      "az-Arab": "قیمت، موجودلوق، تخفیف و چاتدیرما هزینه‌سی دَییشه بیلر. تکلیف ائدیلن مبلغ سون قیمتین ضمانتی دئییل؛ اؤده‌نیشدن قاباق سبدی و سون مبلغی ساتیش یئرین‌ده یوخلایین."
+    },
+    "منبع اطلاعات؛ سبدچین مستقل است": {
+      "en": "Data source; Sabadchin is independent",
+      "ckb": "سەرچاوەی زانیاری؛ سەبەدچین سەربەخۆیە",
+      "ku": "Çavkaniya daneyan; Sabadchin serbixwe ye",
+      "az-Arab": "بیلگی منبعی؛ سبدچین مستقلدیر"
+    },
+    "شرایط استفاده و مسئولیت‌ها": {
+      "en": "Terms of use and responsibilities",
+      "ckb": "مەرجەکانی بەکارهێنان و بەرپرسیارێتی",
+      "ku": "Mercên bikaranînê û berpirsiyarî",
+      "az-Arab": "ایستیفاده شرط‌لری و مسئولیت‌لر"
+    },
+    "متن کامل شرایط استفاده به فارسی ارائه شده است.": {
+      "en": "The full terms of use are provided in Persian.",
+      "ckb": "دەقی تەواوی مەرجەکانی بەکارهێنان بە فارسییە.",
+      "ku": "Tevahiya mercên bikaranînê bi farisî ye.",
+      "az-Arab": "ایستیفاده شرط‌لرینین تام متنی فارسی دیلین‌ده‌دیر."
     }
   }
 }
