@@ -29,6 +29,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.locator('[data-proposal-mode=single]').isDisabled(),true);
  await page.evaluate(()=>showTab('settings'));
  await page.evaluate(()=>window.CartwiseI18n.ready);
+ assert.equal(await page.locator('#tab-settings #live-card').count(),1);
+ assert.equal(await page.locator('#tab-settings #app-language').count(),1);
+ await page.emulateMedia({colorScheme:'dark'});
+ await page.evaluate(()=>CartwiseAppearance.followSystem());
+ assert.equal(await page.locator('html').getAttribute('data-color-scheme'),'dark');
+ await page.emulateMedia({colorScheme:'light'});
+ await page.waitForFunction(()=>document.documentElement.dataset.colorScheme==='light');
+ for(const theme of ['simple','modern','traditional','rose']){
+  await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);
+  for(const [selector,radius] of [['#night-mode','3px'],['input[name=theme][value=modern]','50%']]){
+   const control=page.locator(selector);await control.focus();
+   const style=await control.evaluate(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return {w:r.width,h:r.height,radius:s.borderRadius,shadow:s.boxShadow,outline:s.outlineStyle};});
+   assert.equal(style.w,style.h,theme+' '+selector+' must not stretch');
+   assert.equal(style.radius,radius);assert.equal(style.outline,'none');assert.notEqual(style.shadow,'none');
+  }
+ }
+ await page.evaluate(()=>CartwiseAppearance.setTheme('simple'));
+
  for(const [font,family] of [['vazirmatn','Vazirmatn'],['amiri','Amiri'],['inter','Inter'],['system','system-ui']]){
   await page.locator('#app-font').selectOption(font);
   assert.equal(await page.evaluate(()=>document.documentElement.dataset.font),font);

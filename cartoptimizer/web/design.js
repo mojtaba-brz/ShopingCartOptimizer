@@ -43,5 +43,6 @@
  function revealItemForm(){if(document.body.classList.contains('shopping-input-active')&&matchMedia('(max-width:760px)').matches)itemForm.scrollIntoView({block:'nearest'});}
  itemForm.addEventListener('focusin',()=>{editing();requestAnimationFrame(revealItemForm);});
  itemForm.addEventListener('focusout',()=>requestAnimationFrame(editing));
+ itemForm.addEventListener('submit',()=>requestAnimationFrame(()=>{if(itemForm.elements.name.value===''){document.activeElement?.blur();editing();}}));
  window.visualViewport?.addEventListener('resize',()=>requestAnimationFrame(revealItemForm));
 })();
