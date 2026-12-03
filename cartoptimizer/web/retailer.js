@@ -12,7 +12,7 @@
   const old=Array.from(row.value),chars=Array.from(value);
   let n=0;while(n<row.shown&&n<chars.length&&old[n]===chars[n])n++;
   row.value=value;row.shown=n;row.el.textContent=chars.slice(0,n).join('');
-  const interval=Math.max(1,Math.round(300*value.trim().split(/\s+/).length/Math.max(1,chars.length)));
+  const interval=Math.max(1,Math.round(150*value.trim().split(/\s+/).length/Math.max(1,chars.length)));
   function tick(){if(row.shown>=chars.length)return;row.el.textContent=chars.slice(0,++row.shown).join('');if(row.shown<chars.length)row.timer=setTimeout(tick,interval);}
   tick();
  }
