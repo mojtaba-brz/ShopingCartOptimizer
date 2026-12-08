@@ -2,9 +2,10 @@
 (function(){
  'use strict';
  if(!window.CartwiseAndroid&&!['localhost','127.0.0.1'].includes(location.hostname))return;
- const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><h3 class="search-title">نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div>';document.getElementById('tab-results').appendChild(progress);
+ const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><h3 class="search-title">نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div>';document.getElementById('results').before(progress);
  const list=progress.querySelector('.parallel-tasks'),count=progress.querySelector('[data-count]'),bar=progress.querySelector('progress'),searchError=progress.querySelector('[data-search-error]'),taskRows=new Map();
  const translate=s=>window.CartwiseI18n?.text(s)||s;
+ const title=progress.querySelector('.search-title'),spinner=progress.querySelector('.search-spinner'),runningTitle=title.textContent;let completionTimer=null;
  // One animation clock for all task rows; catch up after slow frames.
  let typingFrame=0;
  const animating=new Set();
@@ -45,24 +46,24 @@
  }
  function renderCount(s){
   const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;const detail=s.detail||'';if(stage.dataset.raw!==detail){stage.dataset.raw=detail;stage.textContent=detail;}
-  if(s.total>0)bar.value=100*s.completed/s.total;else bar.removeAttribute('value');
-  const summary=s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'');
+  if(s.total>0){const value=Number.isFinite(s.percent)?s.percent:100*s.completed/s.total;bar.value=Math.max(bar.value,Math.max(0,Math.min(s.state==='done'?100:99,value)));}else bar.removeAttribute('value');
+  const summary=Math.floor(bar.value)+'% · '+s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'');
   if(count.dataset.raw!==summary){count.dataset.raw=summary;count.textContent=summary;}
  }
  // One persistent action bar, regardless of which tab is open.
  const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.id='stop-search';cancelButton.className='secondary';cancelButton.textContent='توقف جست‌وجو';cancelButton.hidden=true;document.querySelector('.run-bar').appendChild(cancelButton);
  const addressButton=document.createElement('button');addressButton.type='button';addressButton.className='secondary';addressButton.textContent='تغییر نشانی';addressButton.hidden=true;progress.querySelector('.choice-search').appendChild(addressButton);
  function setProgress(active){
-  const changed=progress.hidden===active;progress.hidden=!active;
+  const changed=progress.hidden===active||(active&&completionTimer!==null);clearTimeout(completionTimer);completionTimer=null;progress.hidden=!active;
   document.body.classList.toggle('search-running',active);
-  document.getElementById('results').hidden=active;document.querySelector('#tab-results > .section-heading').hidden=active;
+  document.getElementById('results').hidden=false;document.querySelector('#tab-results > .section-heading').hidden=false;
   for(const id of ['optimize','search-new']){const button=document.getElementById(id);if(button)button.hidden=active;}
   cancelButton.hidden=!active;
-  if(active&&changed){message('');showTab('results');}
+  if(active&&changed){bar.value=0;title.textContent=runningTitle;spinner.hidden=false;message('');showTab('results');}
   else if(!active){clearTasks();cancelButton.disabled=false;addressButton.hidden=true;}
  }
- function nativeStatus(s){if(!s||!s.running)return;const entering=progress.hidden;if(entering)setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));}
- window.CartwiseSearchProgress={nativeStatus,finish:()=>{setProgress(false);addressButton.hidden=true;cancelButton.disabled=false;}};
+ function nativeStatus(s){if(!s||!s.running)return;const entering=progress.hidden||completionTimer!==null;if(entering)setProgress(true);renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));if(s.partial)window.dispatchEvent(new CustomEvent('cartwise:auto-preview',{detail:s.partial}));}
+ window.CartwiseSearchProgress={nativeStatus,finish:(completed=false)=>{const showCompletion=completed&&!progress.hidden;setProgress(false);addressButton.hidden=true;cancelButton.disabled=false;if(showCompletion){bar.value=100;title.textContent='جست‌وجو پایان یافت';spinner.hidden=true;progress.querySelector('[data-stage]').hidden=true;count.textContent='100%';count.dataset.raw='';progress.hidden=false;completionTimer=setTimeout(()=>{progress.hidden=true;completionTimer=null;},600);}}};
  if(window.CartwiseAndroid){
   window.CartwiseRetailer=window.CartwiseAndroid;
   cancelButton.onclick=()=>{cancelButton.disabled=true;window.CartwiseAndroid.cancelAutomaticSearch?.();};
@@ -90,6 +91,6 @@
  }
  cancelButton.onclick=cancel;
  const ready=Promise.all([request('location'),fetch('/assets/release.json').then(r=>r.json())]).then(([x,release])=>{if(x.app_version!==release.version)throw Error('نسخهٔ سرور و رابط یکسان نیست؛ Python را با Ctrl+C متوقف و دوباره اجرا کنید.');delivery=x;if(x.location)emit('cartwise:live',{source:'digikala-live-page',location_only:true,...x,captured_at:new Date().toISOString(),products:[]});}).catch(e=>{startupError=e;});
- async function start(items,feeCache=null){await ready;if(startupError){emit('cartwise:auto-results',{error:startupError.message});return;}if(!delivery.location){choose(()=>start(items,feeCache));return;}try{startingSearch=true;stopRequested=false;clearTasks();list.hidden=true;renderCount({completed:0,total:items.length,products:0,stores:0,active_workers:0});bar.removeAttribute('value');setProgress(true);const job=await request('search',{items,fee_cache:feeCache});activeJob=job.id;startingSearch=false;if(stopRequested){await cancel();if(activeJob!==job.id)return;}while(activeJob===job.id){const s=await request('status?id='+encodeURIComponent(job.id));if(activeJob!==job.id)return;renderCount(s);renderTasks(s.tasks||[]);if(s.state!=='running'){activeJob=null;setProgress(false);if(s.state==='done')emit('cartwise:auto-results',s.result);else if(s.state==='cancelled')emit('cartwise:auto-cancelled');else emit('cartwise:auto-results',{error:s.error});return;}await new Promise(r=>setTimeout(r,700));}}catch(error){startingSearch=false;stopRequested=false;activeJob=null;if(!progress.hidden)setProgress(false);emit('cartwise:auto-results',{error:error.message});}}
+ async function start(items,feeCache=null){await ready;if(startupError){emit('cartwise:auto-results',{error:startupError.message});return;}if(!delivery.location){choose(()=>start(items,feeCache));return;}try{startingSearch=true;stopRequested=false;clearTasks();list.hidden=true;setProgress(true);renderCount({completed:0,total:items.length,products:0,stores:0,active_workers:0,percent:2});const job=await request('search',{items,fee_cache:feeCache});activeJob=job.id;startingSearch=false;if(stopRequested){await cancel();if(activeJob!==job.id)return;}let revision=0;while(activeJob===job.id){const s=await request('status?id='+encodeURIComponent(job.id)+'&revision='+revision);if(activeJob!==job.id)return;renderCount(s);renderTasks(s.tasks||[]);if(s.state!=='running'){activeJob=null;if(s.state==='done')emit('cartwise:auto-results',s.result);else{setProgress(false);if(s.state==='cancelled')emit('cartwise:auto-cancelled');else emit('cartwise:auto-results',{error:s.error});}return;}if(s.partial){revision=s.partial.revision;emit('cartwise:auto-preview',s.partial);}await new Promise(r=>setTimeout(r,700));}}catch(error){startingSearch=false;stopRequested=false;activeJob=null;if(!progress.hidden)setProgress(false);emit('cartwise:auto-results',{error:error.message});}}
  window.CartwiseRetailer={chooseDelivery:()=>choose(),checkoutMode:'store-refresh',clearPrivateData:async()=>{if(!confirm('لیست، نشانی و تنظیمات این دستگاه پاک شوند؟'))return;try{await request('clear',{});delivery={};localStorage.clear();location.reload();}catch(e){message(e.message,true);}},savedDelivery:()=>JSON.stringify(delivery),openDigikala:()=>choose(),findAutomatically:raw=>{lastItems=JSON.parse(raw);start(lastItems);},findAutomaticallyWithFees:(raw,cache)=>{lastItems=JSON.parse(raw);start(lastItems,JSON.parse(cache));},readCheckout:()=>{if(lastItems.length)start(lastItems);}};
 })();

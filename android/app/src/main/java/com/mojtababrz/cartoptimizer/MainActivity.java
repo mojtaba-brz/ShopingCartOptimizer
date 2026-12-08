@@ -36,6 +36,7 @@ public final class MainActivity extends BackNavigationActivity {
     private FrameLayout plannerFrame;
     private String pendingExport,queuedAutoItems,queuedFeeCache;
     private boolean deliveringPendingSearchResult,inlineProgressSeen;
+    private JSONObject lastInlinePreview;
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable pendingPoll=this::pollPendingSearch;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
@@ -94,7 +95,7 @@ public final class MainActivity extends BackNavigationActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view,String url){
                 if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
-                plannerReady=true;
+                plannerReady=true;lastInlinePreview=null;
                 rendererLost=false;
                 pollPendingSearch();
                 schedulePreflight();
@@ -308,7 +309,7 @@ public final class MainActivity extends BackNavigationActivity {
         if(cache!=null)intent.putExtra("fee_cache",cache);
         // A worker is only considered seen after its first real status; the
         // initial Activity transition is not evidence that a search was cancelled.
-        inlineProgressSeen=false;
+        inlineProgressSeen=false;lastInlinePreview=null;
         launchForResult(intent,AUTO_DIGIKALA,ActivityOptions.makeCustomAnimation(this,0,0).toBundle());
     }
     @SuppressWarnings("deprecation") // Keep the existing request-code permission flow.
@@ -329,9 +330,10 @@ public final class MainActivity extends BackNavigationActivity {
         JSONObject status=DigikalaActivity.inlineSearchStatus();
         if(status!=null&&plannerReady&&webView!=null){
             inlineProgressSeen=true;
+            JSONObject preview=status.optJSONObject("partial");if(preview==lastInlinePreview)status.remove("partial");else lastInlinePreview=preview;
             webView.evaluateJavascript("window.CartwiseSearchProgress?.nativeStatus("+status+")",null);
         }else if(status==null&&inlineProgressSeen&&plannerReady&&webView!=null&&!searchInProgress()){
-            inlineProgressSeen=false;
+            inlineProgressSeen=false;lastInlinePreview=null;
             if(!SearchResult.hasPending(this)&&!deliveringPendingSearchResult)
                 webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);
         }

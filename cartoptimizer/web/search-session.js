@@ -48,6 +48,16 @@
    saveResults(context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
    const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
   }
+  preview(items,delivery,pending,result,invalidIds=new Set()){
+   const xy=String(delivery.coordinates||'').split('|'),context=JSON.stringify([delivery.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):delivery.location||'']);
+   if(this.context!==context)this.reset(context);
+   const running=new Map(pending.map(i=>[i.id,i])),fresh=new Map((result.items||[]).map(row=>[row.id,row]));
+   return {...result,...delivery,items:items.map(i=>{
+    const job=running.get(i.id),cached=this.entries.get(this.key(i));
+    const row=job?(job.query===i.query&&job.name===i.name&&job.department===i.department?fresh.get(i.id):null):!invalidIds.has(i.id)&&cached&&Date.now()-cached.time<resultsTTL?cached.row:null;
+    return {...row,id:i.id,products:row?.products||[]};
+   }),checkout_quotes:[...this.quotes,...(result.checkout_quotes||[])]};
+  }
   result(items,delivery,invalidIds=new Set()){
    const keys=new Set(items.map(i=>this.key(i)));for(const k of this.entries.keys())if(!keys.has(k))this.entries.delete(k);
    saveResults(this.context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));

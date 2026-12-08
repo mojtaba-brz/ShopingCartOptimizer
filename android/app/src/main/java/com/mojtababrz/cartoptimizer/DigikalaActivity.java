@@ -44,13 +44,14 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private int inlineProducts,inlineStores,inlineWorkers;
     private String inlineDetail="";
     private JSONArray inlineTasks=new JSONArray();
+    private int inlinePercent=2,inlineRevision;private JSONObject inlinePreview;
     static boolean inlineSearchActive(){return inlineWorker!=null&&!inlineWorker.resultReturned;}
     static JSONObject inlineSearchStatus(){
         DigikalaActivity worker=inlineWorker;if(worker==null||worker.resultReturned)return null;
         try{
             JSONObject status=new JSONObject().put("running",true).put("completed",worker.autoIndex)
                 .put("total",worker.autoItems.length()).put("detail",worker.inlineDetail)
-                .put("tasks",worker.inlineTasks).put("needs_address",!worker.scanning&&worker.addressFallback!=null&&worker.addressFallback.getVisibility()==android.view.View.VISIBLE);
+                .put("percent",worker.inlinePercent).put("partial",worker.inlinePreview).put("tasks",worker.inlineTasks).put("needs_address",!worker.scanning&&worker.addressFallback!=null&&worker.addressFallback.getVisibility()==android.view.View.VISIBLE);
             if(worker.inlineMetrics)status.put("products",worker.inlineProducts).put("stores",worker.inlineStores).put("active_workers",worker.inlineWorkers);
             return status;
         }catch(org.json.JSONException e){return null;}
@@ -610,6 +611,8 @@ public final class DigikalaActivity extends BackNavigationActivity {
                         progressCount.setText(fa(done)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم · ")+fa(products)+AppLanguage.text(DigikalaActivity.this," کالا · ")+fa(stores)+AppLanguage.text(DigikalaActivity.this," فروشگاه · ")+fa(active)+AppLanguage.text(DigikalaActivity.this," صفحهٔ هم‌زمان"));
                     }
                     public void tasks(JSONArray tasks){updateSearchTasks(tasks);}
+                    public void estimate(int percent){inlinePercent=percent;}
+                    public void preview(JSONArray items,JSONArray quotes,JSONObject resources){try{inlinePreview=new JSONObject().put("source","digikala-automatic").put("location",scanLocation).put("coordinates",scanCoordinates).put("shipment_type",scanMode).put("captured_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(new java.util.Date())).put("items",items).put("requested_items",autoItems).put("checkout_quotes",quotes).put("resources",resources).put("revision",++inlineRevision);}catch(org.json.JSONException ignored){}}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
                     public void failed(String error){finishAutoError(error);}
                 });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(activityResumed||SearchForegroundService.isActive());searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی کالاها ناموفق بود.");}

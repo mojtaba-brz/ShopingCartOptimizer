@@ -75,6 +75,33 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(service.status(job)['state'], 'cancelled')
             self.assertNotIn('result', service.status(job))
 
+    def test_live_snapshot_revision_and_final_delivery(self):
+        entered, release = threading.Event(), threading.Event()
+        def runner(items, location, report):
+            report(percent=18, completed=0, partial={'revision': 1, 'items': [{'id':'milk','products':[{'title':'Milk'}]}]})
+            entered.set()
+            release.wait(3)
+            return {'items': items}
+        with tempfile.TemporaryDirectory() as folder:
+            service = DesktopService(folder, runner)
+            service.location = POINT
+            job = service.start(ITEMS)['id']
+            try:
+                self.assertTrue(entered.wait(2))
+                self.assertEqual(service.status(job)['percent'], 18)
+                self.assertEqual(service.status(job)['completed'], 0)
+                self.assertEqual(service.status(job)['partial']['revision'], 1)
+                self.assertNotIn('partial', service.status(job, '1'))
+                self.assertNotIn('result', service.status(job))
+            finally:
+                release.set()
+            for _ in range(100):
+                if service.status(job)['state'] != 'running': break
+                time.sleep(.01)
+            self.assertEqual(service.status(job)['percent'], 100)
+            self.assertNotIn('partial', service.status(job))
+            self.assertEqual(service.status(job)['result']['items'][0]['id'], 'milk')
+
     def test_browser_driver_startup_has_a_deadline_and_cleans_up(self):
         import asyncio
         from types import SimpleNamespace

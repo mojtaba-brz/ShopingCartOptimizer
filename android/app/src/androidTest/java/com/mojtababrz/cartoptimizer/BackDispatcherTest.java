@@ -41,7 +41,10 @@ public class BackDispatcherTest {
             awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
             evaluate(scenario, "document.querySelector('.nav[data-tab=settings]').click(); true");
             awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'");
-            evaluate(scenario, "(()=>{const d=document.createElement('dialog');d.id='back-test';document.body.appendChild(d);d.showModal();return true})()");
+            // Opening a modal can synchronously trigger focus/IME work in older WebViews.
+            // Return the bridge callback first, then verify the actual open state.
+            evaluate(scenario, "setTimeout(()=>{const d=document.createElement('dialog');d.id='back-test';document.body.appendChild(d);d.showModal()},0);true");
+            awaitTrue(scenario, "document.getElementById('back-test')?.open===true");
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             awaitTrue(scenario, "!document.getElementById('back-test').open");
             assertEquals("true", evaluate(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'"));
