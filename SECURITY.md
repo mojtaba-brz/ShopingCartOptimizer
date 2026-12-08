@@ -12,7 +12,7 @@ Sabadchin is an independent shopping-basket optimizer. Report suspected security
 
 ## Owner setup
 
-1. Recover the public SHA-256 fingerprint of the existing **app signing** certificate using `keytool -list -v -keystore <existing-private-keystore>` locally or `apksigner verify --print-certs <trusted-signed-apk>`. Verify it against the original key; never replace the key just to pass CI.
+1. If signing is already configured, do not generate or upload a replacement key. Recover the public SHA-256 fingerprint of the existing **app signing** certificate using `keytool -list -v -keystore <existing-private-keystore>` locally or `apksigner verify --print-certs <trusted-signed-apk>`. Verify it against the original key; never replace the key just to pass CI.
 2. In GitHub Settings → Secrets and variables → Actions → Variables, set `SABADCHIN_SIGNING_CERT_SHA256` to that fingerprint (not a password or private key). Keep the existing CARTWISE signing secrets private. A missing/mismatched fingerprint blocks public release. Do not mark the publication checklist complete without evidence.
 3. Before moving from a debug-signed APK to the publisher-signed release, export lists and confirm restoration. A change of signing certificate may require uninstalling the old build.
 4. Register the package and verify your developer identity via https://developer.android.com/developer-verification. If Play Protect incorrectly warns or blocks the signed APK, use https://support.google.com/googleplay/android-developer/answer/2992033 and https://support.google.com/googleplay/android-developer/contact/protectappeals. Attach the exact warning, APK version/download URL and certificate/file hashes if requested. No guarantee of acceptance; do not ask users to disable protection.
