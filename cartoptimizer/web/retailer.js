@@ -54,7 +54,7 @@
  const cancelButton=document.createElement('button');cancelButton.type='button';cancelButton.id='stop-search';cancelButton.className='secondary';cancelButton.textContent='توقف جست‌وجو';cancelButton.hidden=true;document.querySelector('.run-bar').appendChild(cancelButton);
  const addressButton=document.createElement('button');addressButton.type='button';addressButton.className='secondary';addressButton.textContent='تغییر نشانی';addressButton.hidden=true;progress.querySelector('.choice-search').appendChild(addressButton);
  function setProgress(active){
-  const changed=progress.hidden===active||active&&completionTimer!==null;clearTimeout(completionTimer);completionTimer=null;progress.hidden=!active;
+  const changed=progress.hidden===active||(active&&completionTimer!==null);clearTimeout(completionTimer);completionTimer=null;progress.hidden=!active;
   document.body.classList.toggle('search-running',active);
   document.getElementById('results').hidden=false;document.querySelector('#tab-results > .section-heading').hidden=false;
   for(const id of ['optimize','search-new']){const button=document.getElementById(id);if(button)button.hidden=active;}

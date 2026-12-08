@@ -197,7 +197,7 @@ public class HeaderlessFlowTest {
         new DeliveryChoice(context).rememberJet("ارسال به ونک","35.7|51.4");
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             AtomicReference<WebView> ref=new AtomicReference<>();scenario.onActivity(a->ref.set(planner(a)));WebView main=ref.get();
-            waitFor(main,"Boolean(window.CartwiseSearchProgress && window.CartwiseAuto)");
+            waitFor(main,"document.documentElement.dataset.uiReady==='true' && Boolean(window.CartwiseSearchProgress && window.CartwiseAuto && document.getElementById('search-new'))");
             // Freeze the retailer document before any real prices are read. The test
             // exercises the native Activity handoff, not retailer network availability.
             AtomicReference<WebView> retailerPage=new AtomicReference<>();

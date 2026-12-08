@@ -47,11 +47,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('dialog.search-progress').count(),0);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),50);
+ await page.waitForFunction(()=>document.querySelector('.parallel-tasks li')?.textContent.includes('شیر'));
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,percent:61,tasks:[]}));
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),61);
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,percent:55,tasks:[]}));
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),61,'Progress must not regress when more stores are discovered');
- await page.waitForFunction(()=>document.querySelector('.parallel-tasks li')?.textContent.includes('شیر'));
+ assert.equal(await page.locator('.parallel-tasks li').count(),0,'Completed task rows are removed');
  await page.click('[data-tab=settings]');
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,tasks:[]}));
  assert.equal(await page.locator('#tab-settings').isVisible(),true,'Updates must not force navigation away from the selected tab');
