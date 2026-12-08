@@ -171,6 +171,7 @@ class DesktopService:
                     detail = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
                     self.jobs[key].update(state='error', error=str(exc) if isinstance(exc, ValidationError) else
                                          f'جست‌وجوی سوپرمارکت دیجی‌کالا کامل نشد ({type(exc).__name__}): {detail[:500]}')
+                    self.jobs[key].pop('partial', None)
 
         finally:
             with self.lock:self.closing=False
@@ -263,6 +264,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     entries, pending, aliases, queries = {}, {}, {}, {}
     totals, active_previews = {}, {}
     preview_revision, preview_signature, last_percent, preparation = 0, None, 0, 2
+    preview_dirty, next_preview, preview_products, preview_stores = True, 0, 0, 0
     queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; deadlines = {}; task_states = {}
     for item in items:
         query_key=(item['query'],item.get('department','supermarket'))
@@ -272,7 +274,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         entries[item['id']] = {'id':item['id'], 'products':[], 'error':None}; pending[item['id']] = 1; totals[item['id']] = 1
         await queue.put({**item, 'kind':'global', 'url':HOME+'search/v2/result?'+urlencode({'q':item['query']})})
     def progress(detail):
-        nonlocal preview_revision, preview_signature, last_percent
+        nonlocal preview_revision, preview_signature, last_percent, preview_dirty, next_preview, preview_products, preview_stores
         fractions = {}
         for task in task_states.values():
             if 'item_id' in task:
@@ -282,28 +284,31 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             .4 + .6 * (totals[k] - 1 - n + fractions.get(k, 0)) / (totals[k] - 1))
             for k, n in pending.items())
         last_percent = max(last_percent, min(99, preparation + int((99-preparation)*work/len(items))))
-        partial_rows = {}
-        for key, entry in entries.items():
-            rows = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
-            for item_id, preview in active_previews.values():
-                if item_id == key:
-                    for p in preview.get('products', []):
-                        identity = json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
-                        if len(rows)<1000 or identity in rows: rows[identity]=p
-            partial_rows[key] = {**entry, 'products':list(rows.values())}
-        partial_quotes = list(result['checkout_quotes'])
-        for _, preview in active_previews.values():
-            for quote in preview.get('checkout_quotes', []):
-                if quote not in partial_quotes and len(partial_quotes)<100: partial_quotes.append(quote)
-        snapshot = {**result, 'items':[{**partial_rows[queries[(i['query'],i.get('department','supermarket'))]],'id':i['id']} for i in items],
-                    'checkout_quotes':partial_quotes, 'requested_items':items}
-        signature = json.dumps([snapshot['items'],partial_quotes], sort_keys=True, ensure_ascii=False)
         extra = {}
-        if signature != preview_signature:
-            preview_signature = signature; preview_revision += 1
-            extra['partial'] = {**snapshot, 'revision':preview_revision, 'captured_at':datetime.now(timezone.utc).isoformat()}
-        report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=sum(len(e['products']) for e in partial_rows.values()),
-            stores=len({p.get('store_name') for e in partial_rows.values() for p in e['products'] if p.get('store_name')}),
+        if preview_dirty and time.monotonic() >= next_preview:
+            preview_dirty = False; next_preview = time.monotonic() + .5
+            partial_rows = {}
+            for key, entry in entries.items():
+                rows = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
+                for item_id, preview in active_previews.values():
+                    if item_id == key:
+                        for p in preview.get('products', []):
+                            identity = json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
+                            if len(rows)<1000 or identity in rows: rows[identity]=p
+                partial_rows[key] = {**entry, 'products':list(rows.values())}
+            partial_quotes = list(result['checkout_quotes'])
+            for _, preview in active_previews.values():
+                for quote in preview.get('checkout_quotes', []):
+                    if quote not in partial_quotes and len(partial_quotes)<100: partial_quotes.append(quote)
+            snapshot = {**result, 'items':[{**partial_rows[queries[(i['query'],i.get('department','supermarket'))]],'id':i['id']} for i in items],
+                        'checkout_quotes':partial_quotes, 'requested_items':items}
+            signature = json.dumps([snapshot['items'],partial_quotes], sort_keys=True, ensure_ascii=False)
+            if signature != preview_signature:
+                preview_signature = signature; preview_revision += 1
+                extra['partial'] = {**snapshot, 'revision':preview_revision, 'captured_at':datetime.now(timezone.utc).isoformat()}
+            preview_products = sum(len(e['products']) for e in partial_rows.values())
+            preview_stores = len({p.get('store_name') for e in partial_rows.values() for p in e['products'] if p.get('store_name')})
+        report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=preview_products, stores=preview_stores,
             active_workers=active_tasks,starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
     progress('آماده‌سازی جست‌وجوی کالاها…')
     driver = async_playwright()
@@ -351,7 +356,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         # pages still search independently up to the configured limit.
         startup = asyncio.Semaphore(2)
         async def run_worker(number):
-            nonlocal active_tasks, preparation
+            nonlocal active_tasks, preparation, preview_dirty
             page = None
             try:
                 async with startup:
@@ -404,10 +409,13 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         options = {**task, 'coordinates':coordinates, 'seconds':min(remaining,page_seconds if task['kind']=='store' else item_seconds), 'max_stores':max_stores, 'fee_cache':fee_cache}
                         await page.evaluate('(x)=>CartwiseSearchTask.start(x)', options)
                         until = time.monotonic() + options['seconds'] + 10
+                        version = 0
                         while True:
-                            state = await page.evaluate('()=>window.cartwiseTask')
+                            state = await page.evaluate('(version)=>CartwiseSearchTask.read(version)', version)
+                            version = state.get('preview_revision', 0)
                             task_states[slot].update(products=state.get('products',0),detail=state.get('detail',''),fraction=min(.99,state.get('fraction',0)))
-                            if state.get('preview'): active_previews[slot]=(task['id'],state['preview'])
+                            if state.get('preview'):
+                                active_previews[slot]=(task['id'],state['preview']); preview_dirty=True
                             progress('در حال بررسی کالا · '+task['name']+' · '+state.get('detail',''))
                             if state.get('fatal'): raise ValidationError(state['fatal'])
                             if state.get('done'): break
@@ -432,7 +440,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             pending[task['id']]+=1; totals[task['id']]+=1
                             await queue.put({**task,**child})
                         pending[task['id']]-=1
-                        active_previews.pop(slot,None); task_states[slot]['fraction']=0
+                        active_previews.pop(slot,None); task_states[slot]['fraction']=0; preview_dirty=True
                         progress('بررسی قیمت‌ها انجام شد · '+task['name'])
                     finally:
                         active_tasks -= 1

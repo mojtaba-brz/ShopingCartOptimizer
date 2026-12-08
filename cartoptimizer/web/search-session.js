@@ -49,7 +49,7 @@
    const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
   }
   preview(items,delivery,pending,result,invalidIds=new Set()){
-   const context=JSON.stringify([delivery.shipment_type||'',String(delivery.coordinates||'').split('|').length===2?String(delivery.coordinates).split('|').map(Number):delivery.location||'']);
+   const xy=String(delivery.coordinates||'').split('|'),context=JSON.stringify([delivery.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):delivery.location||'']);
    if(this.context!==context)this.reset(context);
    const running=new Map(pending.map(i=>[i.id,i])),fresh=new Map((result.items||[]).map(row=>[row.id,row]));
    return {...result,...delivery,items:items.map(i=>{

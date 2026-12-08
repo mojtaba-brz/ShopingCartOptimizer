@@ -13,7 +13,7 @@
  }
  root.CartwiseSearchTask={start(options){
   options={...options,department:options.department||'supermarket'};
-  const state={done:false,products:0,stores:0,fraction:.05,detail:'آماده‌سازی صفحه…'};
+  const state={done:false,products:0,stores:0,fraction:.05,preview_revision:0,detail:'آماده‌سازی صفحه…'};
   root.cartwiseTask=state;
   const a=root.CartwiseSearchAdapters,rows=new Map(),shops=new Map(),quotes=[],tasks=[],warnings=[],feeChecks=[];
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
@@ -26,7 +26,7 @@
    const pref=a.preference('read',{}),xy=String(pref.coordinates||'').split('|').map(Number),expected=String(options.coordinates||'').split('|').map(Number);
    if(!pref.configured||xy.length!==2||expected.length!==2||xy.some((x,i)=>!Number.isFinite(x)||!Number.isFinite(expected[i])||Math.abs(x-expected[i])>1e-7))throw Error('location');
   };
-  let scanSteps=0;
+  let scanSteps=0,previewSignature='';
   const collect=()=>{
    check();
    verifyLocation();
@@ -47,7 +47,8 @@
    const q=a.checkout();if(q&&options.kind==='store'&&location.pathname==='/search/shop'&&new URLSearchParams(location.search).get('shopId')===options.shop_id&&q.page_kind!=='cart'){q.page_kind='store';q.store_name=options.store_name;q.store_id=options.shop_id;q.store_type=d.products?.find(p=>p.store_type&&p.store_type!=='unknown')?.store_type||options.store_type||options.department||'unknown';const meta=root.CartwiseCatalog?.find(options.shop_id,options.store_name)||{};Object.assign(q.fields,a.fees?.(document)||{},meta.fee_fields||{});q.unknown_fields=meta.unknown_fee_fields||[];for(const key of q.unknown_fields)delete q.fields[key];if(meta.fee_fields)q.source='digikala-public-store';}
    if(q&&(Object.values(q.fields||{}).some(f=>f&&Number.isSafeInteger(f.value))||q.unknown_fields?.length)&&quotes.length<100){const key=JSON.stringify([q.page_kind,q.fields,q.store_name,q.store_id,q.store_type,q.unknown_fields]);if(!quotes.some(x=>x.key===key))quotes.push({key,quote:q});}
 
-   state.preview={products:[...rows.values()],checkout_quotes:quotes.map(x=>x.quote)};
+   const preview={products:[...rows.values()],checkout_quotes:quotes.map(x=>x.quote)},signature=JSON.stringify(preview);
+   if(signature!==previewSignature){previewSignature=signature;state.preview=preview;state.preview_revision++;}
    state.fraction=Math.max(state.fraction,.35+.50*(1-1/(1+(++scanSteps)/4)));
    state.products=rows.size;state.stores=shops.size;state.detail=options.store_name||'شناسایی کالاها و فروشگاه‌ها';
    return d;
@@ -124,5 +125,5 @@
    }
   })();
   return true;
- }};
+ },read(version){const state=root.cartwiseTask;if(!state||state.done||state.preview_revision!==version)return state;const {preview,...summary}=state;return summary;}};
 })(globalThis);
