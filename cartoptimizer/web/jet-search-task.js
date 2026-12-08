@@ -13,7 +13,7 @@
  }
  root.CartwiseSearchTask={start(options){
   options={...options,department:options.department||'supermarket'};
-  const state={done:false,products:0,stores:0,detail:'آماده‌سازی صفحه…'};
+  const state={done:false,products:0,stores:0,fraction:.05,detail:'آماده‌سازی صفحه…'};
   root.cartwiseTask=state;
   const a=root.CartwiseSearchAdapters,rows=new Map(),shops=new Map(),quotes=[],tasks=[],warnings=[],feeChecks=[];
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
@@ -26,6 +26,7 @@
    const pref=a.preference('read',{}),xy=String(pref.coordinates||'').split('|').map(Number),expected=String(options.coordinates||'').split('|').map(Number);
    if(!pref.configured||xy.length!==2||expected.length!==2||xy.some((x,i)=>!Number.isFinite(x)||!Number.isFinite(expected[i])||Math.abs(x-expected[i])>1e-7))throw Error('location');
   };
+  let scanSteps=0;
   const collect=()=>{
    check();
    verifyLocation();
@@ -46,6 +47,8 @@
    const q=a.checkout();if(q&&options.kind==='store'&&location.pathname==='/search/shop'&&new URLSearchParams(location.search).get('shopId')===options.shop_id&&q.page_kind!=='cart'){q.page_kind='store';q.store_name=options.store_name;q.store_id=options.shop_id;q.store_type=d.products?.find(p=>p.store_type&&p.store_type!=='unknown')?.store_type||options.store_type||options.department||'unknown';const meta=root.CartwiseCatalog?.find(options.shop_id,options.store_name)||{};Object.assign(q.fields,a.fees?.(document)||{},meta.fee_fields||{});q.unknown_fields=meta.unknown_fee_fields||[];for(const key of q.unknown_fields)delete q.fields[key];if(meta.fee_fields)q.source='digikala-public-store';}
    if(q&&(Object.values(q.fields||{}).some(f=>f&&Number.isSafeInteger(f.value))||q.unknown_fields?.length)&&quotes.length<100){const key=JSON.stringify([q.page_kind,q.fields,q.store_name,q.store_id,q.store_type,q.unknown_fields]);if(!quotes.some(x=>x.key===key))quotes.push({key,quote:q});}
 
+   state.preview={products:[...rows.values()],checkout_quotes:quotes.map(x=>x.quote)};
+   state.fraction=Math.max(state.fraction,.35+.50*(1-1/(1+(++scanSteps)/4)));
    state.products=rows.size;state.stores=shops.size;state.detail=options.store_name||'شناسایی کالاها و فروشگاه‌ها';
    return d;
   };
@@ -78,7 +81,7 @@
    try{
     for(let n=0;(!document.querySelector('#root')||(location.pathname==='/user/add-address'&&!document.querySelector('#root input[placeholder]')))&&n<80;n++){check();await sleep(250);}
     if(options.kind==='store'&&!feesFresh()&&deadline-Date.now()>1500){
-     state.detail='بررسی هزینه‌های فروشگاه';
+     state.fraction=.12;state.detail='بررسی هزینه‌های فروشگاه';
      const quoteFees=()=>{
       check();verifyLocation();if(/verify you are human|checking your browser|unusual traffic|captcha/i.test(document.body.innerText.slice(0,2000)))throw Error('challenge');
       const url=new URL(location.href);if(url.searchParams.get('shopId')!==options.shop_id)return;
@@ -87,11 +90,11 @@
       feeChecks.push({store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed:Object.keys(fields).length>0});
       if(quotes.length<100&&(Object.keys(fields).length||unknown.length))quotes.push({quote:{source:meta.fee_fields?'digikala-public-store':'digikala-visible-checkout',page_kind:'store',page_url:url.origin+url.pathname,captured_at:new Date().toISOString(),store_name:options.store_name,store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,fields,unknown_fields:unknown,notices:[]}});
      };
-     await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href);quoteFees();
+     await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href);quoteFees();state.fraction=.25;
 
     }
 
-    await navigate(options.url);await scan();
+    await navigate(options.url);state.fraction=Math.max(state.fraction,.35);await scan();state.fraction=Math.max(state.fraction,.88);
     // The same SPA URL is a no-op. Re-enter through the address route once to
     // request fresh catalogue data, retaining the verified delivery selection.
     if(!rows.size&&deadline-Date.now()>4000){
@@ -100,6 +103,7 @@
      if(rows.size)warnings.splice(0,firstWarnings);
     }
     if(options.kind!=='store')for(const [name,meta] of shops){
+     state.fraction=Math.max(state.fraction,.88+.10*tasks.length/Math.max(1,shops.size));
      if(tasks.some(t=>t.store_name===name||meta.store_id&&t.shop_id===meta.store_id))continue;
      if(tasks.length>=(options.max_stores||40)){warnings.push('سقف بررسی فروشگاه‌ها رسید.');break;}
      await navigate(options.url);scroll(true);await sleep(100);let opened=false;
@@ -116,7 +120,7 @@
     if(e.message==='location'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.':'سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
     else if(e.message!=='cancelled')warnings.push(e.message==='budget'?'بودجهٔ زمانی جست‌وجو تمام شد؛ نتایج بررسی‌شده نمایش داده می‌شوند.':'خواندن بخشی از صفحه کامل نشد.');
    }finally{
-    state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,error:[...new Set(warnings)].join('؛ ')||null};state.done=true;
+    state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,error:[...new Set(warnings)].join('؛ ')||null};state.fraction=1;state.done=true;
    }
   })();
   return true;

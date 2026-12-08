@@ -48,6 +48,10 @@
    saveResults(context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
    const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
   }
+  preview(items,delivery,pending,result){
+   const running=new Set(pending.map(i=>i.id)),fresh=new Map((result.items||[]).map(row=>[row.id,row]));
+   return {...result,...delivery,items:items.map(i=>running.has(i.id)?{...fresh.get(i.id),id:i.id,products:fresh.get(i.id)?.products||[]}:{...this.entries.get(this.key(i))?.row,id:i.id,products:this.entries.get(this.key(i))?.row.products||[]}),checkout_quotes:[...this.quotes,...(result.checkout_quotes||[])]};
+  }
   result(items,delivery,invalidIds=new Set()){
    const keys=new Set(items.map(i=>this.key(i)));for(const k of this.entries.keys())if(!keys.has(k))this.entries.delete(k);
    saveResults(this.context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));

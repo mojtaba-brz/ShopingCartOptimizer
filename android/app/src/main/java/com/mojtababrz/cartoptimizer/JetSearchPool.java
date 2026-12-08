@@ -24,12 +24,13 @@ import java.io.ByteArrayInputStream;
 
 /** Read-only independent pages. No JS bridge, shared mutable navigation or cart actions. */
 final class JetSearchPool {
-    interface Listener {void progress(int completed,int products,int stores,int active,String detail);void complete(JSONArray items,JSONArray quotes,JSONObject resources);void failed(String error);default void tasks(JSONArray tasks){}}
+    interface Listener {void progress(int completed,int products,int stores,int active,String detail);void complete(JSONArray items,JSONArray quotes,JSONObject resources);void failed(String error);default void tasks(JSONArray tasks){}default void estimate(int percent){}default void preview(JSONArray items,JSONArray quotes,JSONObject resources){}}
     interface Factory {WebView create(Activity activity);}
     private final Activity activity;private final ViewGroup parent;private final Listener listener;private final Factory factory;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ArrayDeque<JSONObject> queue=new ArrayDeque<>();private final ArrayList<Worker> workers=new ArrayList<>();
-    private final LinkedHashMap<String,JSONObject> entries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> pending=new LinkedHashMap<>();
+    private final LinkedHashMap<String,JSONObject> entries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> pending=new LinkedHashMap<>(),totals=new LinkedHashMap<>();
+    private int percent=5;private boolean previewDirty=true;
     private final JSONArray quotes=new JSONArray();private final HashSet<String> quoteKeys=new HashSet<>();
     private final JSONArray requested;private final LinkedHashMap<String,String> queries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> weights=new LinkedHashMap<>();private final LinkedHashMap<String,Long> deadlines=new LinkedHashMap<>();
     private final JSONObject resources;private final java.util.function.IntUnaryOperator availableWorkers;private final String coordinates,init,adapters,script;private JSONObject feeCache;private final JSONArray feeChecks=new JSONArray();
@@ -52,7 +53,7 @@ final class JetSearchPool {
         for(int i=0;i<items.length();i++){
             JSONObject item=new JSONObject(items.getJSONObject(i).toString());String id=item.getString("id"),query=item.optString("query",item.getString("name")),queryKey=queryKey(query);
             if(queries.containsKey(queryKey)){String key=queries.get(queryKey);weights.put(key,weights.get(key)+1);continue;}queries.put(queryKey,id);weights.put(id,1);
-            entries.put(id,new JSONObject().put("id",id).put("products",new JSONArray()).put("error",JSONObject.NULL));pending.put(id,1);
+            entries.put(id,new JSONObject().put("id",id).put("products",new JSONArray()).put("error",JSONObject.NULL));pending.put(id,1);totals.put(id,1);
             item.put("kind","global").put("query",query).put("url","https://www.digikalajet.com/search/v2/result?q="+Uri.encode(query));queue.add(item);
         }
     }
@@ -134,7 +135,32 @@ final class JetSearchPool {
         nextCheck=now+2000;handler.postDelayed(this::checkResources,2000);
     }
     private void fail(String message){if(stopped)return;stop();listener.failed(message);}
-    private void report(String detail){userDetail=detail;int completed=0,products=0;HashSet<String> stores=new HashSet<>();for(String id:pending.keySet())if(pending.get(id)==0)completed+=weights.get(id);for(JSONObject e:entries.values()){JSONArray rows=e.optJSONArray("products");products+=rows.length();for(int i=0;i<rows.length();i++){String name=rows.optJSONObject(i).optString("store_name");if(!name.isEmpty())stores.add(name);}}JSONArray tasks=new JSONArray();for(int i=0;i<workers.size();i++){Worker w=workers.get(i);if(w.task!=null)try{tasks.put(new JSONObject().put("id",w.displayId).put("name",w.task.optString("name")).put("store",w.task.optString("store_name")).put("kind",w.task.optString("kind")).put("products",w.products).put("detail",w.detail));}catch(Exception ignored){}}listener.tasks(tasks);listener.progress(completed,products,stores.size(),active,detail);}
+    private void publishPreview(){
+        if(!previewDirty)return;previewDirty=false;
+        try{
+            JSONArray all=new JSONArray(),observed=new JSONArray(quotes.toString());
+            HashSet<String> quoteSet=new HashSet<>();for(int i=0;i<observed.length();i++)quoteSet.add(observed.getJSONObject(i).toString());
+            for(Worker w:workers)if(w.task!=null&&w.preview!=null){JSONArray qs=w.preview.optJSONArray("checkout_quotes");if(qs!=null)for(int i=0;i<qs.length()&&observed.length()<100;i++)if(quoteSet.add(qs.getJSONObject(i).toString()))observed.put(qs.getJSONObject(i));}
+            for(int i=0;i<requested.length();i++){
+                JSONObject item=requested.getJSONObject(i);String id=queries.get(queryKey(item.optString("query",item.getString("name"))));
+                JSONObject entry=new JSONObject(entries.get(id).toString());JSONArray rows=entry.getJSONArray("products");
+                HashSet<String> seen=new HashSet<>();for(int j=0;j<rows.length();j++)seen.add(identity(rows.getJSONObject(j)));
+                for(Worker w:workers)if(w.task!=null&&id.equals(w.task.optString("id"))&&w.preview!=null){
+                    JSONArray fresh=w.preview.optJSONArray("products");if(fresh!=null)for(int j=0;j<fresh.length()&&rows.length()<1000;j++)if(seen.add(identity(fresh.getJSONObject(j))))rows.put(fresh.getJSONObject(j));
+                }
+                all.put(entry.put("id",item.getString("id")));
+            }
+            listener.preview(all,observed,new JSONObject(resources.toString()));
+        }catch(org.json.JSONException ignored){}
+    }
+    private void report(String detail){double work=0;
+        for(String id:pending.keySet()){
+            int n=pending.get(id),total=totals.get(id);double fraction=0;
+            for(Worker w:workers)if(w.task!=null&&id.equals(w.task.optString("id")))fraction+=w.fraction;
+            work+=weights.get(id)*(n==0?1:total==1?.4*Math.min(1,fraction):.4+.6*(total-1-n+fraction)/(total-1));
+        }
+        percent=Math.max(percent,Math.min(99,8+(int)(91*work/requested.length())));
+        listener.estimate(percent);publishPreview();userDetail=detail;int completed=0,products=0;HashSet<String> stores=new HashSet<>();for(String id:pending.keySet())if(pending.get(id)==0)completed+=weights.get(id);for(JSONObject e:entries.values()){JSONArray rows=e.optJSONArray("products");products+=rows.length();for(int i=0;i<rows.length();i++){String name=rows.optJSONObject(i).optString("store_name");if(!name.isEmpty())stores.add(name);}}JSONArray tasks=new JSONArray();for(int i=0;i<workers.size();i++){Worker w=workers.get(i);if(w.task!=null)try{tasks.put(new JSONObject().put("id",w.displayId).put("name",w.task.optString("name")).put("store",w.task.optString("store_name")).put("kind",w.task.optString("kind")).put("products",w.products).put("detail",w.detail));}catch(Exception ignored){}}listener.tasks(tasks);listener.progress(completed,products,stores.size(),active,detail);}
     private void dispatch(){if(stopped)return;retireIdle();ensureWorkers();if(stopped)return;for(Worker w:new ArrayList<>(workers))if(active<resources.optInt("workers",1)&&w.ready&&!w.closed&&w.task==null){while(!queue.isEmpty()){JSONObject task=queue.remove();String id=task.optString("id");if(!deadlines.containsKey(id))deadlines.put(id,System.currentTimeMillis()+120000);if(deadlines.get(id)-System.currentTimeMillis()<1000){try{entries.get(id).put("error","بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.");}catch(Exception ignored){}pending.put(id,pending.get(id)-1);report("بررسی این کالا کامل نشد؛ ادامهٔ بررسی لیست خرید…");if(stopped)return;continue;}w.run(task);if(stopped)return;break;}}if(queue.isEmpty()&&active==0&&pending.values().stream().allMatch(n->n==0)){JSONArray all=new JSONArray();try{for(int i=0;i<requested.length();i++){JSONObject item=requested.getJSONObject(i);String query=item.optString("query",item.getString("name")),queryKey=queryKey(query);all.put(new JSONObject(entries.get(queries.get(queryKey)).toString()).put("id",item.getString("id")));}}catch(Exception e){fail("نتیجهٔ جست‌وجو کامل نشد.");return;}stop();try{resources.put("fee_checks",feeChecks);}catch(Exception ignored){}listener.complete(all,quotes,resources);}}
     private void merge(JSONObject task,JSONObject data)throws Exception{
         JSONObject entry=entries.get(task.getString("id"));JSONArray rows=entry.getJSONArray("products"),fresh=data.optJSONArray("products");
@@ -144,14 +170,14 @@ final class JetSearchPool {
         String warning=data.optString("error","");if(!warning.isEmpty()&&!warning.equals("null"))entry.put("error",entry.isNull("error")?warning:entry.getString("error")+"؛ "+warning);
         JSONArray checks=data.optJSONArray("fee_checks");if(checks!=null)for(int i=0;i<checks.length()&&feeChecks.length()<100;i++)feeChecks.put(checks.optJSONObject(i));
         JSONArray qs=data.optJSONArray("checkout_quotes");if(qs!=null)for(int i=0;i<qs.length()&&quotes.length()<100;i++){JSONObject q=qs.getJSONObject(i);String key=q.optString("store_id")+q.optString("store_name")+q.optString("page_kind")+q.optJSONObject("fields")+q.optJSONArray("unknown_fields");if(quoteKeys.add(key))quotes.put(q);}
-        JSONArray next=data.optJSONArray("store_tasks");if(next!=null)for(int i=0;i<next.length();i++){JSONObject child=next.getJSONObject(i);Uri url=Uri.parse(child.optString("url"));if(!DigikalaActivity.retailer(url)||!"/search/shop".equals(url.getPath())||!task.getString("query").equals(url.getQueryParameter("q")))continue;JSONObject copy=new JSONObject(task.toString());for(java.util.Iterator<String> it=child.keys();it.hasNext();){String key=it.next();copy.put(key,child.get(key));}queue.add(copy);pending.put(task.getString("id"),pending.get(task.getString("id"))+1);}
-        pending.put(task.getString("id"),pending.get(task.getString("id"))-1);
+        JSONArray next=data.optJSONArray("store_tasks");if(next!=null)for(int i=0;i<next.length();i++){JSONObject child=next.getJSONObject(i);Uri url=Uri.parse(child.optString("url"));if(!DigikalaActivity.retailer(url)||!"/search/shop".equals(url.getPath())||!task.getString("query").equals(url.getQueryParameter("q")))continue;JSONObject copy=new JSONObject(task.toString());for(java.util.Iterator<String> it=child.keys();it.hasNext();){String key=it.next();copy.put(key,child.get(key));}queue.add(copy);pending.put(task.getString("id"),pending.get(task.getString("id"))+1);totals.put(task.getString("id"),totals.get(task.getString("id"))+1);}
+        pending.put(task.getString("id"),pending.get(task.getString("id"))-1);previewDirty=true;
     }
     private String identity(JSONObject p){return p.optString("store_type")+'|'+p.optString("title")+'|'+p.optString("store_name")+'|'+p.optString("store_id")+'|'+p.optLong("regular_price")+'|'+p.optLong("promo_price");}
     private long workerSequence;
     private final class Worker {
         final long displayId=++workerSequence;
-        final WebView web=factory.create(activity);JSONObject task;boolean ready,loaded,closed,bootstrapped;long started;int products;String detail="در حال دریافت";androidx.webkit.ScriptHandler initHandler;
+        final WebView web=factory.create(activity);JSONObject task;boolean ready,loaded,closed,bootstrapped;long started;int products;double fraction;JSONObject preview;String previewSignature="";String detail="در حال دریافت";androidx.webkit.ScriptHandler initHandler;
         void close(){if(closed)return;closed=true;/* Destroy also releases document-start scripts. A dead renderer must not receive stopLoading or script commands. */if(web.getParent() instanceof ViewGroup)((ViewGroup)web.getParent()).removeView(web);web.destroy();}
         void open(){
             web.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);web.getSettings().setJavaScriptEnabled(true);web.getSettings().setDomStorageEnabled(true);web.getSettings().setLoadsImagesAutomatically(false);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -200,7 +226,7 @@ final class JetSearchPool {
             if(workers.size()<=1){fail(error);return;}
             close();workers.remove(this);reduceWorkers(Math.max(1,workers.size()));dispatch();
         }
-        void run(JSONObject value){task=value;active++;products=0;detail="";started=System.currentTimeMillis();try{JSONObject options=new JSONObject(value.toString()).put("coordinates",coordinates).put("seconds",Math.min((deadlines.get(value.optString("id"))-System.currentTimeMillis())/1000.0,value.optString("kind").equals("store")?20:30)).put("max_stores",40).put("fee_cache",feeCache);web.evaluateJavascript("CartwiseSearchTask.start("+options+")",ignored->{if(!stopped&&!closed)handler.postDelayed(this::poll,350);});}catch(Exception e){fail("شروع جست‌وجو ناموفق بود.");}}
-        void poll(){if(stopped||closed||task==null)return;if(System.currentTimeMillis()-started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}web.evaluateJavascript("window.cartwiseTask",raw->{if(stopped||closed||task==null)return;try{JSONObject state=new JSONObject(raw);if(state.has("fatal")){fail(state.getString("fatal"));return;}int found=state.optInt("products");String phase=state.optString("detail");boolean changed=found!=products||!phase.equals(detail);products=found;detail=phase;report(changed?AppLanguage.text(activity,"در حال بررسی کالا")+" · "+task.getString("name")+" · "+AppLanguage.text(activity,phase)+(found>0?" · "+AppLanguage.number(activity,found)+AppLanguage.text(activity," گزینه پیدا شد"):""):userDetail);if(stopped||closed)return;if(state.optBoolean("done")){merge(task,state.getJSONObject("result"));task=null;active--;dispatch();}else handler.postDelayed(this::poll,350);}catch(Exception e){fail("خواندن نتیجهٔ جست‌وجوی کالاها ناموفق بود.");}});}
+        void run(JSONObject value){task=value;active++;products=0;fraction=.05;preview=null;previewSignature="";detail="";started=System.currentTimeMillis();try{JSONObject options=new JSONObject(value.toString()).put("coordinates",coordinates).put("seconds",Math.min((deadlines.get(value.optString("id"))-System.currentTimeMillis())/1000.0,value.optString("kind").equals("store")?20:30)).put("max_stores",40).put("fee_cache",feeCache);web.evaluateJavascript("CartwiseSearchTask.start("+options+")",ignored->{if(!stopped&&!closed)handler.postDelayed(this::poll,350);});}catch(Exception e){fail("شروع جست‌وجو ناموفق بود.");}}
+        void poll(){if(stopped||closed||task==null)return;if(System.currentTimeMillis()-started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}web.evaluateJavascript("window.cartwiseTask",raw->{if(stopped||closed||task==null)return;try{JSONObject state=new JSONObject(raw);if(state.has("fatal")){fail(state.getString("fatal"));return;}fraction=Math.min(.99,state.optDouble("fraction",0));JSONObject snapshot=state.optJSONObject("preview");if(snapshot!=null&&!snapshot.toString().equals(previewSignature)){preview=snapshot;previewSignature=snapshot.toString();previewDirty=true;}int found=state.optInt("products");String phase=state.optString("detail");boolean changed=found!=products||!phase.equals(detail);products=found;detail=phase;report(changed?AppLanguage.text(activity,"در حال بررسی کالا")+" · "+task.getString("name")+" · "+AppLanguage.text(activity,phase)+(found>0?" · "+AppLanguage.number(activity,found)+AppLanguage.text(activity," گزینه پیدا شد"):""):userDetail);if(stopped||closed)return;if(state.optBoolean("done")){merge(task,state.getJSONObject("result"));task=null;preview=null;active--;report(userDetail);if(!stopped)dispatch();}else handler.postDelayed(this::poll,350);}catch(Exception e){fail("خواندن نتیجهٔ جست‌وجوی کالاها ناموفق بود.");}});}
     }
 }

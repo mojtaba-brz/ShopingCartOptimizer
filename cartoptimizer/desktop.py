@@ -161,7 +161,7 @@ class DesktopService:
         try:
             options={'fee_cache':fee_cache} if isinstance(fee_cache,dict) else {}
             result = self.runner(items, location, report, **options)
-            report(result=result, state='done', completed=len(items), detail='مقایسه آماده است.')
+            report(result=result, state='done', percent=100, completed=len(items), detail='مقایسه آماده است.')
         except InterruptedError:
             pass
         except Exception as exc:
@@ -174,11 +174,14 @@ class DesktopService:
         finally:
             with self.lock:self.closing=False
 
-    def status(self, key):
+    def status(self, key, revision=None):
         with self.lock:
             if key not in self.jobs:
                 raise ValidationError('جست‌وجو پیدا نشد؛ دوباره شروع کنید.')
-            return dict(self.jobs[key])
+            job = dict(self.jobs[key])
+            if str(job.get('partial', {}).get('revision')) == revision:
+                job.pop('partial', None)
+            return job
 
     def cancel(self, key):
         if not isinstance(key, str) or len(key) != 32:
@@ -256,16 +259,48 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     result = {'source':'digikala-automatic', 'location':saved['location'], 'shipment_type':'on_demand','coordinates':coordinates,
         'items':[], 'checkout_quotes':[], 'fee_checks':[], 'resources':budget}
     entries, pending, aliases, queries = {}, {}, {}, {}
+    totals, active_previews = {}, {}
+    preview_revision, preview_signature, last_percent, preparation = 0, None, 0, 2
     queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; deadlines = {}; task_states = {}
     for item in items:
         query_key=(item['query'],item.get('department','supermarket'))
         if query_key in queries:
             aliases[queries[query_key]].append(item['id']); continue
         queries[query_key] = item['id']; aliases[item['id']] = [item['id']]
-        entries[item['id']] = {'id':item['id'], 'products':[], 'error':None}; pending[item['id']] = 1
+        entries[item['id']] = {'id':item['id'], 'products':[], 'error':None}; pending[item['id']] = 1; totals[item['id']] = 1
         await queue.put({**item, 'kind':'global', 'url':HOME+'search/v2/result?'+urlencode({'q':item['query']})})
     def progress(detail):
-        report(completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=sum(len(e['products']) for e in entries.values()),
+        nonlocal preview_revision, preview_signature, last_percent
+        fractions = {}
+        for task in task_states.values():
+            if 'item_id' in task:
+                fractions[task['item_id']] = fractions.get(task['item_id'], 0) + task.get('fraction', 0)
+        work = sum(len(aliases[k]) * (1 if n == 0 else
+            .4 * min(1, fractions.get(k, 0)) if totals[k] == 1 else
+            .4 + .6 * (totals[k] - 1 - n + fractions.get(k, 0)) / (totals[k] - 1))
+            for k, n in pending.items())
+        last_percent = max(last_percent, min(99, preparation + int((99-preparation)*work/len(items))))
+        partial_rows = {}
+        for key, entry in entries.items():
+            rows = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
+            for item_id, preview in active_previews.values():
+                if item_id == key:
+                    for p in preview.get('products', []):
+                        identity = json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
+                        if len(rows)<1000 or identity in rows: rows[identity]=p
+            partial_rows[key] = {**entry, 'products':list(rows.values())}
+        partial_quotes = list(result['checkout_quotes'])
+        for _, preview in active_previews.values():
+            for quote in preview.get('checkout_quotes', []):
+                if quote not in partial_quotes and len(partial_quotes)<100: partial_quotes.append(quote)
+        snapshot = {**result, 'items':[{**partial_rows[queries[(i['query'],i.get('department','supermarket'))]],'id':i['id']} for i in items],
+                    'checkout_quotes':partial_quotes, 'requested_items':items}
+        signature = json.dumps([snapshot['items'],partial_quotes], sort_keys=True, ensure_ascii=False)
+        extra = {}
+        if signature != preview_signature:
+            preview_signature = signature; preview_revision += 1
+            extra['partial'] = {**snapshot, 'revision':preview_revision, 'captured_at':datetime.now(timezone.utc).isoformat()}
+        report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=sum(len(e['products']) for e in entries.values()),
             stores=len({p.get('store_name') for e in entries.values() for p in e['products'] if p.get('store_name')}),
             active_workers=active_tasks,starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
     progress('آماده‌سازی جست‌وجوی کالاها…')
@@ -279,7 +314,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     async with AsyncExitStack() as cleanup:
         cleanup.push_async_callback(engine.stop)
         browser = None
-        progress('در حال آماده‌سازی جست‌وجوی لیست خرید…')
+        preparation=3; progress('در حال آماده‌سازی جست‌وجوی لیست خرید…')
         for candidate in ([channel] if channel else ['chrome', 'msedge', None]):
             try:
                 browser = await engine.chromium.launch(headless=True, timeout=15000, **({'channel':candidate} if candidate else {}), **(browser_options or {})); break
@@ -288,7 +323,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             raise ValidationError('مرورگر جست‌وجو در دسترس نیست. Chrome یا Edge نصب کنید، یا اجرا کنید: py -m playwright install chromium')
         cleanup.push_async_callback(browser.close)
         context = await asyncio.wait_for(browser.new_context(geolocation={k:location[k] for k in ('latitude','longitude')}), timeout=15)
-        progress('در حال بررسی موقعیت تحویل و فروشگاه‌ها…')
+        preparation=5; progress('در حال بررسی موقعیت تحویل و فروشگاه‌ها…')
         await context.grant_permissions(['geolocation'], origin=HOME)
         await context.add_init_script(script=metadata_script+f'({sources["preference"]})("restore",{json.dumps(saved,ensure_ascii=False)})')
         async def lightweight(route):
@@ -314,7 +349,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         # pages still search independently up to the configured limit.
         startup = asyncio.Semaphore(2)
         async def run_worker(number):
-            nonlocal active_tasks
+            nonlocal active_tasks, preparation
             page = None
             try:
                 async with startup:
@@ -345,7 +380,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             if attempt:
                                 raise ValidationError('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '+str(exc).splitlines()[0][:400]) from exc
                 task_states.pop(f'boot-{number}', None)
-                progress('صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.')
+                preparation=8; progress('صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.')
                 while number < budget['workers']:
                     try:
                         task = await asyncio.wait_for(queue.get(), timeout=1)
@@ -354,13 +389,14 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                     if number >= budget['workers']:
                         queue.put_nowait(task); queue.task_done(); break
                     active_tasks += 1
-                    slot=str(id(page)); task_states[slot]={'id':slot,'name':task['name'],'store':task.get('store_name',''),'kind':task['kind'],'products':0,'detail':'در حال دریافت'}
+                    slot=str(id(page)); task_states[slot]={'id':slot,'name':task['name'],'store':task.get('store_name',''),'kind':task['kind'],'item_id':task['id'],'fraction':.05,'products':0,'detail':'در حال دریافت'}
                     try:
                         deadlines.setdefault(task['id'], time.monotonic()+120)
                         remaining = deadlines[task['id']]-time.monotonic()
                         if remaining < 1:
                             entries[task['id']]['error']='بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.'
                             pending[task['id']]-=1
+                            task_states[slot]['fraction']=0
                             progress('بررسی این کالا کامل نشد · '+task['name'])
                             continue
                         options = {**task, 'coordinates':coordinates, 'seconds':min(remaining,page_seconds if task['kind']=='store' else item_seconds), 'max_stores':max_stores, 'fee_cache':fee_cache}
@@ -368,7 +404,8 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         until = time.monotonic() + options['seconds'] + 10
                         while True:
                             state = await page.evaluate('()=>window.cartwiseTask')
-                            task_states[slot].update(products=state.get('products',0),detail=state.get('detail',''))
+                            task_states[slot].update(products=state.get('products',0),detail=state.get('detail',''),fraction=min(.99,state.get('fraction',0)))
+                            if state.get('preview'): active_previews[slot]=(task['id'],state['preview'])
                             progress('در حال بررسی کالا · '+task['name']+' · '+state.get('detail',''))
                             if state.get('fatal'): raise ValidationError(state['fatal'])
                             if state.get('done'): break
@@ -390,13 +427,14 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         for child in data.get('store_tasks',[]):
                             u=urlsplit(child['url']); params=parse_qs(u.query)
                             if u.scheme!='https' or u.hostname!='www.digikalajet.com' or u.path!='/search/shop' or params.get('q')!=[task['query']]: continue
-                            pending[task['id']]+=1
+                            pending[task['id']]+=1; totals[task['id']]+=1
                             await queue.put({**task,**child})
                         pending[task['id']]-=1
+                        active_previews.pop(slot,None); task_states[slot]['fraction']=0
                         progress('بررسی قیمت‌ها انجام شد · '+task['name'])
                     finally:
                         active_tasks -= 1
-                        task_states.pop(slot,None)
+                        task_states.pop(slot,None); active_previews.pop(slot,None)
                         queue.task_done()
             finally:
                 task_states.pop(f'boot-{number}', None)
