@@ -158,6 +158,7 @@ class DesktopService:
                 if self.jobs.get(key, {}).get('state') != 'running':
                     raise InterruptedError()
                 self.jobs[key].update(fields)
+                if fields.get('state') == 'done': self.jobs[key].pop('partial', None)
         try:
             options={'fee_cache':fee_cache} if isinstance(fee_cache,dict) else {}
             result = self.runner(items, location, report, **options)
@@ -190,6 +191,7 @@ class DesktopService:
             if key in self.jobs and self.jobs[key]['state'] == 'running':
                 self.closing=True
                 self.jobs[key].update(state='cancelled', detail='جست‌وجو متوقف شد.')
+                self.jobs[key].pop('partial', None)
         return {'cancelled': True}
 
     def clear(self):
@@ -300,8 +302,8 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         if signature != preview_signature:
             preview_signature = signature; preview_revision += 1
             extra['partial'] = {**snapshot, 'revision':preview_revision, 'captured_at':datetime.now(timezone.utc).isoformat()}
-        report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=sum(len(e['products']) for e in entries.values()),
-            stores=len({p.get('store_name') for e in entries.values() for p in e['products'] if p.get('store_name')}),
+        report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=sum(len(e['products']) for e in partial_rows.values()),
+            stores=len({p.get('store_name') for e in partial_rows.values() for p in e['products'] if p.get('store_name')}),
             active_workers=active_tasks,starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
     progress('آماده‌سازی جست‌وجوی کالاها…')
     driver = async_playwright()

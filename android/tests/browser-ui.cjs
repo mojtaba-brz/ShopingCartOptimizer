@@ -43,10 +43,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.equal(await page.locator('#stop-search').isVisible(),true);
  }
  await page.evaluate(()=>{CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);});
- assert.equal(await page.locator('#results').isVisible(),false);
+ assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('dialog.search-progress').count(),0);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),50);
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,percent:61,tasks:[]}));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),61);
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,percent:55,tasks:[]}));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),61,'Progress must not regress when more stores are discovered');
  await page.waitForFunction(()=>document.querySelector('.parallel-tasks li')?.textContent.includes('شیر'));
  await page.click('[data-tab=settings]');
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,tasks:[]}));
@@ -292,9 +296,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const image_url='https://dkstatics-public.digikala.com/digikala-products/fixture.jpg';
  const offer=(title,regular_price,store_name,extra={})=>({title,regular_price,promo_price:null,store_name,store_id:store_name,image_url,...extra});
  const products=[offer('شیر کم چرب ۱ لیتر',700000,'سروش'),offer('شیر کم چرب ۱٫۵ لیتر',1200000,'بهار',{promo_price:900000,amazing:true}),offer('شیر کم چرب ۱٫۵ لیتر',990000,'باغ'),...Array.from({length:65},(_,i)=>offer('شیر کم چرب ۱ لیتر',1000000+i*10000,'فروشگاه '+i))];
+ // A live snapshot is visible while the job remains running; no provisional catalogue cache.
+ const partial={source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[],captured_at:new Date().toISOString(),items:[{id:'milk',products:[products[0]]},{id:'rice',products:[]}]};
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:22,partial:{...data,revision:1,requested_items:window.__autoSearchCalls.at(-1)}}),partial);
+ await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
+ assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
+ await page.locator('[data-change-item="milk"]').click();
+ await page.locator('#choice-query').fill('سروش');
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:29,partial:{...data,revision:2,requested_items:window.__autoSearchCalls.at(-1)}}),{...partial,items:[{id:'milk',products:[products[0],offer('شیر کم چرب ۱ لیتر',600000,'سروش دوم')]},{id:'rice',products:[]}]});
+ await page.waitForFunction(()=>document.querySelectorAll('#choice-list .offer-option').length===2);
+ assert.equal(await page.locator('#choice-query').inputValue(),'سروش');
+ await page.locator('[data-close-choice]').click();
  const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
  await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
- await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2);
+ await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
  await page.locator('[data-proposal-mode=best]').click();
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
  const result=await page.locator('#results').innerText();assert.match(result,/۱۷۵٬۰۰۰/);assert.match(result,/قیمت کالا تغییر/);assert.match(result,/بهار/);assert.match(result,/شگفت‌انگیز/);assert.match(result,/۱۲۰٬۰۰۰/);

@@ -3202,6 +3202,36 @@
       "ku": "Lêgerîna firoşgehan",
       "az-Arab": "ماقازالاری آختاریر",
       "fa": "جستجوی فروشگاه‌ها"
+    },
+    "نتایج موقت به محض یافتن کالاها نمایش داده می‌شوند.": {
+      "en": "Provisional results appear as products are found.",
+      "ckb": "ئەنجامە کاتییەکان بە دۆزینەوەی کاڵاکان پیشان دەدرێن.",
+      "ku": "Encamên demkî dema berhem bên dîtin xuya dibin.",
+      "az-Arab": "ماللار تاپیلدیقجا موقت نتیجه‌لر گؤستریله‌جک."
+    },
+    "نتیجه موقت · جست‌وجو ادامه دارد و کالاها، هزینه‌ها و سبد پیشنهادی به‌روزرسانی می‌شوند.": {
+      "en": "Provisional result · Search continues; products, fees and the proposed basket will be updated.",
+      "ckb": "ئەنجامی کاتی · گەڕان بەردەوامە و کاڵا، تێچوو و سەبەتەی پێشنیارکراو نوێ دەکرێنەوە.",
+      "ku": "Encama demkî · Lêgerîn berdewam e; berhem, mesref û selika pêşniyarkirî tên nûkirin.",
+      "az-Arab": "موقت نتیجه · آختاریش داوام ائدیر؛ ماللار، خرج‌لر و پیشنهادی سبد گونجلله‌نیر."
+    },
+    "جست‌وجوی این قلم هنوز ادامه دارد.": {
+      "en": "Search for this item is still in progress.",
+      "ckb": "گەڕان بۆ ئەم کاڵایە هێشتا بەردەوامە.",
+      "ku": "Lêgerîna vê berhemê hêj berdewam e.",
+      "az-Arab": "بو مالین آختاریشی هله داوام ائدیر."
+    },
+    "جست‌وجو کامل نشد. برای دریافت نتایج تازه دوباره جست‌وجو کنید.": {
+      "en": "Search did not finish. Search again for fresh results.",
+      "ckb": "گەڕان تەواو نەبوو. بۆ ئەنجامی نوێ دووبارە بگەڕێ.",
+      "ku": "Lêgerîn bi dawî nebû. Ji bo encamên nû dîsa bigere.",
+      "az-Arab": "آختاریش تاماملانمادی. یئنی نتیجه‌لر اوچون یئنه آختارین."
+    },
+    "نمایش نتایج موقت کامل نشد.": {
+      "en": "Could not display provisional results.",
+      "ckb": "پیشاندانی ئەنجامە کاتییەکان تەواو نەبوو.",
+      "ku": "Encamên demkî nehatin nîşandan.",
+      "az-Arab": "موقت نتیجه‌لر گؤستریله بیلمه‌دی."
     }
   },
   "guide": {

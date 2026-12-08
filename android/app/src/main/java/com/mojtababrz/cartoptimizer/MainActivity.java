@@ -333,7 +333,7 @@ public final class MainActivity extends BackNavigationActivity {
             JSONObject preview=status.optJSONObject("partial");if(preview==lastInlinePreview)status.remove("partial");else lastInlinePreview=preview;
             webView.evaluateJavascript("window.CartwiseSearchProgress?.nativeStatus("+status+")",null);
         }else if(status==null&&inlineProgressSeen&&plannerReady&&webView!=null&&!searchInProgress()){
-            inlineProgressSeen=false;
+            inlineProgressSeen=false;lastInlinePreview=null;
             if(!SearchResult.hasPending(this)&&!deliveringPendingSearchResult)
                 webView.evaluateJavascript("window.dispatchEvent(new Event('cartwise:auto-cancelled'));",null);
         }
