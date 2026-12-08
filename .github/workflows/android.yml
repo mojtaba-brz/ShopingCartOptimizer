@@ -78,6 +78,8 @@ jobs:
       - name: Build installable APK and test APK
         working-directory: android
         run: gradle --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease lintRelease
+      - name: Check final release manifest and permissions (unsigned candidate)
+        run: python release/security-gate.py android/app/build/outputs/apk/release/app-release-unsigned.apk --unsigned
       - name: Verify APK signature and label output
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk

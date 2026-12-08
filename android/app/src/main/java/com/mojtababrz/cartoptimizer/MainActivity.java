@@ -66,6 +66,8 @@ public final class MainActivity extends BackNavigationActivity {
         if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
         FrameLayout frame = new FrameLayout(this);plannerFrame=frame;frame.setLayoutDirection(AppLanguage.direction(this));
         frame.setBackgroundColor(AppAppearance.paper(this));
+        WebView.setWebContentsDebuggingEnabled(false);
+        android.webkit.GeolocationPermissions.getInstance().clearAll();
         webView = new WebView(this);webView.setBackgroundColor(getColor(R.color.sabadchin_logo_background));
         frame.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
@@ -81,6 +83,7 @@ public final class MainActivity extends BackNavigationActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setGeolocationEnabled(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         // File-URL cross-origin access defaults to false for target SDK >= 17.
@@ -128,6 +131,8 @@ public final class MainActivity extends BackNavigationActivity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request){request.deny();}
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,android.webkit.GeolocationPermissions.Callback callback){callback.invoke(origin,false,false);}
             @Override public boolean onJsConfirm(WebView view, String url, String text, JsResult result) {
                 AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setMessage(text)
                     .setPositiveButton(AppLanguage.text(MainActivity.this,"ادامه"), (d, w) -> result.confirm())

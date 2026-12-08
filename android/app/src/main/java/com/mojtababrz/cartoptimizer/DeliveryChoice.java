@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 /** Only a user-confirmed short address label, catalog coordinates and delivery mode; no credentials. */
 final class DeliveryChoice {
     private final SharedPreferences prefs;
-    DeliveryChoice(Context context) {prefs=context.getSharedPreferences("digikala-delivery",Context.MODE_PRIVATE);}
+    DeliveryChoice(Context context) {prefs=context.getSharedPreferences("digikala-delivery",Context.MODE_PRIVATE);if(prefs.contains("gps-approved"))prefs.edit().remove("gps-approved").apply();}
     static String label(String value) {return value==null?"":java.text.Normalizer.normalize(value,java.text.Normalizer.Form.NFKC).replace('ي','ی').replace('ك','ک').replaceAll("[\\u200e\\u200f\\u202a-\\u202e\\u2066-\\u2069]","").replaceAll("[\\u200c\\s]+"," ").trim();}
     static boolean usableLabel(String value){String s=label(value).replaceFirst("^ارسال\\s*به\\s*","");return !s.isEmpty()&&s.length()<=300&&!s.matches("آدرس انتخابی|انتخاب آدرس|انتخاب موقعیت|آدرس تحویل|موقعیت انتخابی");}
     boolean matches(String location,String mode) {
@@ -50,6 +50,4 @@ final class DeliveryChoice {
     }
     void clear() {prefs.edit().clear().apply();}
     String mode() {return prefs.getString("mode","");}
-    boolean locationApproved() {return prefs.getBoolean("gps-approved",false);}
-    void approveLocation() {prefs.edit().putBoolean("gps-approved",true).apply();}
 }

@@ -56,9 +56,69 @@ jobs:
           name: Sabadchin-Windows-EXE
           path: dist/*.exe
           retention-days: 90
+  android-release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+      - uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: '11076708'
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
+      - name: Restore existing publisher key (no debug fallback)
+        env:
+          KEY_BASE64: ${{ secrets.CARTWISE_KEYSTORE_BASE64 }}
+          SABADCHIN_SIGNING_CERT_SHA256: ${{ vars.SABADCHIN_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$KEY_BASE64"
+          test -n "$SABADCHIN_SIGNING_CERT_SHA256"
+          umask 077
+          printf '%s' "$KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/sabadchin.jks"
+      - name: Build signed release
+        working-directory: android
+        env:
+          CARTWISE_KEYSTORE_PATH: ${{ runner.temp }}/sabadchin.jks
+          CARTWISE_KEYSTORE_PASSWORD: ${{ secrets.CARTWISE_KEYSTORE_PASSWORD }}
+          CARTWISE_KEY_PASSWORD: ${{ secrets.CARTWISE_KEY_PASSWORD }}
+          CARTWISE_KEY_ALIAS: ${{ secrets.CARTWISE_KEY_ALIAS }}
+        run: gradle --no-daemon assembleRelease lintRelease
+      - name: Verify signed APK before distribution
+        env:
+          SABADCHIN_SIGNING_CERT_SHA256: ${{ vars.SABADCHIN_SIGNING_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          apk=android/app/build/outputs/apk/release/app-release.apk
+          python release/security-gate.py "$apk"
+          python release/verify-release.py "$apk"
+          mkdir -p signed-direct
+          cp "$apk" signed-direct/app-release.apk
+          (cd signed-direct && sha256sum app-release.apk > SHA256SUMS.txt)
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sabadchin.jks"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sabadchin-Signed-Direct-APK
+          path: signed-direct/*
+          retention-days: 30
   publish:
     if: github.ref == 'refs/heads/main'
-    needs: windows
+    needs: [windows, android-release]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -72,6 +132,10 @@ jobs:
         with:
           name: Sabadchin-Windows-EXE
           path: release-assets
+      - uses: actions/download-artifact@v4
+        with:
+          name: Sabadchin-Signed-Direct-APK
+          path: signed-direct
       - name: Prepare and publish both downloads
         env:
           GH_TOKEN: ${{ github.token }}
@@ -103,13 +167,9 @@ jobs:
             sleep 30
           done
           test -n "$ANDROID_RUN"
-          artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ANDROID_RUN/artifacts" --jq '.artifacts[] | select(.name == "Cartwise-Android-APK" and .expired == false) | .id')
-          test -n "$artifact"
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > android.zip
-          unzip -q android.zip -d android-download
-          cp "android-download/Cartwise-Android-$version-debug.apk" "release-assets/Sabadchin-Android-$version.apk"
-          (cd android-download && sha256sum --check SHA256SUMS.txt)
-          cmp "android-download/Cartwise-Android-$version-debug.apk" "release-assets/Sabadchin-Android-$version.apk"
+          (cd signed-direct && sha256sum --check SHA256SUMS.txt)
+          cp signed-direct/app-release.apk "release-assets/Sabadchin-Android-$version.apk"
+          cmp signed-direct/app-release.apk "release-assets/Sabadchin-Android-$version.apk"
           python3 release/verify-release.py "release-assets/Sabadchin-Android-$version.apk"
           (cd release-assets && sha256sum *.apk *.exe > SHA256SUMS.txt)
           cat > release-notes.md <<'NOTES'
@@ -120,7 +180,7 @@ jobs:
           - انتخاب کالا بر اساس قیمت واحد و مقایسه سبدها با احتساب ارسال، خدمات و دیگر هزینه‌های مشاهده‌شده.
           - حفظ نشانی، لیست خرید، محدودیت تعداد و سهمیه تخفیف؛ هزینه‌های نامعلوم قطعی فرض نمی‌شوند.
 
-          این فایل APK امضای آزمایشی دارد؛ تأیید کامل داده‌های زنده و هزینه‌های حساب به بررسی روی دستگاه نیاز دارد. ویندوز به Chrome یا Edge نیاز دارد. APK امضای آزمایشی دارد و ممکن است روی نسخه قبلی نصب نشود؛ قبل از حذف نسخه قبلی پشتیبان بگیرید. EXE امضای ناشر ندارد. این خروجی‌ها نسخه رسمی بازار یا Google Play نیستند.
+          این APK نسخه Release با امضای ثابت ناشر است. تأیید کامل داده‌های زنده و هزینه‌های حساب به بررسی روی دستگاه نیاز دارد. نسخهٔ آزمایشی قدیمی ممکن است به علت تفاوت امضا به‌روزرسانی مستقیم نشود؛ پیش از حذف آن پشتیبان بگیرید. ویندوز به Chrome یا Edge نیاز دارد و EXE امضای ناشر ندارد. این خروجی‌ها به معنی تأیید بازار یا Google Play نیستند.
           NOTES
           existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)
           if [ -n "$existing_tag" ]; then test "$existing_tag" = "$GITHUB_SHA"; fi

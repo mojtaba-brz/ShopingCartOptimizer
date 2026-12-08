@@ -30,7 +30,7 @@ The pricing engine and manually imported snapshots can run without the `live` ex
 ## Automatic shopping
 
 1. Enter goods and required amounts, such as شیر ۱ لیتر or برنج ۲ کیلوگرم.
-2. Choose a delivery point by searching city/street. Jet's coverage is checked before saving it on that device. GPS is optional. The isolated automated Jet session receives the delivery point you selected; this does not read the physical device location.
+2. Choose a delivery point by searching city/street. Jet's coverage is checked before saving it on that device. The Android app never requests device location permission. The isolated automated Jet session receives the delivery point you selected; this does not read the physical device location.
 3. Run **جست‌وجوی کل لیست**. Progress reports completed list items, products and stores. The retrieval browser stays hidden and does not use your personal browser profile.
 4. Review quantities and change a choice if needed. Options are sorted by comparable kg/litre/item price, with package totals kept separate. Saving/changing a list never requires entering offers for automatic search.
 
@@ -97,7 +97,7 @@ Do not duplicate the same inventory or account-wide promotion under different of
 py -m unittest discover -s tests -v
 ```
 
-`cartoptimizer/release.json` is the version authority for Python, Gradle and the web version label. Shared `live.js` and `auto-ui.js` consume the `CartwiseRetailer` contract, backed by Android's native bridge or the desktop HTTP worker. Native file/GPS APIs remain platform-specific. The tests require version wiring and common-provider use to remain aligned.
+`cartoptimizer/release.json` is the version authority for Python, Gradle and the web version label. Shared `live.js` and `auto-ui.js` consume the `CartwiseRetailer` contract, backed by Android's native bridge or the desktop HTTP worker. Native file APIs remain platform-specific. The tests require version wiring and common-provider use to remain aligned.
 
 CI runs Python on Windows/Ubuntu with Python 3.10, 3.12 and 3.13, desktop and Android UI integration checks, and the Python collector against offline HTTPS retailer fixtures. Live service availability and fixture coverage are separate: successful fixture tests are not a claim of live, account-specific checkout validation. Retailer challenges stop collection; there is no challenge bypass.
 

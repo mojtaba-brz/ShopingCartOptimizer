@@ -66,7 +66,12 @@ public class LocationPickerFlowTest {
             for(int i=0;i<150&&s.getState()!=Lifecycle.State.DESTROYED;i++)Thread.sleep(100);
             assertEquals(Lifecycle.State.DESTROYED,s.getState());assertEquals(Activity.RESULT_OK,s.getResult().getResultCode());
             JSONObject data=new JSONObject(s.getResult().getResultData().getStringExtra("live_data"));assertEquals("ارسال به تهران، میدان ونک",data.getString("location"));assertEquals("35.75|51.4",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());assertTrue("Retailer document must hydrate the selected address: "+hydrated.get(),hydrated.get().contains("میدان ونک"));
-            assertFalse("A delivery-point choice must not approve physical GPS",new DeliveryChoice(ApplicationProvider.getApplicationContext()).locationApproved());
+            android.content.Context context=ApplicationProvider.getApplicationContext();
+            String[] declared;
+            try {declared=context.getPackageManager().getPackageInfo(context.getPackageName(),android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;}
+            catch(android.content.pm.PackageManager.NameNotFoundException e){throw new AssertionError(e);}
+            assertFalse("Physical GPS permission must not be declared",java.util.Arrays.asList(declared).contains("android.permission.ACCESS_FINE_LOCATION"));
+            assertFalse("Approximate location permission must not be declared",java.util.Arrays.asList(declared).contains("android.permission.ACCESS_COARSE_LOCATION"));
         }
     }
     @Test public void lateSearchCannotReplaceNewResultsAndOutsideRangeDoesNotSave()throws Exception{
