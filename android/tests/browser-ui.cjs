@@ -323,6 +323,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // A new explicit full-list search clears the interrupted preview and accepts only its final response.
  await page.click('#optimize');
  await page.waitForFunction(()=>busy&&document.querySelectorAll('.product-result').length===0);
+ // The fixture bridge has no cancel method and does not emit progress automatically.
+ // Simulate the new native job's running status before its final response.
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),2);
  const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
  await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
