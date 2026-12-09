@@ -27,6 +27,18 @@
     }
   },
   "phrases": {
+    "نتیجه موقت · جست‌وجو متوقف شد. برای تکمیل بررسی دوباره جست‌وجو کنید.": {
+      "en": "Provisional result · Search stopped. Search again to complete the review.",
+      "ckb": "ئەنجامی کاتی · گەڕان وەستێنرا. بۆ تەواوکردنی پشکنین دووبارە بگەڕێ.",
+      "ku": "Encama demkî · Lêgerîn hat rawestandin. Ji bo temamkirina kontrolê dîsa bigere.",
+      "az-Arab": "موقت نتیجه · آختاریش دایاندیریلدی. یوخلامانی تاماملاماق اوچون یئنه آختارین."
+    },
+    "جست‌وجوی این قلم کامل نشد.": {
+      "en": "Search for this item did not finish.",
+      "ckb": "گەڕان بۆ ئەم کاڵایە تەواو نەبوو.",
+      "ku": "Lêgerîna vê berhemê bi dawî nebû.",
+      "az-Arab": "بو مالین آختاریشی تاماملانمادی."
+    },
     "کپی نام کالا": {
       "en": "Copy product name",
       "ckb": "کۆپیکردنی ناوی کاڵا",
