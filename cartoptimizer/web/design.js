@@ -39,6 +39,25 @@
  function measureBars(){for(const [el,key] of [[nav,'--mobile-nav-height'],[actions,'--mobile-actions-height']]){const value=Math.ceil(el.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue(key)!==value)document.documentElement.style.setProperty(key,value);}}
  const bars=new ResizeObserver(measureBars);bars.observe(nav);bars.observe(actions);measureBars();
  const settings=document.getElementById('tab-settings');
+ // Explicit multiline entry: never guess quantities from product names.
+ const bulkButton=document.createElement('button');bulkButton.id='bulk-entry';bulkButton.type='button';bulkButton.className='secondary';bulkButton.textContent='افزودن چند کالا';$('item-form').after(bulkButton);
+ const bulkDialog=document.createElement('dialog');bulkDialog.id='bulk-entry-dialog';bulkDialog.className='choice-sheet';bulkDialog.setAttribute('aria-labelledby','bulk-entry-title');
+ bulkDialog.innerHTML='<header class="choice-header"><h3 id="bulk-entry-title">افزودن چند کالا</h3><button type="button" class="icon-button" data-close-bulk aria-label="بستن">×</button></header><form class="choice-search"><label for="bulk-entry-text">هر کالا در یک خط</label><textarea id="bulk-entry-text" dir="auto" rows="7" maxlength="6000" required></textarea><p class="hint">نام کالاها را بنویسید یا متن را بچسبانید. تعداد هر قلم ابتدا یک است و در لیست قابل تغییر است.</p><p role="status" class="hint" data-bulk-status></p><button type="submit" class="primary">افزودن به لیست</button></form>';
+ document.body.append(bulkDialog);
+ const bulkText=bulkDialog.querySelector('textarea'),bulkStatus=bulkDialog.querySelector('[data-bulk-status]');
+ bulkButton.onclick=()=>{if(busy)return;bulkStatus.textContent='';bulkDialog.showModal();bulkText.focus();};
+ bulkDialog.querySelector('[data-close-bulk]').onclick=()=>bulkDialog.close();
+ bulkDialog.querySelector('form').onsubmit=e=>{
+  e.preventDefault();if(busy){bulkStatus.textContent='ابتدا جست‌وجوی جاری را متوقف کنید.';return;}
+  const names=bulkText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!names.length){bulkStatus.textContent='نام کالا را وارد کنید.';return;}
+  if(names.some(name=>name.length>300)){bulkStatus.textContent='نام هر کالا باید حداکثر ۳۰۰ نویسه باشد.';return;}
+  const pending=$('item-form').elements.name.value.trim();
+  if(pending){bulkStatus.textContent='ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.';return;}
+  if(state.items.length+names.length>15){bulkStatus.textContent='در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.';return;}
+  try{commitShoppingDraft();}catch(error){bulkStatus.textContent=error.message;return;}
+  state.items.push(...names.map(name=>({id:id(),name,quantity:1})));save();bulkText.value='';bulkDialog.close();bulkButton.focus();
+ };
  // Named shopping lists stay in app storage, on both desktop and Android.
  const listsKey='cartwise.lists.v1',library=document.createElement('dialog');let deletedList=null;library.id='saved-lists';library.className='choice-sheet';library.setAttribute('aria-label','لیست‌های من');
  library.innerHTML='<header class="choice-header"><h3>لیست‌های من</h3><button type="button" class="icon-button" data-close-lists aria-label="بستن لیست‌ها">×</button></header><form class="choice-search" id="save-list-form"><label>نام لیست<input id="saved-list-name" dir="auto" required maxlength="80" placeholder="مثلاً خرید هفتگی"></label><button class="primary" type="submit">ذخیرهٔ لیست فعلی</button><button type="button" class="quiet" data-new-list>لیست جدید</button><p class="hint">ذخیره با نام یکسان، همان لیست را به‌روزرسانی می‌کند. لیست‌ها فقط روی این دستگاه می‌مانند.</p></form><p class="saved-list-message" role="status"></p><button type="button" class="secondary" data-undo-list hidden>بازگرداندن آخرین لیست حذف‌شده</button><div class="saved-list-rows"></div>';document.body.append(library);
@@ -113,6 +132,46 @@
  $('message').setAttribute('role','status');$('message').setAttribute('aria-live','polite');$('message').setAttribute('aria-atomic','true');
  for(const panel of [list,results,settings]){const heading=panel.querySelector('.section-heading h2');heading.id=panel.id+'-heading';panel.setAttribute('aria-labelledby',heading.id);}
  const oldRenderGuidance=render;render=function(){oldRenderGuidance();updateIntro();};updateIntro();
+ // Optional list tools: single-item entry remains unchanged.
+ const tools=document.createElement('div');tools.className='shopping-tools';
+ tools.innerHTML='<button type="button" class="secondary" id="shopping-shortcuts">میانبرهای خرید</button><button type="button" class="secondary" id="share-shopping-list">اشتراک متن لیست</button><label class="checkbox"><input type="checkbox" id="group-shopping-list">گروه‌بندی بر اساس نوع فروشگاه</label>';
+ itemForm.after(tools);
+ const shortcut=document.createElement('dialog');shortcut.id='shopping-shortcut-dialog';shortcut.className='choice-sheet';shortcut.setAttribute('aria-labelledby','shopping-shortcut-title');
+ shortcut.innerHTML='<header class="choice-header"><h3 id="shopping-shortcut-title">میانبرهای خرید</h3><button type="button" class="icon-button" data-close-shortcuts aria-label="بستن">×</button></header><div class="choice-search"><form id="favorite-form"><label>نام کالا<input id="favorite-name" maxlength="300" required dir="auto"></label><button type="submit" class="secondary">افزودن به علاقه‌مندی‌ها</button></form><p role="alert"></p></div><div class="choice-list"><h3>علاقه‌مندی‌ها</h3><div id="favorite-rows"></div><h3>کالاهای پرتکرار در لیست‌های ذخیره‌شده</h3><div id="frequent-rows"></div></div>';
+ document.body.append(shortcut);const favoritesKey='cartwise.favorites.v1';
+ function favorites(){try{const a=JSON.parse(localStorage.getItem(favoritesKey)||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim()&&x.length<=300).slice(0,100):[];}catch{return [];}}
+ function shortcutMessage(s){shortcut.querySelector('[role=alert]').textContent=s;}
+ function addShortcut(name){if(busy)return;try{
+  if(itemForm.elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');if(state.items.length>=15)throw Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
+  commitShoppingDraft();state.items.push({id:id(),name,quantity:1});save();shortcut.close();
+ }catch(e){shortcutMessage(e.message);}}
+ function paintShortcuts(){
+  const fav=favorites(),freq=new Map();
+  try{for(const r of storedLists()){const seen=new Set();for(const i of r.items){const k=CartwiseTypes.norm(i.name);if(!k||seen.has(k))continue;seen.add(k);const old=freq.get(k);freq.set(k,{name:i.name,count:(old?.count||0)+1});}}}catch{}
+  const suggestions=[...freq.values()].filter(x=>x.count>=2).sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name)).slice(0,10);
+  const row=(name,remove)=>`<div class="shopping-shortcut-row"><bdi data-no-translate>${escapeHTML(name)}</bdi><button type="button" class="secondary" data-add-shortcut="${escapeHTML(name)}">افزودن به لیست</button>${remove?`<button type="button" class="quiet" data-remove-favorite="${escapeHTML(name)}">حذف</button>`:''}</div>`;
+  $('favorite-rows').innerHTML=fav.map(n=>row(n,true)).join('')||'<p class="hint">موردی وجود ندارد.</p>';
+  $('frequent-rows').innerHTML=suggestions.map(x=>row(x.name,false)).join('')||'<p class="hint">موردی وجود ندارد.</p>';
+  shortcut.querySelectorAll('[data-add-shortcut]').forEach(b=>b.onclick=()=>addShortcut(b.dataset.addShortcut));
+  shortcut.querySelectorAll('[data-remove-favorite]').forEach(b=>b.onclick=()=>{try{localStorage.setItem(favoritesKey,JSON.stringify(favorites().filter(n=>n!==b.dataset.removeFavorite)));paintShortcuts();}catch(e){shortcutMessage('ذخیره‌سازی در دسترس نیست؛ لیست‌ها تغییر نکردند.');}});
+ }
+ $('shopping-shortcuts').onclick=()=>{if(busy)return;shortcutMessage('');$('favorite-name').value=itemForm.elements.name.value.trim();paintShortcuts();shortcut.showModal();};
+ shortcut.querySelector('[data-close-shortcuts]').onclick=()=>shortcut.close();
+ $('favorite-form').onsubmit=e=>{e.preventDefault();try{const name=$('favorite-name').value.trim(),fav=favorites();if(!name||name.length>300)throw Error('نام کالا را وارد کنید.');if(!fav.some(n=>CartwiseTypes.norm(n)===CartwiseTypes.norm(name))){if(fav.length>=100)throw Error('حد مجاز علاقه‌مندی‌ها تکمیل شده است.');localStorage.setItem(favoritesKey,JSON.stringify([...fav,name]));}$('favorite-name').value='';shortcutMessage('');paintShortcuts();}catch(e){shortcutMessage(e.message);}};
+ // Group the display only, never the persisted shopping order or solver inputs.
+ function groupRows(){const parent=$('items');parent.querySelectorAll('.shopping-group-title').forEach(e=>e.remove());const rows=[...parent.querySelectorAll('.item-row')];const byId=new Map(rows.map(r=>[r.querySelector('[data-name]')?.dataset.name,r]));if(!$('group-shopping-list').checked){for(const i of state.items)if(byId.has(i.id))parent.append(byId.get(i.id));return;}
+  const groups=new Map();for(const i of state.items){const row=byId.get(i.id);if(!row)continue;const type=CartwiseTypes.item(i);if(!groups.has(type))groups.set(type,[]);groups.get(type).push(row);}
+  for(const [type,rows] of groups){const h=document.createElement('h3');h.className='shopping-group-title';h.textContent=CartwiseTypes.labels[type]||type;parent.append(h,...rows);}
+ }
+ $('group-shopping-list').onchange=groupRows;const renderBeforeGroups=render;render=function(){renderBeforeGroups();groupRows();};
+ // Deliberate user-controlled text sharing; no address, account or browser data.
+ const share=document.createElement('dialog');share.id='share-text-dialog';share.className='choice-sheet';share.setAttribute('aria-labelledby','share-text-title');
+ share.innerHTML='<header class="choice-header"><h3 id="share-text-title">اشتراک متن</h3><button type="button" class="icon-button" data-close-share aria-label="بستن">×</button></header><div class="choice-search"><label>متن قابل اشتراک<textarea id="share-text" readonly rows="8" dir="auto" data-no-translate></textarea></label><button class="secondary" type="button" id="copy-share-text">کپی متن</button><p role="status"></p></div>';
+ document.body.append(share);
+ window.CartwiseShareText=text=>{$('share-text').value=String(text);share.querySelector('[role=status]').textContent='';share.showModal();};
+ share.querySelector('[data-close-share]').onclick=()=>share.close();
+ $('copy-share-text').onclick=async()=>{const field=$('share-text');let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(field.value);copied=true;}}catch{}if(!copied){field.focus();field.select();try{copied=document.execCommand('copy');}catch{}}share.querySelector('[role=status]').textContent=copied?'متن کپی شد.':'متن را انتخاب و کپی کنید.';};
+ $('share-shopping-list').onclick=()=>{if(busy)return;try{if(itemForm.elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');window.CartwiseShareText(state.items.map(i=>i.name+' × '+i.quantity).join('\\n'));}catch(e){message(e.message,true);}};
  function revealItemForm(){
   if(!itemForm.contains(document.activeElement)||!matchMedia('(max-width:760px)').matches||itemForm.closest('[hidden]'))return;
   const row=itemForm.getBoundingClientRect(),top=(window.visualViewport?.offsetTop||0)+8;

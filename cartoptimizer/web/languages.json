@@ -27,6 +27,258 @@
     }
   },
   "phrases": {
+    "انتخاب دستی شما در محاسبه حفظ شده است.": {
+      "en": "Your manual choice is retained in the calculation.",
+      "ckb": "هەڵبژاردنی دەستیت لە حیسابکردندا پارێزراوە.",
+      "ku": "Hilbijartina te ya destan di hesabê de tê parastin.",
+      "az-Arab": "ائلله سئچیمینیز حسابلامادا ساخلانیر."
+    },
+    "قیمت بعد از تخفیف ویژه هنوز تأیید نشده است.": {
+      "en": "The price after the special offer is not yet verified.",
+      "ckb": "نرخی دوای داشکاندنی تایبەت هێشتا پشتڕاست نەکراوەتەوە.",
+      "ku": "Bihayê piştî daxistina taybet hêj nehatiye piştrastkirin.",
+      "az-Arab": "اؤزل تخفیفدن سونرا قیمت هله تصدیق اولماییب."
+    },
+    "برای تأمین مقدار درخواستی، چند کالا با قیمت واحد قابل مقایسه ترکیب شده‌اند.": {
+      "en": "Several comparable products are combined to meet your requested amount.",
+      "ckb": "چەند کاڵایەکی بەراوردکراو بۆ بڕی داواکراو تێکەڵ کراون.",
+      "ku": "Çend berhemên berawirdbar ji bo mîqdara daxwazkirî hatine komkirin.",
+      "az-Arab": "ایسته‌نیلن میقدار اوچون بیر نئچه مقایسه اولونان مال بیرلشدیریلیب."
+    },
+    "قیمت واحد و هزینه‌های معلوم سفارش در ترکیب پیشنهادی بررسی شده‌اند.": {
+      "en": "Unit prices and known order fees were considered in the proposed combination.",
+      "ckb": "نرخی یەکە و تێچووی زانراوی داواکاری لە پێشنیارەکەدا پشکنراون.",
+      "ku": "Bihayê yekeyê û mesrefên naskirî yên siparîşê di pêşniyarê de hatine kontrolkirin.",
+      "az-Arab": "پیشنهادی ترکیبده واحد قیمتی و معلوم سفارش خرج‌لری یوخلانیب."
+    },
+    "اطلاعات قابل خواندن فروشگاه مبنای پیشنهاد است.": {
+      "en": "The recommendation is based on readable retailer data.",
+      "ckb": "زانیاری خوێندراوەی فرۆشگا بنەمای پێشنیارەکەیە.",
+      "ku": "Daneyên xwendinbar ên dikanê bingeha pêşniyarê ne.",
+      "az-Arab": "ماغازانین اوخونان معلوماتی پیشنهادیین اساسی‌دیر."
+    },
+    "مرتب‌سازی و فیلتر": {
+      "en": "Sort and filter",
+      "ckb": "ڕیزکردن و پاڵاوتن",
+      "ku": "Rêzkirin û parzûn",
+      "az-Arab": "سیرا و فیلتر"
+    },
+    "ترتیب نمایش": {
+      "en": "Sort order",
+      "ckb": "ڕیزی پیشاندان",
+      "ku": "Rêza nîşandanê",
+      "az-Arab": "گؤستریش سیراسی"
+    },
+    "قیمت واحد": {
+      "en": "Unit price",
+      "ckb": "نرخی یەکە",
+      "ku": "Bihayê yekeyê",
+      "az-Arab": "واحد قیمتی"
+    },
+    "قیمت فعلی بسته": {
+      "en": "Current package price",
+      "ckb": "نرخی ئێستای پاکەت",
+      "ku": "Bihayê pakêtê yê niha",
+      "az-Arab": "بسته‌نین ایندیکی قیمتی"
+    },
+    "درصد تخفیف تأییدشده": {
+      "en": "Verified discount percentage",
+      "ckb": "ڕێژەی داشکاندنی پشتڕاستکراوە",
+      "ku": "Rêjeya daxistina piştrastkirî",
+      "az-Arab": "تصدیقلنمیش تخفیف فاییزی"
+    },
+    "اندازه بسته": {
+      "en": "Package size",
+      "ckb": "قەبارەی پاکەت",
+      "ku": "Mezinahiya pakêtê",
+      "az-Arab": "بسته اؤلچوسو"
+    },
+    "همه فروشگاه‌ها": {
+      "en": "All stores",
+      "ckb": "هەموو فرۆشگاکان",
+      "ku": "Hemû dikan",
+      "az-Arab": "بوتون ماغازالار"
+    },
+    "حداکثر قیمت بسته (تومان)": {
+      "en": "Maximum package price (toman)",
+      "ckb": "زۆرترین نرخی پاکەت (تمەن)",
+      "ku": "Bihayê herî zêde yê pakêtê (toman)",
+      "az-Arab": "بسته‌نین ان چوخ قیمتی (تومن)"
+    },
+    "فقط کالاهای تخفیف‌دار": {
+      "en": "Discounted products only",
+      "ckb": "تەنها کاڵا داشکێنراوەکان",
+      "ku": "Tenê berhemên daxistî",
+      "az-Arab": "یالنیز تخفیفلی ماللار"
+    },
+    "فیلتر فقط نمایش گزینه‌ها را تغییر می‌دهد.": {
+      "en": "Filters only change displayed options.",
+      "ckb": "پاڵاوتن تەنها پیشاندانی هەڵبژاردەکان دەگۆڕێت.",
+      "ku": "Parzûn tenê nîşandana vebijarkan diguherîne.",
+      "az-Arab": "فیلتر یالنیز سئچیملرین گؤستریشینی دَییشیر."
+    },
+    "گزینه‌های قابل بررسی": {
+      "en": "Options to review",
+      "ckb": "هەڵبژاردەکانی پشکنین",
+      "ku": "Vebijarkên kontrolê",
+      "az-Arab": "یوخلاناجاق سئچیملر"
+    },
+    "مقایسه حالت‌های خرید": {
+      "en": "Compare shopping modes",
+      "ckb": "بەراوردی شێوازەکانی کڕین",
+      "ku": "Berawirdkirina awayên kirînê",
+      "az-Arab": "آلیش وئریش حالتلرینی مقایسه ائت"
+    },
+    "این مبالغ برآورد پرداخت هستند، نه امتیاز بهینه‌سازی.": {
+      "en": "These are estimated payable amounts, not optimization scores.",
+      "ckb": "ئەم بڕانە مەزەندەی پارەدانن، نە نمرەی باشترکردن.",
+      "ku": "Ev texmînên pereyên dayînê ne, ne xalên optimîzasyonê.",
+      "az-Arab": "بو مبلغ‌لر اؤدنیش تخمینیدیر، بهینه‌سازی امتیازی دئییل."
+    },
+    "کالاهای حذف‌شده از بهینه‌سازی": {
+      "en": "Excluded products",
+      "ckb": "کاڵا لابراوەکان لە باشترکردن",
+      "ku": "Berhemên hatine derxistin",
+      "az-Arab": "بهینه‌سازیدن چیخاریلمیش ماللار"
+    },
+    "کالای حذف‌شده در نتایج فعلی موجود نیست": {
+      "en": "Excluded product is absent from current results",
+      "ckb": "کاڵای لابراو لە ئەنجامەکانی ئێستادا نییە",
+      "ku": "Berhema derxistî di encamên niha de tune",
+      "az-Arab": "چیخاریلمیش مال ایندیکی نتیجه‌لرده یوخدور"
+    },
+    "زمان مشاهده قیمت کالاها:": {
+      "en": "Product price observation time:",
+      "ckb": "کاتی بینینی نرخی کاڵاکان:",
+      "ku": "Dema dîtina bihayê berheman:",
+      "az-Arab": "مال قیمترلرینین گؤرولمه واختی:"
+    },
+    "زمان قدیمی‌ترین مشاهده هزینه فروشگاه:": {
+      "en": "Oldest store fee observation:",
+      "ckb": "کۆنترین کاتی بینینی تێچووی فرۆشگا:",
+      "ku": "Dema herî kevn a dîtina mesrefê dikanê:",
+      "az-Arab": "ان کؤهنه ماغازا خرجی مشاهده واختی:"
+    },
+    "زمان مشاهده به معنی تأیید قیمت فعلی نیست.": {
+      "en": "Observation time does not verify today's price.",
+      "ckb": "کاتی بینین بە مانای پشتڕاستکردنەوەی نرخی ئێستا نییە.",
+      "ku": "Dema dîtinê nayê wateya piştrastkirina bihayê niha.",
+      "az-Arab": "مشاهده واختی ایندیکی قیمتی تصدیق ائتمیر."
+    },
+    "اشتراک متن پیشنهاد خرید": {
+      "en": "Share proposed basket text",
+      "ckb": "هاوبەشکردنی دەقی سەبەتەی پێشنیارکراو",
+      "ku": "Parvekirina nivîsa selika pêşniyarkirî",
+      "az-Arab": "پیشنهادی سبدین متنینی پایلاش"
+    },
+    "میانبرهای خرید": {
+      "en": "Shopping shortcuts",
+      "ckb": "ڕێگا کورتەکانی کڕین",
+      "ku": "Kurterêyên kirînê",
+      "az-Arab": "آلیش وئریش قیسایوللاری"
+    },
+    "اشتراک متن لیست": {
+      "en": "Share list text",
+      "ckb": "هاوبەشکردنی دەقی لیست",
+      "ku": "Parvekirina nivîsa lîsteyê",
+      "az-Arab": "لیست متنینی پایلاش"
+    },
+    "گروه‌بندی بر اساس نوع فروشگاه": {
+      "en": "Group by store type",
+      "ckb": "گرووپکردن بەپێی جۆری فرۆشگا",
+      "ku": "Komkirin li gorî cureyê dikanê",
+      "az-Arab": "ماغازا نوعونه گؤره قروپلاش"
+    },
+    "افزودن به علاقه‌مندی‌ها": {
+      "en": "Add to favourites",
+      "ckb": "زیادکردن بۆ دڵخوازەکان",
+      "ku": "Zêdekirina bijareyan",
+      "az-Arab": "سسیملیلره آرتیر"
+    },
+    "علاقه‌مندی‌ها": {
+      "en": "Favourites",
+      "ckb": "دڵخوازەکان",
+      "ku": "Bijare",
+      "az-Arab": "سسیملیلر"
+    },
+    "کالاهای پرتکرار در لیست‌های ذخیره‌شده": {
+      "en": "Frequent items in saved lists",
+      "ckb": "کاڵا دووبارەکان لە لیستە پاشەکەوتکراوەکان",
+      "ku": "Tiştên dubare di lîsteyên tomarkirî de",
+      "az-Arab": "ساخلانمیش لیستلرده تکـرار اولان ماللار"
+    },
+    "موردی وجود ندارد.": {
+      "en": "No items yet.",
+      "ckb": "هیچ کاڵایەک نییە.",
+      "ku": "Hê tiştek tune.",
+      "az-Arab": "هله مال یوخدور."
+    },
+    "حد مجاز علاقه‌مندی‌ها تکمیل شده است.": {
+      "en": "Favourites limit reached.",
+      "ckb": "سنووری دڵخوازەکان پڕ بووە.",
+      "ku": "Sînorê bijareyan tijî bû.",
+      "az-Arab": "سسیملیلر حدینه چاتیلدی."
+    },
+    "اشتراک متن": {
+      "en": "Share text",
+      "ckb": "هاوبەشکردنی دەق",
+      "ku": "Parvekirina nivîsê",
+      "az-Arab": "متنی پایلاش"
+    },
+    "متن قابل اشتراک": {
+      "en": "Shareable text",
+      "ckb": "دەقی هاوبەشکردن",
+      "ku": "Nivîsa parvekirinê",
+      "az-Arab": "پایلاشیلان متن"
+    },
+    "کپی متن": {
+      "en": "Copy text",
+      "ckb": "کۆپیکردنی دەق",
+      "ku": "Nivîsê kopî bike",
+      "az-Arab": "متنی کوپی ائت"
+    },
+    "متن کپی شد.": {
+      "en": "Text copied.",
+      "ckb": "دەق کۆپی کرا.",
+      "ku": "Nivîs hat kopîkirin.",
+      "az-Arab": "متن کوپی اولدو."
+    },
+    "متن را انتخاب و کپی کنید.": {
+      "en": "Select and copy the text.",
+      "ckb": "دەقەکە هەڵبژێرە و کۆپی بکە.",
+      "ku": "Nivîsê hilbijêre û kopî bike.",
+      "az-Arab": "متنی سئچین و کوپی ائدین."
+    },
+    "افزودن چند کالا": {
+      "en": "Add several items",
+      "ckb": "زیادکردنی چەند کاڵایەک",
+      "ku": "Çend berheman zêde bike",
+      "az-Arab": "بیر نئچه مال آرتیر"
+    },
+    "هر کالا در یک خط": {
+      "en": "One item per line",
+      "ckb": "هەر کاڵایەک لە هێڵێکدا",
+      "ku": "Her berhem di rêzekê de",
+      "az-Arab": "هر مال بیر سطیرده"
+    },
+    "نام کالاها را بنویسید یا متن را بچسبانید. تعداد هر قلم ابتدا یک است و در لیست قابل تغییر است.": {
+      "en": "Type item names or paste text. Each item starts with quantity one, which can be changed in the list.",
+      "ckb": "ناوی کاڵاکان بنووسە یان دەقەکە دابنێ. ژمارەی هەر کاڵایەک لە سەرەتادا یەکە و لە لیستەکەدا دەگۆڕدرێت.",
+      "ku": "Navên berheman binivîse an nivîsê bizeliqîne. Hejmara her berhemê di destpêkê de yek e û di lîsteyê de dikare were guhertin.",
+      "az-Arab": "ماللارین آدینی یاز یا متنی یاپیشدیر. هر مالین سایی اؤنجه بیردیر و لیستده دَییشدیریله بیلر."
+    },
+    "نام هر کالا باید حداکثر ۳۰۰ نویسه باشد.": {
+      "en": "Each item name must be at most 300 characters.",
+      "ckb": "ناوی هەر کاڵایەک دەبێت زۆرترین ٣٠٠ پیت بێت.",
+      "ku": "Navê her berhemê divê herî zêde 300 tîp be.",
+      "az-Arab": "هر مالین آدی ان چوخ ۳۰۰ ایشاره اولمالیدیر."
+    },
+    "ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.": {
+      "en": "Save or clear the single-item field first.",
+      "ckb": "سەرەتا خانەی تاکە کاڵا پاشەکەوت یان پاک بکەوە.",
+      "ku": "Pêşî qada berhema yekane tomar bike an paqij bike.",
+      "az-Arab": "اؤنجه تک مال خاناسینی ساخلا یا تمیزله."
+    },
     "تحویل و خرید": {
       "en": "Delivery and shopping",
       "ckb": "گەیاندن و کڕین",
