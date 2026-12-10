@@ -83,6 +83,36 @@
  settingIcon(utilities.querySelector('summary'),'backup');
  // Keep the entry row visible above the existing fixed bars; never hide navigation.
  const itemForm=document.getElementById('item-form');
+ // Keep Settings controls in their existing DOM nodes and add visible section headings.
+ function settingsGroup(title,nodes){const present=nodes.filter(Boolean);if(!present.length)return;const heading=document.createElement('h3');heading.className='settings-group-heading';heading.textContent=title;settings.append(heading,...present);}
+ settingsGroup('تحویل و خرید',[$('live-card'),$('manual-selection-policy').closest('section')]);
+ settingsGroup('ظاهر و زبان',[languageCard,$('follow-system-theme').closest('section'),settings.querySelector('.font-settings')]);
+ settingsGroup('راهنما و پشتیبانی',[$('user-guide'),$('app-version').closest('section')]);
+ settingsGroup('اطلاعات و حریم خصوصی',[$('terms-of-use'),settings.querySelector('.privacy'),utilities]);
+ function openGuide(chapter){showTab('settings');$('user-guide-details').open=true;const target=$('guide-chapter-'+chapter);if(target){target.open=true;target.querySelector('summary')?.focus({preventScroll:true});target.scrollIntoView({block:'start'});}}
+ // An inline, dismissible first-use guide never blocks the shopping workflow.
+ const intro=document.createElement('section');intro.className='card quick-start';intro.id='quick-start';intro.hidden=true;
+ intro.innerHTML='<h3>شروع خرید با سبدچین</h3><ol><li>نام کالاها را وارد کنید.</li><li>نشانی و روش ارسال را در تنظیمات انتخاب کنید.</li><li>جستجو کنید و پیشنهاد خرید را بررسی کنید.</li></ol><div class="guidance-actions"><button type="button" class="secondary" data-guide-start>راهنمای تصویری کاربر</button><button type="button" class="quiet" id="dismiss-quick-start">دیگر نمایش نده</button></div>';
+ itemForm.closest('.card').before(intro);const introKey='cartwise.quick-start-dismissed.v1';let introDismissed=false;
+ try{introDismissed=localStorage.getItem(introKey)==='1';}catch{}
+ function updateIntro(){intro.hidden=introDismissed||state.items.length>0;}
+ $('dismiss-quick-start').onclick=()=>{introDismissed=true;try{localStorage.setItem(introKey,'1');}catch{}updateIntro();itemForm.elements.name.focus();};
+ intro.querySelector('[data-guide-start]').onclick=()=>openGuide(1);
+ for(const [panel,chapter,label] of [[list,2,'راهنمای ساخت لیست'],[results,5,'راهنمای مقایسه قیمت‌ها']]){const button=document.createElement('button');button.type='button';button.className='quiet contextual-guide';button.textContent=label;button.onclick=()=>openGuide(chapter);panel.querySelector('.section-heading').append(button);}
+ // Explicit optional entry count: preserve the default name-only form and quantity semantics.
+ const countToggle=document.createElement('button');countToggle.type='button';countToggle.className='quiet';countToggle.id='toggle-entry-count';countToggle.textContent='تعیین تعداد هنگام افزودن';countToggle.setAttribute('aria-expanded','false');
+ const countField=document.createElement('label');countField.id='entry-count-field';countField.hidden=true;countField.innerHTML='تعداد درخواست<input id="entry-count" type="number" min="1" max="50" value="1" inputmode="numeric">';
+ itemForm.after(countToggle,countField);countToggle.onclick=()=>{countField.hidden=!countField.hidden;countToggle.setAttribute('aria-expanded',String(!countField.hidden));if(!countField.hidden)$('entry-count').focus();};
+ window.CartwiseEntryQuantity=()=>{if(countField.hidden)return 1;const n=Number($('entry-count').value);if(!Number.isInteger(n)||n<1||n>50){$('entry-count').focus();throw Error('تعداد باید بین ۱ و ۵۰ باشد.');}return n;};
+ window.CartwiseResetEntryQuantity=()=>{$('entry-count').value='1';};
+ // Local feedback draft: do not collect a shopping list, address, account or logs.
+ const feedback=document.createElement('section');feedback.className='card';feedback.id='feedback-card';feedback.innerHTML='<h3>گزارش مشکل</h3><label>شرح مشکل<textarea id="feedback-description" rows="4" maxlength="2000" dir="auto"></textarea></label><p class="hint">فقط شرح مشکل و نسخه برنامه در متن گزارش قرار می‌گیرند. اطلاعات شخصی وارد نکنید.</p><button type="button" class="secondary" id="prepare-feedback">آماده‌سازی متن گزارش</button><textarea id="feedback-draft" rows="6" readonly hidden dir="auto" data-no-translate></textarea><p class="hint" id="feedback-instructions" hidden>متن را کپی و از راه تماس با ناشر ارسال کنید.</p>';
+ $('app-version').closest('section').after(feedback);
+ $('prepare-feedback').onclick=()=>{const description=$('feedback-description').value.trim();if(!description){$('feedback-description').focus();return;}const output=$('feedback-draft');output.value='SabadChin\n'+$('app-version').textContent.trim()+'\n\n'+description;output.hidden=false;$('feedback-instructions').hidden=false;output.focus();output.select();};
+ // Screen-reader status without announcing every live calculation or stealing focus.
+ $('message').setAttribute('role','status');$('message').setAttribute('aria-live','polite');$('message').setAttribute('aria-atomic','true');
+ for(const panel of [list,results,settings]){const heading=panel.querySelector('.section-heading h2');heading.id=panel.id+'-heading';panel.setAttribute('aria-labelledby',heading.id);}
+ const oldRenderGuidance=render;render=function(){oldRenderGuidance();updateIntro();};updateIntro();
  function revealItemForm(){
   if(!itemForm.contains(document.activeElement)||!matchMedia('(max-width:760px)').matches||itemForm.closest('[hidden]'))return;
   const row=itemForm.getBoundingClientRect(),top=(window.visualViewport?.offsetTop||0)+8;
