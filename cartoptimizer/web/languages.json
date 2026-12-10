@@ -27,11 +27,11 @@
     }
   },
   "phrases": {
-    "افزودن چند کالا": {
-      "en": "Add several items",
-      "ckb": "زیادکردنی چەند کاڵا",
-      "ku": "Çend tiştan zêde bike",
-      "az-Arab": "بیر نئچه مال آرتیر"
+    "ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.": {
+      "en": "Save or clear the single-item field first.",
+      "ckb": "سەرەتا خانەی تاکە کاڵا پاشەکەوت یان پاک بکەوە.",
+      "ku": "Pêşî qada berhema yekane tomar bike an paqij bike.",
+      "az-Arab": "اؤنجه تک مال خاناسینی ساخلا یا تمیزله."
     },
     "میانبرهای خرید": {
       "en": "Shopping shortcuts",
@@ -50,18 +50,6 @@
       "ckb": "گرووپکردن بەپێی جۆری فرۆشگا",
       "ku": "Komkirin li gorî cureyê dikanê",
       "az-Arab": "ماغازا نوعونه گؤره قروپلاش"
-    },
-    "هر کالا در یک خط": {
-      "en": "One item per line",
-      "ckb": "هەر کاڵایەک لە هێڵێک",
-      "ku": "Her tiştek di rêzekê de",
-      "az-Arab": "هر مال بیر سطیرده"
-    },
-    "متن لیست را وارد یا جای‌گذاری کنید. هر خط یک درخواست است.": {
-      "en": "Type or paste your list. Each line is one request.",
-      "ckb": "دەقی لیستەکە بنووسە یان دایبنێ. هەر هێڵێک داواکارییەکە.",
-      "ku": "Lîsteyê binivîse an bizeliqîne. Her rêzek daxwazek e.",
-      "az-Arab": "لیست متنینی یازین یا یاپیشدیرین. هر سطیر بیر ایسته‌ک‌دیر."
     },
     "افزودن به علاقه‌مندی‌ها": {
       "en": "Add to favourites",
