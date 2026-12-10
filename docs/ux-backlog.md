@@ -6,9 +6,9 @@ Scope: 48 approved items. UX-014 expressly excluded. No changes to optimization 
 |---|---|---|
 | UX-004 | Retain provisional results on cancellation without completed-cache promotion | Merged [#41](https://github.com/mojtaba-brz/ShopingCartOptimizer/pull/41); [Android](https://github.com/mojtaba-brz/ShopingCartOptimizer/actions/runs/48429019046), [Tests](https://github.com/mojtaba-brz/ShopingCartOptimizer/actions/runs/48429018933) passed |
 | UX-005 | Resume explicitly completed work only, fresh/context-bound | Pending; checkpoint protocol not implemented |
-| UX-010 | Actionable distinct errors and incomplete/empty guidance | First increment, see this PR and ux-search-recovery.md; CI pending |
+| UX-010 | Actionable distinct errors and incomplete/empty guidance | First increment [#44](https://github.com/mojtaba-brz/ShopingCartOptimizer/pull/44) merged after 11 passing jobs; remaining empty/incomplete guidance and taxonomy pending |
 | UX-035 | Restore recoverable state after unexpected closure without credentials | Pending |
-| UX-007 | Visible manual lock and reset | Pending |
+| UX-007 | Visible manual lock and reset | Implementation in feature/ux-manual-lock; explicit per-item return to automatic selection; CI pending |
 | UX-008 | Clear results hierarchy | Pending |
 | UX-009 | Clear price uncertainty | Pending |
 | UX-020 | Compare existing optimization modes | Pending |
