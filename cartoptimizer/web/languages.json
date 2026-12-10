@@ -27,6 +27,12 @@
     }
   },
   "phrases": {
+    "ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.": {
+      "en": "Save or clear the single-item field first.",
+      "ckb": "سەرەتا خانەی تاکە کاڵا پاشەکەوت یان پاک بکەوە.",
+      "ku": "Pêşî qada berhema yekane tomar bike an paqij bike.",
+      "az-Arab": "اؤنجه تک مال خاناسینی ساخلا یا تمیزله."
+    },
     "تاریخچه خرید": {
       "en": "Shopping history",
       "ckb": "مێژووی کڕین",

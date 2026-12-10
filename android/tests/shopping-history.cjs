@@ -3,8 +3,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  try{
   const page=await browser.newPage({viewport:{width:412,height:915}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.addInitScript(()=>{window.CartwiseAndroid={savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'on_demand'}),findAutomatically:()=>{},setAppearance:()=>{}};});
-  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
+  await page.addInitScript(()=>{window.CartwiseAndroid={savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'on_demand'}),findAutomatically:()=>{},readCheckout:()=>{},openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
+  await page.goto('http://127.0.0.1:8765');
+  try{await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');}catch(e){throw Error('Startup failed: '+JSON.stringify({errors,screen:await page.locator('#startup-screen').innerText()}),{cause:e});}
+  assert.deepEqual(errors,[]);
   await page.evaluate(()=>{state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];save();showTab('list');});
   assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.shopping-history.v1')),null);
   await page.locator('#open-shopping-history').click();await page.locator('#history-paid').fill('12345');await page.locator('#history-save button[type=submit]').click();

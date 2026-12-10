@@ -39,7 +39,8 @@
   for(const entry of rows){const seen=new Set();for(const i of entry.items){const k=types.norm(i.name)+'|'+i.department;if(seen.has(k))continue;seen.add(k);const prev=freq.get(k);freq.set(k,{item:i,count:(prev?.count||0)+1});}}
   for(const {item,count} of [...freq.values()].filter(x=>x.count>=2).sort((a,b)=>b.count-a.count).slice(0,10)){
    const row=el('article',undefined,'saved-list-row'),name=el('bdi',item.name);name.setAttribute('data-no-translate','');row.append(name,action('افزودن به لیست',()=>{try{
-    if(busy||$('item-form').elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');
+    if(busy)throw Error('ابتدا جست‌وجوی جاری را متوقف کنید.');
+    if($('item-form').elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');
     if(state.items.length>=15)throw Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
     commitShoppingDraft();state.items.push({id:id(),name:item.name,quantity:1,department:item.department});save();dialog.close();showTab('list');
    }catch(e){status(e.message);}}));suggestions.append(row);
