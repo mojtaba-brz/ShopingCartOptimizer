@@ -48,6 +48,20 @@
    saveResults(context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
    const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
   }
+  // Validate checkpoint candidates without mutating the completed cache.
+  // Only an exact matching active job and a fresh, explicitly complete row qualify.
+  checkpointCandidates(items,delivery,pending,result,invalidIds=new Set(),now=Date.now()){
+   const contextOf=d=>{const xy=String(d?.coordinates||'').split('|');return JSON.stringify([d?.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d?.location||'']);};
+   if(!result||result.source!=='digikala-automatic'||result.error||!delivery?.location||!['scheduled','on_demand'].includes(delivery.shipment_type)||contextOf(delivery)!==contextOf(result)||this.context!==contextOf(delivery))return [];
+   if(!Array.isArray(pending)||!pending.length||!Array.isArray(result.requested_items)||!Array.isArray(result.items)||result.requested_items.length!==pending.length||result.items.length!==pending.length)return [];
+   const identity=i=>JSON.stringify([i.id,i.name,i.query,i.department]);
+   const valid=i=>i&&['id','name','query','department'].every(k=>typeof i[k]==='string'&&i[k].length>0);
+   if(!pending.every(valid)||!result.requested_items.every(valid)||new Set(pending.map(i=>i.id)).size!==pending.length||new Set(result.requested_items.map(i=>i.id)).size!==pending.length)return [];
+   const jobs=new Map(pending.map(i=>[i.id,identity(i)]));
+   if(result.requested_items.some(i=>jobs.get(i.id)!==identity(i))||result.items.some(r=>!r||!jobs.has(r.id))||new Set(result.items.map(r=>r.id)).size!==pending.length)return [];
+   const current=new Map(items.filter(valid).map(i=>[i.id,identity(i)]));
+   return result.items.filter(r=>current.get(r.id)===jobs.get(r.id)&&!invalidIds.has(r.id)&&r.checkpoint_complete===true&&!r.error&&!r.warning&&!(Array.isArray(r.warnings)&&r.warnings.length)&&Number.isSafeInteger(r.checkpoint_started_at_ms)&&now-r.checkpoint_started_at_ms>=0&&now-r.checkpoint_started_at_ms<resultsTTL&&Array.isArray(r.products)&&r.products.length>0&&r.products.length<=1000).map(r=>({id:r.id,row:r,time:r.checkpoint_started_at_ms}));
+  }
   preview(items,delivery,pending,result,invalidIds=new Set()){
    const xy=String(delivery.coordinates||'').split('|'),context=JSON.stringify([delivery.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):delivery.location||'']);
    if(this.context!==context)this.reset(context);

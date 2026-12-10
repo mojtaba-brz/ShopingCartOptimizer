@@ -17,3 +17,22 @@ assert.deepEqual(s.pending([a,b,c,renamed],context,false,['renamed']).map(x=>x.i
 const invalid={...a,name:'شیر پرچرب ۱ لیتر'};const partial=s.result([invalid,b,c],{},new Set(['a']));assert.equal(partial.items[0].products.length,0);assert.equal(partial.items[1].products.length,1);assert.equal(partial.items[2].products.length,1);
 assert.equal(s.pending([a,b,c],context,true).length,3,'Explicit full-list search refreshes all duplicate rows');
 console.log('Duplicate list rows retain independent IDs, quantities and cached results; new names retry; full search refreshes all.');
+
+ // Strict candidate validation does not promote partial data or refresh timestamps.
+ const checkpointSession=new Session(),delivery={location:'ارسال به تهران',shipment_type:'scheduled',coordinates:'35.7|51.4'};
+ const checkpointContext=JSON.stringify(['scheduled',[35.7,51.4]]);
+ checkpointSession.reset(checkpointContext,false);
+ const now=Date.now(),completed={id:'a',products:[product],checkpoint_complete:true,checkpoint_started_at_ms:now-1000};
+ const unfinished={id:'b',products:[product],checkpoint_complete:false,checkpoint_started_at_ms:now-1000};
+ const snapshot={...delivery,source:'digikala-automatic',requested_items:[a,b],items:[completed,unfinished]};
+ const candidates=(payload=snapshot,current=[a,b],invalid=new Set())=>checkpointSession.checkpointCandidates(current,delivery,[a,b],payload,invalid,now);
+ assert.deepEqual(candidates().map(x=>[x.id,x.time]),[['a',now-1000]]);
+ assert.equal(checkpointSession.entries.size,0,'Validation must not promote candidates into cache');
+ for(const patch of [{checkpoint_complete:false},{checkpoint_started_at_ms:now-900000},{checkpoint_started_at_ms:now+1},{warning:'partial'},{warnings:['partial']},{error:'partial'},{products:[]}])assert.deepEqual(candidates({...snapshot,items:[{...completed,...patch},unfinished]}),[]);
+ assert.deepEqual(candidates({...snapshot,coordinates:'36|52'}),[]);
+ assert.deepEqual(candidates({...snapshot,requested_items:[{...a,query:'different'},b]}),[]);
+ assert.deepEqual(candidates({...snapshot,items:[completed,completed]}),[]);
+ assert.deepEqual(candidates(snapshot,[{...a,department:'produce'},b]),[]);
+ assert.deepEqual(candidates(snapshot,[a,b],new Set(['a'])),[]);
+ assert.deepEqual(candidates(snapshot,[{...a,quantity:3},b]).map(x=>x.id),['a'],'Requested count changes do not change catalogue identity');
+ console.log('Checkpoint validation: exact row identity, context, freshness and warning checks; no cache promotion.');
