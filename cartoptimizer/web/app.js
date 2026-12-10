@@ -214,9 +214,9 @@ function submit(formId, handler) {
 }
 function addShoppingItem(form) {
   if (state.items.length >= 15) throw new Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
-  const name = String(form.get('name')||'').trim(),quantity=1;
+  const name = String(form.get('name')||'').trim(),quantity=window.CartwiseEntryQuantity?.()??1;
   if (!name||name.length>300) throw new Error('نام کالا را وارد کنید.');
-  state.items.push({id:id(),name,quantity});clearForm('item-form');
+  state.items.push({id:id(),name,quantity});clearForm('item-form');window.CartwiseResetEntryQuantity?.();
 }
 submit('item-form', form=>{addShoppingItem(form);save();});
 // Automatic search uses the actual shopping inputs. Unrelated hidden legacy

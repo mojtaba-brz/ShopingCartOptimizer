@@ -1,0 +1,5 @@
+# Integrated shopping and results UX
+
+Integrates existing feature heads of PRs #47, #48 and #49 with main (PRs #46 and #50). Retains manual locks, optional entry count, guidance, settings grouping, source tests and translations. Includes UX-016/045, UX-018/037/039/042, UX-020/021/022/023/026, and partial UX-013/009/024. Source workflows passed independently; fresh combined Android/desktop/browser CI is mandatory. Individual PRs remain open until combined change is validated and merged. No solver changes. Review all overlap, including mixed-item manual choice explanation, translated labels, budget and purchase PR #51 integration later.
+
+Follow-up review: UX-008 puts payable amount/coverage before collapsible observation details; UX-010 adds explicit empty-catalogue recovery without claiming inventory absence; UX-024 adds rendered observation age and expired reuse warning; UX-009 includes warnings in incomplete coverage and conditional share uncertainty; UX-042 fixes list newlines; UX-033 avoids unnecessary DOM moves when default grouping is off. Durable backlog refreshed. No new optimizer behavior. Browser assertions updated; combined CI pending.
