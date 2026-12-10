@@ -558,3 +558,6 @@ html[data-theme][dir] .copy-product-name{font-size:12px!important;min-height:36p
 .copyable-offer{display:flex;flex-direction:column;align-items:stretch;min-width:0;gap:4px;}
 .copyable-offer>.offer-option{width:100%;flex:1;}
 .copyable-offer>.copy-product-name{align-self:flex-end;}
+
+html[data-theme][dir] #undo-item{margin-block-start:12px;max-width:100%;white-space:normal}
+html[data-theme][dir] #undo-item[hidden]{display:none!important}
