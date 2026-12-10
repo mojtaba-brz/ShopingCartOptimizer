@@ -27,6 +27,54 @@
     }
   },
   "phrases": {
+    "جست‌وجو کامل نشد": {
+      "en": "Search did not finish",
+      "ckb": "گەڕان تەواو نەبوو",
+      "ku": "Lêgerîn temam nebû",
+      "az-Arab": "آختاریش تامام اولمادی"
+    },
+    "پس از اجرای نسخهٔ هماهنگ، دوباره جست‌وجو کنید.": {
+      "en": "After starting the matching version, search again.",
+      "ckb": "دوای دەستپێکردنی وەشانی هاوتا، دووبارە بگەڕێ.",
+      "ku": "Piştî destpêkirina guhertoya lihevhatî, dîsa bigere.",
+      "az-Arab": "اویغون نوسخه‌نی ایشلَتدیکدن سونرا یئنی‌دن آختار."
+    },
+    "نشانی و روش ارسال را بررسی کنید؛ سپس جست‌وجو را دوباره شروع کنید.": {
+      "en": "Check the delivery address and delivery method, then restart the search.",
+      "ckb": "ناونیشان و شێوازی گەیاندن بپشکنە؛ پاشان دووبارە دەست بە گەڕان بکە.",
+      "ku": "Navnîşan û awayê şandinê kontrol bike; paşê lêgerînê ji nû ve dest pê bike.",
+      "az-Arab": "آدرس و گؤندریش قایْداسینی یوخلا؛ سونرا آختاریشی یئنی‌دن باشلات."
+    },
+    "لیست فعلی را بررسی کنید؛ سپس دوباره جست‌وجو کنید.": {
+      "en": "Review the current list, then search again.",
+      "ckb": "لیستی ئێستا بپشکنە؛ پاشان دووبارە بگەڕێ.",
+      "ku": "Lîsteya heyî kontrol bike; paşê dîsa bigere.",
+      "az-Arab": "ایندیکی لیستی یوخلا؛ سونرا یئنی‌دن آختار."
+    },
+    "پس از برطرف شدن مشکل، می‌توانید جست‌وجو را دوباره انجام دهید.": {
+      "en": "After resolving the problem, you can retry the search.",
+      "ckb": "دوای چارەسەرکردنی کێشەکە، دەتوانیت دووبارە بگەڕێیت.",
+      "ku": "Piştî çareserkirina pirsgirêkê, dikarî dîsa bigerî.",
+      "az-Arab": "پرابلم حل اولاندان سونرا یئنی‌دن آختارا بیلرسن."
+    },
+    "بازگشت به لیست خرید": {
+      "en": "Return to shopping list",
+      "ckb": "گەڕانەوە بۆ لیستی کڕین",
+      "ku": "Vegere lîsteya kirînê",
+      "az-Arab": "آلیش‌وئریش لیستینه قایت"
+    },
+    "تلاش دوباره برای جست‌وجو": {
+      "en": "Retry search",
+      "ckb": "هەوڵدانەوە بۆ گەڕان",
+      "ku": "Dîsa lê bigere",
+      "az-Arab": "یئنی‌دن آختار"
+    },
+    "لیست خرید تغییر کرده است؛ دوباره جست‌وجو کنید.": {
+      "en": "The shopping list has changed; search again.",
+      "ckb": "لیستی کڕین گۆڕاوە؛ دووبارە بگەڕێ.",
+      "ku": "Lîsteya kirînê guheriye; dîsa bigere.",
+      "az-Arab": "آلیش‌وئریش لیستی دَییشیب؛ یئنی‌دن آختار."
+    },
     "بازگرداندن آخرین کالای حذف‌شده": {
       "en": "Restore last deleted item",
       "ckb": "گەڕاندنەوەی دوا کاڵای سڕاوە",

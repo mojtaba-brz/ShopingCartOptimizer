@@ -336,6 +336,23 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.click('#optimize');await page.waitForFunction(()=>window.__autoSearchCalls.length===3);
  submitted=await page.evaluate(()=>window.__autoSearchCalls[2]);assert.equal(submitted.length,3,'The explicit full-list search can refresh duplicate names when requested');
  await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));CartwiseBasket.solve=window.__originalBasketSolve;window.__autoSearchCalls=[];state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
+ // Actionable failure preserves the original message and does not auto-retry.
+ await page.click('#optimize');
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
+ const callsBeforeError=await page.evaluate(()=>window.__autoSearchCalls.length);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:'Fixture <b>connection</b> failure'}})));
+ await page.locator('#search-recovery').waitFor();
+ assert.equal(await page.locator('#search-recovery [role=alert]').textContent(),'Fixture <b>connection</b> failure');
+ assert.equal(await page.locator('#search-recovery [role=alert] b').count(),0);
+ assert.equal(await page.evaluate(()=>!busy&&window.__autoSearchCalls.length),callsBeforeError);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.search-results.v1')),null);
+ await page.locator('#search-recovery-action').click();
+ await page.waitForFunction(n=>busy&&window.__autoSearchCalls.length===n+1,callsBeforeError);
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
+ await page.evaluate(()=>{window.__addressRecovery=0;window.CartwiseRetailer.chooseDelivery=()=>window.__addressRecovery++;window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:'موقعیت تحویل تغییر کرد؛ دوباره جست‌وجو کنید.'}}));});
+ await page.locator('#search-recovery-action').click();
+ assert.equal(await page.evaluate(()=>window.__addressRecovery),1);
+ await page.evaluate(()=>delete window.CartwiseRetailer.chooseDelivery);
  await page.click('#optimize');
  const image_url='https://dkstatics-public.digikala.com/digikala-products/fixture.jpg';
  const offer=(title,regular_price,store_name,extra={})=>({title,regular_price,promo_price:null,store_name,store_id:store_name,image_url,...extra});
