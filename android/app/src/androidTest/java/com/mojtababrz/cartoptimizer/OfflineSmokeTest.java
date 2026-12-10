@@ -62,6 +62,25 @@ public class OfflineSmokeTest {
             });
         }
     }
+    @Test public void shoppingHistoryLoadsFromBundledAssetsAndPersistsOnlyExplicitRecords() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+            assertTrue("History script must load from the Android asset origin",eval(scenario,"Boolean(document.getElementById('open-shopping-history'))").equals("true"));
+            eval(scenario,"localStorage.removeItem('cartwise.shopping-history.v1');state=initialState();state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];dirty.clear();save();showTab('list');true");
+            assertTrue(eval(scenario,"localStorage.getItem('cartwise.shopping-history.v1')===null").equals("true"));
+            try {
+                eval(scenario,"document.getElementById('open-shopping-history').click();document.getElementById('history-paid').value='12345';document.getElementById('history-save').requestSubmit();true");
+                waitFor(scenario,"(()=>{const entries=JSON.parse(localStorage.getItem('cartwise.shopping-history.v1')||'[]');return entries.length===1 && entries[0].paid===12345 && entries[0].items[0].name==='شیر' && entries[0].items[0].quantity===2})()");
+                scenario.recreate();
+                waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+                eval(scenario,"showTab('list');document.getElementById('open-shopping-history').click();true");
+                waitFor(scenario,"document.querySelectorAll('#history-rows article').length===1");
+            } finally {
+                eval(scenario,"document.getElementById('shopping-history')?.close();localStorage.removeItem('cartwise.shopping-history.v1');true");
+            }
+        }
+    }
+
     @Test public void demoWorksOfflineAndWorkspaceSurvivesRecreation() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario, "Boolean(window.CartwiseEngine && document.getElementById('demo'))");

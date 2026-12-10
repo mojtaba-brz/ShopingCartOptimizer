@@ -4,6 +4,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({viewport:{width:412,height:915}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.addInitScript(()=>{window.CartwiseAndroid={savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'on_demand'}),findAutomatically:()=>{},readCheckout:()=>{},openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{}};});
+  const asset=await page.request.get('http://127.0.0.1:8765/shopping-history.js');assert.equal(asset.status(),200);assert.match(asset.headers()['content-type'],/javascript/);
   await page.goto('http://127.0.0.1:8765');
   try{await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');}catch(e){throw Error('Startup failed: '+JSON.stringify({errors,screen:await page.locator('#startup-screen').innerText()}),{cause:e});}
   assert.deepEqual(errors,[]);
