@@ -57,6 +57,19 @@ public class LocationRecognitionTest {
             assertEquals("35.75001|51.41001",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());assertFalse(data.toString().contains("KEEP_ACCOUNT"));assertFalse(data.toString().contains("addressId"));
         }
     }
+    @Test public void savedPointIsNotDowngradedByEarlyMatchingHeader()throws Exception{
+        DeliveryChoice choice=new DeliveryChoice(ApplicationProvider.getApplicationContext());
+        choice.rememberJet("ارسال به ونک","35.7|51.4");
+        try(ActivityScenario<DigikalaActivity> s=ActivityScenario.launchActivityForResult(prepare())){
+            // Simulate an early label while the retailer initializes its address
+            // preference. Clear once only, so a restoration reload can succeed.
+            fixture(s,"search/v2/result?q=fixture","<div id='root'><p>ارسال به ونک</p></div><script>if(!sessionStorage.getItem('fixture-early-header')){sessionStorage.setItem('fixture-early-header','1');localStorage.removeItem('persist:DKNow');setTimeout(()=>{if(!localStorage.getItem('persist:DKNow'))localStorage.setItem('persist:DKNow',JSON.stringify({address:JSON.stringify({isLocationMode:true,isUsingDefaultLocation:false,defaultAddress:{addressAddress:'ونک',addressLatitude:35.7,addressLongitude:51.4}})}))},1800)}</script>");
+            JSONObject data=result(s);
+            assertEquals("ارسال به ونک",data.getString("location"));
+            assertEquals("35.7|51.4",choice.coordinates());
+            assertEquals("35.7|51.4",RetailerSession.deliveryCoordinates());
+        }
+    }
     @Test public void invalidNewServiceAddressCannotBeHiddenByAnOldConfirmedLabel()throws Exception{
         Intent manual=new Intent(ApplicationProvider.getApplicationContext(),DigikalaActivity.class).putExtra("query","fixture");
         try(ActivityScenario<DigikalaActivity> seed=ActivityScenario.launch(manual)){

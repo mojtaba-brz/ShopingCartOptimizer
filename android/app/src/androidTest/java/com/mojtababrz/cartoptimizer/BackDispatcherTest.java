@@ -39,6 +39,9 @@ public class BackDispatcherTest {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             scenario.recreate();
             awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
+            // The web UI echoes preferences during startup/recreation. Repeating
+            // the same effective appearance must leave native back responsive.
+            evaluate(scenario, "for(let i=0;i<2;i++){CartwiseAndroid.setAppearance(document.documentElement.dataset.theme);CartwiseAndroid.setFont(CartwiseAndroid.savedFont());CartwiseAndroid.setLanguage(CartwiseAndroid.savedLanguage());}true");
             evaluate(scenario, "document.querySelector('.nav[data-tab=settings]').click(); true");
             awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'");
             // Use the same focusable close control as the app's choice sheets.
