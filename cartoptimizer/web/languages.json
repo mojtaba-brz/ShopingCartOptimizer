@@ -27,6 +27,36 @@
     }
   },
   "phrases": {
+    "افزودن چند کالا": {
+      "en": "Add several items",
+      "ckb": "زیادکردنی چەند کاڵایەک",
+      "ku": "Çend berheman zêde bike",
+      "az-Arab": "بیر نئچه مال آرتیر"
+    },
+    "هر کالا در یک خط": {
+      "en": "One item per line",
+      "ckb": "هەر کاڵایەک لە هێڵێکدا",
+      "ku": "Her berhem di rêzekê de",
+      "az-Arab": "هر مال بیر سطیرده"
+    },
+    "نام کالاها را بنویسید یا متن را بچسبانید. تعداد هر قلم ابتدا یک است و در لیست قابل تغییر است.": {
+      "en": "Type item names or paste text. Each item starts with quantity one, which can be changed in the list.",
+      "ckb": "ناوی کاڵاکان بنووسە یان دەقەکە دابنێ. ژمارەی هەر کاڵایەک لە سەرەتادا یەکە و لە لیستەکەدا دەگۆڕدرێت.",
+      "ku": "Navên berheman binivîse an nivîsê bizeliqîne. Hejmara her berhemê di destpêkê de yek e û di lîsteyê de dikare were guhertin.",
+      "az-Arab": "ماللارین آدینی یاز یا متنی یاپیشدیر. هر مالین سایی اؤنجه بیردیر و لیستده دَییشدیریله بیلر."
+    },
+    "نام هر کالا باید حداکثر ۳۰۰ نویسه باشد.": {
+      "en": "Each item name must be at most 300 characters.",
+      "ckb": "ناوی هەر کاڵایەک دەبێت زۆرترین ٣٠٠ پیت بێت.",
+      "ku": "Navê her berhemê divê herî zêde 300 tîp be.",
+      "az-Arab": "هر مالین آدی ان چوخ ۳۰۰ ایشاره اولمالیدیر."
+    },
+    "ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.": {
+      "en": "Save or clear the single-item field first.",
+      "ckb": "سەرەتا خانەی تاکە کاڵا پاشەکەوت یان پاک بکەوە.",
+      "ku": "Pêşî qada berhema yekane tomar bike an paqij bike.",
+      "az-Arab": "اؤنجه تک مال خاناسینی ساخلا یا تمیزله."
+    },
     "جست‌وجو کامل نشد": {
       "en": "Search did not finish",
       "ckb": "گەڕان تەواو نەبوو",

@@ -39,6 +39,25 @@
  function measureBars(){for(const [el,key] of [[nav,'--mobile-nav-height'],[actions,'--mobile-actions-height']]){const value=Math.ceil(el.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue(key)!==value)document.documentElement.style.setProperty(key,value);}}
  const bars=new ResizeObserver(measureBars);bars.observe(nav);bars.observe(actions);measureBars();
  const settings=document.getElementById('tab-settings');
+ // Explicit multiline entry: never guess quantities from product names.
+ const bulkButton=document.createElement('button');bulkButton.id='bulk-entry';bulkButton.type='button';bulkButton.className='secondary';bulkButton.textContent='افزودن چند کالا';$('item-form').after(bulkButton);
+ const bulkDialog=document.createElement('dialog');bulkDialog.id='bulk-entry-dialog';bulkDialog.className='choice-sheet';bulkDialog.setAttribute('aria-labelledby','bulk-entry-title');
+ bulkDialog.innerHTML='<header class="choice-header"><h3 id="bulk-entry-title">افزودن چند کالا</h3><button type="button" class="icon-button" data-close-bulk aria-label="بستن">×</button></header><form class="choice-search"><label for="bulk-entry-text">هر کالا در یک خط</label><textarea id="bulk-entry-text" dir="auto" rows="7" maxlength="6000" required></textarea><p class="hint">نام کالاها را بنویسید یا متن را بچسبانید. تعداد هر قلم ابتدا یک است و در لیست قابل تغییر است.</p><p role="status" class="hint" data-bulk-status></p><button type="submit" class="primary">افزودن به لیست</button></form>';
+ document.body.append(bulkDialog);
+ const bulkText=bulkDialog.querySelector('textarea'),bulkStatus=bulkDialog.querySelector('[data-bulk-status]');
+ bulkButton.onclick=()=>{if(busy)return;bulkStatus.textContent='';bulkDialog.showModal();bulkText.focus();};
+ bulkDialog.querySelector('[data-close-bulk]').onclick=()=>bulkDialog.close();
+ bulkDialog.querySelector('form').onsubmit=e=>{
+  e.preventDefault();if(busy){bulkStatus.textContent='ابتدا جست‌وجوی جاری را متوقف کنید.';return;}
+  const names=bulkText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!names.length){bulkStatus.textContent='نام کالا را وارد کنید.';return;}
+  if(names.some(name=>name.length>300)){bulkStatus.textContent='نام هر کالا باید حداکثر ۳۰۰ نویسه باشد.';return;}
+  const pending=$('item-form').elements.name.value.trim();
+  if(pending){bulkStatus.textContent='ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.';return;}
+  if(state.items.length+names.length>15){bulkStatus.textContent='در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.';return;}
+  try{commitShoppingDraft();}catch(error){bulkStatus.textContent=error.message;return;}
+  state.items.push(...names.map(name=>({id:id(),name,quantity:1})));save();bulkText.value='';bulkDialog.close();bulkButton.focus();
+ };
  // Named shopping lists stay in app storage, on both desktop and Android.
  const listsKey='cartwise.lists.v1',library=document.createElement('dialog');let deletedList=null;library.id='saved-lists';library.className='choice-sheet';library.setAttribute('aria-label','لیست‌های من');
  library.innerHTML='<header class="choice-header"><h3>لیست‌های من</h3><button type="button" class="icon-button" data-close-lists aria-label="بستن لیست‌ها">×</button></header><form class="choice-search" id="save-list-form"><label>نام لیست<input id="saved-list-name" dir="auto" required maxlength="80" placeholder="مثلاً خرید هفتگی"></label><button class="primary" type="submit">ذخیرهٔ لیست فعلی</button><button type="button" class="quiet" data-new-list>لیست جدید</button><p class="hint">ذخیره با نام یکسان، همان لیست را به‌روزرسانی می‌کند. لیست‌ها فقط روی این دستگاه می‌مانند.</p></form><p class="saved-list-message" role="status"></p><button type="button" class="secondary" data-undo-list hidden>بازگرداندن آخرین لیست حذف‌شده</button><div class="saved-list-rows"></div>';document.body.append(library);

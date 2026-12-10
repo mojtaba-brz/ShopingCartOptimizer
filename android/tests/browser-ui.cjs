@@ -94,6 +94,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
+ // Bulk entry accepts literal lines, preserves duplicates and rejects an over-limit batch atomically.
+ const bulkBefore=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.locator('#bulk-entry').click();
+ await page.locator('#bulk-entry-text').fill(' شیر ۱ لیتر \n\nنان\nنان ');
+ await page.locator('#bulk-entry-dialog button[type=submit]').click();
+ assert.deepEqual(await page.evaluate(()=>state.items.slice(-3).map(i=>[i.name,i.quantity])),[['شیر ۱ لیتر',1],['نان',1],['نان',1]]);
+ assert.equal(await page.evaluate(()=>new Set(state.items.map(i=>i.id)).size),bulkBefore.length+3);
+ await page.locator('#bulk-entry').click();
+ await page.locator('#bulk-entry-text').fill(Array(15).fill('آزمایش').join('\n'));
+ await page.locator('#bulk-entry-dialog button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.length),bulkBefore.length+3);
+ assert.equal(await page.locator('#bulk-entry-dialog').evaluate(e=>e.open),true);
+ await page.locator('[data-close-bulk]').click();
+ await page.evaluate(items=>{state.items=items;save();},bulkBefore);
  // Active item undo preserves identity, quantity, department and order; one step only.
  const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
  await page.evaluate(()=>{state.items[0].department='supermarket';state.items[0].quantity=3;save();});

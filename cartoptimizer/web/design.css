@@ -561,3 +561,6 @@ html[data-theme][dir] .copy-product-name{font-size:12px!important;min-height:36p
 
 html[data-theme][dir] #undo-item{margin-block-start:12px;max-width:100%;white-space:normal}
 html[data-theme][dir] #undo-item[hidden]{display:none!important}
+
+html[data-theme][dir] #bulk-entry{margin-block-start:10px;max-width:100%;white-space:normal}
+html[data-theme][dir] #bulk-entry-dialog textarea{display:block;width:100%;box-sizing:border-box;min-height:120px;resize:vertical;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:var(--control-radius);padding:10px}
