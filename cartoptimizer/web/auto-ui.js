@@ -186,6 +186,19 @@
   $('results').querySelectorAll('[data-change-item]').forEach(b=>b.onclick=()=>openChoices(requested.find(i=>i.id===b.dataset.changeItem)));
   $('results').querySelectorAll('[data-quantity-item]').forEach(b=>b.onclick=()=>{const i=b.dataset.quantityItem;selected[i]=plans.get(i).product.key;quantities[i]=plans.get(i).quantity+Number(b.dataset.delta);calculate();});
   $('results').querySelectorAll('[data-mixed-quantity]').forEach(b=>b.onclick=()=>{const i=state.items.find(i=>i.id===b.dataset.mixedQuantity);if(i){i.quantity+=Number(b.dataset.delta);save();}});
+  if(proposal&&window.CartwiseShareText){
+   const shareButton=document.createElement('button');shareButton.type='button';shareButton.className='secondary';shareButton.id='share-basket';shareButton.textContent='اشتراک متن پیشنهاد خرید';
+   $('results').querySelector('.basket-summary').append(shareButton);
+   shareButton.onclick=()=>{const tr=s=>window.CartwiseI18n?.text(s)||s;
+    const out=[tr('برآورد قیمت و هزینه‌های خوانده‌شده'),tr('تا روشن شدن هزینه‌های نامعلوم، ارزان‌تر بودن مبلغ نهایی این پیشنهاد قابل تأیید نیست.')];
+    if(partial||missing.length||!proposal.complete)out.push(tr('بررسی کامل نشده'));
+    if(proposal.price_unknown)out.push(tr('قیمت پس از شگفت‌انگیز برای بعضی اقلام نامعلوم است؛ مبلغ نهایی این پیشنهاد تأیید نشده است.'));
+    for(const cart of proposal.carts){out.push('',cart.name||tr('نامعلوم'));for(const p of cart.picks)out.push(p.product.title+' × '+p.quantity);out.push(money(cart.known_total)+' '+tr('تومان'));}
+    if(missing.length){out.push('',tr('بررسی چند قلم باقی مانده'),...missing.map(i=>i.name));}
+    out.push('',tr('جمع')+': '+money(total)+' '+tr('تومان'));
+    window.CartwiseShareText(out.join('\n'));
+   };
+  }
   prepareImages($('results'));
   if(sheet.open&&activeItem){const item=requested.find(i=>i.id===activeItem.id);if(!item)sheet.close();else{const list=sheet.querySelector('#choice-list'),top=list.scrollTop;refreshChoiceData(item);paintChoices();list.scrollTop=top;}}
   const upcoming=allProducts.filter(p=>p.amazing).map(p=>p.amazing_expires_at).filter(t=>Number.isFinite(t)&&t>Date.now());

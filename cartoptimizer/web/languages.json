@@ -27,6 +27,12 @@
     }
   },
   "phrases": {
+    "اشتراک متن پیشنهاد خرید": {
+      "en": "Share proposed basket text",
+      "ckb": "هاوبەشکردنی دەقی سەبەتەی پێشنیارکراو",
+      "ku": "Parvekirina nivîsa selika pêşniyarkirî",
+      "az-Arab": "پیشنهادی سبدین متنینی پایلاش"
+    },
     "ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.": {
       "en": "Save or clear the single-item field first.",
       "ckb": "سەرەتا خانەی تاکە کاڵا پاشەکەوت یان پاک بکەوە.",
