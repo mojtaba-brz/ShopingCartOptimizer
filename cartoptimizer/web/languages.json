@@ -27,6 +27,42 @@
     }
   },
   "phrases": {
+    "حذف از بهینه‌سازی": {
+      "en": "Exclude from optimization",
+      "ckb": "لابردن لە باشترین‌سازی",
+      "ku": "Ji optimîzasyonê derxe",
+      "az-Arab": "اوپتیمیزاسیادان چیخارت"
+    },
+    "بازگرداندن به بهینه‌سازی": {
+      "en": "Restore to optimization",
+      "ckb": "گەڕاندنەوە بۆ باشترین‌سازی",
+      "ku": "Vegere optimîzasyonê",
+      "az-Arab": "اوپتیمیزاسیایا قایتار"
+    },
+    "از بهینه‌سازی حذف شده": {
+      "en": "Excluded from optimization",
+      "ckb": "لە باشترین‌سازی لابراوە",
+      "ku": "Ji optimîzasyonê hatiye derxistin",
+      "az-Arab": "اوپتیمیزاسیادان چیخاریلیب"
+    },
+    "همه گزینه‌های این قلم حذف شده‌اند.": {
+      "en": "All available options for this item have been excluded.",
+      "ckb": "هەموو هەڵبژاردە بەردەستەکانی ئەم کاڵایە لابراون.",
+      "ku": "Hemû vebijarkên berdest ên vê berhemê hatine derxistin.",
+      "az-Arab": "بو مالین بوتون موجود سئچیم‌لری چیخاریلیب."
+    },
+    "نتیجه موقت · جست‌وجو متوقف شد. برای تکمیل بررسی دوباره جست‌وجو کنید.": {
+      "en": "Provisional result · Search stopped. Search again to complete the review.",
+      "ckb": "ئەنجامی کاتی · گەڕان وەستێنرا. بۆ تەواوکردنی پشکنین دووبارە بگەڕێ.",
+      "ku": "Encama demkî · Lêgerîn hat rawestandin. Ji bo temamkirina kontrolê dîsa bigere.",
+      "az-Arab": "موقت نتیجه · آختاریش دایاندیریلدی. یوخلامانی تاماملاماق اوچون یئنه آختارین."
+    },
+    "جست‌وجوی این قلم کامل نشد.": {
+      "en": "Search for this item did not finish.",
+      "ckb": "گەڕان بۆ ئەم کاڵایە تەواو نەبوو.",
+      "ku": "Lêgerîna vê berhemê bi dawî nebû.",
+      "az-Arab": "بو مالین آختاریشی تاماملانمادی."
+    },
     "کپی نام کالا": {
       "en": "Copy product name",
       "ckb": "کۆپیکردنی ناوی کاڵا",
@@ -3202,6 +3238,42 @@
       "ku": "Lêgerîna firoşgehan",
       "az-Arab": "ماقازالاری آختاریر",
       "fa": "جستجوی فروشگاه‌ها"
+    },
+    "نتایج موقت به محض یافتن کالاها نمایش داده می‌شوند.": {
+      "en": "Provisional results appear as products are found.",
+      "ckb": "ئەنجامە کاتییەکان بە دۆزینەوەی کاڵاکان پیشان دەدرێن.",
+      "ku": "Encamên demkî dema berhem bên dîtin xuya dibin.",
+      "az-Arab": "ماللار تاپیلدیقجا موقت نتیجه‌لر گؤستریله‌جک."
+    },
+    "نتیجه موقت · جست‌وجو ادامه دارد و کالاها، هزینه‌ها و سبد پیشنهادی به‌روزرسانی می‌شوند.": {
+      "en": "Provisional result · Search continues; products, fees and the proposed basket will be updated.",
+      "ckb": "ئەنجامی کاتی · گەڕان بەردەوامە و کاڵا، تێچوو و سەبەتەی پێشنیارکراو نوێ دەکرێنەوە.",
+      "ku": "Encama demkî · Lêgerîn berdewam e; berhem, mesref û selika pêşniyarkirî tên nûkirin.",
+      "az-Arab": "موقت نتیجه · آختاریش داوام ائدیر؛ ماللار، خرج‌لر و پیشنهادی سبد گونجلله‌نیر."
+    },
+    "جست‌وجوی این قلم هنوز ادامه دارد.": {
+      "en": "Search for this item is still in progress.",
+      "ckb": "گەڕان بۆ ئەم کاڵایە هێشتا بەردەوامە.",
+      "ku": "Lêgerîna vê berhemê hêj berdewam e.",
+      "az-Arab": "بو مالین آختاریشی هله داوام ائدیر."
+    },
+    "جست‌وجو کامل نشد. برای دریافت نتایج تازه دوباره جست‌وجو کنید.": {
+      "en": "Search did not finish. Search again for fresh results.",
+      "ckb": "گەڕان تەواو نەبوو. بۆ ئەنجامی نوێ دووبارە بگەڕێ.",
+      "ku": "Lêgerîn bi dawî nebû. Ji bo encamên nû dîsa bigere.",
+      "az-Arab": "آختاریش تاماملانمادی. یئنی نتیجه‌لر اوچون یئنه آختارین."
+    },
+    "نمایش نتایج موقت کامل نشد.": {
+      "en": "Could not display provisional results.",
+      "ckb": "پیشاندانی ئەنجامە کاتییەکان تەواو نەبوو.",
+      "ku": "Encamên demkî nehatin nîşandan.",
+      "az-Arab": "موقت نتیجه‌لر گؤستریله بیلمه‌دی."
+    },
+    "جست‌وجو پایان یافت": {
+      "en": "Search finished",
+      "ckb": "گەڕان تەواو بوو",
+      "ku": "Lêgerîn bi dawî bû",
+      "az-Arab": "آختاریش باشا چاتدی"
     }
   },
   "guide": {

@@ -5,6 +5,7 @@ on:
     branches: ['main', 'codex/**']
     paths:
       - '.github/workflows/release.yml'
+      - 'release/check-release-target.py'
       - 'release/windows-entry.py'
       - 'release/create-windows-icon.py'
       - 'cartoptimizer/web/sabadchin-logo.webp'
@@ -76,19 +77,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
+          trap 'echo "::error::Release publication failed at line $LINENO" >&2' ERR
           version=$(python3 -c 'import json; print(json.load(open("cartoptimizer/release.json"))["version"])')
           tag="v$version"
           channel=$(python3 -c 'import json; print(json.load(open("cartoptimizer/release.json"))["channel"])')
           case "$channel" in stable) prerelease=false ;; preview) prerelease=true ;; *) exit 1 ;; esac
-          draft_exists=false
-          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,targetCommitish > existing-release.json 2>/dev/null; then
-            if [ "$(jq -r .isDraft existing-release.json)" != true ]; then
-              echo "Release $tag is already published; assets are left unchanged."
-              exit 0
-            fi
-            test "$(jq -r .targetCommitish existing-release.json)" = "$GITHUB_SHA"
-            draft_exists=true
+          release_state=$(python3 release/check-release-target.py "$GITHUB_REPOSITORY" "$tag" "$GITHUB_SHA")
+          echo "Release $tag state: $release_state"
+          if [ "$release_state" = published ]; then
+            echo "Release $tag is already published at this commit; assets are left unchanged."
+            exit 0
           fi
           # Require the Android workflow from this exact main commit; never reuse an old APK.
           ANDROID_RUN=""
@@ -117,15 +116,22 @@ jobs:
 
           - حرکت لحظه‌ای نقشه و زوم دو انگشتی، کنترل‌های هماهنگ با تم و اصلاح جانمایی دکمه‌ها.
           - مدیریت تطبیقی صفحات جست‌وجو در اندروید، نمایش تایپی فهرست فعالیت‌ها و مهلت مستقل بررسی سبد.
+          - نمایش کالاهای یافت‌شده و نتیجهٔ موقت بهینه‌سازی حین جست‌وجو، با امکان بررسی گزینه‌ها و به‌روزرسانی خودکار سبد.
+          - پیشرفت مرحله‌ای از بررسی موقعیت و شناسایی فروشگاه‌ها تا جست‌وجوی کالاها؛ نمایش ۱۰۰٪ فقط پس از پذیرش نتیجهٔ نهایی.
           - انتخاب کالا بر اساس قیمت واحد و مقایسه سبدها با احتساب ارسال، خدمات و دیگر هزینه‌های مشاهده‌شده.
           - حفظ نشانی، لیست خرید، محدودیت تعداد و سهمیه تخفیف؛ هزینه‌های نامعلوم قطعی فرض نمی‌شوند.
 
           این فایل APK امضای آزمایشی دارد؛ تأیید کامل داده‌های زنده و هزینه‌های حساب به بررسی روی دستگاه نیاز دارد. ویندوز به Chrome یا Edge نیاز دارد. APK امضای آزمایشی دارد و ممکن است روی نسخه قبلی نصب نشود؛ قبل از حذف نسخه قبلی پشتیبان بگیرید. EXE امضای ناشر ندارد. این خروجی‌ها نسخه رسمی بازار یا Google Play نیستند.
           NOTES
-          existing_tag=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)
-          if [ -n "$existing_tag" ]; then test "$existing_tag" = "$GITHUB_SHA"; fi
-          if [ "$draft_exists" = false ]; then
+          # Recheck ownership after the builds; never overwrite a published release.
+          release_state=$(python3 release/check-release-target.py "$GITHUB_REPOSITORY" "$tag" "$GITHUB_SHA")
+          if [ "$release_state" = published ]; then
+            echo "Release $tag is already published at this commit; assets are left unchanged."
+            exit 0
+          fi
+          if [ "$release_state" = new ]; then
             gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Sabadchin $version" --notes-file release-notes.md --draft --prerelease="$prerelease"
           fi
           gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber release-assets/*.apk release-assets/*.exe release-assets/SHA256SUMS.txt
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$prerelease"
+          test "$(python3 release/check-release-target.py "$GITHUB_REPOSITORY" "$tag" "$GITHUB_SHA")" = published
