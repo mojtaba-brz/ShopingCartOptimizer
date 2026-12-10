@@ -82,14 +82,86 @@ public class CheckoutFlowTest {
     @Test public void taskTypingUsesFourHundredWordsPerMinuteAndDoesNotRestartUnchangedMessages()throws Exception{
         String value="در حال بررسی کالا";
         long interval=ProgressTyping.characterInterval(value);
-        assertTrue(Math.abs(interval*value.codePointCount(0,value.length())-600)<=value.length());
-        AtomicReference<android.widget.TextView> view=new AtomicReference<>();AtomicReference<ProgressTyping> typing=new AtomicReference<>();
+        int length=value.codePointCount(0,value.length());
+        assertTrue(Math.abs(interval*length-600)<=value.length());
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
-            scenario.onActivity(a->{view.set(new android.widget.TextView(a));typing.set(new ProgressTyping(view.get()));typing.get().show(value,true);assertEquals("د",view.get().getText().toString());});
-            Thread.sleep(300);
-            scenario.onActivity(a->{String before=view.get().getText().toString();assertTrue(before.length()>1&&before.length()<value.length());typing.get().show(value,false);assertEquals(before,view.get().getText().toString());});
-            Thread.sleep(1300);
-            scenario.onActivity(a->{assertEquals(value,view.get().getText().toString());typing.get().stop();});
+            scenario.onActivity(a->{
+                final class FakeTimeline implements ProgressTyping.Timeline {
+                    long time=1000,due=-1;
+                    Runnable pending;
+                    int cancellations;
+                    public long now(){return time;}
+                    public void cancel(){pending=null;due=-1;cancellations++;}
+                    public void postAtTime(Runnable task,long when){pending=task;due=when;}
+                    void advance(long elapsed){time+=elapsed;assertNotNull(pending);assertTrue(time>=due);Runnable task=pending;pending=null;due=-1;task.run();}
+                }
+                FakeTimeline timeline=new FakeTimeline();
+                android.widget.TextView view=new android.widget.TextView(a);
+                ProgressTyping typing=new ProgressTyping(view,timeline);
+                typing.show(value,true);
+                assertEquals("د",view.getText().toString());
+                assertEquals(1000+interval,timeline.due);
+                timeline.advance(300);
+                String before=view.getText().toString();
+                int expected=Math.min(length,1+(int)(300/interval));
+                assertEquals(value.substring(0,value.offsetByCodePoints(0,expected)),before);
+                assertTrue(before.length()>1&&before.length()<value.length());
+                long due=timeline.due;int cancellations=timeline.cancellations;
+                Runnable pending=timeline.pending;
+                typing.show(value,false);
+                assertEquals(before,view.getText().toString());
+                assertEquals(due,timeline.due);
+                assertSame(pending,timeline.pending);
+                assertEquals(cancellations,timeline.cancellations);
+                timeline.advance((length-1)*interval-300);
+                assertEquals(value,view.getText().toString());
+                assertNull(timeline.pending);
+                typing.stop();
+            });
+        }
+    }
+    @Test public void slowInitialRenderDoesNotConsumeAnimationFrames()throws Exception{
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            scenario.onActivity(a->{
+                final class Timeline implements ProgressTyping.Timeline {
+                    long time=1000,due=-1;Runnable task;
+                    public long now(){return time;}
+                    public void cancel(){task=null;due=-1;}
+                    public void postAtTime(Runnable r,long when){task=r;due=when;}
+                }
+                Timeline clock=new Timeline();android.widget.TextView view=new android.widget.TextView(a);
+                view.addTextChangedListener(new android.text.TextWatcher(){
+                    public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                    public void onTextChanged(CharSequence s,int start,int before,int count){clock.time+=250;}
+                    public void afterTextChanged(android.text.Editable s){}
+                });
+                String value="در حال بررسی کالا";
+                ProgressTyping typing=new ProgressTyping(view,clock);
+                typing.show(value,true);
+                assertEquals("د",view.getText().toString());
+                assertEquals(1250+ProgressTyping.characterInterval(value),clock.due);
+                assertNotNull(clock.task);
+                typing.stop();assertNull(clock.task);
+            });
+        }
+    }
+    @Test public void taskTypingCompletesOnRealMainLooper()throws Exception{
+        String value="در حال بررسی کالا";
+        java.util.concurrent.CountDownLatch completed=new java.util.concurrent.CountDownLatch(1);
+        AtomicReference<ProgressTyping> typing=new AtomicReference<>();
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            scenario.onActivity(a->{
+                android.widget.TextView view=new android.widget.TextView(a);
+                view.addTextChangedListener(new android.text.TextWatcher(){
+                    public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                    public void onTextChanged(CharSequence s,int start,int before,int count){if(value.contentEquals(s))completed.countDown();}
+                    public void afterTextChanged(android.text.Editable s){}
+                });
+                typing.set(new ProgressTyping(view));
+                typing.get().show(value,true);
+                assertEquals("د",view.getText().toString());
+            });
+            assertTrue("Real main-looper animation must finish",completed.await(5,java.util.concurrent.TimeUnit.SECONDS));
         }finally{InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{if(typing.get()!=null)typing.get().stop();});}
     }
     private android.webkit.WebResourceRequest request(String lat,String mode){
