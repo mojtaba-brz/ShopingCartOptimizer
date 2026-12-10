@@ -27,6 +27,18 @@
     }
   },
   "phrases": {
+    "انتخاب دستی قفل شده": {
+      "en": "Manual choice locked",
+      "ckb": "هەڵبژاردنی دەستی قوفڵ کراوە",
+      "ku": "Hilbijartina destan kilîtkirî ye",
+      "az-Arab": "ائلله سئچیلمیش سئچیم قفل‌دیر"
+    },
+    "بازگشت به انتخاب خودکار": {
+      "en": "Return to automatic selection",
+      "ckb": "گەڕانەوە بۆ هەڵبژاردنی خۆکار",
+      "ku": "Vegere hilbijartina xweber",
+      "az-Arab": "آوتوماتیک سئچیمه قاییت"
+    },
     "جست‌وجو کامل نشد": {
       "en": "Search did not finish",
       "ckb": "گەڕان تەواو نەبوو",
