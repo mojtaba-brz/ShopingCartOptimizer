@@ -1,0 +1,3 @@
+# UX shopping tools
+
+Implemented first increments for UX-016 and UX-045 (atomic multiline typing/paste, one item per line, existing 15-item and 300-character limits), UX-018 (frequent suggestions from at least two saved lists), UX-037 (explicit local favourites), UX-039 (optional display grouping by existing department, unchanged stored order), and UX-042 (list text sharing, user-controlled copy; results sharing pending). Single-item entry unchanged. No new permissions or external requests. UX-013 targeted optional toolbar layout increment, not a full redesign. Browser assertions added; independent locale/physical device review and CI pending. Favorites are local and not currently exported in backup files.

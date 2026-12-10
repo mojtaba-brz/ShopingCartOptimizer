@@ -94,6 +94,19 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
+ // Optional bulk/pasted input, favourites, grouping and text sharing do not change the default entry.
+ const toolsInitial=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.locator('#bulk-items').click();await page.locator('#bulk-shopping-text').fill('پسته\n\nسیب');await page.locator('#bulk-shopping-dialog [type=submit]').click();
+ assert.deepEqual(await page.evaluate(()=>state.items.slice(-2).map(i=>[i.name,i.quantity])),[['پسته',1],['سیب',1]]);
+ await page.locator('#bulk-items').click();await page.locator('#bulk-shopping-text').fill(Array(16).fill('نان').join('\n'));await page.locator('#bulk-shopping-dialog [type=submit]').click();
+ assert.equal(await page.locator('#bulk-shopping-dialog').evaluate(e=>e.open),true);assert.equal(await page.evaluate(()=>state.items.length),toolsInitial.length+2);
+ await page.locator('[data-close-bulk]').click();await page.locator('#group-shopping-list').check();
+ assert.ok(await page.locator('.shopping-group-title').count()>=2);assert.deepEqual(await page.evaluate(()=>state.items.slice(-2).map(i=>i.name)),['پسته','سیب']);
+ await page.locator('#group-shopping-list').uncheck();
+ await page.locator('#shopping-shortcuts').click();await page.locator('#favorite-name').fill('چای');await page.locator('#favorite-form [type=submit]').click();
+ await page.locator('#favorite-rows [data-add-shortcut]').click();assert.equal(await page.evaluate(()=>state.items.at(-1).name),'چای');
+ await page.locator('#share-shopping-list').click();assert.match(await page.locator('#share-text').inputValue(),/چای × 1/);await page.locator('[data-close-share]').click();
+ await page.evaluate(items=>{localStorage.removeItem('cartwise.favorites.v1');state.items=items;save();},toolsInitial);
  // Active item undo preserves identity, quantity, department and order; one step only.
  const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
  await page.evaluate(()=>{state.items[0].department='supermarket';state.items[0].quantity=3;save();});

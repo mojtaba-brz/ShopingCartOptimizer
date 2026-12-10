@@ -27,6 +27,102 @@
     }
   },
   "phrases": {
+    "افزودن چند کالا": {
+      "en": "Add several items",
+      "ckb": "زیادکردنی چەند کاڵا",
+      "ku": "Çend tiştan zêde bike",
+      "az-Arab": "بیر نئچه مال آرتیر"
+    },
+    "میانبرهای خرید": {
+      "en": "Shopping shortcuts",
+      "ckb": "ڕێگا کورتەکانی کڕین",
+      "ku": "Kurterêyên kirînê",
+      "az-Arab": "آلیش وئریش قیسایوللاری"
+    },
+    "اشتراک متن لیست": {
+      "en": "Share list text",
+      "ckb": "هاوبەشکردنی دەقی لیست",
+      "ku": "Parvekirina nivîsa lîsteyê",
+      "az-Arab": "لیست متنینی پایلاش"
+    },
+    "گروه‌بندی بر اساس نوع فروشگاه": {
+      "en": "Group by store type",
+      "ckb": "گرووپکردن بەپێی جۆری فرۆشگا",
+      "ku": "Komkirin li gorî cureyê dikanê",
+      "az-Arab": "ماغازا نوعونه گؤره قروپلاش"
+    },
+    "هر کالا در یک خط": {
+      "en": "One item per line",
+      "ckb": "هەر کاڵایەک لە هێڵێک",
+      "ku": "Her tiştek di rêzekê de",
+      "az-Arab": "هر مال بیر سطیرده"
+    },
+    "متن لیست را وارد یا جای‌گذاری کنید. هر خط یک درخواست است.": {
+      "en": "Type or paste your list. Each line is one request.",
+      "ckb": "دەقی لیستەکە بنووسە یان دایبنێ. هەر هێڵێک داواکارییەکە.",
+      "ku": "Lîsteyê binivîse an bizeliqîne. Her rêzek daxwazek e.",
+      "az-Arab": "لیست متنینی یازین یا یاپیشدیرین. هر سطیر بیر ایسته‌ک‌دیر."
+    },
+    "افزودن به علاقه‌مندی‌ها": {
+      "en": "Add to favourites",
+      "ckb": "زیادکردن بۆ دڵخوازەکان",
+      "ku": "Zêdekirina bijareyan",
+      "az-Arab": "سسیملیلره آرتیر"
+    },
+    "علاقه‌مندی‌ها": {
+      "en": "Favourites",
+      "ckb": "دڵخوازەکان",
+      "ku": "Bijare",
+      "az-Arab": "سسیملیلر"
+    },
+    "کالاهای پرتکرار در لیست‌های ذخیره‌شده": {
+      "en": "Frequent items in saved lists",
+      "ckb": "کاڵا دووبارەکان لە لیستە پاشەکەوتکراوەکان",
+      "ku": "Tiştên dubare di lîsteyên tomarkirî de",
+      "az-Arab": "ساخلانمیش لیستلرده تکـرار اولان ماللار"
+    },
+    "موردی وجود ندارد.": {
+      "en": "No items yet.",
+      "ckb": "هیچ کاڵایەک نییە.",
+      "ku": "Hê tiştek tune.",
+      "az-Arab": "هله مال یوخدور."
+    },
+    "حد مجاز علاقه‌مندی‌ها تکمیل شده است.": {
+      "en": "Favourites limit reached.",
+      "ckb": "سنووری دڵخوازەکان پڕ بووە.",
+      "ku": "Sînorê bijareyan tijî bû.",
+      "az-Arab": "سسیملیلر حدینه چاتیلدی."
+    },
+    "اشتراک متن": {
+      "en": "Share text",
+      "ckb": "هاوبەشکردنی دەق",
+      "ku": "Parvekirina nivîsê",
+      "az-Arab": "متنی پایلاش"
+    },
+    "متن قابل اشتراک": {
+      "en": "Shareable text",
+      "ckb": "دەقی هاوبەشکردن",
+      "ku": "Nivîsa parvekirinê",
+      "az-Arab": "پایلاشیلان متن"
+    },
+    "کپی متن": {
+      "en": "Copy text",
+      "ckb": "کۆپیکردنی دەق",
+      "ku": "Nivîsê kopî bike",
+      "az-Arab": "متنی کوپی ائت"
+    },
+    "متن کپی شد.": {
+      "en": "Text copied.",
+      "ckb": "دەق کۆپی کرا.",
+      "ku": "Nivîs hat kopîkirin.",
+      "az-Arab": "متن کوپی اولدو."
+    },
+    "متن را انتخاب و کپی کنید.": {
+      "en": "Select and copy the text.",
+      "ckb": "دەقەکە هەڵبژێرە و کۆپی بکە.",
+      "ku": "Nivîsê hilbijêre û kopî bike.",
+      "az-Arab": "متنی سئچین و کوپی ائدین."
+    },
     "جست‌وجو کامل نشد": {
       "en": "Search did not finish",
       "ckb": "گەڕان تەواو نەبوو",
