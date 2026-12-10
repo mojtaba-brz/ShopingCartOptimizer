@@ -94,6 +94,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
+ // Optional quantity keeps the ordinary input unchanged and resets after successful addition.
+ const beforeQuantity=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.locator('#toggle-entry-count').click();await page.locator('#entry-count').fill('4');
+ await page.locator('#item-form [name=name]').fill('چای');await page.locator('#item-form button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),4);
+ assert.equal(await page.locator('#entry-count').inputValue(),'1');await page.locator('#toggle-entry-count').click();
+ await page.evaluate(items=>{state.items=items;save();},beforeQuantity);
+ assert.equal(await page.locator('#message').getAttribute('role'),'status');
+ await page.locator('.contextual-guide').first().click();assert.equal(await page.locator('#guide-chapter-2').evaluate(e=>e.open),true);
+ assert.equal(await page.locator('.settings-group-heading').count(),4);
+ await page.locator('#feedback-description').fill('Fixture problem');await page.locator('#prepare-feedback').click();
+ assert.match(await page.locator('#feedback-draft').inputValue(),/Fixture problem/);
+ assert.ok(!(await page.locator('#feedback-draft').inputValue()).includes('انقلاب'));
+ await page.evaluate(()=>{$('guide-chapter-2').open=false;$('user-guide-details').open=false;showTab('list');});
  // Active item undo preserves identity, quantity, department and order; one step only.
  const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
  await page.evaluate(()=>{state.items[0].department='supermarket';state.items[0].quantity=3;save();});
