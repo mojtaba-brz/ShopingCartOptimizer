@@ -561,3 +561,6 @@ html[data-theme][dir] .copy-product-name{font-size:12px!important;min-height:36p
 
 html[data-theme][dir] #undo-item{margin-block-start:12px;max-width:100%;white-space:normal}
 html[data-theme][dir] #undo-item[hidden]{display:none!important}
+
+/* Results controls use theme variables and wrap in narrow/large-font layouts. */
+.choice-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:8px;padding-block:8px}.choice-filter-grid label{min-width:0}.choice-filter-grid :is(input,select){max-width:100%;min-width:0}.choice-advanced summary,.excluded-products-panel summary{cursor:pointer;min-height:44px;align-content:center}.mode-comparison,.excluded-products-panel{grid-column:1/-1}.mode-comparison-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}.mode-comparison-grid article{border:1px solid var(--line);border-radius:8px;padding:10px;overflow-wrap:anywhere}.mode-comparison-grid h4{margin:0 0 8px}.mode-comparison-grid p,.result-freshness p{margin:4px 0}.result-freshness{font-size:12px;overflow-wrap:anywhere}.excluded-product-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.excluded-product-row span{flex:1 1 160px;overflow-wrap:anywhere}.excluded-product-row button{min-height:44px}

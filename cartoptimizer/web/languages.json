@@ -27,6 +27,144 @@
     }
   },
   "phrases": {
+    "انتخاب دستی شما در محاسبه حفظ شده است.": {
+      "en": "Your manual choice is retained in the calculation.",
+      "ckb": "هەڵبژاردنی دەستیت لە حیسابکردندا پارێزراوە.",
+      "ku": "Hilbijartina te ya destan di hesabê de tê parastin.",
+      "az-Arab": "ائلله سئچیمینیز حسابلامادا ساخلانیر."
+    },
+    "قیمت بعد از تخفیف ویژه هنوز تأیید نشده است.": {
+      "en": "The price after the special offer is not yet verified.",
+      "ckb": "نرخی دوای داشکاندنی تایبەت هێشتا پشتڕاست نەکراوەتەوە.",
+      "ku": "Bihayê piştî daxistina taybet hêj nehatiye piştrastkirin.",
+      "az-Arab": "اؤزل تخفیفدن سونرا قیمت هله تصدیق اولماییب."
+    },
+    "برای تأمین مقدار درخواستی، چند کالا با قیمت واحد قابل مقایسه ترکیب شده‌اند.": {
+      "en": "Several comparable products are combined to meet your requested amount.",
+      "ckb": "چەند کاڵایەکی بەراوردکراو بۆ بڕی داواکراو تێکەڵ کراون.",
+      "ku": "Çend berhemên berawirdbar ji bo mîqdara daxwazkirî hatine komkirin.",
+      "az-Arab": "ایسته‌نیلن میقدار اوچون بیر نئچه مقایسه اولونان مال بیرلشدیریلیب."
+    },
+    "قیمت واحد و هزینه‌های معلوم سفارش در ترکیب پیشنهادی بررسی شده‌اند.": {
+      "en": "Unit prices and known order fees were considered in the proposed combination.",
+      "ckb": "نرخی یەکە و تێچووی زانراوی داواکاری لە پێشنیارەکەدا پشکنراون.",
+      "ku": "Bihayê yekeyê û mesrefên naskirî yên siparîşê di pêşniyarê de hatine kontrolkirin.",
+      "az-Arab": "پیشنهادی ترکیبده واحد قیمتی و معلوم سفارش خرج‌لری یوخلانیب."
+    },
+    "اطلاعات قابل خواندن فروشگاه مبنای پیشنهاد است.": {
+      "en": "The recommendation is based on readable retailer data.",
+      "ckb": "زانیاری خوێندراوەی فرۆشگا بنەمای پێشنیارەکەیە.",
+      "ku": "Daneyên xwendinbar ên dikanê bingeha pêşniyarê ne.",
+      "az-Arab": "ماغازانین اوخونان معلوماتی پیشنهادیین اساسی‌دیر."
+    },
+    "مرتب‌سازی و فیلتر": {
+      "en": "Sort and filter",
+      "ckb": "ڕیزکردن و پاڵاوتن",
+      "ku": "Rêzkirin û parzûn",
+      "az-Arab": "سیرا و فیلتر"
+    },
+    "ترتیب نمایش": {
+      "en": "Sort order",
+      "ckb": "ڕیزی پیشاندان",
+      "ku": "Rêza nîşandanê",
+      "az-Arab": "گؤستریش سیراسی"
+    },
+    "قیمت واحد": {
+      "en": "Unit price",
+      "ckb": "نرخی یەکە",
+      "ku": "Bihayê yekeyê",
+      "az-Arab": "واحد قیمتی"
+    },
+    "قیمت فعلی بسته": {
+      "en": "Current package price",
+      "ckb": "نرخی ئێستای پاکەت",
+      "ku": "Bihayê pakêtê yê niha",
+      "az-Arab": "بسته‌نین ایندیکی قیمتی"
+    },
+    "درصد تخفیف تأییدشده": {
+      "en": "Verified discount percentage",
+      "ckb": "ڕێژەی داشکاندنی پشتڕاستکراوە",
+      "ku": "Rêjeya daxistina piştrastkirî",
+      "az-Arab": "تصدیقلنمیش تخفیف فاییزی"
+    },
+    "اندازه بسته": {
+      "en": "Package size",
+      "ckb": "قەبارەی پاکەت",
+      "ku": "Mezinahiya pakêtê",
+      "az-Arab": "بسته اؤلچوسو"
+    },
+    "همه فروشگاه‌ها": {
+      "en": "All stores",
+      "ckb": "هەموو فرۆشگاکان",
+      "ku": "Hemû dikan",
+      "az-Arab": "بوتون ماغازالار"
+    },
+    "حداکثر قیمت بسته (تومان)": {
+      "en": "Maximum package price (toman)",
+      "ckb": "زۆرترین نرخی پاکەت (تمەن)",
+      "ku": "Bihayê herî zêde yê pakêtê (toman)",
+      "az-Arab": "بسته‌نین ان چوخ قیمتی (تومن)"
+    },
+    "فقط کالاهای تخفیف‌دار": {
+      "en": "Discounted products only",
+      "ckb": "تەنها کاڵا داشکێنراوەکان",
+      "ku": "Tenê berhemên daxistî",
+      "az-Arab": "یالنیز تخفیفلی ماللار"
+    },
+    "فیلتر فقط نمایش گزینه‌ها را تغییر می‌دهد.": {
+      "en": "Filters only change displayed options.",
+      "ckb": "پاڵاوتن تەنها پیشاندانی هەڵبژاردەکان دەگۆڕێت.",
+      "ku": "Parzûn tenê nîşandana vebijarkan diguherîne.",
+      "az-Arab": "فیلتر یالنیز سئچیملرین گؤستریشینی دَییشیر."
+    },
+    "گزینه‌های قابل بررسی": {
+      "en": "Options to review",
+      "ckb": "هەڵبژاردەکانی پشکنین",
+      "ku": "Vebijarkên kontrolê",
+      "az-Arab": "یوخلاناجاق سئچیملر"
+    },
+    "مقایسه حالت‌های خرید": {
+      "en": "Compare shopping modes",
+      "ckb": "بەراوردی شێوازەکانی کڕین",
+      "ku": "Berawirdkirina awayên kirînê",
+      "az-Arab": "آلیش وئریش حالتلرینی مقایسه ائت"
+    },
+    "این مبالغ برآورد پرداخت هستند، نه امتیاز بهینه‌سازی.": {
+      "en": "These are estimated payable amounts, not optimization scores.",
+      "ckb": "ئەم بڕانە مەزەندەی پارەدانن، نە نمرەی باشترکردن.",
+      "ku": "Ev texmînên pereyên dayînê ne, ne xalên optimîzasyonê.",
+      "az-Arab": "بو مبلغ‌لر اؤدنیش تخمینیدیر، بهینه‌سازی امتیازی دئییل."
+    },
+    "کالاهای حذف‌شده از بهینه‌سازی": {
+      "en": "Excluded products",
+      "ckb": "کاڵا لابراوەکان لە باشترکردن",
+      "ku": "Berhemên hatine derxistin",
+      "az-Arab": "بهینه‌سازیدن چیخاریلمیش ماللار"
+    },
+    "کالای حذف‌شده در نتایج فعلی موجود نیست": {
+      "en": "Excluded product is absent from current results",
+      "ckb": "کاڵای لابراو لە ئەنجامەکانی ئێستادا نییە",
+      "ku": "Berhema derxistî di encamên niha de tune",
+      "az-Arab": "چیخاریلمیش مال ایندیکی نتیجه‌لرده یوخدور"
+    },
+    "زمان مشاهده قیمت کالاها:": {
+      "en": "Product price observation time:",
+      "ckb": "کاتی بینینی نرخی کاڵاکان:",
+      "ku": "Dema dîtina bihayê berheman:",
+      "az-Arab": "مال قیمترلرینین گؤرولمه واختی:"
+    },
+    "زمان قدیمی‌ترین مشاهده هزینه فروشگاه:": {
+      "en": "Oldest store fee observation:",
+      "ckb": "کۆنترین کاتی بینینی تێچووی فرۆشگا:",
+      "ku": "Dema herî kevn a dîtina mesrefê dikanê:",
+      "az-Arab": "ان کؤهنه ماغازا خرجی مشاهده واختی:"
+    },
+    "زمان مشاهده به معنی تأیید قیمت فعلی نیست.": {
+      "en": "Observation time does not verify today's price.",
+      "ckb": "کاتی بینین بە مانای پشتڕاستکردنەوەی نرخی ئێستا نییە.",
+      "ku": "Dema dîtinê nayê wateya piştrastkirina bihayê niha.",
+      "az-Arab": "مشاهده واختی ایندیکی قیمتی تصدیق ائتمیر."
+    },
     "جست‌وجو کامل نشد": {
       "en": "Search did not finish",
       "ckb": "گەڕان تەواو نەبوو",

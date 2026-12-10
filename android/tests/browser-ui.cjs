@@ -393,6 +393,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),100);
  await page.locator('[data-proposal-mode=best]').click();
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
+ assert.equal(await page.locator('[data-mode-comparison]').count(),4);
+ assert.equal(await page.locator('.result-freshness').isVisible(),true);
  const result=await page.locator('#results').innerText();assert.match(result,/۱۷۵٬۰۰۰/);assert.match(result,/قیمت کالا تغییر/);assert.match(result,/بهار/);assert.match(result,/شگفت‌انگیز/);assert.match(result,/۱۲۰٬۰۰۰/);
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱٫۵ لیتر/);
  assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۶۰٬۰۰۰/);
@@ -400,6 +402,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.screenshot({path:'/tmp/cartwise-ui/results.png',fullPage:true});
  await page.evaluate(()=>{const original=CartwiseComparison.options;window.optionCalls=0;CartwiseComparison.options=(...args)=>{optionCalls++;return original(...args);};});
  await page.locator('[data-change-item]').first().click();
+ await page.locator('.choice-advanced summary').click();await page.locator('#choice-sort').selectOption('package');
+ assert.equal(await page.locator('.offer-option').count(),60);
+ await page.locator('#choice-max-price').fill('1');assert.equal(await page.locator('.offer-option').count(),0);
+ await page.locator('#choice-max-price').fill('');await page.locator('#choice-sort').selectOption('unit');await page.locator('.choice-advanced summary').click();
  assert.equal(await page.locator('.offer-option').count(),60);assert.equal(await page.evaluate(()=>optionCalls),2);await page.locator('#choice-query').fill('سروش');assert.equal(await page.locator('.offer-option').count(),1);await page.locator('#choice-query').fill('');assert.equal(await page.locator('.offer-option').count(),60);assert.equal(await page.evaluate(()=>optionCalls),2,'Filtering must reuse prepared options');
 
  assert.deepEqual((await page.locator('.offer-option .unit-price').allInnerTexts()).slice(0,3).map(t=>t.split(' تومان')[0]),['۶۰٬۰۰۰','۶۶٬۰۰۰','۷۰٬۰۰۰']);
@@ -421,7 +427,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&!call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
  await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&b.disabled),excludedKey);
  assert.equal(await page.evaluate(key=>[...document.querySelectorAll('[data-exclude-product]')].find(b=>b.dataset.excludeProduct===key).getAttribute('aria-pressed'),excludedKey),'true');
- await page.evaluate(key=>[...document.querySelectorAll('[data-exclude-product]')].find(b=>b.dataset.excludeProduct===key).click(),excludedKey);
+ await page.locator('[data-close-choice]').click();await page.locator('.excluded-products-panel summary').click();
+ await page.locator('[data-restore-item="milk"]').click();
+ await page.waitForFunction(()=>!document.querySelector('.excluded-products-panel'));
+ await page.locator('[data-change-item="milk"]').click();
  await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
  await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&!b.disabled),excludedKey);
  await page.locator('[data-close-choice]').click();
