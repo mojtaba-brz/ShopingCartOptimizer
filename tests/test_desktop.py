@@ -91,6 +91,7 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(service.status(job)['percent'], 18)
                 self.assertEqual(service.status(job)['completed'], 0)
                 self.assertEqual(service.status(job)['partial']['revision'], 1)
+                self.assertEqual(service.status(job)['partial']['search_job_id'], job)
                 self.assertNotIn('partial', service.status(job, '1'))
                 self.assertNotIn('result', service.status(job))
             finally:
@@ -101,6 +102,13 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(service.status(job)['percent'], 100)
             self.assertNotIn('partial', service.status(job))
             self.assertEqual(service.status(job)['result']['items'][0]['id'], 'milk')
+            self.assertEqual(service.status(job)['result']['search_job_id'], job)
+            next_job = service.start(ITEMS)['id']
+            self.assertNotEqual(next_job, job)
+            for _ in range(100):
+                if service.status(next_job)['state'] != 'running': break
+                time.sleep(.01)
+            self.assertEqual(service.status(next_job)['result']['search_job_id'], next_job)
 
     def test_browser_driver_startup_has_a_deadline_and_cleans_up(self):
         import asyncio
