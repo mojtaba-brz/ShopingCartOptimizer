@@ -27,6 +27,30 @@
     }
   },
   "phrases": {
+    "حذف از بهینه‌سازی": {
+      "en": "Exclude from optimization",
+      "ckb": "لابردن لە باشترین‌سازی",
+      "ku": "Ji optimîzasyonê derxe",
+      "az-Arab": "اوپتیمیزاسیادان چیخارت"
+    },
+    "بازگرداندن به بهینه‌سازی": {
+      "en": "Restore to optimization",
+      "ckb": "گەڕاندنەوە بۆ باشترین‌سازی",
+      "ku": "Vegere optimîzasyonê",
+      "az-Arab": "اوپتیمیزاسیایا قایتار"
+    },
+    "از بهینه‌سازی حذف شده": {
+      "en": "Excluded from optimization",
+      "ckb": "لە باشترین‌سازی لابراوە",
+      "ku": "Ji optimîzasyonê hatiye derxistin",
+      "az-Arab": "اوپتیمیزاسیادان چیخاریلیب"
+    },
+    "همه گزینه‌های این قلم حذف شده‌اند.": {
+      "en": "All available options for this item have been excluded.",
+      "ckb": "هەموو هەڵبژاردە بەردەستەکانی ئەم کاڵایە لابراون.",
+      "ku": "Hemû vebijarkên berdest ên vê berhemê hatine derxistin.",
+      "az-Arab": "بو مالین بوتون موجود سئچیم‌لری چیخاریلیب."
+    },
     "نتیجه موقت · جست‌وجو متوقف شد. برای تکمیل بررسی دوباره جست‌وجو کنید.": {
       "en": "Provisional result · Search stopped. Search again to complete the review.",
       "ckb": "ئەنجامی کاتی · گەڕان وەستێنرا. بۆ تەواوکردنی پشکنین دووبارە بگەڕێ.",
