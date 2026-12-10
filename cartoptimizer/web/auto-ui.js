@@ -45,6 +45,11 @@
  function context(d=delivery()){const xy=String(d.coordinates||'').split('|');return JSON.stringify([d.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d.location||'']);}
  function invalidateContext(){syncProductExclusions();if(!lastResult||context(lastResult)===context())return false;calculation++;if(interruptedUntil)resetPreview();lastResult=null;selected={};quantities={};plans.clear();if(sheet.open)sheet.close();$('results').innerHTML='<p class="card">موقعیت یا روش ارسال تغییر کرد؛ برای این آدرس دوباره جست‌وجو کنید.</p>';return true;}
  window.addEventListener('cartwise:live',invalidateContext);
+ window.addEventListener('cartwise:item-removed',event=>{
+  const id=event.detail?.id;if(!id)return;
+  delete selected[id];delete quantities[id];excludedProducts.delete(id);forceSearchIds.delete(id);
+  calculation++;if(sheet.open)sheet.close();
+ });
  window.addEventListener('cartwise:item-renamed',event=>{
   const id=event.detail?.id,name=String(event.detail?.name||'').trim(),item=state.items.find(row=>row.id===id);
   if(!item||!name)return;

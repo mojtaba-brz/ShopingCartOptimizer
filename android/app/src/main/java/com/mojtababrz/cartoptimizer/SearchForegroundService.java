@@ -20,25 +20,33 @@ public final class SearchForegroundService extends Service {
     private static volatile SearchForegroundService instance;
     private static volatile boolean active;
     private static volatile boolean completionPending;
+    private static volatile boolean startPending;
+    private static volatile boolean cancellationPending;
     private PowerManager.WakeLock wakeLock;
 
     static boolean start(Context context) {
-        active=true;
+        // All lifecycle requests originate on the main thread. A queued start
+        // must reach startForeground even if the user cancels before delivery.
+        active=true;completionPending=false;cancellationPending=false;
+        if(startPending)return true;
+        startPending=true;
         try {
             Intent intent=new Intent(context,SearchForegroundService.class).setAction(START);
             if(Build.VERSION.SDK_INT>=26)context.startForegroundService(intent);else context.startService(intent);
             return true;
         } catch(RuntimeException error) {
-            active=false;completionPending=false;return false;
+            active=false;completionPending=false;startPending=false;cancellationPending=false;return false;
         }
     }
     static boolean isActive(){return active;}
     static void stop(Context context) {
+        if(startPending){active=false;completionPending=false;cancellationPending=true;return;}
         SearchForegroundService service=instance;
         if(service!=null)service.stopNow();
         else {active=false;completionPending=false;context.stopService(new Intent(context,SearchForegroundService.class));}
     }
     static void complete(Context context) {
+        if(startPending){if(active)completionPending=true;return;}
         SearchForegroundService service=instance;
         if(service!=null)service.completeNow();
         else if(active)completionPending=true;
@@ -54,10 +62,13 @@ public final class SearchForegroundService extends Service {
         }
     }
     @Override public int onStartCommand(Intent intent,int flags,int startId) {
-        active=true;instance=this;
+        instance=this;
         Notification notification=notification(false);
         if(Build.VERSION.SDK_INT>=29)startForeground(NOTIFICATION_ID,notification,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
         else startForeground(NOTIFICATION_ID,notification);
+        startPending=false;
+        if(cancellationPending){cancellationPending=false;stopNow();return START_NOT_STICKY;}
+        active=true;
         acquireWakeLock();
         if(completionPending){completionPending=false;completeNow();}
         return START_NOT_STICKY;
@@ -97,7 +108,7 @@ public final class SearchForegroundService extends Service {
     }
     @Override public void onTimeout(int startId,int foregroundServiceType) {stopNow();}
     @Override public void onDestroy() {
-        releaseWakeLock();if(instance==this)instance=null;active=false;completionPending=false;super.onDestroy();
+        releaseWakeLock();if(instance==this){instance=null;if(!startPending){active=false;completionPending=false;cancellationPending=false;}}super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent){return null;}
 }

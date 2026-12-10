@@ -94,6 +94,25 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
+ // Active item undo preserves identity, quantity, department and order; one step only.
+ const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.evaluate(()=>{state.items[0].department='supermarket';state.items[0].quantity=3;save();});
+ const beforeUndo=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ await page.locator('[data-remove-item="milk"]').click();
+ assert.deepEqual(await page.evaluate(()=>state.items),[beforeUndo[1]]);
+ await page.locator('#undo-item').click();
+ assert.deepEqual(await page.evaluate(()=>state.items),beforeUndo);
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ await page.locator('[data-remove-item="milk"]').click();
+ await page.locator('[data-remove-item="rice"]').click();
+ await page.locator('#undo-item').click();
+ assert.deepEqual(await page.evaluate(()=>state.items),[beforeUndo[1]]);
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ // A newly loaded workspace must not inherit the previous undo action.
+ await page.locator('[data-remove-item="rice"]').click();
+ await page.evaluate(items=>replaceWorkspace({...state,items}),initialItems);
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
  // Deleting a saved list is reversible, even after closing the dialog.
  const savedListsBefore=await page.evaluate(()=>localStorage.getItem('cartwise.lists.v1'));
  const listFixture=[{name:'Undo fixture',items:[{id:'saved-item',name:'شیر',quantity:2,department:'supermarket'}]},{name:'Keep fixture',items:[{id:'keep-item',name:'نان',quantity:1,department:'supermarket'}]}];

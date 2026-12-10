@@ -27,6 +27,18 @@
     }
   },
   "phrases": {
+    "بازگرداندن آخرین کالای حذف‌شده": {
+      "en": "Restore last deleted item",
+      "ckb": "گەڕاندنەوەی دوا کاڵای سڕاوە",
+      "ku": "Berhema paşîn a jêbirî vegerîne",
+      "az-Arab": "سون سیلینمیش مالی قایتار"
+    },
+    "این قلم در لیست وجود دارد؛ بازگردانی انجام نشد.": {
+      "en": "This item already exists in the list. Undo was not performed.",
+      "ckb": "ئەم کاڵایە لە لیستەکەدا هەیە؛ گەڕاندنەوە نەکرا.",
+      "ku": "Ev berhem di lîsteyê de heye; vegerandin pêk nehat.",
+      "az-Arab": "بو مال لیستده وار؛ قایتارما اولمادی."
+    },
     "بازگرداندن آخرین لیست حذف‌شده": {
       "en": "Restore last deleted list",
       "ckb": "گەڕاندنەوەی دوا لیستی سڕاوە",
