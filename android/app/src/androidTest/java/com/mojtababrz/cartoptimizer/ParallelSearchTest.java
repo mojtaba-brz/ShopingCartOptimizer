@@ -51,6 +51,15 @@ public class ParallelSearchTest {
         assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
         assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL));
     }
+    @Test public void checkpointsRequireFinishedNonemptyUnwarnedMergedRows()throws Exception{
+        JSONObject row=new JSONObject().put("products",new JSONArray().put(new JSONObject())).put("error",JSONObject.NULL);
+        assertFalse(JetSearchPool.checkpointComplete(1,row));
+        assertTrue(JetSearchPool.checkpointComplete(0,row));
+        assertFalse(JetSearchPool.checkpointComplete(0,new JSONObject(row.toString()).put("error","partial")));
+        assertFalse(JetSearchPool.checkpointComplete(0,new JSONObject(row.toString()).put("products",new JSONArray())));
+        JSONObject absent=new JSONObject(row.toString());absent.remove("error");
+        assertFalse(JetSearchPool.checkpointComplete(0,absent));
+    }
     @Test public void independentWorkersReadBothItemsAndAllStorePages()throws Exception{runPool(false,false,false);}
     @Test public void memoryPressureRetiresWorkersWithoutDroppingStoreTasks()throws Exception{runPool(true,false,false);}
     @Test public void cachedFeesSkipOnlyStorefrontInspections()throws Exception{runPool(false,true,false);}
@@ -66,6 +75,12 @@ public class ParallelSearchTest {
                 JSONArray items=new JSONArray("[{id:'m',name:'شیر',query:'شیر',quantity:1,department:'supermarket'},{id:'n',name:'شیر 2 لیتر',query:'شیر',quantity:1,department:'produce'}]");
                 JetSearchPool value=new JetSearchPool(a,parent,items,"35.75|51.4",init,new JetSearchPool.Listener(){
                     public void progress(int c,int p,int s,int n,String detail){peak.set(Math.max(peak.get(),n));if(pressure&&n==2&&reduced.compareAndSet(false,true))pool.get().conserveMemory();}
+                    public void preview(JSONArray rows,JSONArray quotes,JSONObject budget){
+                        try{for(int i=0;i<rows.length();i++){JSONObject row=rows.getJSONObject(i);
+                            assertTrue(row.has("checkpoint_complete"));assertTrue(row.getLong("checkpoint_started_at_ms")>0);
+                            if(row.getBoolean("checkpoint_complete")){assertTrue(row.isNull("error"));assertEquals(24,row.getJSONArray("products").length());}
+                        }}catch(Exception e){throw new AssertionError(e);}
+                    }
                     public void failed(String message){error.set(message);done.countDown();}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject budget){results.set(items);feeQuotes.set(quotes);finalBudget.set(budget);done.countDown();}
                 },context->{WebView web=new WebView(context);web.getSettings().setCacheMode(android.webkit.WebSettings.LOAD_NO_CACHE);web.setWebChromeClient(new android.webkit.WebChromeClient(){@Override public boolean onConsoleMessage(android.webkit.ConsoleMessage message){if(message.message().equals("CartwiseFeesHeader"))headerReads.incrementAndGet();if(message.message().equals("CartwiseGlobalQuery"))globalQueries.incrementAndGet();if(message.messageLevel()==android.webkit.ConsoleMessage.MessageLevel.ERROR)System.out.println("Fixture worker JS: "+message.message());return true;}});web.setWebViewClient(new WebViewClient(){@Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){if(grow&&"/fixture-growth-delay".equals(r.getUrl().getPath()))try{Thread.sleep(6500);}catch(InterruptedException ignored){Thread.currentThread().interrupt();}return r.isForMainFrame()?RetailerFixtures.htmlResponse(bytes):new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}});return web;},new JSONObject().put("workers",grow?1:2).put("base_carts",3).put("max_carts",4).put("state_limit",40000).put("solve_ms",400),current->reduced.get()?1:2);pool.set(value);if(cached)value.useCachedFees(new JSONObject().put("coordinates","35.75|51.4").put("shipment_type","on_demand").put("checks",new JSONArray().put(new JSONObject().put("store_id","a").put("store_type","supermarket").put("captured_at",java.time.Instant.now().toString()).put("observed",true)).put(new JSONObject().put("store_id","b").put("store_type","supermarket").put("captured_at",java.time.Instant.now().toString()).put("observed",true))).toString());value.start();

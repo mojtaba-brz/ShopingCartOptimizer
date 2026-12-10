@@ -1,0 +1,15 @@
+# UX-005 — first checkpoint protocol increment
+
+Both desktop and Android collectors now publish explicit per-row checkpoint metadata in provisional snapshots: `checkpoint_complete` is true only when every queued operation for that query has finished, its merged catalogue is nonempty, and no warning/error is recorded. Compute the flag before including active-worker products. `checkpoint_started_at_ms` is the conservative start of the entire collector run, not the timestamp of a refreshed snapshot. Existing duplicate-query expansion, department filtering, address verification, search caps, fee observations and retailer challenge handling are unchanged. This means finished bounded work, **not** verified full inventory coverage.
+
+No consumer trusts these markers yet: the completed cache, cancellation, resume actions and persistence are unchanged. Next increment must validate checkpoint metadata, exact job identity (including query/name/department), delivery context and 15-minute freshness; separate incomplete rows from reusable completed work; preserve relevant observed fees and existing manual selection/reset semantics; add regression tests for stale/mismatched/warned rows and cancellation. The explicit full-list refresh must still refresh every requested item. Conservative false negatives (missing checkpoint due to preview throttling) are acceptable; unsafe reuse is not.
+
+Regression additions: Android checkpoint predicate and preview assertions; desktop fixture checks stable timestamps and no incomplete snapshot marked complete. Fresh CI and physical-device/live-retailer validation pending. This is only an enabling step, not completion of UX-005.
+
+## Consumer validation increment
+
+`Session.checkpointCandidates` now validates the full submitted row set, exact current row identity, delivery context, explicit completion, bounded nonempty products, no warnings/errors, and conservative 15-minute observation lifetime. It is intentionally side-effect free and does not yet change the resume UI or completed cache. Added regression cases to the existing session test. Job-level unique token transport, consumption and explicit resume remain pending; do not treat this as complete UX-005 or UX-035. CI required.
+
+## Integrated Windows adaptive-worker regression
+
+Head 6e7d1f44: Windows Python 3.10 job 149369103590 failed tests.desktop_browser_check at maximum active_workers == 4; five other desktop jobs and Android API30/browser/build passed. The resource mock reduced workers on its second call, which is the monitor's first two-second tick even if cold-page startup (bounded to two at a time) has not finished. Make the simulated pressure contingent on observed four active workers, keep global fixture responses pending until that pressure is applied (bounded wait), then retain all existing assertions for four active workers, one final worker, unchanged cart count, all four results, 24 products each, no errors and complete queue drainage. No production worker settings or collector deadlines changed. Fresh CI required; no assertion that the failure is definitively explained until validated.
