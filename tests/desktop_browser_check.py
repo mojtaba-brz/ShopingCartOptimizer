@@ -17,11 +17,15 @@ def main():
     # A route can change while old store cards remain visible. Delayed public
     # responses must settle before a product gets the next merchant's identity.
     html += """<script>const initialRender=render;window.removeEventListener('popstate',initialRender);render=()=>{const route=location.href;fetch('/fixture-delay').then(()=>{if(location.href===route)initialRender()})};window.addEventListener('popstate',render);</script>"""
-    async def setup(page):
+    async def setup(page, pressure_gate=None):
         async def route(request):
             if request.request.is_navigation_request():
                 await request.fulfill(content_type='text/html; charset=utf-8',body=html)
             elif request.request.url.endswith('/fixture-delay'):
+                # In the adaptive test keep global searches active until the
+                # resource monitor actually applies the simulated pressure.
+                if pressure_gate is not None and '/search/v2/result?' in page.url:
+                    await asyncio.wait_for(pressure_gate.wait(), timeout=20)
                 await asyncio.sleep(1.2)
                 await request.fulfill(content_type='application/json',body='{}')
             else:
@@ -53,17 +57,23 @@ def main():
     # retire surplus pages, and drain every queued store task with one worker.
     adaptive_progress = []
     initial = {'workers':4, 'base_carts':3, 'max_carts':6, 'state_limit':80000, 'solve_ms':800}
-    calls = 0
+    pressure_gate = asyncio.Event()
     def resources():
-        nonlocal calls
-        calls += 1
-        return {**initial, 'workers':4 if calls == 1 else 1}
+        # Cold pages start in pairs; a slow host may take over two seconds to
+        # start all four. Inject pressure only after four active searches have
+        # actually been reported, not on the monitor's first timer tick.
+        if any(p.get('active_workers') == 4 for p in adaptive_progress):
+            pressure_gate.set()
+        return {**initial, 'workers':1 if pressure_gate.is_set() else 4}
+    async def adaptive_setup(page):
+        await setup(page, pressure_gate)
     with patch('cartoptimizer.desktop.resource_budget', side_effect=resources):
         adaptive = browse([{'id':str(n),'name':name,'query':name,'quantity':1} for n,name in enumerate(['شیر','ماست','پنیر','نان'])],
             {'latitude':35.75,'longitude':51.4,'address':'تهران، ونک'},
-            lambda **data: adaptive_progress.append(data), page_setup=setup,
+            lambda **data: adaptive_progress.append(data), page_setup=adaptive_setup,
             browser_options=({'executable_path':os.environ['CHROMIUM_PATH'],'args':['--no-sandbox']}
                              if os.environ.get('CHROMIUM_PATH') else {}))
+    assert pressure_gate.is_set(), [(p.get('active_workers'), p.get('starting_workers')) for p in adaptive_progress]
     assert max(x['active_workers'] for x in adaptive_progress) == 4
     assert adaptive['resources']['workers'] == 1
     assert adaptive['resources']['max_carts'] == 6

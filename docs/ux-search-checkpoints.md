@@ -9,3 +9,7 @@ Regression additions: Android checkpoint predicate and preview assertions; deskt
 ## Consumer validation increment
 
 `Session.checkpointCandidates` now validates the full submitted row set, exact current row identity, delivery context, explicit completion, bounded nonempty products, no warnings/errors, and conservative 15-minute observation lifetime. It is intentionally side-effect free and does not yet change the resume UI or completed cache. Added regression cases to the existing session test. Job-level unique token transport, consumption and explicit resume remain pending; do not treat this as complete UX-005 or UX-035. CI required.
+
+## Integrated Windows adaptive-worker regression
+
+Head 6e7d1f44: Windows Python 3.10 job 149369103590 failed tests.desktop_browser_check at maximum active_workers == 4; five other desktop jobs and Android API30/browser/build passed. The resource mock reduced workers on its second call, which is the monitor's first two-second tick even if cold-page startup (bounded to two at a time) has not finished. Make the simulated pressure contingent on observed four active workers, keep global fixture responses pending until that pressure is applied (bounded wait), then retain all existing assertions for four active workers, one final worker, unchanged cart count, all four results, 24 products each, no errors and complete queue drainage. No production worker settings or collector deadlines changed. Fresh CI required; no assertion that the failure is definitively explained until validated.
