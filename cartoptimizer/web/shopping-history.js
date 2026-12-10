@@ -3,14 +3,25 @@
  'use strict';
  if(!document.body.classList.contains('automatic'))return;
  const key='cartwise.shopping-history.v1',limit=100,types=CartwiseTypes;
+ // The native planner can be destroyed immediately after a user action.
+ // Use a synchronous, private native save there; desktop retains localStorage.
+ const native=typeof window.CartwiseAndroid?.savedShoppingHistory==='function'&&typeof window.CartwiseAndroid?.saveShoppingHistory==='function';
+ const rawHistory=()=>native?(window.CartwiseAndroid.savedShoppingHistory()||localStorage.getItem(key)||'[]'):(localStorage.getItem(key)||'[]');
  const validItem=i=>i&&typeof i.name==='string'&&i.name.trim()&&i.name.length<=300&&Number.isInteger(i.quantity)&&i.quantity>=1&&i.quantity<=50&&Object.prototype.hasOwnProperty.call(types.labels,i.department);
- const validEntry=e=>e&&typeof e.id==='string'&&e.id.length<=100&&Number.isSafeInteger(e.time)&&e.time>0&&e.time<=Date.now()&&Array.isArray(e.items)&&e.items.length>0&&e.items.length<=15&&e.items.every(validItem)&&(e.paid===null||Number.isSafeInteger(e.paid)&&e.paid>=0&&e.paid<=100000000000);
+ const validEntry=e=>e&&typeof e.id==='string'&&e.id.length>0&&e.id.length<=100&&Number.isSafeInteger(e.time)&&e.time>0&&Array.isArray(e.items)&&e.items.length>0&&e.items.length<=15&&e.items.every(validItem)&&(e.paid===null||Number.isSafeInteger(e.paid)&&e.paid>=0&&e.paid<=100000000000);
  function read(){
-  const rows=JSON.parse(localStorage.getItem(key)||'[]');
+  const rows=JSON.parse(rawHistory());
   if(!Array.isArray(rows)||rows.length>limit||rows.some(e=>!validEntry(e))||new Set(rows.map(e=>e.id)).size!==rows.length)throw Error('خواندن تاریخچه خرید کامل نشد.');
   return rows;
  }
- function write(rows){localStorage.setItem(key,JSON.stringify(rows));}
+ function write(rows){
+  const raw=JSON.stringify(rows);
+  if(native){
+   if(!window.CartwiseAndroid.saveShoppingHistory(raw))throw Error('ذخیره‌سازی در دسترس نیست؛ از لیست پشتیبان بگیرید.');
+   // Remove legacy WebView copy only after the native commit succeeds.
+   localStorage.removeItem(key);
+  }else if(rows.length)localStorage.setItem(key,raw);else localStorage.removeItem(key);
+ }
  const button=document.createElement('button');button.type='button';button.className='secondary';button.id='open-shopping-history';button.textContent='تاریخچه خرید';
  $('item-form').closest('.card').append(button);
  const dialog=document.createElement('dialog');dialog.id='shopping-history';dialog.className='choice-sheet';dialog.setAttribute('aria-labelledby','history-title');
@@ -64,5 +75,5 @@
   const entry={id:id(),time:Date.now(),items:snapshot(),paid};if(!validEntry(entry))throw Error('خواندن تاریخچه خرید کامل نشد.');
   write([...rows,entry]);$('history-paid').value='';paint();status('خرید در تاریخچه ثبت شد.');
  }catch(e){status(e.message);}};
- $('history-clear').onclick=()=>{if(!confirm(tr('همه ثبت‌های تاریخچه خرید حذف شوند؟')))return;try{localStorage.removeItem(key);paint();status('تاریخچه خرید پاک شد.');}catch(e){status(e.message);}};
+ $('history-clear').onclick=()=>{if(!confirm(tr('همه ثبت‌های تاریخچه خرید حذف شوند؟')))return;try{write([]);paint();status('تاریخچه خرید پاک شد.');}catch(e){status(e.message);}};
 })();

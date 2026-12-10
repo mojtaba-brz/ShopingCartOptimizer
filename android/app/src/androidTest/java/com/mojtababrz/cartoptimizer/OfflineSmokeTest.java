@@ -66,17 +66,19 @@ public class OfflineSmokeTest {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
             assertTrue("History script must load from the Android asset origin",eval(scenario,"Boolean(document.getElementById('open-shopping-history'))").equals("true"));
-            eval(scenario,"localStorage.removeItem('cartwise.shopping-history.v1');state=initialState();state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];dirty.clear();save();showTab('list');true");
-            assertTrue(eval(scenario,"localStorage.getItem('cartwise.shopping-history.v1')===null").equals("true"));
+            eval(scenario,"localStorage.removeItem('cartwise.shopping-history.v1');CartwiseAndroid.saveShoppingHistory('[]');state=initialState();state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];dirty.clear();save();showTab('list');true");
+            assertTrue(eval(scenario,"JSON.parse(CartwiseAndroid.savedShoppingHistory()).length===0").equals("true"));
             try {
                 eval(scenario,"document.getElementById('open-shopping-history').click();document.getElementById('history-paid').value='12345';document.getElementById('history-save').requestSubmit();true");
-                waitFor(scenario,"(()=>{const entries=JSON.parse(localStorage.getItem('cartwise.shopping-history.v1')||'[]');return entries.length===1 && entries[0].paid===12345 && entries[0].items[0].name==='شیر' && entries[0].items[0].quantity===2})()");
+                waitFor(scenario,"(()=>{const entries=JSON.parse(CartwiseAndroid.savedShoppingHistory()||'[]');return entries.length===1 && entries[0].paid===12345 && entries[0].items[0].name==='شیر' && entries[0].items[0].quantity===2})()");
+                assertTrue("Unexpected fields must be refused without modifying history",eval(scenario,"(()=>{const raw=CartwiseAndroid.savedShoppingHistory(),rows=JSON.parse(raw);rows[0].address='not permitted';return !CartwiseAndroid.saveShoppingHistory(JSON.stringify(rows)) && CartwiseAndroid.savedShoppingHistory()===raw})()").equals("true"));
                 scenario.recreate();
                 waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+                assertTrue("Explicit history must survive native activity recreation",eval(scenario,"(()=>{const rows=JSON.parse(CartwiseAndroid.savedShoppingHistory()||'[]');return rows.length===1 && rows[0].paid===12345 && rows[0].items[0].quantity===2})()").equals("true"));
                 eval(scenario,"showTab('list');document.getElementById('open-shopping-history').click();true");
-                waitFor(scenario,"document.querySelectorAll('#history-rows article').length===1");
+                waitFor(scenario,"document.getElementById('shopping-history').open && document.querySelectorAll('#history-rows article').length===1");
             } finally {
-                eval(scenario,"document.getElementById('shopping-history')?.close();localStorage.removeItem('cartwise.shopping-history.v1');true");
+                eval(scenario,"document.getElementById('shopping-history')?.close();CartwiseAndroid.saveShoppingHistory('[]');localStorage.removeItem('cartwise.shopping-history.v1');true");
             }
         }
     }
