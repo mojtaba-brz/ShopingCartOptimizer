@@ -1,0 +1,7 @@
+# Android back-navigation responsiveness investigation
+
+10 Dec 2026: PR #45 Android API 30 job 149017364335 failed in BackDispatcherTest after activity recreation: JavaScript callback timed out waiting for focused open dialog. PR #52 API 30 job 149024679904 failed in the same test with an input-dispatch ANR on BACK key-up; API 36 and browser/desktop jobs passed. Earlier API 30 timeout is also recorded. This is a recurrent failure, not established infrastructure noise.
+
+The native bridge echoed the same appearance preferences on WebView startup and reapplied the Activity theme, decor and layout multiple times. Avoid redundant native appearance application using the effective theme/font/night/language tuple. Native back now closes the modal or changes tabs in one renderer evaluation; only an explicit list result opens the exit confirmation, and stale callbacks are ignored. Extend the existing recreation/back instrumentation test to repeat identical preferences; retain real BACK key and all assertions. Add emulator ActivityManager/WindowManager/InputDispatcher logs and last-ANR diagnostics on failures. No relaxation of assertions, deadlines or CI gates.
+
+This reduces redundant UI work but is a hypothesis, not a confirmed root cause or proof of a fix. Fresh Android API 30 and 36 CI and repeated checks on real devices remain required; if recurrence persists, inspect ANR traces and WebView version before further modifications. No optimization, search, data or privacy changes.
