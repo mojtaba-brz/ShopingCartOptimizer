@@ -120,6 +120,31 @@ public class CheckoutFlowTest {
             });
         }
     }
+    @Test public void slowInitialRenderDoesNotConsumeAnimationFrames()throws Exception{
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            scenario.onActivity(a->{
+                final class Timeline implements ProgressTyping.Timeline {
+                    long time=1000,due=-1;Runnable task;
+                    public long now(){return time;}
+                    public void cancel(){task=null;due=-1;}
+                    public void postAtTime(Runnable r,long when){task=r;due=when;}
+                }
+                Timeline clock=new Timeline();android.widget.TextView view=new android.widget.TextView(a);
+                view.addTextChangedListener(new android.text.TextWatcher(){
+                    public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                    public void onTextChanged(CharSequence s,int start,int before,int count){clock.time+=250;}
+                    public void afterTextChanged(android.text.Editable s){}
+                });
+                String value="در حال بررسی کالا";
+                ProgressTyping typing=new ProgressTyping(view,clock);
+                typing.show(value,true);
+                assertEquals("د",view.getText().toString());
+                assertEquals(1250+ProgressTyping.characterInterval(value),clock.due);
+                assertNotNull(clock.task);
+                typing.stop();assertNull(clock.task);
+            });
+        }
+    }
     @Test public void taskTypingCompletesOnRealMainLooper()throws Exception{
         String value="در حال بررسی کالا";
         java.util.concurrent.CountDownLatch completed=new java.util.concurrent.CountDownLatch(1);

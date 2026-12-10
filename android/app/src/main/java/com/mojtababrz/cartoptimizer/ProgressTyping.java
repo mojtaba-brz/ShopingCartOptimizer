@@ -41,9 +41,13 @@ final class ProgressTyping {
         int keep=0,limit=Math.min(shown,Math.min(current.length(),value.length()));
         if(!reset)while(keep<limit&&current.charAt(keep)==value.charAt(keep))keep++;
         if(keep>0&&Character.isHighSurrogate(value.charAt(keep-1)))keep--;
-        current=value;shown=keep;initialShown=value.codePointCount(0,keep);interval=characterInterval(value);startedAt=timeline.now();
-        view.setText(value.substring(0,shown));
-        tick.run();
+        current=value;shown=keep;initialShown=value.codePointCount(0,keep);interval=characterInterval(value);
+        // Render the first new code point before starting the animation clock.
+        // Initial TextView/layout work can be slow; it must not consume frames.
+        if(shown<current.length())shown=current.offsetByCodePoints(shown,1);
+        view.setText(current.substring(0,shown));
+        startedAt=timeline.now();
+        if(shown<current.length())timeline.postAtTime(tick,startedAt+interval);
     }
     private final Runnable tick=new Runnable(){@Override public void run(){
         if(shown>=current.length())return;
