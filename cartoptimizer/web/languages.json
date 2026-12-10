@@ -27,6 +27,144 @@
     }
   },
   "phrases": {
+    "تاریخچه خرید": {
+      "en": "Shopping history",
+      "ckb": "مێژووی کڕین",
+      "ku": "Dîroka kirînê",
+      "az-Arab": "آلیش وئریش تاریخی"
+    },
+    "تاریخچه اختیاری و فقط روی همین دستگاه است. تنها با ثبت دستی شما ذخیره می‌شود.": {
+      "en": "History is optional and stays on this device. Entries are saved only when you record them.",
+      "ckb": "مێژوو ئارەزوومەندانەیە و تەنها لەم ئامێرەدا دەمێنێتەوە. تەنها بە تۆمارکردنی تۆ پاشەکەوت دەکرێت.",
+      "ku": "Dîrok bijarte ye û tenê li ser vê amûrê dimîne. Tenê dema tu tomar dikî tê parastin.",
+      "az-Arab": "تاریخ اختیاری‌دیر و یالنیز بو دستگاهدا قالیر. یالنیز سیزین ثبتینیزله ساخلانیر."
+    },
+    "مبلغ واقعی پرداخت‌شده (تومان، اختیاری)": {
+      "en": "Actual amount paid (toman, optional)",
+      "ckb": "بڕی پارەی دراو (تمەن، ئارەزوومەندانە)",
+      "ku": "Mîqdara rastîn a dayî (toman, bijarte)",
+      "az-Arab": "حقیقی اؤدنیلن مبلغ (تومن، اختیاری)"
+    },
+    "لیست درخواست‌ها ثبت می‌شود، نه کالاهای تأییدشده در رسید فروشگاه.": {
+      "en": "This records your requested list, not verified receipt items.",
+      "ckb": "لیستی داواکاری تۆمار دەکرێت، نە کاڵاکانی پسوڵەی پشتڕاستکراوە.",
+      "ku": "Lîsteya daxwazan tê tomarkirin, ne berhemên fatûreya piştrastkirî.",
+      "az-Arab": "ایسته‌کلر لیستی ثبت اولونور، تصدیقلنمیش رسید ماللاری یوخ."
+    },
+    "ثبت لیست فعلی در تاریخچه": {
+      "en": "Record current list in history",
+      "ckb": "تۆمارکردنی لیستی ئێستا لە مێژوودا",
+      "ku": "Lîsteya niha di dîrokê de tomar bike",
+      "az-Arab": "ایندیکی لیستی تاریخه ثبت ائت"
+    },
+    "پاک کردن تاریخچه خرید": {
+      "en": "Clear shopping history",
+      "ckb": "سڕینەوەی مێژووی کڕین",
+      "ku": "Dîroka kirînê paqij bike",
+      "az-Arab": "آلیش وئریش تاریخینی سیل"
+    },
+    "خلاصه مبالغ ثبت‌شده": {
+      "en": "Recorded spending summary",
+      "ckb": "پوختەی بڕە تۆمارکراوەکان",
+      "ku": "Kurtiya mesrefên tomarkirî",
+      "az-Arab": "ثبت اولونان مبلغ‌لرین خلاصه‌سی"
+    },
+    "پیشنهاد از خریدهای ثبت‌شده": {
+      "en": "Suggestions from recorded shopping",
+      "ckb": "پێشنیار لە کڕینە تۆمارکراوەکان",
+      "ku": "Pêşniyar ji kirînên tomarkirî",
+      "az-Arab": "ثبت اولونان آلیش وئریشلردن پیشنهاد"
+    },
+    "خریدهای ثبت‌شده": {
+      "en": "Recorded shopping sessions",
+      "ckb": "کڕینە تۆمارکراوەکان",
+      "ku": "Kirînên tomarkirî",
+      "az-Arab": "ثبت اولونان آلیش وئریشلر"
+    },
+    "خواندن تاریخچه خرید کامل نشد.": {
+      "en": "Shopping history could not be read.",
+      "ckb": "خوێندنەوەی مێژووی کڕین تەواو نەبوو.",
+      "ku": "Dîroka kirînê nehat xwendin.",
+      "az-Arab": "آلیش وئریش تاریخی اوخونمادی."
+    },
+    "جمع مبالغ واردشده:": {
+      "en": "Total entered amounts:",
+      "ckb": "کۆی بڕە داخڵکراوەکان:",
+      "ku": "Tevahiya mîqdarên ketî:",
+      "az-Arab": "گیریلن مبلغ‌لرین جمعی:"
+    },
+    "ثبت دارای مبلغ واقعی": {
+      "en": "entries with an actual amount",
+      "ckb": "تۆمار بە بڕی ڕاستەقینە",
+      "ku": "tomarên bi mîqdara rastîn",
+      "az-Arab": "حقیقی مبلغی اولان ثبتلر"
+    },
+    "مبالغ به‌صورت دستی وارد شده‌اند؛ صرفه‌جویی یا پرداخت تأییدشده محاسبه نمی‌شود.": {
+      "en": "Amounts are entered manually; verified savings or payments are not calculated.",
+      "ckb": "بڕەکان بە دەستی داخڵ کراون؛ پاشەکەوت یان پارەدانی پشتڕاستکراوە حیساب ناکرێت.",
+      "ku": "Mîqdar bi destan hatine têxistin; teserûf an dayîna piştrastkirî nayê hesabkirin.",
+      "az-Arab": "مبلغ‌لر ائلله گیریلیب؛ تصدیقلنمیش صرفه یا اؤدنیش حساب اولونمور."
+    },
+    "پیشنهاد پس از ثبت حداقل دو خرید مشابه نمایش داده می‌شود.": {
+      "en": "Suggestions appear after at least two similar recorded sessions.",
+      "ckb": "پێشنیار دوای تۆمارکردنی لانیکەم دوو کڕینی هاوشێوە پیشان دەدرێت.",
+      "ku": "Pêşniyar piştî tomarkirina herî kêm du kirînên wekhev xuya dibin.",
+      "az-Arab": "ان آزی ایکی اوخشاش آلیش وئریش ثبت اولوندوق‌دان سونرا پیشنهاد گؤسترلیر."
+    },
+    "مبلغ واقعی ثبت نشده است.": {
+      "en": "No actual amount recorded.",
+      "ckb": "بڕی ڕاستەقینە تۆمار نەکراوە.",
+      "ku": "Mîqdara rastîn nehatiye tomarkirin.",
+      "az-Arab": "حقیقی مبلغ ثبت اولماییب."
+    },
+    "مبلغ واردشده:": {
+      "en": "Entered amount:",
+      "ckb": "بڕی داخڵکراو:",
+      "ku": "Mîqdara ketî:",
+      "az-Arab": "گیریلن مبلغ:"
+    },
+    "این ثبت از تاریخچه حذف شود؟": {
+      "en": "Delete this history entry?",
+      "ckb": "ئەم تۆمارە لە مێژوو بسڕدرێتەوە؟",
+      "ku": "Ev tomar ji dîrokê were jêbirin?",
+      "az-Arab": "بو ثبت تاریخدن سیلینسین؟"
+    },
+    "هنوز خریدی ثبت نشده است.": {
+      "en": "No shopping sessions recorded yet.",
+      "ckb": "هێشتا هیچ کڕینێک تۆمار نەکراوە.",
+      "ku": "Hê kirîn nehatiye tomarkirin.",
+      "az-Arab": "هله آلیش وئریش ثبت اولماییب."
+    },
+    "تاریخچه پر است؛ ابتدا یک ثبت را حذف کنید.": {
+      "en": "History is full; delete an entry first.",
+      "ckb": "مێژوو پڕە؛ سەرەتا تۆمارێک بسڕەوە.",
+      "ku": "Dîrok tijî ye; pêşî tomarekê jê bibe.",
+      "az-Arab": "تاریخ دولودور؛ اؤنجه بیر ثبت سیلین."
+    },
+    "مبلغ معتبر وارد کنید.": {
+      "en": "Enter a valid amount.",
+      "ckb": "بڕێکی دروست داخڵ بکە.",
+      "ku": "Mîqdarekî derbasdar têxe.",
+      "az-Arab": "اعتبارلی مبلغ گیرین."
+    },
+    "خرید در تاریخچه ثبت شد.": {
+      "en": "Shopping session recorded.",
+      "ckb": "کڕین لە مێژوودا تۆمار کرا.",
+      "ku": "Kirîn di dîrokê de hat tomarkirin.",
+      "az-Arab": "آلیش وئریش تاریخه ثبت اولدو."
+    },
+    "همه ثبت‌های تاریخچه خرید حذف شوند؟": {
+      "en": "Delete all shopping history entries?",
+      "ckb": "هەموو تۆمارەکانی مێژووی کڕین بسڕدرێنەوە؟",
+      "ku": "Hemû tomarên dîroka kirînê werin jêbirin?",
+      "az-Arab": "بوتون آلیش وئریش تاریخی ثبتلری سیلینسین؟"
+    },
+    "تاریخچه خرید پاک شد.": {
+      "en": "Shopping history cleared.",
+      "ckb": "مێژووی کڕین سڕایەوە.",
+      "ku": "Dîroka kirînê hate paqijkirin.",
+      "az-Arab": "آلیش وئریش تاریخی سیلیندی."
+    },
     "تحویل و خرید": {
       "en": "Delivery and shopping",
       "ckb": "گەیاندن و کڕین",

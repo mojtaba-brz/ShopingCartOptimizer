@@ -1,0 +1,67 @@
+/* Optional, device-local shopping journal. Nothing is recorded automatically. */
+(function(){
+ 'use strict';
+ if(!document.body.classList.contains('automatic'))return;
+ const key='cartwise.shopping-history.v1',limit=100,types=CartwiseTypes;
+ const validItem=i=>i&&typeof i.name==='string'&&i.name.trim()&&i.name.length<=300&&Number.isInteger(i.quantity)&&i.quantity>=1&&i.quantity<=50&&Object.prototype.hasOwnProperty.call(types.labels,i.department);
+ const validEntry=e=>e&&typeof e.id==='string'&&e.id.length<=100&&Number.isSafeInteger(e.time)&&e.time>0&&e.time<=Date.now()&&Array.isArray(e.items)&&e.items.length>0&&e.items.length<=15&&e.items.every(validItem)&&(e.paid===null||Number.isSafeInteger(e.paid)&&e.paid>=0&&e.paid<=100000000000);
+ function read(){
+  const rows=JSON.parse(localStorage.getItem(key)||'[]');
+  if(!Array.isArray(rows)||rows.length>limit||rows.some(e=>!validEntry(e))||new Set(rows.map(e=>e.id)).size!==rows.length)throw Error('خواندن تاریخچه خرید کامل نشد.');
+  return rows;
+ }
+ function write(rows){localStorage.setItem(key,JSON.stringify(rows));}
+ const button=document.createElement('button');button.type='button';button.className='secondary';button.id='open-shopping-history';button.textContent='تاریخچه خرید';
+ $('item-form').closest('.card').append(button);
+ const dialog=document.createElement('dialog');dialog.id='shopping-history';dialog.className='choice-sheet';dialog.setAttribute('aria-labelledby','history-title');
+ dialog.innerHTML='<header class="choice-header"><h3 id="history-title">تاریخچه خرید</h3><button type="button" class="icon-button" data-history-close aria-label="بستن">×</button></header><div class="choice-search"><p class="hint">تاریخچه اختیاری و فقط روی همین دستگاه است. تنها با ثبت دستی شما ذخیره می‌شود.</p><form id="history-save"><label>مبلغ واقعی پرداخت‌شده (تومان، اختیاری)<input id="history-paid" type="number" min="0" max="100000000000" step="1" inputmode="numeric"></label><p class="hint">لیست درخواست‌ها ثبت می‌شود، نه کالاهای تأییدشده در رسید فروشگاه.</p><button type="submit" class="primary">ثبت لیست فعلی در تاریخچه</button></form><p id="history-status" role="status"></p><button type="button" class="secondary" id="history-clear">پاک کردن تاریخچه خرید</button></div><div class="choice-list"><h3>خلاصه مبالغ ثبت‌شده</h3><div id="history-summary"></div><h3>پیشنهاد از خریدهای ثبت‌شده</h3><div id="history-suggestions"></div><h3>خریدهای ثبت‌شده</h3><div id="history-rows"></div></div>';
+ document.body.append(dialog);
+ const status=s=>{$('history-status').textContent=s;};
+ const tr=s=>window.CartwiseI18n?.text(s)||s;
+ const num=n=>window.CartwiseI18n?.number(n,0)??String(n);
+ function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+ function action(label,fn){const b=el('button',label,'secondary');b.type='button';b.onclick=fn;return b;}
+ function snapshot(){
+  if(busy)throw Error('ابتدا جست‌وجوی جاری را متوقف کنید.');
+  if($('item-form').elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');
+  commitShoppingDraft();
+  const items=state.items.map(i=>({name:i.name,quantity:i.quantity,department:types.item(i)}));
+  if(!items.length||items.length>15||!items.every(validItem))throw Error('ابتدا لیست خرید را وارد کنید.');
+  return items;
+ }
+ function paint(){
+  const rows=read(),summary=$('history-summary'),suggestions=$('history-suggestions'),list=$('history-rows');
+  summary.replaceChildren();suggestions.replaceChildren();list.replaceChildren();
+  const amounts=rows.filter(e=>e.paid!==null);
+  summary.append(el('p',tr('جمع مبالغ واردشده:')+' '+num(amounts.reduce((sum,e)=>sum+e.paid,0))+' '+tr('تومان')),el('p',num(amounts.length)+' '+tr('ثبت دارای مبلغ واقعی')+' / '+num(rows.length)));
+  summary.append(el('p','مبالغ به‌صورت دستی وارد شده‌اند؛ صرفه‌جویی یا پرداخت تأییدشده محاسبه نمی‌شود.','hint'));
+  const freq=new Map();
+  for(const entry of rows){const seen=new Set();for(const i of entry.items){const k=types.norm(i.name)+'|'+i.department;if(seen.has(k))continue;seen.add(k);const prev=freq.get(k);freq.set(k,{item:i,count:(prev?.count||0)+1});}}
+  for(const {item,count} of [...freq.values()].filter(x=>x.count>=2).sort((a,b)=>b.count-a.count).slice(0,10)){
+   const row=el('article',undefined,'saved-list-row'),name=el('bdi',item.name);name.setAttribute('data-no-translate','');row.append(name,action('افزودن به لیست',()=>{try{
+    if(busy||$('item-form').elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');
+    if(state.items.length>=15)throw Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
+    commitShoppingDraft();state.items.push({id:id(),name:item.name,quantity:1,department:item.department});save();dialog.close();showTab('list');
+   }catch(e){status(e.message);}}));suggestions.append(row);
+  }
+  if(!suggestions.children.length)suggestions.append(el('p','پیشنهاد پس از ثبت حداقل دو خرید مشابه نمایش داده می‌شود.','hint'));
+  for(const entry of rows.slice().reverse()){
+   const row=el('article',undefined,'card'),when=el('p',new Date(entry.time).toLocaleString());when.setAttribute('data-no-translate','');row.append(when);
+   const detail=el('ul');for(const i of entry.items){const line=el('li',i.name+' × '+num(i.quantity));line.setAttribute('data-no-translate','');detail.append(line);}row.append(detail);
+   row.append(el('p',entry.paid===null?tr('مبلغ واقعی ثبت نشده است.'):tr('مبلغ واردشده:')+' '+num(entry.paid)+' '+tr('تومان')));
+   row.append(action('حذف',()=>{try{if(!confirm(tr('این ثبت از تاریخچه حذف شود؟')))return;write(read().filter(e=>e.id!==entry.id));paint();}catch(e){status(e.message);}}));
+   list.append(row);
+  }
+  if(!rows.length)list.append(el('p','هنوز خریدی ثبت نشده است.','hint'));
+  $('history-clear').disabled=!rows.length;
+ }
+ button.onclick=()=>{if(busy)return;status('');$('history-paid').value='';try{paint();}catch(e){status(e.message);$('history-clear').disabled=false;}dialog.showModal();};
+ dialog.querySelector('[data-history-close]').onclick=()=>dialog.close();
+ $('history-save').onsubmit=e=>{e.preventDefault();try{
+  const rows=read();if(rows.length>=limit)throw Error('تاریخچه پر است؛ ابتدا یک ثبت را حذف کنید.');
+  const raw=$('history-paid').value,paid=raw===''?null:Number(raw);if(paid!==null&&(!Number.isSafeInteger(paid)||paid<0||paid>100000000000))throw Error('مبلغ معتبر وارد کنید.');
+  const entry={id:id(),time:Date.now(),items:snapshot(),paid};if(!validEntry(entry))throw Error('خواندن تاریخچه خرید کامل نشد.');
+  write([...rows,entry]);$('history-paid').value='';paint();status('خرید در تاریخچه ثبت شد.');
+ }catch(e){status(e.message);}};
+ $('history-clear').onclick=()=>{if(!confirm(tr('همه ثبت‌های تاریخچه خرید حذف شوند؟')))return;try{localStorage.removeItem(key);paint();status('تاریخچه خرید پاک شد.');}catch(e){status(e.message);}};
+})();

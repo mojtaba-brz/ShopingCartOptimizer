@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict');
+(async()=>{
+ const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
+ try{
+  const page=await browser.newPage({viewport:{width:412,height:915}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{window.CartwiseAndroid={savedDelivery:()=>JSON.stringify({location:'ارسال به تهران، انقلاب',shipment_type:'on_demand'}),findAutomatically:()=>{},setAppearance:()=>{}};});
+  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
+  await page.evaluate(()=>{state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];save();showTab('list');});
+  assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.shopping-history.v1')),null);
+  await page.locator('#open-shopping-history').click();await page.locator('#history-paid').fill('12345');await page.locator('#history-save button[type=submit]').click();
+  await page.locator('#history-save button[type=submit]').click();
+  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.shopping-history.v1')));
+  assert.equal(data.length,2);assert.equal(data[0].paid,12345);assert.equal(data[1].paid,null);
+  assert.deepEqual(data[0].items,[{name:'شیر',quantity:2,department:'supermarket'}]);assert.ok(!JSON.stringify(data).includes('انقلاب'));
+  assert.equal(await page.locator('#history-suggestions button').count(),1);
+  await page.locator('#history-suggestions button').click();
+  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),1);
+  await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
+  await page.locator('#open-shopping-history').click();assert.equal(await page.locator('#history-rows article').count(),2);
+  page.once('dialog',d=>d.accept());await page.locator('#history-clear').click();
+  assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.shopping-history.v1')),null);
+  assert.deepEqual(errors,[]);
+  console.log('Shopping history: explicit records, optional actual amount, local suggestions, reload and deletion passed.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exit(1);});
