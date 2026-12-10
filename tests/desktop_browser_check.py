@@ -42,6 +42,12 @@ def main():
     assert result['resources']['workers']==2
     assert max(x.get('active_workers',0) for x in progress)==2
     assert progress and result['location'] == 'ارسال به تهران، ونک'
+    previews = [p['partial'] for p in progress if 'partial' in p]
+    assert previews and all('checkpoint_complete' in row for p in previews for row in p['items'])
+    assert len({row['checkpoint_started_at_ms'] for p in previews for row in p['items']}) == 1
+    assert any(not row['checkpoint_complete'] for p in previews for row in p['items'])
+    assert all(not row['checkpoint_complete'] or (not row['error'] and len(row['products']) == 24)
+               for p in previews for row in p['items'])
     print('Python desktop collector: verified address + multiple stores + beyond first four results passed')
     # Memory drops while four independent queries are active. Finish their work,
     # retire surplus pages, and drain every queued store task with one worker.
