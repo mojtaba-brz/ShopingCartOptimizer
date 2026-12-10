@@ -94,6 +94,28 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
+ // Deleting a saved list is reversible, even after closing the dialog.
+ const savedListsBefore=await page.evaluate(()=>localStorage.getItem('cartwise.lists.v1'));
+ const listFixture=[{name:'Undo fixture',items:[{id:'saved-item',name:'شیر',quantity:2,department:'supermarket'}]},{name:'Keep fixture',items:[{id:'keep-item',name:'نان',quantity:1,department:'supermarket'}]}];
+ await page.evaluate(rows=>localStorage.setItem('cartwise.lists.v1',JSON.stringify(rows)),listFixture);
+ await page.locator('#my-lists').click();
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),false);
+ await page.locator('[data-delete-list="0"]').click();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),[listFixture[1]]);
+ await page.locator('[data-close-lists]').click();
+ await page.locator('#my-lists').click();
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),true);
+ // Refuse to overwrite a newly saved list with the same name.
+ const replacement={name:'Undo fixture',items:[{id:'replacement',name:'ماست',quantity:1}]};
+ await page.evaluate(row=>{const key='cartwise.lists.v1',rows=JSON.parse(localStorage.getItem(key));rows.push(row);localStorage.setItem(key,JSON.stringify(rows));},replacement);
+ await page.locator('[data-undo-list]').click();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),[listFixture[1],replacement]);
+ await page.evaluate(()=>{const key='cartwise.lists.v1',rows=JSON.parse(localStorage.getItem(key));rows.pop();localStorage.setItem(key,JSON.stringify(rows));});
+ await page.locator('[data-undo-list]').click();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),listFixture);
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),false);
+ await page.locator('[data-close-lists]').click();
+ await page.evaluate(before=>before===null?localStorage.removeItem('cartwise.lists.v1'):localStorage.setItem('cartwise.lists.v1',before),savedListsBefore);
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
  for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});

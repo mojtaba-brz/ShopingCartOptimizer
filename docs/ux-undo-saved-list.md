@@ -1,0 +1,3 @@
+# UX-019 — saved-list undo (first increment)
+
+Provide a session-local, one-step undo for accidental deletion of a named shopping list. Restore its original items and order; never overwrite another list with the same name, and keep the undo action available after a failed storage write or reopening the dialog. No change to active shopping items, search, price objectives, address, data exports or permissions. Regression test covers successful restoration after dialog reopen, conflicting name refusal and one-step undo exhaustion. Current shopping-item deletion undo remains a separate increment of UX-019; don't mark the full task complete yet. Fresh CI and independent locale/physical device review are pending.

@@ -27,6 +27,24 @@
     }
   },
   "phrases": {
+    "بازگرداندن آخرین لیست حذف‌شده": {
+      "en": "Restore last deleted list",
+      "ckb": "گەڕاندنەوەی دوا لیستی سڕاوە",
+      "ku": "Lîsteya paşîn a jêbirî vegerîne",
+      "az-Arab": "سون سیلینمیش لیستی قایتار"
+    },
+    "لیستی با این نام وجود دارد؛ ابتدا نام آن را تغییر دهید یا آن را حذف کنید.": {
+      "en": "A list with this name exists. Rename or delete that list first.",
+      "ckb": "لیستێک بەو ناوە هەیە؛ سەرەتا ناوی بگۆڕە یان بیسڕەوە.",
+      "ku": "Lîsteyek bi vî navî heye; pêşî navê wê biguherîne an wê jê bibe.",
+      "az-Arab": "بو آدلا لیست وار؛ اؤنجه آدینی دَییشدیر یا اونو سیل."
+    },
+    "لیست حذف‌شده بازگردانده شد.": {
+      "en": "Deleted list restored.",
+      "ckb": "لیستی سڕاوە گەڕێنرایەوە.",
+      "ku": "Lîsteya jêbirî hat vegerandin.",
+      "az-Arab": "سیلینمیش لیست قایتاریلدی."
+    },
     "نتیجه موقت · جست‌وجو متوقف شد. برای تکمیل بررسی دوباره جست‌وجو کنید.": {
       "en": "Provisional result · Search stopped. Search again to complete the review.",
       "ckb": "ئەنجامی کاتی · گەڕان وەستێنرا. بۆ تەواوکردنی پشکنین دووبارە بگەڕێ.",
