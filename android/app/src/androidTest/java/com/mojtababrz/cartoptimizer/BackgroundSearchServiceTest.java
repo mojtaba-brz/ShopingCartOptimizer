@@ -20,6 +20,24 @@ public class BackgroundSearchServiceTest {
         for(int i=0;i<100;i++){if(SearchForegroundService.isActive()==expected)return;Thread.sleep(50);}
         assertEquals("Foreground search service state",expected,SearchForegroundService.isActive());
     }
+    @Test public void immediateCancellationDoesNotLeaveAnUnpromotedForegroundService()throws Exception{
+        try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
+            activity.onActivity(a->{
+                assertTrue(SearchForegroundService.start(a));
+                // No service lifecycle callback can run between these two calls.
+                SearchForegroundService.stop(a);
+                assertFalse(SearchForegroundService.isActive());
+            });
+            // The queued start must be allowed to promote and then stop. Wait
+            // beyond Android's foreground-service start deadline to catch crashes.
+            Thread.sleep(10000);
+            assertFalse(SearchForegroundService.isActive());
+            activity.onActivity(a->assertTrue(SearchForegroundService.start(a)));
+            waitFor(true);
+            activity.onActivity(SearchForegroundService::stop);
+            waitFor(false);
+        }
+    }
     @Test public void foregroundSearchSurvivesActivityBackgroundAndReleasesOnCompletion()throws Exception{
         try(ActivityScenario<MainActivity> activity=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             activity.onActivity(a->assertTrue("Foreground service must start from a visible user-initiated search",SearchForegroundService.start(a)));
