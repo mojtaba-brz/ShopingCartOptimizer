@@ -434,10 +434,14 @@ public final class DigikalaActivity extends BackNavigationActivity {
                         stableLocationKey="";
                         if(!editing&&!manualLocationChange){
                             boolean emptyPreference="ok".equals(p.optString("state"))&&!p.optBoolean("has_address_record");
-                            boolean headerConfirmed=emptyPreference&&deliveryChoice.isJet()&&deliveryChoice.matches(location,"on_demand")&&DeliveryChoice.usableLabel(location)&&!validPoint;
-                            boolean retained=emptyPreference&&!RetailerSession.deliveryLocation().isEmpty()&&!validPoint;
+                            // A label-only snapshot may arrive before the restored
+                            // coordinate preference. Never finish an automated
+                            // restoration by downgrading an existing saved point.
+                            boolean restoringPoint=automated()&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates());
+                            boolean headerConfirmed=!restoringPoint&&emptyPreference&&deliveryChoice.isJet()&&deliveryChoice.matches(location,"on_demand")&&DeliveryChoice.usableLabel(location)&&!validPoint;
+                            boolean retained=!restoringPoint&&emptyPreference&&!RetailerSession.deliveryLocation().isEmpty()&&!validPoint;
                             if(headerConfirmed||retained){if(retained)data.put("location",RetailerSession.deliveryLocation());completeCapture(data,"on_demand");return;}
-                            if(!locationRestoreTried&&automated()&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates())){
+                            if(!locationRestoreTried&&restoringPoint){
                                 locationRestoreTried=true;
                                 shop.evaluateJavascript(preference("restore"),restored->{
                                     if(epoch!=locationEpoch||locationCompleted||shop==null||isFinishing())return;

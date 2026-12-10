@@ -27,6 +27,114 @@
     }
   },
   "phrases": {
+    "تحویل و خرید": {
+      "en": "Delivery and shopping",
+      "ckb": "گەیاندن و کڕین",
+      "ku": "Radestkirin û kirîn",
+      "az-Arab": "چاتدیرما و آلیش وئریش"
+    },
+    "ظاهر و زبان": {
+      "en": "Appearance and language",
+      "ckb": "ڕووکار و زمان",
+      "ku": "Dîmen û ziman",
+      "az-Arab": "گؤرونوش و دیل"
+    },
+    "راهنما و پشتیبانی": {
+      "en": "Help and support",
+      "ckb": "ڕێنما و پشتگیری",
+      "ku": "Rêber û piştgirî",
+      "az-Arab": "راهنما و دستک"
+    },
+    "اطلاعات و حریم خصوصی": {
+      "en": "Information and privacy",
+      "ckb": "زانیاری و تایبەتمەندی",
+      "ku": "Agahî û nepenî",
+      "az-Arab": "معلومات و گیزلیلیک"
+    },
+    "شروع خرید با سبدچین": {
+      "en": "Get started with SabadChin",
+      "ckb": "دەستپێکردنی کڕین بە سەبەدچین",
+      "ku": "Dest bi kirînê bike",
+      "az-Arab": "سبدچینله آلیش وئریشه باشلا"
+    },
+    "نام کالاها را وارد کنید.": {
+      "en": "Enter product names.",
+      "ckb": "ناوی کاڵاکان بنووسە.",
+      "ku": "Navên berheman binivîse.",
+      "az-Arab": "ماللارین آدینی یازین."
+    },
+    "نشانی و روش ارسال را در تنظیمات انتخاب کنید.": {
+      "en": "Choose delivery address and method in Settings.",
+      "ckb": "ناونیشان و شێوازی گەیاندن لە ڕێکخستنەکان هەڵبژێرە.",
+      "ku": "Navnîşan û awayê radestkirinê di mîhengan de hilbijêre.",
+      "az-Arab": "آدرس و چاتدیرما روشی تنظیماتدا سئچین."
+    },
+    "جستجو کنید و پیشنهاد خرید را بررسی کنید.": {
+      "en": "Search and review the proposed basket.",
+      "ckb": "بگەڕێ و سەبەتەی پێشنیارکراو بپشکنە.",
+      "ku": "Bigere û selika pêşniyarkirî kontrol bike.",
+      "az-Arab": "آختارین و پیشنهادی سبده باخین."
+    },
+    "دیگر نمایش نده": {
+      "en": "Don't show again",
+      "ckb": "دووبارە پیشان مەدە",
+      "ku": "Dîsa nîşan nede",
+      "az-Arab": "بیر داها گؤسترمə"
+    },
+    "راهنمای ساخت لیست": {
+      "en": "List creation help",
+      "ckb": "ڕێنمای دروستکردنی لیست",
+      "ku": "Alîkariya çêkirina lîsteyê",
+      "az-Arab": "لیست یاراتما راهنمایی"
+    },
+    "راهنمای مقایسه قیمت‌ها": {
+      "en": "Price comparison help",
+      "ckb": "ڕێنمای بەراوردی نرخەکان",
+      "ku": "Alîkariya berawirdkirina bihayan",
+      "az-Arab": "قیمت مقایسه راهنمایی"
+    },
+    "تعیین تعداد هنگام افزودن": {
+      "en": "Set quantity when adding",
+      "ckb": "دیاریکردنی ژمارە لە کاتی زیادکردن",
+      "ku": "Hejmarê dema zêdekirinê diyar bike",
+      "az-Arab": "آرتیراندا سایی سئچین"
+    },
+    "تعداد درخواست": {
+      "en": "Requested quantity",
+      "ckb": "ژمارەی داواکراو",
+      "ku": "Hejmara daxwazkirî",
+      "az-Arab": "ایسته‌نیلن سایی"
+    },
+    "گزارش مشکل": {
+      "en": "Report a problem",
+      "ckb": "ڕاپۆرتی کێشە",
+      "ku": "Pirsgirêk ragihîne",
+      "az-Arab": "مشکلی بیلدیرین"
+    },
+    "شرح مشکل": {
+      "en": "Describe the problem",
+      "ckb": "باسکردنی کێشە",
+      "ku": "Pirsgirêkê rave bike",
+      "az-Arab": "مشکلی شرح ائدین"
+    },
+    "فقط شرح مشکل و نسخه برنامه در متن گزارش قرار می‌گیرند. اطلاعات شخصی وارد نکنید.": {
+      "en": "Only the description and app version are included. Do not enter personal information.",
+      "ckb": "تەنها باسکردنی کێشە و وەشانی بەرنامە دەخرێتە ڕاپۆرتەکە. زانیاری کەسی مەنووسە.",
+      "ku": "Tenê ravekirin û guhertoya sepanê têne daxilkirin. Agahiyên kesane nenivîse.",
+      "az-Arab": "یالنیز مشکل شرحی و برنامه نسخه‌سی راپورتدا اولاجاق. شخصی معلومات یازمایین."
+    },
+    "آماده‌سازی متن گزارش": {
+      "en": "Prepare report text",
+      "ckb": "ئامادەکردنی دەقی ڕاپۆرت",
+      "ku": "Nivîsa raporê amade bike",
+      "az-Arab": "راپورت متنینی حاضرلایین"
+    },
+    "متن را کپی و از راه تماس با ناشر ارسال کنید.": {
+      "en": "Copy the text and send it via the publisher's contact channel.",
+      "ckb": "دەقەکە کۆپی بکە و لە ڕێگەی پەیوەندی بڵاوکەرەوە بینێرە.",
+      "ku": "Nivîsê kopî bike û bi riya têkiliya weşanger bişîne.",
+      "az-Arab": "متنی کوپی ائدین و ناشرین تماس یولویلا گؤندرین."
+    },
     "انتخاب دستی قفل شده": {
       "en": "Manual choice locked",
       "ckb": "هەڵبژاردنی دەستی قوفڵ کراوە",

@@ -40,12 +40,12 @@ public final class MainActivity extends BackNavigationActivity {
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable pendingPoll=this::pollPendingSearch;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
+    private String appliedAppearance;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        AppAppearance.apply(this);
-        AppLanguage.apply(this);
+        refreshPlannerAppearance();
         RetailerSession.initialize(this);
         preflightStarted=savedInstanceState!=null&&savedInstanceState.getBoolean("delivery-preflight-started",false);
         files.execute(() -> {
@@ -57,6 +57,19 @@ public final class MainActivity extends BackNavigationActivity {
             }
         });
         createPlanner();
+    }
+
+    // The packaged UI echoes its saved settings during every WebView startup.
+    // Avoid reapplying the Activity theme and layout for unchanged settings.
+    private void refreshPlannerAppearance() {
+        if (isFinishing() || isDestroyed()) return;
+        String next = AppAppearance.theme(this) + "|" + AppAppearance.font(this)
+            + "|" + AppAppearance.night(this) + "|" + AppLanguage.get(this);
+        if (next.equals(appliedAppearance)) return;
+        AppAppearance.apply(this);
+        AppLanguage.apply(this);
+        if (plannerFrame != null) plannerFrame.setLayoutDirection(AppLanguage.direction(this));
+        appliedAppearance = next;
     }
 
     // JavaScript is required by the packaged planner; CSP, the asset loader and
@@ -206,20 +219,20 @@ public final class MainActivity extends BackNavigationActivity {
         @JavascriptInterface public void setFont(String font){
             if(!AppAppearance.validFont(font))return;
             getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("font",font).apply();
-            runOnUiThread(()->AppAppearance.apply(MainActivity.this));
+            runOnUiThread(MainActivity.this::refreshPlannerAppearance);
         }
         @JavascriptInterface public boolean systemNightMode(){return AppAppearance.systemNight(MainActivity.this);}
         @JavascriptInterface public void setNightModePreference(String preference){
             if(!"system".equals(preference)&&!"true".equals(preference)&&!"false".equals(preference))return;
             android.content.SharedPreferences.Editor edit=getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit();
             if("system".equals(preference))edit.remove("night");else edit.putBoolean("night","true".equals(preference));
-            edit.apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));
+            edit.apply();runOnUiThread(MainActivity.this::refreshPlannerAppearance);
         }
-        @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(()->AppAppearance.apply(MainActivity.this));}
-        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(()->{AppLanguage.apply(MainActivity.this);if(plannerFrame!=null)plannerFrame.setLayoutDirection(AppLanguage.direction(MainActivity.this));AppAppearance.apply(MainActivity.this);});}
+        @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(MainActivity.this::refreshPlannerAppearance);}
+        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(MainActivity.this::refreshPlannerAppearance);}
         @JavascriptInterface public void setAppearance(String theme) {
             if(AppAppearance.supported(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
-            runOnUiThread(()->AppAppearance.apply(MainActivity.this));
+            runOnUiThread(MainActivity.this::refreshPlannerAppearance);
         }
         @JavascriptInterface public void cancelAutomaticSearch(){runOnUiThread(DigikalaActivity::cancelInlineSearch);}
         @JavascriptInterface public void editAutomaticSearchAddress(){runOnUiThread(()->DigikalaActivity.editInlineAddress(MainActivity.this));}
@@ -431,11 +444,12 @@ public final class MainActivity extends BackNavigationActivity {
     @Override protected void handleBack() {
         final WebView target=webView;
         if(target==null){recoverPlanner();return;}
-        target.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return 'dialog';}return document.querySelector('.nav.active').dataset.tab})()", value -> {
-            if(target!=webView||isFinishing()||isDestroyed())return;
-            if("\"dialog\"".equals(value))return;
-            if (!"\"list\"".equals(value)) webView.evaluateJavascript("document.querySelector('[data-tab=list]').click()", null);
-            else if(searchInProgress())moveTaskToBack(true);
+        // Close a modal or return to the shopping list in one renderer round trip.
+        // An unavailable/not-yet-ready document is not a request to exit.
+        target.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return 'handled';}const tab=document.querySelector('.nav.active')?.dataset.tab;if(!tab)return 'unavailable';if(tab!=='list'){const list=document.querySelector('[data-tab=list]');if(list)list.click();return 'handled';}return 'list'})()", value -> {
+            if(target!=webView||isFinishing()||isDestroyed()||!resumed)return;
+            if(!"\"list\"".equals(value))return;
+            if(searchInProgress())moveTaskToBack(true);
             else AppAppearance.dialogButtons(new AlertDialog.Builder(this).setMessage(AppLanguage.text(MainActivity.this,"از سبدچین خارج می‌شوید؟ لیست خرید روی این گوشی ذخیره می‌ماند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"خروج"), (d, w) -> finish()).setNegativeButton(AppLanguage.text(MainActivity.this,"ماندن"), null).show());
         });
