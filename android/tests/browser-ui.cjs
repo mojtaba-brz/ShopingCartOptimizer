@@ -110,6 +110,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(row=>{const key='cartwise.lists.v1',rows=JSON.parse(localStorage.getItem(key));rows.push(row);localStorage.setItem(key,JSON.stringify(rows));},replacement);
  await page.locator('[data-undo-list]').click();
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),[listFixture[1],replacement]);
+ assert.match(await page.locator('#saved-lists [role=status]').innerText(),/هیچ لیستی تغییر نکرد/);
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),true);
  await page.evaluate(()=>{const key='cartwise.lists.v1',rows=JSON.parse(localStorage.getItem(key));rows.pop();localStorage.setItem(key,JSON.stringify(rows));});
  await page.locator('[data-undo-list]').click();
  assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),listFixture);
@@ -373,6 +375,20 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>document.querySelector('[data-selected-product]')?.textContent.includes('۱ لیتر'));
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱ لیتر/);
  assert.match(await page.locator('.product-result .store-name').first().innerText(),/سروش/);
+ // Exclusions filter solver inputs, not the catalogue, and are reversible.
+ await page.evaluate(()=>{const solve=CartwiseBasket.solve;window.__exclusionCalls=[];CartwiseBasket.solve=(...args)=>{window.__exclusionCalls.push({rows:args[1].map(r=>({id:r.id,keys:r.products.map(CartwiseComparison.key)})),selected:{...args[3]}});return solve(...args);};});
+ await page.locator('[data-change-item="milk"]').click();
+ const excludedKey=await page.locator('.offer-option.selected').getAttribute('data-choice-id');
+ assert.ok(excludedKey);
+ const candidate=page.locator('.copyable-offer').filter({has:page.locator('.offer-option.selected')});
+ await candidate.locator('[data-exclude-product]').click();
+ await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&!call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
+ await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&b.disabled),excludedKey);
+ assert.equal(await page.evaluate(key=>[...document.querySelectorAll('[data-exclude-product]')].find(b=>b.dataset.excludeProduct===key).getAttribute('aria-pressed'),excludedKey),'true');
+ await page.evaluate(key=>[...document.querySelectorAll('[data-exclude-product]')].find(b=>b.dataset.excludeProduct===key).click(),excludedKey);
+ await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
+ await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&!b.disabled),excludedKey);
+ await page.locator('[data-close-choice]').click();
  await page.evaluate(()=>CartwiseLive.rememberAutomatic({location:'ارسال به ونک',shipment_type:'scheduled',captured_at:new Date().toISOString()}));
  await page.reload();await page.waitForFunction(()=>document.querySelector('#live-location')?.textContent.includes('ونک'));
  // Actual retailer readers against visible cards, price icons and cart data.
