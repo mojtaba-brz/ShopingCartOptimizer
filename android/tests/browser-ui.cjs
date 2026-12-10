@@ -133,7 +133,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.locator('#shopping-shortcuts').click();assert.equal(await page.locator('#frequent-rows [data-add-shortcut]').count(),1);
  await page.locator('#favorite-name').fill('چای');await page.locator('#favorite-form [type=submit]').click();
  await page.locator('#favorite-rows [data-add-shortcut]').click();assert.equal(await page.evaluate(()=>state.items.at(-1).name),'چای');
- await page.locator('#share-shopping-list').click();assert.match(await page.locator('#share-text').inputValue(),/چای × 1/);await page.locator('[data-close-share]').click();
+ await page.locator('#share-shopping-list').click();assert.match(await page.locator('#share-text').inputValue(),/چای × 1/);assert.equal((await page.locator('#share-text').inputValue()).split('\n').length,toolsInitial.length+3);await page.locator('[data-close-share]').click();
  await page.evaluate(({items,saved})=>{localStorage.removeItem('cartwise.favorites.v1');if(saved===null)localStorage.removeItem('cartwise.lists.v1');else localStorage.setItem('cartwise.lists.v1',saved);state.items=items;save();},{items:toolsInitial,saved:shortcutsSavedBefore});
  // Active item undo preserves identity, quantity, department and order; one step only.
  const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
@@ -438,7 +438,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const sharedBasket=await page.locator('#share-text').inputValue();assert.match(sharedBasket,/شیر/);assert.match(sharedBasket,/برنج/);assert.ok(!sharedBasket.includes('انقلاب'),'Sharing must omit the delivery location');
  await page.locator('[data-close-share]').click();
  assert.equal(await page.locator('[data-mode-comparison]').count(),4);
- assert.equal(await page.locator('.result-freshness').isVisible(),true);
+ assert.equal(await page.locator('.summary-price').isVisible(),true);
+ assert.equal(await page.locator('.result-observation').evaluate(e=>e.open),false);
+ await page.locator('.result-observation summary').click();assert.equal(await page.locator('.result-freshness').isVisible(),true);
+ await page.locator('.result-observation summary').click();
  const result=await page.locator('#results').innerText();assert.match(result,/۱۷۵٬۰۰۰/);assert.match(result,/قیمت کالا تغییر/);assert.match(result,/بهار/);assert.match(result,/شگفت‌انگیز/);assert.match(result,/۱۲۰٬۰۰۰/);
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱٫۵ لیتر/);
  assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۶۰٬۰۰۰/);

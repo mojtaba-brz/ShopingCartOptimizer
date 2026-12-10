@@ -159,7 +159,7 @@
  shortcut.querySelector('[data-close-shortcuts]').onclick=()=>shortcut.close();
  $('favorite-form').onsubmit=e=>{e.preventDefault();try{const name=$('favorite-name').value.trim(),fav=favorites();if(!name||name.length>300)throw Error('نام کالا را وارد کنید.');if(!fav.some(n=>CartwiseTypes.norm(n)===CartwiseTypes.norm(name))){if(fav.length>=100)throw Error('حد مجاز علاقه‌مندی‌ها تکمیل شده است.');localStorage.setItem(favoritesKey,JSON.stringify([...fav,name]));}$('favorite-name').value='';shortcutMessage('');paintShortcuts();}catch(e){shortcutMessage(e.message);}};
  // Group the display only, never the persisted shopping order or solver inputs.
- function groupRows(){const parent=$('items');parent.querySelectorAll('.shopping-group-title').forEach(e=>e.remove());const rows=[...parent.querySelectorAll('.item-row')];const byId=new Map(rows.map(r=>[r.querySelector('[data-name]')?.dataset.name,r]));if(!$('group-shopping-list').checked){for(const i of state.items)if(byId.has(i.id))parent.append(byId.get(i.id));return;}
+ function groupRows(){const parent=$('items');parent.querySelectorAll('.shopping-group-title').forEach(e=>e.remove());const rows=[...parent.querySelectorAll('.item-row')];const byId=new Map(rows.map(r=>[r.querySelector('[data-name]')?.dataset.name,r]));if(!$('group-shopping-list').checked){if(rows.some((r,index)=>r!==byId.get(state.items[index]?.id)))for(const i of state.items)if(byId.has(i.id))parent.append(byId.get(i.id));return;}
   const groups=new Map();for(const i of state.items){const row=byId.get(i.id);if(!row)continue;const type=CartwiseTypes.item(i);if(!groups.has(type))groups.set(type,[]);groups.get(type).push(row);}
   for(const [type,rows] of groups){const h=document.createElement('h3');h.className='shopping-group-title';h.textContent=CartwiseTypes.labels[type]||type;parent.append(h,...rows);}
  }
@@ -171,7 +171,7 @@
  window.CartwiseShareText=text=>{$('share-text').value=String(text);share.querySelector('[role=status]').textContent='';share.showModal();};
  share.querySelector('[data-close-share]').onclick=()=>share.close();
  $('copy-share-text').onclick=async()=>{const field=$('share-text');let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(field.value);copied=true;}}catch{}if(!copied){field.focus();field.select();try{copied=document.execCommand('copy');}catch{}}share.querySelector('[role=status]').textContent=copied?'متن کپی شد.':'متن را انتخاب و کپی کنید.';};
- $('share-shopping-list').onclick=()=>{if(busy)return;try{if(itemForm.elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');window.CartwiseShareText(state.items.map(i=>i.name+' × '+i.quantity).join('\\n'));}catch(e){message(e.message,true);}};
+ $('share-shopping-list').onclick=()=>{if(busy)return;try{if(itemForm.elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');window.CartwiseShareText(state.items.map(i=>i.name+' × '+i.quantity).join('\n'));}catch(e){message(e.message,true);}};
  function revealItemForm(){
   if(!itemForm.contains(document.activeElement)||!matchMedia('(max-width:760px)').matches||itemForm.closest('[hidden]'))return;
   const row=itemForm.getBoundingClientRect(),top=(window.visualViewport?.offsetTop||0)+8;

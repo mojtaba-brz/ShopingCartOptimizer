@@ -27,6 +27,36 @@
     }
   },
   "phrases": {
+    "دقایق گذشته از مشاهده قیمت کالاها:": {
+      "en": "Minutes since product price observation:",
+      "ckb": "خولەکەکانی تێپەڕیو لە بینینی نرخی کاڵا:",
+      "ku": "Deqeyên ji dîtina bihayê berheman derbas bûne:",
+      "az-Arab": "مال قیمتی مشاهده‌سیندن کئچن دقیقه‌لر:"
+    },
+    "زمان اعتبار استفاده مجدد از قیمت کالاها گذشته است؛ برای قیمت تازه جست‌وجو کنید.": {
+      "en": "The product price reuse window has expired; search again for fresh prices.",
+      "ckb": "ماوەی بەکارهێنانەوەی نرخی کاڵاکان بەسەرچووە؛ بۆ نرخی نوێ دووبارە بگەڕێ.",
+      "ku": "Dema bikaranîna dîsa ya bihayan qediya; ji bo bihayên nû dîsa bigere.",
+      "az-Arab": "مال قیمتلرینی یئنه ایستیفاده واختی بیتدی؛ یئنی قییمتلر اوچون یئنه آختارین."
+    },
+    "هیچ گزینه‌ای خوانده نشد": {
+      "en": "No options were read",
+      "ckb": "هیچ هەڵبژاردەیەک نەخوێندرایەوە",
+      "ku": "Tu vebijark nehat xwendin",
+      "az-Arab": "هئچ سئچیم اوخونمادی"
+    },
+    "این نتیجه به معنی ناموجود بودن کالاها نیست. نام کالاها، نوع فروشگاه و اتصال را بررسی کنید.": {
+      "en": "This does not mean the products are unavailable. Check item names, store types and your connection.",
+      "ckb": "ئەم ئەنجامە بە مانای نەبوونی کاڵاکان نییە. ناو و جۆری فرۆشگا و پەیوەندی بپشکنە.",
+      "ku": "Ev ne bi wateya nebûna berheman e. Nav, cureyê dikanê û girêdanê kontrol bike.",
+      "az-Arab": "بو نتیجه ماللارین یوخ اولدوغو آنلامینا گلمیر. مال آدلاری، ماغازا نوعو و باغلانتی‌نی یوخلایین."
+    },
+    "جزئیات مشاهده قیمت و تحویل": {
+      "en": "Price observation and delivery details",
+      "ckb": "وردەکاریی بینینی نرخ و گەیاندن",
+      "ku": "Hûrguliyên dîtina biha û radestkirinê",
+      "az-Arab": "قیمت مشاهده‌سی و تحویل آیرینتی‌لری"
+    },
     "انتخاب دستی شما در محاسبه حفظ شده است.": {
       "en": "Your manual choice is retained in the calculation.",
       "ckb": "هەڵبژاردنی دەستیت لە حیسابکردندا پارێزراوە.",
