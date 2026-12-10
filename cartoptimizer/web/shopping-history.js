@@ -42,7 +42,8 @@
  }
  function paint(){
   const rows=read(),summary=$('history-summary'),suggestions=$('history-suggestions'),list=$('history-rows');
-  summary.replaceChildren();suggestions.replaceChildren();list.replaceChildren();
+  // Keep the renderer compatible with older bundled Android WebViews.
+  summary.textContent='';suggestions.textContent='';list.textContent='';
   const amounts=rows.filter(e=>e.paid!==null);
   summary.append(el('p',tr('جمع مبالغ واردشده:')+' '+num(amounts.reduce((sum,e)=>sum+e.paid,0))+' '+tr('تومان')),el('p',num(amounts.length)+' '+tr('ثبت دارای مبلغ واقعی')+' / '+num(rows.length)));
   summary.append(el('p','مبالغ به‌صورت دستی وارد شده‌اند؛ صرفه‌جویی یا پرداخت تأییدشده محاسبه نمی‌شود.','hint'));

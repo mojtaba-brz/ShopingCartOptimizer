@@ -202,7 +202,8 @@ jobs:
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/store-screenshots/modern.png > screenshots/modern.png; fi
             if [ "${{ matrix.api }}" = "30" ]; then for theme in traditional rose pearl pastel-blue pastel-green turquoise pomegranate ancient-iran; do adb exec-out run-as ir.sabadchin.app cat "files/store-screenshots/$theme.png" > "screenshots/$theme.png" && test -s "screenshots/$theme.png" || exit 1; done; fi
             if [ "${{ matrix.api }}" = "30" ]; then adb exec-out run-as ir.sabadchin.app cat files/qa/location-picker.png > screenshots/location-picker.png; fi
-            adb logcat -d -s RetailerFixtures chromium AndroidRuntime System.out > emulator-logcat.txt
+            adb logcat -d -s RetailerFixtures chromium AndroidRuntime System.out ActivityManager WindowManager InputDispatcher > emulator-logcat.txt
+            if ! grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt; then adb shell dumpsys activity lastanr > emulator-last-anr.txt || true; fi
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-core.txt
             grep -Eq 'OK \([0-9]+ tests?\)' instrumentation-appearance.txt
       - uses: actions/upload-artifact@v4
@@ -212,6 +213,7 @@ jobs:
           path: |
             instrumentation.txt
             emulator-logcat.txt
+            emulator-last-anr.txt
             screenshots/*.png
 
   publication-kit:

@@ -10,6 +10,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>{state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];save();showTab('list');});
   assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.shopping-history.v1')),null);
+  // Older WebViews may lack this API; the history renderer must not need it.
+  await page.evaluate(()=>{for(const id of ['history-summary','history-suggestions','history-rows'])Object.defineProperty(document.getElementById(id),'replaceChildren',{value:undefined});});
   await page.locator('#open-shopping-history').click();await page.locator('#history-paid').fill('12345');await page.locator('#history-save button[type=submit]').click();
   await page.locator('#history-save button[type=submit]').click();
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.shopping-history.v1')));
