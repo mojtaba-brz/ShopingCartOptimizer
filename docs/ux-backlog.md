@@ -41,7 +41,7 @@ Scope: 48 approved items. UX-014 expressly excluded. No changes to optimization 
 | UX-042 | Share text | Merged #52; text sharing without delivery location. |
 | UX-047 | Investigate retailer-cart transfer feasibility and rules | Research only: no authorised consumer cart-write mechanism established. No account/cart mutation reintroduced. |
 | UX-044 | Feedback | Merged #50; local feedback draft. |
-| UX-034 | Evaluate default theme with evidence | Evaluation follow-up exports comparable 20-case automated theme metrics and previews; retain existing default until real user preference evidence is collected. |
+| UX-034 | Evaluate default theme with evidence | Automated 20-case metrics passed in #64; offline randomised preference survey follow-up with 60 fixture screenshots. Retain existing default until real responses are evaluated. |
 | UX-036 | History | Merged #54; local history and explicit backup/restore. |
 | UX-037 | Favourites | Merged #52; local favourites. |
 | UX-038 | Explicit editable preferences | Merged #59; explicit preferences preserve default inference until changed. |
