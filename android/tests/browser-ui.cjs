@@ -405,7 +405,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
  await page.locator('[data-change-item="milk"]').click();
  await page.locator('#choice-query').fill('سروش');
- await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:29,search_job_id:'fixture-job-a',partial:{...data,search_job_id:'fixture-job-a',revision:2,requested_items:window.__autoSearchCalls.at(-1)}}),{...partial,items:[{id:'milk',products:[products[0],offer('شیر کم چرب ۱ لیتر',600000,'سروش دوم')]},{id:'rice',products:[]}]});
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:29,search_job_id:'fixture-job-a',partial:{...data,search_job_id:'fixture-job-a',revision:2,requested_items:window.__autoSearchCalls.at(-1)}}),{...partial,items:[{id:'milk',products:[products[0],offer('شیر کم چرب ۱ لیتر',600000,'سروش دوم')],checkpoint_complete:true,checkpoint_started_at_ms:Date.now()-1000},{id:'rice',products:[],checkpoint_complete:false}]});
  await page.waitForFunction(()=>document.querySelectorAll('#choice-list .offer-option').length===2);
  assert.equal(await page.locator('#choice-query').inputValue(),'سروش');
  await page.locator('[data-close-choice]').click();
@@ -426,6 +426,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.search-results.v1')===null),true);
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{search_job_id:'fixture-job-a',error:'Late cancelled result'}})));
  assert.equal(await page.locator('#search-recovery').count(),0);
+ // Resume submits only the unfinished item and combines exact, fresh rows in memory.
+ await page.locator('#resume-search').click();
+ await page.waitForFunction(()=>busy&&window.__autoSearchCalls.at(-1)?.length===1);
+ assert.deepEqual(await page.evaluate(()=>window.__autoSearchCalls.at(-1).map(i=>i.id)),['rice']);
+ await page.evaluate(data=>{CartwiseSearchProgress.nativeStatus({running:true,total:1,completed:0,percent:2,tasks:[],search_job_id:'fixture-resume'});window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{...data,search_job_id:'fixture-resume',requested_items:window.__autoSearchCalls.at(-1)}}));},{...partial,captured_at:new Date().toISOString(),items:[{id:'rice',products:[offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
+ await page.waitForFunction(()=>!busy&&document.querySelectorAll('.product-result').length===2);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.search-results.v1')||'{"entries":[]}').entries.length),0);
+ assert.equal(await page.locator('#resume-search').count(),0);
  // A new explicit full-list search clears the interrupted preview and accepts only its final response.
  await page.click('#optimize');
  await page.waitForFunction(()=>busy&&document.querySelectorAll('.product-result').length===0);

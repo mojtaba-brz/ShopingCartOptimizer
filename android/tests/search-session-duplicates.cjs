@@ -74,3 +74,18 @@ console.log('Duplicate list rows retain independent IDs, quantities and cached r
  checkpointSession.reset('other-context',false);
  assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now),null);
  console.log('Resume plan: exact rows only, duplicate isolation, original freshness, context and invalidation guards.');
+
+ // Resumed composition never falls back to query aliases or promotes into the cache.
+ checkpointSession.reset(checkpointContext,false);
+ checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,jobId,new Set(),now);
+ const composedPlan=checkpointSession.resumePlan([a,b,c],delivery,new Set(),now);
+ const freshProduct={...product,title:'Fresh'};
+ const freshPayload={...delivery,source:'digikala-automatic',captured_at:new Date(now).toISOString(),requested_items:[b,c],items:[{id:'b',products:[freshProduct]},{id:'c',products:[]}]};
+ const compose=(items=[a,b,c],payload=freshPayload,invalid=new Set(),at=now)=>checkpointSession.resumeResult(composedPlan,items,delivery,payload,invalid,at);
+ assert.deepEqual(compose().items.map(r=>r.products),[[product],[freshProduct],[]]);
+ assert.equal(compose().captured_at,new Date(now-1000).toISOString());
+ assert.deepEqual(compose([a,b,c],null).items.map(r=>r.products),[[product],[],[]]);
+ assert.deepEqual(compose([a,b,c],{...freshPayload,requested_items:[{...b,query:'wrong'},c]}).items.map(r=>r.products),[[product],[],[]]);
+ assert.deepEqual(compose([{...a,department:'produce'},b,c]).items.map(r=>r.products),[[],[freshProduct],[]]);
+ assert.deepEqual(compose([a,b,c],freshPayload,new Set(),now+899000).items.map(r=>r.products),[[],[freshProduct],[]]);
+ assert.equal(checkpointSession.entries.size,0);

@@ -92,6 +92,22 @@
    if(!entry||!Number.isSafeInteger(entry.time)||now-entry.time<0||now-entry.time>=resultsTTL)return null;
    return {...entry.row,id:item.id};
   }
+  // Compose a resumed view by exact row ID, never by the normal query cache.
+  resumeResult(plan,items,delivery,payload,invalidIds=new Set(),now=Date.now()){
+   const sameContext=plan?.context===this.context&&plan.context===deliveryContext(delivery);
+   const submitted=new Map((plan?.pending||[]).map(i=>[i.id,rowIdentity(i)]));
+   const validPayload=sameContext&&payload?.source==='digikala-automatic'&&!payload.error&&deliveryContext(payload)===plan.context&&Array.isArray(payload.requested_items)&&payload.requested_items.length===submitted.size&&new Set(payload.requested_items.map(i=>i.id)).size===submitted.size&&payload.requested_items.every(i=>submitted.get(i.id)===rowIdentity(i))&&Array.isArray(payload.items)&&payload.items.length===submitted.size&&new Set(payload.items.map(r=>r.id)).size===submitted.size&&payload.items.every(r=>submitted.has(r.id)&&Array.isArray(r.products)&&r.products.length<=1000);
+   const fresh=new Map(validPayload?payload.items.map(r=>[r.id,r]):[]),times=[];
+   const captured=Date.parse(payload?.captured_at);
+   const rows=items.map(i=>{
+    const reused=this.resumedRow(plan,i,delivery,invalidIds,now);
+    if(reused){times.push(plan.reused.find(e=>e.id===i.id).time);return reused;}
+    const row=submitted.get(i.id)===rowIdentity(i)&&!invalidIds.has(i.id)?fresh.get(i.id):null;
+    if(row&&Number.isFinite(captured)&&captured<=now)times.push(captured);
+    return {...row,id:i.id,products:row?.products||[]};
+   });
+   return {source:'digikala-automatic',...delivery,captured_at:new Date(Math.min(now,...times)).toISOString(),items:rows,checkout_quotes:sameContext?[...this.quotes,...(validPayload?payload.checkout_quotes||[]:[])]:[],resources:validPayload?payload.resources:undefined};
+  }
   preview(items,delivery,pending,result,invalidIds=new Set()){
    const xy=String(delivery.coordinates||'').split('|'),context=JSON.stringify([delivery.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):delivery.location||'']);
    if(this.context!==context)this.reset(context);
