@@ -43,6 +43,25 @@ public class PersianAppearanceTest {
     private void ready(ActivityScenario<MainActivity> scenario)throws Exception{
         for(int i=0;i<100;i++){if("true".equals(eval(scenario,"Boolean(document.documentElement.dataset.uiReady==='true' && window.CartwiseAppearance && window.CartwiseFont && window.CartwiseCheckout && document.getElementById('app-language'))")))return;Thread.sleep(100);}fail("Persian UI unavailable");
     }
+    @Test public void nativeTerminologyAliasesAndDiagnosticsResolveAcrossLocales(){
+        android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);
+        String old=prefs.getString("language",null);
+        try{
+            String[][] pairs={{"فروشگاه ها","فروشگاه‌ها"},{"پشتیبان گیری","پشتیبان‌گیری"},{"گزینه ها","گزینه‌ها"}};
+            String[] diagnostics={"بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.","صفحه در زمان بررسی کالای قابل خواندن نشان نداد.","سقف پیمایش رسید؛ پوشش کامل تأیید نیست.","سقف حافظهٔ این جست‌وجو رسید؛ نتایج ممکن است کامل نباشند.","سقف بررسی فروشگاه‌ها رسید.","خواندن بخشی از صفحه کامل نشد.","صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.","پردازش مرورگر متوقف شد؛ جست‌وجو را دوباره شروع کنید.","بارگیری موتور جست‌وجو در مرورگر کامل نشد."};
+            for(String locale:new String[]{"en","ckb","ku","az-Arab"}){
+                prefs.edit().putString("language",locale).commit();
+                for(String[] pair:pairs){
+                    String expected=AppLanguage.text(c,pair[1]);
+                    assertNotEquals(pair[1],expected);
+                    assertEquals(expected,AppLanguage.text(c,pair[0]));
+                    assertEquals(expected,AppLanguage.text(c,pair[0].replace(" ","  ")));
+                }
+                for(String diagnostic:diagnostics)assertNotEquals(diagnostic,AppLanguage.text(c,diagnostic));
+            }
+        }finally{if(old==null)prefs.edit().remove("language").commit();else prefs.edit().putString("language",old).commit();}
+    }
     @Test public void ancientIranIsDefaultWhenNoThemeIsStored(){android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();android.content.SharedPreferences prefs=c.getSharedPreferences("cartwise-preferences",0);String old=prefs.getString("theme",null);try{prefs.edit().remove("theme").commit();assertEquals("ancient-iran",AppAppearance.theme(c));prefs.edit().putString("theme","simple").commit();assertEquals("simple",AppAppearance.theme(c));}finally{if(old==null)prefs.edit().remove("theme").commit();else prefs.edit().putString("theme",old).commit();}}
     @Test public void ancientIranPaletteAndAutoFontFollowLanguage()throws Exception{
         android.content.Context c=InstrumentationRegistry.getInstrumentation().getTargetContext();
