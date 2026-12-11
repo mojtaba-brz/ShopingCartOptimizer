@@ -31,7 +31,7 @@
  function exclusionButton(item,key){const excluded=!!isExcluded(item,key);return `<button type="button" class="secondary" data-exclude-product="${escapeHTML(key)}" aria-pressed="${excluded}">${excluded?'بازگرداندن به بهینه‌سازی':'حذف از بهینه‌سازی'}</button>`;}
  let requested=[],lastResult=null,selected={},quantities={},plans=new Map(),activeItem=null,activeUnit='',visibleCount=60,activeChoices=[],choiceReviewKeys=new Set(),expiryTimer=null;
  let historyEstimate=null;
- window.CartwiseHistoryEstimate=()=>{if(busy||provisional||!historyEstimate||historyEstimate.generation!==calculation||historyEstimate.context!==context()||Date.now()-historyEstimate.time<0||Date.now()-historyEstimate.time>=900000)return null;return historyEstimate.value;};
+ window.CartwiseHistoryEstimate=()=>{if(busy||provisional||!historyEstimate||historyEstimate.generation!==calculation||historyEstimate.context!==context()||!Number.isFinite(historyEstimate.time)||Date.now()-historyEstimate.time<0||Date.now()-historyEstimate.time>=900000)return null;return historyEstimate.value;};
  const sheet=document.createElement('dialog');sheet.className='choice-sheet';sheet.id='choice-dialog';sheet.setAttribute('aria-label','تغییر انتخاب کالا');document.body.appendChild(sheet);
  const resetPolicy=$('manual-selection-policy'),policyKey='cartwise-manual-policy';
  function policy(){const value=localStorage.getItem(policyKey);return ['keep','reset'].includes(value)?value:'ask';}

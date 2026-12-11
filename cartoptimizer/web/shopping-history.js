@@ -9,12 +9,12 @@
  const native=typeof window.CartwiseAndroid?.savedShoppingHistory==='function'&&typeof window.CartwiseAndroid?.saveShoppingHistory==='function';
  const rawHistory=()=>native?(window.CartwiseAndroid.savedShoppingHistory()||localStorage.getItem(key)||'[]'):(localStorage.getItem(key)||'[]');
  const validItem=i=>i&&typeof i.name==='string'&&i.name.trim()&&i.name.length<=300&&Number.isInteger(i.quantity)&&i.quantity>=1&&i.quantity<=50&&Object.prototype.hasOwnProperty.call(types.labels,i.department);
- const validEntry=e=>e&&typeof e.id==='string'&&e.id.length>0&&e.id.length<=100&&Number.isSafeInteger(e.time)&&e.time>0&&Array.isArray(e.items)&&e.items.length>0&&e.items.length<=15&&e.items.every(validItem)&&amount(e.paid)&&(!Object.prototype.hasOwnProperty.call(e,'estimated')||amount(e.estimated))&&Object.keys(e).every(k=>['id','time','items','paid','estimated'].includes(k));
- function read(){
-  const rows=JSON.parse(rawHistory());
-  if(!Array.isArray(rows)||rows.length>limit||rows.some(e=>!validEntry(e))||new Set(rows.map(e=>e.id)).size!==rows.length)throw Error('خواندن تاریخچه خرید کامل نشد.');
-  return rows;
+ const validEntry=e=>e&&typeof e.id==='string'&&e.id.length>0&&e.id.length<=100&&Number.isSafeInteger(e.time)&&e.time>0&&e.time<=8640000000000000&&Array.isArray(e.items)&&e.items.length>0&&e.items.length<=15&&e.items.every(validItem)&&amount(e.paid)&&(!Object.prototype.hasOwnProperty.call(e,'estimated')||amount(e.estimated))&&Object.keys(e).every(k=>['id','time','items','paid','estimated'].includes(k));
+ function validate(rows){
+  if(!Array.isArray(rows)||rows.length>limit||rows.some(e=>!validEntry(e)||e.items.some(i=>Object.keys(i).length!==3||Object.keys(i).some(k=>!['name','quantity','department'].includes(k))))||new Set(rows.map(e=>e.id)).size!==rows.length)throw Error('خواندن تاریخچه خرید کامل نشد.');
+  return rows.map(e=>({id:e.id,time:e.time,items:e.items.map(i=>({name:i.name,quantity:i.quantity,department:i.department})),paid:e.paid,...(e.estimated==null?{}:{estimated:e.estimated})}));
  }
+ function read(){return validate(JSON.parse(rawHistory()));}
  function write(rows){
   const raw=JSON.stringify(rows);
   if(native){
@@ -23,10 +23,11 @@
    localStorage.removeItem(key);
   }else if(rows.length)localStorage.setItem(key,raw);else localStorage.removeItem(key);
  }
+ window.CartwiseHistoryBackup={read,validate,restore:rows=>write(validate(rows))};
  const button=document.createElement('button');button.type='button';button.className='secondary';button.id='open-shopping-history';button.textContent='تاریخچه خرید';
  $('item-form').closest('.card').append(button);
  const dialog=document.createElement('dialog');dialog.id='shopping-history';dialog.className='choice-sheet';dialog.setAttribute('aria-labelledby','history-title');
- dialog.innerHTML='<header class="choice-header"><h3 id="history-title">تاریخچه خرید</h3><button type="button" class="icon-button" data-history-close aria-label="بستن">×</button></header><div class="choice-search"><p class="hint">تاریخچه اختیاری و فقط روی همین دستگاه است. تنها با ثبت دستی شما ذخیره می‌شود.</p><form id="history-save"><label>مبلغ واقعی پرداخت‌شده (تومان، اختیاری)<input id="history-paid" type="number" min="0" max="100000000000" step="1" inputmode="numeric"></label><label>مبلغ برآوردی (تومان، اختیاری)<input id="history-estimated" type="number" min="0" max="100000000000" step="1" inputmode="numeric"></label><button type="button" class="secondary" id="history-use-estimate">استفاده از برآورد فعلی</button><p class="hint">لیست درخواست‌ها ثبت می‌شود، نه کالاهای تأییدشده در رسید فروشگاه.</p><button type="submit" class="primary">ثبت لیست فعلی در تاریخچه</button></form><p id="history-status" role="status"></p><button type="button" class="secondary" id="history-clear">پاک کردن تاریخچه خرید</button></div><div class="choice-list"><h3>خلاصه مبالغ ثبت‌شده</h3><div id="history-summary"></div><h3>مقایسه برآورد و پرداخت</h3><div id="history-comparison"></div><h3>مبالغ ماهانه ثبت‌شده</h3><div id="history-months"></div><h3>پیشنهاد از خریدهای ثبت‌شده</h3><label class="checkbox"><input id="history-suggestions-enabled" type="checkbox">نمایش پیشنهادهای خرید تکراری</label><div id="history-suggestions"></div><h3>خریدهای ثبت‌شده</h3><div id="history-rows"></div></div>';
+ dialog.innerHTML='<header class="choice-header"><h3 id="history-title">تاریخچه خرید</h3><button type="button" class="icon-button" data-history-close aria-label="بستن">×</button></header><div class="choice-search"><p class="hint">تاریخچه اختیاری و فقط روی همین دستگاه است. تنها با ثبت دستی شما ذخیره می‌شود.</p><form id="history-save"><label>مبلغ واقعی پرداخت‌شده (تومان، اختیاری)<input id="history-paid" type="number" min="0" max="100000000000" step="1" inputmode="numeric"></label><label>مبلغ برآوردی (تومان، اختیاری)<input id="history-estimated" type="number" min="0" max="100000000000" step="1" inputmode="numeric"></label><button type="button" class="secondary" id="history-use-estimate">استفاده از برآورد فعلی</button><p class="hint">لیست درخواست‌ها ثبت می‌شود، نه کالاهای تأییدشده در رسید فروشگاه.</p><button type="submit" class="primary">ثبت لیست فعلی در تاریخچه</button></form><p id="history-status" role="status"></p><button type="button" class="secondary" id="history-backup">پشتیبان‌گیری همراه تاریخچه</button><button type="button" class="secondary" id="history-clear">پاک کردن تاریخچه خرید</button></div><div class="choice-list"><h3>خلاصه مبالغ ثبت‌شده</h3><div id="history-summary"></div><h3>مقایسه برآورد و پرداخت</h3><div id="history-comparison"></div><h3>مبالغ ماهانه ثبت‌شده</h3><div id="history-months"></div><h3>پیشنهاد از خریدهای ثبت‌شده</h3><label class="checkbox"><input id="history-suggestions-enabled" type="checkbox">نمایش پیشنهادهای خرید تکراری</label><div id="history-suggestions"></div><h3>خریدهای ثبت‌شده</h3><div id="history-rows"></div></div>';
  document.body.append(dialog);
  const status=s=>{$('history-status').textContent=s;};
  const tr=s=>window.CartwiseI18n?.text(s)||s;
@@ -89,5 +90,6 @@
   const entry={id:id(),time:Date.now(),items:snapshot(),paid};if(estimated!==null)entry.estimated=estimated;if(!validEntry(entry))throw Error('خواندن تاریخچه خرید کامل نشد.');
   write([...rows,entry]);$('history-paid').value='';$('history-estimated').value='';paint();status('خرید در تاریخچه ثبت شد.');
  }catch(e){status(e.message);}};
+ $('history-backup').onclick=()=>{try{downloadBackup(true);}catch(e){status(e.message);}};
  $('history-clear').onclick=()=>{if(!confirm(tr('همه ثبت‌های تاریخچه خرید حذف شوند؟')))return;try{write([]);paint();status('تاریخچه خرید پاک شد.');}catch(e){status(e.message);}};
 })();

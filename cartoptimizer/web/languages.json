@@ -3977,6 +3977,18 @@
       "ckb": "خەمڵاندنی بەراوردپذیر بەردەست نییە.",
       "ku": "Texmîna berawirdbar peyda nabe.",
       "az-Arab": "مقایسه اولونا بیلن تخمین یوخدور."
+    },
+    "پشتیبان‌گیری همراه تاریخچه": {
+      "en": "Back up with history",
+      "ckb": "پاشەکەوت لەگەڵ مێژوو",
+      "ku": "Bi dîrokê re paşve tomar bike",
+      "az-Arab": "تاریخچه ایله پشتیبان آل"
+    },
+    "تاریخچه موجود با تاریخچه فایل جایگزین شود؟": {
+      "en": "Replace existing history with the file's history?",
+      "ckb": "مێژووی ئێستا بە مێژووی فایلەکە بگۆڕدرێت؟",
+      "ku": "Dîroka heyî bi dîroka pelê were guherandin?",
+      "az-Arab": "ایندیکی تاریخچه فایلین تاریخچه‌سی ایله عوض اولسون؟"
     }
   },
   "guide": {
