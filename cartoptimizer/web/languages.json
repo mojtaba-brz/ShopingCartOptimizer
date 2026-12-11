@@ -4397,6 +4397,72 @@
       "ckb": "هێشتنەوەی دۆخی ئێستا",
       "ku": "Moda niha biparêze",
       "az-Arab": "ایندیکی حالتی ساخلا"
+    },
+    "سبد مرجع (اختیاری)": {
+      "en": "Reference basket (optional)",
+      "ckb": "سەبەتی بەراورد (ئارەزوومەندانە)",
+      "ku": "Selika referansê (bijarte)",
+      "az-Arab": "مرجع سبد (ایختیاری)"
+    },
+    "بدون سبد مرجع": {
+      "en": "No reference basket",
+      "ckb": "بێ سەبەتی بەراورد",
+      "ku": "Bê selika referansê",
+      "az-Arab": "مرجع سبدسیز"
+    },
+    "فقط مقایسه برآوردهای هم‌مقدار ثبت می‌شود، نه صرفه‌جویی واقعی.": {
+      "en": "Records only equal-quantity estimated comparisons, not actual savings.",
+      "ckb": "تەنها بەراوردی خەمڵاندنی بڕی یەکسان تۆمار دەکرێت، نە پاشەکەوتی ڕاستەقینە.",
+      "ku": "Tenê berawirdên texmînî yên mîqdarên wekhev tomar dibin, ne teserûfa rastîn.",
+      "az-Arab": "یالنیز برابر مقداردان تخمینی مقایسه قید اولونور، واقعی صرفه‌جویی دئییل."
+    },
+    "اختلاف برآورد با سبدهای مرجع": {
+      "en": "Estimated difference against reference baskets",
+      "ckb": "جیاوازی خەمڵاندن لەگەڵ سەبەتەکانی بەراورد",
+      "ku": "Cudahîya texmînê li hember selikên referansê",
+      "az-Arab": "مرجع سبدلرله تخمینی فرق"
+    },
+    "تعداد مقایسه‌های ثبت‌شده:": {
+      "en": "Recorded comparisons:",
+      "ckb": "ژمارەی بەراوردە تۆمارکراوەکان:",
+      "ku": "Hejmara berawirdên tomarkirî:",
+      "az-Arab": "قید اولونموش مقایسه‌لر:"
+    },
+    "جمع اختلاف برآورد با مرجع:": {
+      "en": "Total estimated difference from reference:",
+      "ckb": "کۆی جیاوازی خەمڵاندن لە بەراورد:",
+      "ku": "Tevahiya cudahiya texmînê ji referansê:",
+      "az-Arab": "مرجعله تخمینی فرقین جمعی:"
+    },
+    "سبد مرجع ثبت نشده است.": {
+      "en": "No reference basket recorded.",
+      "ckb": "سەبەتی بەراورد تۆمار نەکراوە.",
+      "ku": "Selika referansê nehatiye tomarkirin.",
+      "az-Arab": "مرجع سبد قید اولونماییب."
+    },
+    "این اختلاف برآوردی است؛ پرداخت واقعی و صرفه‌جویی قطعی نیست.": {
+      "en": "This is an estimated difference, not actual payment or confirmed savings.",
+      "ckb": "ئەمە جیاوازی خەمڵێنراوە، نە پارەدانی ڕاستەقینە یان پاشەکەوتی دڵنیا.",
+      "ku": "Ev cudahiyeke texmînî ye, ne dayîna rastîn an teserûfa piştrastkirî.",
+      "az-Arab": "بو تخمینی فرقدیر؛ واقعی اودنیش یا قطعی صرفه‌جویی دئییل."
+    },
+    "برآورد سبد مرجع:": {
+      "en": "Reference basket estimate:",
+      "ckb": "خەمڵاندنی سەبەتی بەراورد:",
+      "ku": "Texmîna selika referansê:",
+      "az-Arab": "مرجع سبدین تخمینی:"
+    },
+    "برآورد سبد منتخب:": {
+      "en": "Selected basket estimate:",
+      "ckb": "خەمڵاندنی سەبەتی هەڵبژێردراو:",
+      "ku": "Texmîna selika hilbijartî:",
+      "az-Arab": "سئچیلن سبدین تخمینی:"
+    },
+    "سبد مرجع دیگر معتبر نیست؛ دوباره مقایسه کنید.": {
+      "en": "The reference basket is no longer valid; compare again.",
+      "ckb": "سەبەتی بەراورد چیتر دروست نییە؛ دووبارە بەراورد بکە.",
+      "ku": "Selika referansê êdî derbasdar nîne; dîsa berawird bike.",
+      "az-Arab": "مرجع سبد داها معتبر دئییل؛ یئنی‌دن مقایسه ائت."
     }
   },
   "guide": {

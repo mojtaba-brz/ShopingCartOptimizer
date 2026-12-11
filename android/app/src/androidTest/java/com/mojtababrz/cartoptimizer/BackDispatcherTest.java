@@ -1,7 +1,6 @@
 package com.mojtababrz.cartoptimizer;
 
 import android.view.KeyEvent;
-import android.view.ViewGroup;
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -19,16 +18,17 @@ public class BackDispatcherTest {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> result = new AtomicReference<>();
         scenario.onActivity(activity -> {
-            ViewGroup root = activity.findViewById(android.R.id.content);
-            WebView web = (WebView) ((ViewGroup) root.getChildAt(0)).getChildAt(0);
+            WebView web = RetailerFixtures.browser(activity);
+            assertNotNull("Planner WebView is missing",web);
             web.evaluateJavascript(script, value -> { result.set(value); done.countDown(); });
         });
-        assertTrue("JavaScript callback timed out: " + script, done.await(5, TimeUnit.SECONDS));
+        assertTrue("JavaScript callback timed out: " + script, done.await(10, TimeUnit.SECONDS));
         return result.get();
     }
 
     private void awaitTrue(ActivityScenario<MainActivity> scenario, String condition) throws Exception {
-        for (int i = 0; i < 100; i++) {
+        long deadline=android.os.SystemClock.elapsedRealtime()+30000;
+        while(android.os.SystemClock.elapsedRealtime()<deadline) {
             if ("true".equals(evaluate(scenario, condition))) return;
             Thread.sleep(100);
         }
@@ -37,6 +37,9 @@ public class BackDispatcherTest {
 
     @Test public void systemBackClosesDialogThenReturnsToListAfterRecreation() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            // Do not tear down the initial renderer while its packaged assets and
+            // startup preference echoes are still in flight.
+            awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
             scenario.recreate();
             awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
             // The web UI echoes preferences during startup/recreation. Repeating

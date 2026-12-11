@@ -36,7 +36,7 @@ Scope: 48 approved items. UX-014 expressly excluded. No changes to optimization 
 | UX-032 | Consistent terminology | Partial: merged #59; canonical phrase lookup; independent terminology/translation audit outstanding. |
 | UX-033 | Responsiveness | Merged #58; 15-item render samples 1.6–2.4ms in CI browser, not device latency. |
 | UX-039 | Optional categorisation | Merged #52; optional grouping. |
-| UX-040 | Savings with valid reference basket | Partial: merged #59; equal-quantity reference estimates with known costs; actual savings not verified. |
+| UX-040 | Savings with valid reference basket | Merged #59; equal-quantity reference estimates with known costs; follow-up records an explicit named baseline. Actual savings not verified. |
 | UX-041 | Mark purchased | Merged #51; session-local purchased checklist. |
 | UX-042 | Share text | Merged #52; text sharing without delivery location. |
 | UX-047 | Investigate retailer-cart transfer feasibility and rules | Research only: no authorised consumer cart-write mechanism established. No account/cart mutation reintroduced. |
@@ -48,7 +48,7 @@ Scope: 48 approved items. UX-014 expressly excluded. No changes to optimization 
 | UX-046 | Optional recurring suggestions | Merged #54; recurring suggestions with opt-out. |
 | UX-048 | Voice input | Partial: merged #59; keyboard dictation handoff, dedicated native speech recognition not implemented. |
 | UX-049 | Image list recognition | Partial: merged #59; optional browser TextDetector; Android/Persian OCR outstanding. |
-| UX-050 | Actual versus estimated spending/savings history | Partial: merged #54; monthly actual entered spending and estimate comparison; verified savings not implemented. |
+| UX-050 | Actual versus estimated spending/savings history | Merged #54; monthly entered spending and estimate comparison; follow-up records and aggregates explicitly selected comparable reference estimates. Actual savings not verified. |
 | UX-051 | Budget | Merged #51, #59; pre/post-search budget and display-only updates. |
 | UX-052 | Optional budget alternatives without changing modes | Merged #59; cheaper comparable existing-mode options. |
 | UX-053 | Collaborative lists | Partial: merged #59; explicit validated list exchange, no live collaborative synchronization. |
