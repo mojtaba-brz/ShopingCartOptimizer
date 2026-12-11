@@ -40,11 +40,19 @@ public final class MainActivity extends BackNavigationActivity {
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable pendingPoll=this::pollPendingSearch;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
+    // All Activity lifecycle callbacks run on the main thread. Clear obsolete
+    // grants once per process, not on every planner recreation/recovery.
+    private static boolean webPrivacyInitialized;
     private String appliedAppearance;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(!webPrivacyInitialized){
+            WebView.setWebContentsDebuggingEnabled(false);
+            android.webkit.GeolocationPermissions.getInstance().clearAll();
+            webPrivacyInitialized=true;
+        }
         refreshPlannerAppearance();
         RetailerSession.initialize(this);
         preflightStarted=savedInstanceState!=null&&savedInstanceState.getBoolean("delivery-preflight-started",false);
@@ -80,8 +88,6 @@ public final class MainActivity extends BackNavigationActivity {
         if(plannerFrame!=null)DigikalaActivity.detachInlineContent(plannerFrame);
         FrameLayout frame = new FrameLayout(this);plannerFrame=frame;frame.setLayoutDirection(AppLanguage.direction(this));
         frame.setBackgroundColor(AppAppearance.paper(this));
-        WebView.setWebContentsDebuggingEnabled(false);
-        android.webkit.GeolocationPermissions.getInstance().clearAll();
         webView = new WebView(this);webView.setBackgroundColor(getColor(R.color.sabadchin_logo_background));
         frame.addView(webView, new FrameLayout.LayoutParams(-1, -1));
         setContentView(frame);
