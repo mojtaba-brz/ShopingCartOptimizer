@@ -1,11 +1,9 @@
 package com.mojtababrz.cartoptimizer;
 
-import android.Manifest;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
@@ -22,7 +20,6 @@ import android.widget.TextView;
 import android.widget.FrameLayout;
 import android.widget.ProgressBar;
 import android.view.ViewGroup;
-import androidx.annotation.NonNull;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import android.os.Handler;
@@ -137,14 +134,11 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private final JSONArray checkoutQuotes=new JSONArray();
     private String itemId;
     private boolean locationOnly, captureNotice;
-    private GeolocationPermissions.Callback locationCallback;
-    private String locationOrigin;
     private DeliveryChoice deliveryChoice;
     private JetAddressPicker addressPicker;
     private JSONObject addressToApply;
     private boolean applyingPickedAddress,officialLocationEditor;
     private Button closeMap;
-    private AlertDialog geolocationDialog;
     private JSONArray autoItems, autoResults;
     private int autoIndex, stableCount;
     private String lastFingerprint="", priorFingerprint="", autoQuery="", scanLocation="", scanMode="",scanCoordinates="";
@@ -154,7 +148,6 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private java.util.HashSet<String> collectedKeys;
     private int quietScrolls, scrollSteps;
     private final Handler scanHandler=new Handler(Looper.getMainLooper());
-    private static final int LOCATION_REQUEST = 31;
 
     static boolean retailer(Uri uri) {
         return uri != null && "https".equals(uri.getScheme()) && uri.getUserInfo() == null
@@ -220,7 +213,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
         root.addView(toolbar,new LinearLayout.LayoutParams(-1,-2));
         if(automated())showProgress(AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),AppLanguage.text(DigikalaActivity.this,"پیش از جست‌وجو، موقعیت انتخاب‌شده بررسی و بازیابی می‌شود…"));
         WebSettings s = shop.getSettings();
-        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(true);
+        s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setGeolocationEnabled(false);
         s.setAllowFileAccess(false); s.setAllowContentAccess(false);
         // File-URL cross-origin access defaults to false for target SDK >= 17.
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
@@ -238,7 +231,6 @@ public final class DigikalaActivity extends BackNavigationActivity {
                 shop=null;if(!keepBackgroundSearch)scanning=false;++locationEpoch;
                 scanHandler.removeCallbacksAndMessages(null);
                 if(searchPool!=null)searchPool.stop();
-                locationCallback=null;locationOrigin=null;finishGeolocation(false);
                 read.setEnabled(false);
                 if((isFinishing()||isDestroyed())&&!keepBackgroundSearch)return true;
                 if(autoItems!=null){finishAutoError("مرورگر فروشگاه بسته شد؛ جست‌وجو را دوباره شروع کنید.");return true;}
@@ -266,19 +258,9 @@ public final class DigikalaActivity extends BackNavigationActivity {
         });
         shop.setWebChromeClient(new WebChromeClient() {
             @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                if (!retailer(Uri.parse(origin))||automated()) { callback.invoke(origin,false,false); return; }
-                if(deliveryChoice.locationApproved() && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED) {
-                    callback.invoke(origin,true,true);return;
-                }
-                finishGeolocation(false);locationCallback=callback;locationOrigin=origin;
-                geolocationDialog=new AlertDialog.Builder(DigikalaActivity.this).setMessage(AppLanguage.text(DigikalaActivity.this,"موقعیت گوشی با سوپرمارکت دیجی‌کالا به اشتراک گذاشته شود؟ این دسترسی اختیاری است؛ از «بستن نقشه» می‌توانید نشانی را بدون GPS انتخاب کنید."))
-                    .setPositiveButton(AppLanguage.text(DigikalaActivity.this,"استفاده از موقعیت گوشی"), (d,w) -> {
-                        if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {deliveryChoice.approveLocation();finishGeolocation(true);}
-                        else requestLocationPermission();
-                    }).setNegativeButton(AppLanguage.text(DigikalaActivity.this,"انتخاب بدون GPS"), (d,w) -> {finishGeolocation(false);closeOfficialMap();})
-                    .setOnCancelListener(d -> finishGeolocation(false)).create();geolocationDialog.show();AppAppearance.dialogButtons(geolocationDialog);
+                callback.invoke(origin,false,false);
             }
-            @Override public void onGeolocationPermissionsHidePrompt(){locationCallback=null;locationOrigin=null;if(geolocationDialog!=null){geolocationDialog.dismiss();geolocationDialog=null;}}
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request) {request.deny();}
         });
         try (java.io.InputStream input=getAssets().open("digikala-capture.js")) {
             captureScript=new String(readScript(input), StandardCharsets.UTF_8);
@@ -367,7 +349,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private void openOfficialAddressSearch(){
         ++locationEpoch;officialLocationEditor=true;manualLocationChange=true;sawLocationEditor=false;closeMap.setVisibility(android.view.View.VISIBLE);
         progressLayer.setVisibility(android.view.View.GONE);shop.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);read.setVisibility(android.view.View.GONE);
-        status.setText(AppLanguage.text(DigikalaActivity.this,"نام شهر و خیابان را جست‌وجو کنید. اگر نقشه یا GPS پاسخ نداد، «بستن نقشه» را بزنید و نشانی را بدون آن انتخاب کنید."));
+        status.setText(AppLanguage.text(DigikalaActivity.this,"نام شهر و خیابان را جست‌وجو کنید یا نقطه را روی نقشه انتخاب کنید. اگر نقشه پاسخ نداد، «بستن نقشه» را بزنید."));
         // A normal document initializes Jet's own modal/history controller.
         // Injecting MID=add-address-map bypassed that controller and its close callbacks.
         shop.stopLoading();shop.loadUrl(HOME+"user/add-address");restartLocationPolling();
@@ -375,7 +357,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private void closeOfficialMap(){
         if(shop==null)return;
         ++locationEpoch;officialLocationEditor=false;closeMap.setVisibility(android.view.View.GONE);
-        finishGeolocation(false);shop.stopLoading();shop.loadUrl(HOME);beginLocationChange();
+        shop.stopLoading();shop.loadUrl(HOME);beginLocationChange();
     }
     private void acceptPickedAddress(JetAddressClient.Verified address){
         if(shop==null||!address.inService||!DeliveryChoice.validCoordinates(address.point.coordinates)||!DeliveryChoice.usableLabel(address.point.label))return;
@@ -799,30 +781,12 @@ public final class DigikalaActivity extends BackNavigationActivity {
         }
     }
     @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(SearchForegroundService.isActive());super.onPause();CookieManager.getInstance().flush();}
-    @SuppressWarnings("deprecation")
-    private void requestLocationPermission() {
-        super.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION,Manifest.permission.ACCESS_COARSE_LOCATION}, LOCATION_REQUEST);
-    }
-    @SuppressWarnings("deprecation") // Keep the existing request-code geolocation flow.
-    @Override public void onRequestPermissionsResult(int code,@NonNull String[] permissions,@NonNull int[] grants) {
-        super.onRequestPermissionsResult(code,permissions,grants);
-        if(code==LOCATION_REQUEST && locationCallback!=null) {
-            boolean allowed=checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION)==PackageManager.PERMISSION_GRANTED;
-            if(allowed) deliveryChoice.approveLocation();
-            finishGeolocation(allowed);
-        }
-    }
-    private void finishGeolocation(boolean allowed){
-        GeolocationPermissions.Callback callback=locationCallback;String origin=locationOrigin;locationCallback=null;locationOrigin=null;
-        if(geolocationDialog!=null){geolocationDialog.dismiss();geolocationDialog=null;}
-        if(callback!=null)callback.invoke(origin,allowed,allowed);
-    }
     @Override protected void handleBack() { if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
     private void cancelSearch(){releaseInlineSearch();scanning=false;resultReturned=true;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;return;}setResult(RESULT_CANCELED);finish();}
     @Override protected void onDestroy() {
         boolean preserveSearch=scanning&&SearchForegroundService.isActive();
         clearTaskTyping();if(searchPool!=null&&!preserveSearch)searchPool.stop();
-        ++locationEpoch;if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();finishGeolocation(false);
+        ++locationEpoch;if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();
         if(!preserveSearch){releaseInlineSearch();scanning=false;scanHandler.removeCallbacksAndMessages(null);if(shop!=null)RetailerSession.release(this,shop);}
         super.onDestroy();
     }

@@ -41,11 +41,19 @@ public final class MainActivity extends BackNavigationActivity {
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable pendingPoll=this::pollPendingSearch;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
+    // All Activity lifecycle callbacks run on the main thread. Clear obsolete
+    // grants once per process, not on every planner recreation/recovery.
+    private static boolean webPrivacyInitialized;
     private String appliedAppearance;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(!webPrivacyInitialized){
+            WebView.setWebContentsDebuggingEnabled(false);
+            android.webkit.GeolocationPermissions.getInstance().clearAll();
+            webPrivacyInitialized=true;
+        }
         refreshPlannerAppearance();
         RetailerSession.initialize(this);
         preflightStarted=savedInstanceState!=null&&savedInstanceState.getBoolean("delivery-preflight-started",false);
@@ -116,6 +124,7 @@ public final class MainActivity extends BackNavigationActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setGeolocationEnabled(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         // File-URL cross-origin access defaults to false for target SDK >= 17.
@@ -163,6 +172,8 @@ public final class MainActivity extends BackNavigationActivity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request){request.deny();}
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,android.webkit.GeolocationPermissions.Callback callback){callback.invoke(origin,false,false);}
             @Override public boolean onJsConfirm(WebView view, String url, String text, JsResult result) {
                 AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setMessage(text)
                     .setPositiveButton(AppLanguage.text(MainActivity.this,"ادامه"), (d, w) -> result.confirm())
