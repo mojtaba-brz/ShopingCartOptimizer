@@ -458,7 +458,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),100);
  await page.locator('[data-proposal-mode=best]').click();
- await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
+ // The previous mode can already display a matching checkout total. Wait for
+ // the newly rendered mode, not just text that also exists in the old DOM.
+ await page.waitForFunction(()=>document.querySelector('[data-proposal-mode=best]')?.getAttribute('aria-pressed')==='true'&&document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
  assert.equal(await page.locator('.purchase-checklist').count(),1);
  assert.equal(await page.locator('.purchase-checklist .purchase-actions').count(),await page.locator('[data-purchased-line]').count());
  assert.ok(await page.locator('[data-name]').first().getAttribute('aria-describedby'));
@@ -466,7 +468,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await firstPurchase.isChecked(),true);
  await page.evaluate(()=>{window.__budgetSolveCalls=0;const original=CartwiseBasket.solve;CartwiseBasket.solve=(...args)=>{window.__budgetSolveCalls++;return original(...args);};window.__purchaseBeforeBudget=document.querySelector('[data-purchased-line]');});
  await page.locator('#shopping-budget-input').fill('1000000');await page.locator('#shopping-budget-form [type=submit]').click();
- await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')==='10000000'&&document.querySelector('[data-purchased-line]')?.checked);
+ try{await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')==='10000000'&&document.querySelector('[data-purchased-line]')?.checked);}catch(e){throw Error('Budget/purchase regression: '+JSON.stringify(await page.evaluate(()=>({budget:localStorage.getItem('cartwise.shopping-budget.v1'),checked:document.querySelector('[data-purchased-line]')?.checked,sameNode:window.__purchaseBeforeBudget===document.querySelector('[data-purchased-line]'),solves:window.__budgetSolveCalls,mode:document.querySelector('[data-proposal-mode][aria-pressed=true]')?.dataset.proposalMode,value:document.getElementById('shopping-budget-input')?.value,message:document.getElementById('message')?.textContent}))),{cause:e});}
  assert.equal(await page.evaluate(()=>window.__budgetSolveCalls),0);assert.ok(await page.evaluate(()=>window.__purchaseBeforeBudget===document.querySelector('[data-purchased-line]')));assert.equal(await page.locator('#reference-budget-comparison').count(),1);
  await page.locator('#clear-shopping-budget').click();
  await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')===null);
