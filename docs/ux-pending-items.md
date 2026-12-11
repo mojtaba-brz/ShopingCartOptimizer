@@ -12,3 +12,5 @@ UX-047: historical PR #25 implemented account cart transfer; PR #28 deliberately
 
 
 Integration follow-up: preferences apply to new single items and new full/initial comparisons; existing lists and manual selections are unchanged. Search lifecycle emits a recoverable marker, not result data. Reference/budget panel rejects incomplete, stale, bounded, unknown-fee, unknown-price and quantity-mismatched baskets; offers only an existing mode through its normal user-triggered control. Canonical lookup recognises search spelling variants in all five locales without modifying product names. New locale translations are candidates pending independent review. Image/voice and collaboration limitations remain explicit.
+
+Default preference safeguards: automatic department inference and the current comparison mode remain unchanged until the user explicitly sets a preference. Browser regression now exercises address slots and bridge selection, preferred count/category, recovery after reload and versioned list exchange. Real Android address verification still needs device/live validation.

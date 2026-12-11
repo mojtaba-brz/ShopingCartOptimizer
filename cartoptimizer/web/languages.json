@@ -3977,6 +3977,18 @@
       "ckb": "هەڵبژاردەی هەرزانتر و بەراوردپذیر لە بودجەدا نەدۆزرایەوە.",
       "ku": "Vebijarkeke erzantir û berawirdbar di budceyê de nehat dîtin.",
       "az-Arab": "بودجه‌ده داها اوجوز و مقایسه اولونا بیلن سئچه‌نه‌ک تاپیلمادی."
+    },
+    "تشخیص خودکار": {
+      "en": "Automatic detection",
+      "ckb": "ناسینەوەی خۆکار",
+      "ku": "Naskirina otomatîk",
+      "az-Arab": "اوتوماتیک تانینما"
+    },
+    "حفظ حالت فعلی": {
+      "en": "Keep current mode",
+      "ckb": "هێشتنەوەی دۆخی ئێستا",
+      "ku": "Moda niha biparêze",
+      "az-Arab": "ایندیکی حالتی ساخلا"
     }
   },
   "guide": {

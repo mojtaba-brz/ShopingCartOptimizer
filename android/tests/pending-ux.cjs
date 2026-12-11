@@ -4,7 +4,7 @@ const address={name:'Home',location:'Tehran',coordinates:'35.7|51.4',shipment_ty
 assert.deepEqual(ux.validateAddresses([{...address,private:'omit'}]),[address]);assert.throws(()=>ux.validateAddresses([address,address]));
 const items=[{id:'a',name:'شیر',quantity:1,department:'supermarket'}],raw=ux.shared(items);
 assert.deepEqual(ux.validateShared(raw),[{name:'شیر',quantity:1,department:'supermarket'}]);assert.throws(()=>ux.validateShared(JSON.stringify({schema:'sabadchin-list-1',items:[{...items[0],address:'x'}]})));assert.throws(()=>ux.validateShared(raw.replace('"quantity": 1','"quantity": 51')));
-assert.deepEqual(ux.prefs({quantity:99,department:'bad',mode:'bad'}),{quantity:1,department:'supermarket',group:false,mode:'two'});
+assert.deepEqual(ux.prefs({quantity:99,department:'bad',mode:'bad'}),{quantity:1,department:'auto',group:false,mode:'current'});
 const p={complete:true,unknown_fees:0,price_unknown:0,total:100,picks:[{item_id:'a',unit:'ml',target:1000,total:1000}]};
 const baskets={two:p,best:{...p,total:90},single:{...p,total:110},three:{...p,total:80,picks:[{item_id:'a',unit:'ml',target:1000,total:1500}]}};
 assert.deepEqual(ux.compareModes(baskets,'two',items,false,95),{reference:[{mode:'best',total:90,difference:-10},{mode:'single',total:110,difference:10}],alternatives:[{mode:'best',total:90}]});
