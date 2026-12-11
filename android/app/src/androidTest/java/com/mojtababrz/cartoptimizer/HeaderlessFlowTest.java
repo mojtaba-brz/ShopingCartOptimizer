@@ -197,7 +197,7 @@ public class HeaderlessFlowTest {
         new DeliveryChoice(context).rememberJet("ارسال به ونک","35.7|51.4");
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())){
             AtomicReference<WebView> ref=new AtomicReference<>();scenario.onActivity(a->ref.set(planner(a)));WebView main=ref.get();
-            waitFor(main,"Boolean(window.CartwiseSearchProgress && window.CartwiseAuto)");
+            waitFor(main,"document.documentElement.dataset.uiReady==='true' && Boolean(window.CartwiseSearchProgress && window.CartwiseAuto && document.getElementById('search-new'))");
             // Freeze the retailer document before any real prices are read. The test
             // exercises the native Activity handoff, not retailer network availability.
             AtomicReference<WebView> retailerPage=new AtomicReference<>();
@@ -225,7 +225,7 @@ public class HeaderlessFlowTest {
                     assertEquals("Search window must be visible",android.view.View.VISIBLE,retailer.getWindowVisibility());
                     assertTrue("Search page needs a real viewport",retailer.getWidth()>0&&retailer.getHeight()>0);
                 });
-                waitFor(main,"busy && !document.querySelector('#tab-results>.search-progress').hidden && document.querySelector('#results').hidden && document.querySelector('.nav.active').dataset.tab==='results' && !document.getElementById('stop-search').hidden && document.getElementById('optimize').hidden && document.getElementById('search-new').hidden");
+                waitFor(main,"busy && !document.querySelector('#tab-results>.search-progress').hidden && !document.querySelector('#results').hidden && document.querySelector('.nav.active').dataset.tab==='results' && !document.getElementById('stop-search').hidden && document.getElementById('optimize').hidden && document.getElementById('search-new').hidden");
                 eval(main,"showTab('settings');true");Thread.sleep(1200);
                 assertEquals("true",eval(main,"document.querySelector('.nav.active').dataset.tab==='settings' && busy"));
                 eval(main,"showTab('results');document.getElementById('stop-search').click();true");

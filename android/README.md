@@ -19,9 +19,7 @@ Android release preparation is documented in [release/README-fa.md](../release/R
 
 The Android planner searches Digikala Jet automatically after the list and delivery
 area are supplied. An opaque native progress screen covers the retailer page while
-it remains measured for lazy-loading. It reports completed list items, current
-query, captured products/stores and scrolling steps, without claiming full catalog
-coverage. At app startup, a dedicated preflight restores the user's confirmed Jet address
+it remains measured for lazy-loading. It reports estimated progress during preparation, discovery and individual store tasks. The shared comparison page shows provisional products and recalculates basket proposals during the search, without claiming full catalogue coverage. At app startup, a dedicated preflight restores the user's confirmed Jet address
 preference and coordinate pair before the first catalog query. Only the address
 subfield of Jet's documented-in-source persisted schema is read/written inside its
 own WebView; the native app stores only the selected label and coordinates. User,

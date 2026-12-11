@@ -23,7 +23,7 @@ public class BackDispatcherTest {
             WebView web = (WebView) ((ViewGroup) root.getChildAt(0)).getChildAt(0);
             web.evaluateJavascript(script, value -> { result.set(value); done.countDown(); });
         });
-        assertTrue("JavaScript callback timed out", done.await(5, TimeUnit.SECONDS));
+        assertTrue("JavaScript callback timed out: " + script, done.await(5, TimeUnit.SECONDS));
         return result.get();
     }
 
@@ -39,9 +39,16 @@ public class BackDispatcherTest {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             scenario.recreate();
             awaitTrue(scenario, "document.documentElement.dataset.uiReady==='true'");
+            // The web UI echoes preferences during startup/recreation. Repeating
+            // the same effective appearance must leave native back responsive.
+            evaluate(scenario, "for(let i=0;i<2;i++){CartwiseAndroid.setAppearance(document.documentElement.dataset.theme);CartwiseAndroid.setFont(CartwiseAndroid.savedFont());CartwiseAndroid.setLanguage(CartwiseAndroid.savedLanguage());}true");
             evaluate(scenario, "document.querySelector('.nav[data-tab=settings]').click(); true");
             awaitTrue(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'");
-            evaluate(scenario, "(()=>{const d=document.createElement('dialog');d.id='back-test';document.body.appendChild(d);d.showModal();return true})()");
+            // Use the same focusable close control as the app's choice sheets.
+            // An empty dialog has no interactive target and follows a different
+            // focus path on older WebViews. Keep the actual modal/back assertions.
+            evaluate(scenario, "setTimeout(()=>{const d=document.createElement('dialog');d.id='back-test';d.className='choice-sheet';const b=document.createElement('button');b.type='button';b.textContent='Close';b.autofocus=true;b.onclick=()=>d.close();d.appendChild(b);document.body.appendChild(d);d.showModal()},0);true");
+            awaitTrue(scenario, "document.getElementById('back-test')?.open===true && document.activeElement===document.querySelector('#back-test button')");
             InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             awaitTrue(scenario, "!document.getElementById('back-test').open");
             assertEquals("true", evaluate(scenario, "document.querySelector('.nav.active')?.dataset.tab==='settings'"));

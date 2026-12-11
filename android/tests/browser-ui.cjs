@@ -43,11 +43,16 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.equal(await page.locator('#stop-search').isVisible(),true);
  }
  await page.evaluate(()=>{CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);});
- assert.equal(await page.locator('#results').isVisible(),false);
+ assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('dialog.search-progress').count(),0);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),50);
  await page.waitForFunction(()=>document.querySelector('.parallel-tasks li')?.textContent.includes('شیر'));
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,percent:61,tasks:[]}));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),61);
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,percent:55,tasks:[]}));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),61,'Progress must not regress when more stores are discovered');
+ assert.equal(await page.locator('.parallel-tasks li').count(),0,'Completed task rows are removed');
  await page.click('[data-tab=settings]');
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,completed:1,total:2,tasks:[]}));
  assert.equal(await page.locator('#tab-settings').isVisible(),true,'Updates must not force navigation away from the selected tab');
@@ -89,6 +94,90 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
+ // Optional quantity keeps the ordinary input unchanged and resets after successful addition.
+ const beforeQuantity=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.locator('#toggle-entry-count').click();await page.locator('#entry-count').fill('4');
+ await page.locator('#item-form [name=name]').fill('چای');await page.locator('#item-form button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),4);
+ assert.equal(await page.locator('#entry-count').inputValue(),'1');await page.locator('#toggle-entry-count').click();
+ await page.evaluate(items=>{state.items=items;save();},beforeQuantity);
+ assert.equal(await page.locator('#message').getAttribute('role'),'status');
+ await page.locator('.contextual-guide').first().click();assert.equal(await page.locator('#guide-chapter-2').evaluate(e=>e.open),true);
+ assert.equal(await page.locator('.settings-group-heading').count(),4);
+ await page.locator('#feedback-description').fill('Fixture problem');await page.locator('#prepare-feedback').click();
+ assert.match(await page.locator('#feedback-draft').inputValue(),/Fixture problem/);
+ assert.ok(!(await page.locator('#feedback-draft').inputValue()).includes('انقلاب'));
+ await page.evaluate(()=>{$('guide-chapter-2').open=false;$('user-guide-details').open=false;showTab('list');});
+ // Bulk entry accepts literal lines, preserves duplicates and rejects an over-limit batch atomically.
+ const bulkBefore=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.locator('#bulk-entry').click();
+ await page.locator('#bulk-entry-text').fill(' شیر ۱ لیتر \n\nنان\nنان ');
+ await page.locator('#bulk-entry-dialog button[type=submit]').click();
+ assert.deepEqual(await page.evaluate(()=>state.items.slice(-3).map(i=>[i.name,i.quantity])),[['شیر ۱ لیتر',1],['نان',1],['نان',1]]);
+ assert.equal(await page.evaluate(()=>new Set(state.items.map(i=>i.id)).size),bulkBefore.length+3);
+ await page.locator('#bulk-entry').click();
+ await page.locator('#bulk-entry-text').fill(Array(15).fill('آزمایش').join('\n'));
+ await page.locator('#bulk-entry-dialog button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.length),bulkBefore.length+3);
+ assert.equal(await page.locator('#bulk-entry-dialog').evaluate(e=>e.open),true);
+ await page.locator('[data-close-bulk]').click();
+ await page.evaluate(items=>{state.items=items;save();},bulkBefore);
+ // Optional favourites, grouping and sharing; bulk entry lives in PR #47.
+ const toolsInitial=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.evaluate(()=>{state.items.push({id:'group-fixture-a',name:'پسته',quantity:1},{id:'group-fixture-b',name:'سیب',quantity:1});save();});
+ await page.locator('#group-shopping-list').check();
+ assert.ok(await page.locator('.shopping-group-title').count()>=2);assert.deepEqual(await page.evaluate(()=>state.items.slice(-2).map(i=>i.name)),['پسته','سیب']);
+ await page.locator('#group-shopping-list').uncheck();
+ const shortcutsSavedBefore=await page.evaluate(()=>localStorage.getItem('cartwise.lists.v1'));
+ await page.evaluate(()=>localStorage.setItem('cartwise.lists.v1',JSON.stringify([{name:'A',items:[{id:'a',name:'چای',quantity:1}]},{name:'B',items:[{id:'b',name:'چای',quantity:2}]}])));
+ await page.locator('#shopping-shortcuts').click();assert.equal(await page.locator('#frequent-rows [data-add-shortcut]').count(),1);
+ await page.locator('#favorite-name').fill('چای');await page.locator('#favorite-form [type=submit]').click();
+ await page.locator('#favorite-rows [data-add-shortcut]').click();assert.equal(await page.evaluate(()=>state.items.at(-1).name),'چای');
+ await page.locator('#share-shopping-list').click();assert.match(await page.locator('#share-text').inputValue(),/چای × 1/);assert.equal((await page.locator('#share-text').inputValue()).split('\n').length,toolsInitial.length+3);await page.locator('[data-close-share]').click();
+ await page.evaluate(({items,saved})=>{localStorage.removeItem('cartwise.favorites.v1');if(saved===null)localStorage.removeItem('cartwise.lists.v1');else localStorage.setItem('cartwise.lists.v1',saved);state.items=items;save();},{items:toolsInitial,saved:shortcutsSavedBefore});
+ // Active item undo preserves identity, quantity, department and order; one step only.
+ const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ await page.evaluate(()=>{state.items[0].department='supermarket';state.items[0].quantity=3;save();});
+ const beforeUndo=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ await page.locator('[data-remove-item="milk"]').click();
+ assert.deepEqual(await page.evaluate(()=>state.items),[beforeUndo[1]]);
+ await page.locator('#undo-item').click();
+ assert.deepEqual(await page.evaluate(()=>state.items),beforeUndo);
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ await page.locator('[data-remove-item="milk"]').click();
+ await page.locator('[data-remove-item="rice"]').click();
+ await page.locator('#undo-item').click();
+ assert.deepEqual(await page.evaluate(()=>state.items),[beforeUndo[1]]);
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ // A newly loaded workspace must not inherit the previous undo action.
+ await page.locator('[data-remove-item="rice"]').click();
+ await page.evaluate(items=>replaceWorkspace({...state,items}),initialItems);
+ assert.equal(await page.locator('#undo-item').isVisible(),false);
+ // Deleting a saved list is reversible, even after closing the dialog.
+ const savedListsBefore=await page.evaluate(()=>localStorage.getItem('cartwise.lists.v1'));
+ const listFixture=[{name:'Undo fixture',items:[{id:'saved-item',name:'شیر',quantity:2,department:'supermarket'}]},{name:'Keep fixture',items:[{id:'keep-item',name:'نان',quantity:1,department:'supermarket'}]}];
+ await page.evaluate(rows=>localStorage.setItem('cartwise.lists.v1',JSON.stringify(rows)),listFixture);
+ await page.locator('#my-lists').click();
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),false);
+ await page.locator('[data-delete-list="0"]').click();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),[listFixture[1]]);
+ await page.locator('[data-close-lists]').click();
+ await page.locator('#my-lists').click();
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),true);
+ // Refuse to overwrite a newly saved list with the same name.
+ const replacement={name:'Undo fixture',items:[{id:'replacement',name:'ماست',quantity:1}]};
+ await page.evaluate(row=>{const key='cartwise.lists.v1',rows=JSON.parse(localStorage.getItem(key));rows.push(row);localStorage.setItem(key,JSON.stringify(rows));},replacement);
+ await page.locator('[data-undo-list]').click();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),[listFixture[1],replacement]);
+ assert.match(await page.locator('#saved-lists [role=status]').innerText(),/هیچ لیستی تغییر نکرد/);
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),true);
+ await page.evaluate(()=>{const key='cartwise.lists.v1',rows=JSON.parse(localStorage.getItem(key));rows.pop();localStorage.setItem(key,JSON.stringify(rows));});
+ await page.locator('[data-undo-list]').click();
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.lists.v1'))),listFixture);
+ assert.equal(await page.locator('[data-undo-list]').isVisible(),false);
+ await page.locator('[data-close-lists]').click();
+ await page.evaluate(before=>before===null?localStorage.removeItem('cartwise.lists.v1'):localStorage.setItem('cartwise.lists.v1',before),savedListsBefore);
  fs.mkdirSync('/tmp/cartwise-ui',{recursive:true});
  for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
@@ -288,15 +377,84 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.click('#optimize');await page.waitForFunction(()=>window.__autoSearchCalls.length===3);
  submitted=await page.evaluate(()=>window.__autoSearchCalls[2]);assert.equal(submitted.length,3,'The explicit full-list search can refresh duplicate names when requested');
  await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));CartwiseBasket.solve=window.__originalBasketSolve;window.__autoSearchCalls=[];state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
+ // Actionable failure preserves the original message and does not auto-retry.
+ await page.click('#optimize');
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
+ const callsBeforeError=await page.evaluate(()=>window.__autoSearchCalls.length);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:'Fixture <b>connection</b> failure'}})));
+ await page.locator('#search-recovery').waitFor();
+ assert.equal(await page.locator('#search-recovery [role=alert]').textContent(),'Fixture <b>connection</b> failure');
+ assert.equal(await page.locator('#search-recovery [role=alert] b').count(),0);
+ assert.equal(await page.evaluate(()=>!busy&&window.__autoSearchCalls.length),callsBeforeError);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.search-results.v1')),null);
+ await page.locator('#search-recovery-action').click();
+ await page.waitForFunction(n=>busy&&window.__autoSearchCalls.length===n+1,callsBeforeError);
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
+ await page.evaluate(()=>{window.__addressRecovery=0;window.CartwiseRetailer.chooseDelivery=()=>window.__addressRecovery++;window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:'موقعیت تحویل تغییر کرد؛ دوباره جست‌وجو کنید.'}}));});
+ await page.locator('#search-recovery-action').click();
+ assert.equal(await page.evaluate(()=>window.__addressRecovery),1);
+ await page.evaluate(()=>delete window.CartwiseRetailer.chooseDelivery);
  await page.click('#optimize');
  const image_url='https://dkstatics-public.digikala.com/digikala-products/fixture.jpg';
  const offer=(title,regular_price,store_name,extra={})=>({title,regular_price,promo_price:null,store_name,store_id:store_name,image_url,...extra});
  const products=[offer('شیر کم چرب ۱ لیتر',700000,'سروش'),offer('شیر کم چرب ۱٫۵ لیتر',1200000,'بهار',{promo_price:900000,amazing:true}),offer('شیر کم چرب ۱٫۵ لیتر',990000,'باغ'),...Array.from({length:65},(_,i)=>offer('شیر کم چرب ۱ لیتر',1000000+i*10000,'فروشگاه '+i))];
+ // A live snapshot is visible while the job remains running; no provisional catalogue cache.
+ const partial={source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[],captured_at:new Date().toISOString(),items:[{id:'milk',products:[products[0]]},{id:'rice',products:[]}]};
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:22,search_job_id:'fixture-job-a',partial:{...data,search_job_id:'fixture-job-a',revision:1,requested_items:window.__autoSearchCalls.at(-1)}}),partial);
+ await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
+ assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
+ await page.locator('[data-change-item="milk"]').click();
+ await page.locator('#choice-query').fill('سروش');
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:29,search_job_id:'fixture-job-a',partial:{...data,search_job_id:'fixture-job-a',revision:2,requested_items:window.__autoSearchCalls.at(-1)}}),{...partial,items:[{id:'milk',products:[products[0],offer('شیر کم چرب ۱ لیتر',600000,'سروش دوم')],checkpoint_complete:true,checkpoint_started_at_ms:Date.now()-1000},{id:'rice',products:[],checkpoint_complete:false}]});
+ await page.waitForFunction(()=>document.querySelectorAll('#choice-list .offer-option').length===2);
+ assert.equal(await page.locator('#choice-query').inputValue(),'سروش');
+ await page.locator('[data-close-choice]').click();
+ // A late event from a different job must not finish or replace the active job.
+ await page.evaluate(data=>{window.dispatchEvent(new CustomEvent('cartwise:auto-preview',{detail:{...data,search_job_id:'stale-job',revision:99,requested_items:window.__autoSearchCalls.at(-1)}}));window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:'Stale error',search_job_id:'stale-job'}}));},partial);
+ assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
+ // Stopping a live search retains reviewable data, but not a completed cache.
+ await page.evaluate(()=>window.dispatchEvent(new Event('cartwise:auto-cancelled')));
+ await page.waitForFunction(()=>!busy&&document.querySelector('.basket-summary')?.textContent.includes('جستجو متوقف شد')&&document.querySelectorAll('.product-result').length===1);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.search-results.v1')===null),true);
+ assert.equal(await page.locator('.basket-summary').innerText().then(s=>s.includes('جستجو ادامه دارد')),false);
+ await page.locator('[data-change-item="milk"]').click();
+ await page.locator('#choice-query').fill('سروش');
+ assert.equal(await page.locator('#choice-list .offer-option').count(),2);
+ await page.locator('[data-close-choice]').click();
+ await page.locator('[data-quantity-item="milk"][data-delta="1"]').click();
+ await page.waitForFunction(()=>document.querySelector('.basket-summary')?.textContent.includes('جستجو متوقف شد'));
+ assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.search-results.v1')===null),true);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{search_job_id:'fixture-job-a',error:'Late cancelled result'}})));
+ assert.equal(await page.locator('#search-recovery').count(),0);
+ // Resume submits only the unfinished item and combines exact, fresh rows in memory.
+ await page.locator('#resume-search').click();
+ await page.waitForFunction(()=>busy&&window.__autoSearchCalls.at(-1)?.length===1);
+ assert.deepEqual(await page.evaluate(()=>window.__autoSearchCalls.at(-1).map(i=>i.id)),['rice']);
+ await page.evaluate(data=>{CartwiseSearchProgress.nativeStatus({running:true,total:1,completed:0,percent:2,tasks:[],search_job_id:'fixture-resume'});window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{...data,search_job_id:'fixture-resume',requested_items:window.__autoSearchCalls.at(-1)}}));},{...partial,captured_at:new Date().toISOString(),items:[{id:'rice',products:[offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
+ await page.waitForFunction(()=>!busy&&document.querySelectorAll('.product-result').length===2);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.search-results.v1')||'{"entries":[]}').entries.length),0);
+ assert.equal(await page.locator('#resume-search').count(),0);
+ // A new explicit full-list search clears the interrupted preview and accepts only its final response.
+ await page.click('#optimize');
+ await page.waitForFunction(()=>busy&&document.querySelectorAll('.product-result').length===0);
+ // The fixture bridge has no cancel method and does not emit progress automatically.
+ // Simulate the new native job's running status before its final response.
+ await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),2);
  const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
  await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
- await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2);
+ await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),100);
  await page.locator('[data-proposal-mode=best]').click();
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
+ await page.locator('#share-basket').click();
+ const sharedBasket=await page.locator('#share-text').inputValue();assert.match(sharedBasket,/شیر/);assert.match(sharedBasket,/برنج/);assert.ok(!sharedBasket.includes('انقلاب'),'Sharing must omit the delivery location');
+ await page.locator('[data-close-share]').click();
+ assert.equal(await page.locator('[data-mode-comparison]').count(),4);
+ assert.equal(await page.locator('.summary-price').isVisible(),true);
+ assert.equal(await page.locator('.result-observation').evaluate(e=>e.open),false);
+ await page.locator('.result-observation summary').click();assert.equal(await page.locator('.result-freshness').isVisible(),true);
+ await page.locator('.result-observation summary').click();
  const result=await page.locator('#results').innerText();assert.match(result,/۱۷۵٬۰۰۰/);assert.match(result,/قیمت کالا تغییر/);assert.match(result,/بهار/);assert.match(result,/شگفت‌انگیز/);assert.match(result,/۱۲۰٬۰۰۰/);
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱٫۵ لیتر/);
  assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۶۰٬۰۰۰/);
@@ -304,6 +462,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.screenshot({path:'/tmp/cartwise-ui/results.png',fullPage:true});
  await page.evaluate(()=>{const original=CartwiseComparison.options;window.optionCalls=0;CartwiseComparison.options=(...args)=>{optionCalls++;return original(...args);};});
  await page.locator('[data-change-item]').first().click();
+ await page.locator('.choice-advanced summary').click();await page.locator('#choice-sort').selectOption('package');
+ assert.equal(await page.locator('.offer-option').count(),60);
+ await page.locator('#choice-max-price').fill('1');assert.equal(await page.locator('.offer-option').count(),0);
+ await page.locator('#choice-max-price').fill('');await page.locator('#choice-sort').selectOption('unit');await page.locator('.choice-advanced summary').click();
  assert.equal(await page.locator('.offer-option').count(),60);assert.equal(await page.evaluate(()=>optionCalls),2);await page.locator('#choice-query').fill('سروش');assert.equal(await page.locator('.offer-option').count(),1);await page.locator('#choice-query').fill('');assert.equal(await page.locator('.offer-option').count(),60);assert.equal(await page.evaluate(()=>optionCalls),2,'Filtering must reuse prepared options');
 
  assert.deepEqual((await page.locator('.offer-option .unit-price').allInnerTexts()).slice(0,3).map(t=>t.split(' تومان')[0]),['۶۰٬۰۰۰','۶۶٬۰۰۰','۷۰٬۰۰۰']);
@@ -315,6 +477,34 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>document.querySelector('[data-selected-product]')?.textContent.includes('۱ لیتر'));
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱ لیتر/);
  assert.match(await page.locator('.product-result .store-name').first().innerText(),/سروش/);
+ assert.equal(await page.locator('.product-result:has([data-change-item="milk"]) [data-manual-lock]').isVisible(),true,'Manual selection must be visibly locked');
+ assert.equal(await page.locator('[data-unlock-item="milk"]').isVisible(),true);
+ assert.equal(await page.locator('[data-unlock-item="rice"]').count(),0,'Automatic selections must not be presented as locked');
+ // Exclusions filter solver inputs, not the catalogue, and are reversible.
+ await page.evaluate(()=>{const solve=CartwiseBasket.solve;window.__exclusionCalls=[];CartwiseBasket.solve=(...args)=>{window.__exclusionCalls.push({rows:args[1].map(r=>({id:r.id,keys:r.products.map(CartwiseComparison.key)})),selected:{...args[3]}});return solve(...args);};});
+ await page.locator('[data-change-item="milk"]').click();
+ const excludedKey=await page.locator('.offer-option.selected').getAttribute('data-choice-id');
+ assert.ok(excludedKey);
+ const candidate=page.locator('.copyable-offer').filter({has:page.locator('.offer-option.selected')});
+ await candidate.locator('[data-exclude-product]').click();
+ await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&!call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
+ await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&b.disabled),excludedKey);
+ assert.equal(await page.evaluate(key=>[...document.querySelectorAll('[data-exclude-product]')].find(b=>b.dataset.excludeProduct===key).getAttribute('aria-pressed'),excludedKey),'true');
+ await page.locator('[data-close-choice]').click();await page.locator('.excluded-products-panel summary').click();
+ await page.locator('[data-restore-item="milk"]').click();
+ await page.waitForFunction(()=>!document.querySelector('.excluded-products-panel'));
+ await page.locator('[data-change-item="milk"]').click();
+ await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
+ await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&!b.disabled),excludedKey);
+ await page.locator('[data-close-choice]').click();
+ // Explicitly unlocking one item returns it to automatic selection without a new catalogue request.
+ await page.locator('[data-change-item="milk"]').click();
+ await page.evaluate(key=>[...document.querySelectorAll('[data-choice-id]')].find(b=>b.dataset.choiceId===key).click(),excludedKey);
+ await page.waitForFunction(()=>document.querySelector('[data-unlock-item="milk"]'));
+ await page.evaluate(()=>{window.__unlockSearchCount=window.__autoSearchCalls.length;});
+ await page.locator('[data-unlock-item="milk"]').click();
+ await page.waitForFunction(()=>!document.querySelector('[data-unlock-item="milk"]')&&!window.__exclusionCalls.at(-1).selected.milk);
+ assert.equal(await page.evaluate(()=>window.__autoSearchCalls.length===window.__unlockSearchCount),true);
  await page.evaluate(()=>CartwiseLive.rememberAutomatic({location:'ارسال به ونک',shipment_type:'scheduled',captured_at:new Date().toISOString()}));
  await page.reload();await page.waitForFunction(()=>document.querySelector('#live-location')?.textContent.includes('ونک'));
  // Actual retailer readers against visible cards, price icons and cart data.

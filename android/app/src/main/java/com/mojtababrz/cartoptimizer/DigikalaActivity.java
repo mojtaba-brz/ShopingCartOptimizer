@@ -41,13 +41,15 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private int inlineProducts,inlineStores,inlineWorkers;
     private String inlineDetail="";
     private JSONArray inlineTasks=new JSONArray();
+    private int inlinePercent=2,inlineRevision;private JSONObject inlinePreview;
+    private final String searchJobId=java.util.UUID.randomUUID().toString();
     static boolean inlineSearchActive(){return inlineWorker!=null&&!inlineWorker.resultReturned;}
     static JSONObject inlineSearchStatus(){
         DigikalaActivity worker=inlineWorker;if(worker==null||worker.resultReturned)return null;
         try{
-            JSONObject status=new JSONObject().put("running",true).put("completed",worker.autoIndex)
+            JSONObject status=new JSONObject().put("running",true).put("search_job_id",worker.searchJobId).put("completed",worker.autoIndex)
                 .put("total",worker.autoItems.length()).put("detail",worker.inlineDetail)
-                .put("tasks",worker.inlineTasks).put("needs_address",!worker.scanning&&worker.addressFallback!=null&&worker.addressFallback.getVisibility()==android.view.View.VISIBLE);
+                .put("percent",worker.inlinePercent).put("partial",worker.inlinePreview).put("tasks",worker.inlineTasks).put("needs_address",!worker.scanning&&worker.addressFallback!=null&&worker.addressFallback.getVisibility()==android.view.View.VISIBLE);
             if(worker.inlineMetrics)status.put("products",worker.inlineProducts).put("stores",worker.inlineStores).put("active_workers",worker.inlineWorkers);
             return status;
         }catch(org.json.JSONException e){return null;}
@@ -415,10 +417,14 @@ public final class DigikalaActivity extends BackNavigationActivity {
                         stableLocationKey="";
                         if(!editing&&!manualLocationChange){
                             boolean emptyPreference="ok".equals(p.optString("state"))&&!p.optBoolean("has_address_record");
-                            boolean headerConfirmed=emptyPreference&&deliveryChoice.isJet()&&deliveryChoice.matches(location,"on_demand")&&DeliveryChoice.usableLabel(location)&&!validPoint;
-                            boolean retained=emptyPreference&&!RetailerSession.deliveryLocation().isEmpty()&&!validPoint;
+                            // A label-only snapshot may arrive before the restored
+                            // coordinate preference. Never finish an automated
+                            // restoration by downgrading an existing saved point.
+                            boolean restoringPoint=automated()&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates());
+                            boolean headerConfirmed=!restoringPoint&&emptyPreference&&deliveryChoice.isJet()&&deliveryChoice.matches(location,"on_demand")&&DeliveryChoice.usableLabel(location)&&!validPoint;
+                            boolean retained=!restoringPoint&&emptyPreference&&!RetailerSession.deliveryLocation().isEmpty()&&!validPoint;
                             if(headerConfirmed||retained){if(retained)data.put("location",RetailerSession.deliveryLocation());completeCapture(data,"on_demand");return;}
-                            if(!locationRestoreTried&&automated()&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates())){
+                            if(!locationRestoreTried&&restoringPoint){
                                 locationRestoreTried=true;
                                 shop.evaluateJavascript(preference("restore"),restored->{
                                     if(epoch!=locationEpoch||locationCompleted||shop==null||isFinishing())return;
@@ -592,6 +598,8 @@ public final class DigikalaActivity extends BackNavigationActivity {
                         progressCount.setText(fa(done)+AppLanguage.text(DigikalaActivity.this," از ")+fa(autoItems.length())+AppLanguage.text(DigikalaActivity.this," قلم · ")+fa(products)+AppLanguage.text(DigikalaActivity.this," کالا · ")+fa(stores)+AppLanguage.text(DigikalaActivity.this," فروشگاه · ")+fa(active)+AppLanguage.text(DigikalaActivity.this," صفحهٔ هم‌زمان"));
                     }
                     public void tasks(JSONArray tasks){updateSearchTasks(tasks);}
+                    public void estimate(int percent){inlinePercent=percent;}
+                    public void preview(JSONArray items,JSONArray quotes,JSONObject resources){try{inlinePreview=new JSONObject().put("search_job_id",searchJobId).put("source","digikala-automatic").put("location",scanLocation).put("coordinates",scanCoordinates).put("shipment_type",scanMode).put("captured_at",new java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ssXXX",java.util.Locale.US).format(new java.util.Date())).put("items",items).put("requested_items",autoItems).put("checkout_quotes",quotes).put("resources",resources).put("revision",++inlineRevision);}catch(org.json.JSONException ignored){}}
                     public void complete(JSONArray items,JSONArray quotes,JSONObject resources){if(!scanLocation.equals(RetailerSession.deliveryLocation())||!scanMode.equals(RetailerSession.deliveryMode())){finishAutoError("موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.");return;}autoResults=items;searchResources=resources;for(int n=0;n<quotes.length();n++)checkoutQuotes.put(quotes.optJSONObject(n));finishAuto();}
                     public void failed(String error){finishAutoError(error);}
                 });searchPool.useCachedFees(getIntent().getStringExtra("fee_cache"));searchPool.setForeground(activityResumed||SearchForegroundService.isActive());searchPool.start();}catch(Exception e){finishAutoError("آماده‌سازی جست‌وجوی کالاها ناموفق بود.");}
@@ -754,7 +762,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private void returnAuto(JSONObject result) {
         if(resultReturned||autoSearchUnavailable())return;resultReturned=true;
         scanning=false;if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);clearTaskTyping();
-        try{result.put("requested_items",autoItems);}catch(org.json.JSONException ignored){}
+        try{result.put("requested_items",autoItems).put("search_job_id",searchJobId);}catch(org.json.JSONException ignored){}
         String json=result.toString();
         try{SearchResult.savePending(this,json);releaseInlineSearch();if(SearchForegroundService.isActive())SearchForegroundService.complete(this);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;}else {setResult(RESULT_OK,new Intent().putExtra("auto_pending",true));finish();}}
         catch(Exception e){releaseInlineSearch();SearchForegroundService.stop(this);setResult(RESULT_CANCELED);finish();}

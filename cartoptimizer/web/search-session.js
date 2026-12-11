@@ -2,6 +2,8 @@
 (function(root){
  'use strict';
  const feeKey='cartwise.store-fees.v1',feeTTL=604800000,resultsKey='cartwise.search-results.v1',resultsTTL=900000,maxResults=15;
+ const deliveryContext=d=>{const xy=String(d?.coordinates||'').split('|');return JSON.stringify([d?.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d?.location||'']);};
+ const rowIdentity=i=>JSON.stringify([i.id,i.name,i.query,i.department]);
  function storedChecks(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.checks)?data.checks.filter(freshCheck):[];}catch{return [];}}
  function freshCheck(q){const age=Date.now()-Date.parse(q?.captured_at);return q&&typeof q.store_id==='string'&&typeof q.store_type==='string'&&age>=-60000&&age<(q.observed===true?feeTTL:3600000);}
  function storedFees(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.quotes)?data.quotes.filter(q=>q.page_kind==='store'&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Date.parse(q.captured_at)<=Date.now()+60000):[];}catch{return [];}}
@@ -31,8 +33,8 @@
  }
  function clearResults(context){try{const data=JSON.parse(root.localStorage?.getItem(resultsKey)||'null');if(data?.context===context)root.localStorage?.removeItem(resultsKey);}catch{}}
  class Session{
-  constructor(){this.entries=new Map();this.quotes=[];this.context='';}
-  reset(context,restore=true){this.entries.clear();this.quotes=storedFees(context);this.context=context;if(restore)for(const entry of storedResults(context))this.entries.set(entry.key,{row:entry.row,time:entry.time});}
+  constructor(){this.entries=new Map();this.quotes=[];this.context='';this.interrupted=null;}
+  reset(context,restore=true){this.clearInterrupted();this.entries.clear();this.quotes=storedFees(context);this.context=context;if(restore)for(const entry of storedResults(context))this.entries.set(entry.key,{row:entry.row,time:entry.time});}
   feeCache(delivery){return {coordinates:delivery.coordinates||'',shipment_type:delivery.shipment_type||'',checks:storedChecks(this.context).filter(c=>!c.observed||this.quotes.some(q=>q.store_id===c.store_id&&q.store_type===c.store_type&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Object.keys(q.fields||{}).length))};}
   key(item){const query=String(item.query||item.name||'');return root.CartwiseTypes?.norm?root.CartwiseTypes.norm(query):query.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim().toLowerCase();}
   pending(items,context,all=false,missing=[]){
@@ -47,6 +49,79 @@
    for(const i of items){const e=result.items.find(x=>x.id===i.id);if(e)this.entries.set(this.key(i),{row:e,time:now});}
    saveResults(context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
    const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
+  }
+  // Validate checkpoint candidates without mutating the completed cache.
+  // Only an exact matching active job and a fresh, explicitly complete row qualify.
+  checkpointCandidates(items,delivery,pending,result,expectedJobId,invalidIds=new Set(),now=Date.now()){
+   // The expected ID must come from the active job, not from the candidate itself.
+   if(typeof expectedJobId!=='string'||!expectedJobId||result?.search_job_id!==expectedJobId)return [];
+   if(!result||result.source!=='digikala-automatic'||result.error||!delivery?.location||!['scheduled','on_demand'].includes(delivery.shipment_type)||deliveryContext(delivery)!==deliveryContext(result)||this.context!==deliveryContext(delivery))return [];
+   if(!Array.isArray(pending)||!pending.length||!Array.isArray(result.requested_items)||!Array.isArray(result.items)||result.requested_items.length!==pending.length||result.items.length!==pending.length)return [];
+   const identity=rowIdentity;
+   const valid=i=>i&&['id','name','query','department'].every(k=>typeof i[k]==='string'&&i[k].length>0);
+   if(!pending.every(valid)||!result.requested_items.every(valid)||new Set(pending.map(i=>i.id)).size!==pending.length||new Set(result.requested_items.map(i=>i.id)).size!==pending.length)return [];
+   const jobs=new Map(pending.map(i=>[i.id,identity(i)]));
+   if(result.requested_items.some(i=>jobs.get(i.id)!==identity(i))||result.items.some(r=>!r||!jobs.has(r.id))||new Set(result.items.map(r=>r.id)).size!==pending.length)return [];
+   const current=new Map(items.filter(valid).map(i=>[i.id,identity(i)]));
+   return result.items.filter(r=>current.get(r.id)===jobs.get(r.id)&&!invalidIds.has(r.id)&&r.checkpoint_complete===true&&!r.error&&!r.warning&&!(Array.isArray(r.warnings)&&r.warnings.length)&&Number.isSafeInteger(r.checkpoint_started_at_ms)&&now-r.checkpoint_started_at_ms>=0&&now-r.checkpoint_started_at_ms<resultsTTL&&Array.isArray(r.products)&&r.products.length>0&&r.products.length<=1000).map(r=>({id:r.id,row:r,time:r.checkpoint_started_at_ms}));
+  }
+  clearInterrupted(){this.interrupted=null;}
+  stageInterrupted(items,delivery,pending,result,jobId,invalidIds=new Set(),now=Date.now()){
+   this.clearInterrupted();const candidates=this.checkpointCandidates(items,delivery,pending,result,jobId,invalidIds,now);
+   if(candidates.length)this.interrupted={jobId,pending:pending.map(i=>({...i})),result,ids:new Set(candidates.map(c=>c.id))};
+   return candidates;
+  }
+  interruptedCandidates(items,delivery,invalidIds=new Set(),now=Date.now()){
+   const job=this.interrupted;if(!job)return [];
+   return this.checkpointCandidates(items,delivery,job.pending,job.result,job.jobId,invalidIds,now).filter(c=>job.ids.has(c.id));
+  }
+  // A resume plan is independent of the normal query-keyed cache. Every current
+  // row without an exact reusable checkpoint must be searched, including duplicates.
+  resumePlan(items,delivery,invalidIds=new Set(),now=Date.now()){
+   const context=deliveryContext(delivery),job=this.interrupted;
+   const candidates=job&&new Set(items.map(i=>i.id)).size===items.length?this.interruptedCandidates(items,delivery,invalidIds,now):[];
+   const byId=new Map(candidates.map(c=>[c.id,c]));
+   const reused=items.filter(i=>byId.has(i.id)).map(i=>({id:i.id,identity:rowIdentity(i),time:byId.get(i.id).time,row:JSON.parse(JSON.stringify(byId.get(i.id).row))}));
+   return {context,jobId:reused.length?job.jobId:null,reused,pending:items.filter(i=>!byId.has(i.id)).map(i=>({...i}))};
+  }
+  // Recheck identity and original observation time at display/consumption time.
+  // Missing/expired rows are not replaced with normal-cache data.
+  resumedRow(plan,item,delivery,invalidIds=new Set(),now=Date.now()){
+   if(!plan?.jobId||plan.context!==this.context||plan.context!==deliveryContext(delivery)||!delivery?.location||invalidIds.has(item.id))return null;
+   const entry=plan.reused.find(e=>e.id===item.id&&e.identity===rowIdentity(item));
+   if(!entry||!Number.isSafeInteger(entry.time)||now-entry.time<0||now-entry.time>=resultsTTL)return null;
+   return {...entry.row,id:item.id};
+  }
+  // Compose a resumed view by exact row ID, never by the normal query cache.
+  matchesResumePayload(plan,payload){
+   if(!plan||payload?.source!=='digikala-automatic'||payload.error||deliveryContext(payload)!==plan.context||!Array.isArray(payload.requested_items)||!Array.isArray(payload.items))return false;
+   const submitted=new Map(plan.pending.map(i=>[i.id,rowIdentity(i)]));
+   return payload.requested_items.length===submitted.size&&payload.requested_items.every(i=>i&&submitted.get(i.id)===rowIdentity(i))&&new Set(payload.requested_items.map(i=>i.id)).size===submitted.size&&payload.items.length===submitted.size&&payload.items.every(r=>r&&submitted.has(r.id)&&Array.isArray(r.products)&&r.products.length<=1000)&&new Set(payload.items.map(r=>r.id)).size===submitted.size;
+  }
+  resumeResult(plan,items,delivery,payload,invalidIds=new Set(),now=Date.now()){
+   const sameContext=plan?.context===this.context&&plan.context===deliveryContext(delivery);
+   const submitted=new Map((plan?.pending||[]).map(i=>[i.id,rowIdentity(i)]));
+   const validPayload=sameContext&&this.matchesResumePayload(plan,payload);
+   const fresh=new Map(validPayload?payload.items.map(r=>[r.id,r]):[]),times=[];
+   const captured=Date.parse(payload?.captured_at);
+   const rows=items.map(i=>{
+    const reused=this.resumedRow(plan,i,delivery,invalidIds,now);
+    if(reused){times.push(plan.reused.find(e=>e.id===i.id).time);return reused;}
+    const row=submitted.get(i.id)===rowIdentity(i)&&!invalidIds.has(i.id)?fresh.get(i.id):null;
+    if(row&&Number.isFinite(captured)&&captured<=now)times.push(captured);
+    return {...row,id:i.id,products:row?.products||[]};
+   });
+   return {source:'digikala-automatic',...delivery,captured_at:new Date(Math.min(now,...times)).toISOString(),items:rows,checkout_quotes:sameContext?[...this.quotes,...(validPayload?payload.checkout_quotes||[]:[])]:[],resources:validPayload?payload.resources:undefined};
+  }
+  preview(items,delivery,pending,result,invalidIds=new Set()){
+   const xy=String(delivery.coordinates||'').split('|'),context=JSON.stringify([delivery.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):delivery.location||'']);
+   if(this.context!==context)this.reset(context);
+   const running=new Map(pending.map(i=>[i.id,i])),fresh=new Map((result.items||[]).map(row=>[row.id,row]));
+   return {...result,...delivery,items:items.map(i=>{
+    const job=running.get(i.id),cached=this.entries.get(this.key(i));
+    const row=job?(job.query===i.query&&job.name===i.name&&job.department===i.department?fresh.get(i.id):null):!invalidIds.has(i.id)&&cached&&Date.now()-cached.time<resultsTTL?cached.row:null;
+    return {...row,id:i.id,products:row?.products||[]};
+   }),checkout_quotes:[...this.quotes,...(result.checkout_quotes||[])]};
   }
   result(items,delivery,invalidIds=new Set()){
    const keys=new Set(items.map(i=>this.key(i)));for(const k of this.entries.keys())if(!keys.has(k))this.entries.delete(k);

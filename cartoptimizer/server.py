@@ -53,7 +53,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.respond(200, {**desktop(self.server).delivery(), 'app_version': __version__})
         if path == '/api/live/status':
             try:
-                return self.respond(200, desktop(self.server).status(parse_qs(urlsplit(self.path).query).get('id', [''])[0]))
+                params = parse_qs(urlsplit(self.path).query)
+                return self.respond(200, desktop(self.server).status(params.get('id', [''])[0], params.get('revision', [None])[0]))
             except ValidationError as exc:
                 return self.respond(400, {'error': str(exc)})
         if path == '/assets/release.json':

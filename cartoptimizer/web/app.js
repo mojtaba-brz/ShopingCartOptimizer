@@ -12,6 +12,8 @@ function rememberForm(formId) { const form=$(formId); if(form)formBaselines.set(
 let plan = null;
 let busy = false;
 let importedMetadata = null;
+// One-step, session-local undo; never restore into a different loaded workspace.
+let deletedItem = null;
 
 function initialState() {
   return {schema_version: 1, currency: 'IRR', source: 'manual', captured_at: new Date().toISOString(),
@@ -64,6 +66,7 @@ function selectOptions(element, rows, nameKey) {
   if (rows.some((row) => row.id === value)) element.value = value;
 }
 function render() {
+  $('undo-item').hidden = !deletedItem;
   $('list-count').textContent = state.items.length;
   $('offer-count').textContent = state.offers.length;
   $('summary').textContent = `${state.items.length} items · ${state.offers.filter((o) => o.confirmed).length} confirmed offers`;
@@ -153,9 +156,23 @@ document.addEventListener('click', (event) => {
   if (busy) return;
   const data = button.dataset;
   if (data.removeItem) {
-    state.items = state.items.filter((i) => i.id !== data.removeItem);
-    state.offers = state.offers.filter((o) => o.item_id !== data.removeItem);
+    const index = state.items.findIndex(i => i.id === data.removeItem);
+    if (index < 0) return;
+    deletedItem = {item: state.items[index], index, offers: state.offers.filter(o => o.item_id === data.removeItem)};
+    state.items.splice(index, 1);
+    state.offers = state.offers.filter(o => o.item_id !== data.removeItem);
+    window.dispatchEvent(new CustomEvent('cartwise:item-removed', {detail: {id: data.removeItem}}));
     clearForm('offer-form'); save();
+  }
+  if (button.id === 'undo-item' && deletedItem) {
+    if (state.items.length >= 15) return message('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.', true);
+    const {item, index, offers} = deletedItem;
+    if (state.items.some(i => i.id === item.id)) return message('این قلم در لیست وجود دارد؛ بازگردانی انجام نشد.', true);
+    state.items.splice(Math.min(index, state.items.length), 0, item);
+    // Retain reviewed offers only if their store still exists and their ID is free.
+    state.offers.push(...offers.filter(o => state.stores.some(s => s.id === o.store_id) && !state.offers.some(x => x.id === o.id)));
+    deletedItem = null;
+    save();
   }
   if (data.editOffer) editOffer(data.editOffer);
   if (data.editCoupon) editCoupon(data.editCoupon);
@@ -197,9 +214,9 @@ function submit(formId, handler) {
 }
 function addShoppingItem(form) {
   if (state.items.length >= 15) throw new Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
-  const name = String(form.get('name')||'').trim(),quantity=1;
+  const name = String(form.get('name')||'').trim(),quantity=window.CartwiseEntryQuantity?.()??1;
   if (!name||name.length>300) throw new Error('نام کالا را وارد کنید.');
-  state.items.push({id:id(),name,quantity});clearForm('item-form');
+  state.items.push({id:id(),name,quantity});clearForm('item-form');window.CartwiseResetEntryQuantity?.();
 }
 submit('item-form', form=>{addShoppingItem(form);save();});
 // Automatic search uses the actual shopping inputs. Unrelated hidden legacy
@@ -259,6 +276,7 @@ $('delete-store').addEventListener('click', () => {
   state.stores = state.stores.filter((s) => s.id !== storeId); dirty.delete('store-form'); save();
 });
 function replaceWorkspace(value) {
+  deletedItem = null;
   state = value; dirty.clear();
   ['item-form','offer-form','coupon-form'].forEach(clearForm);
   save(); showTab('list');

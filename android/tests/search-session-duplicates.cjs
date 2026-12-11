@@ -17,3 +17,75 @@ assert.deepEqual(s.pending([a,b,c,renamed],context,false,['renamed']).map(x=>x.i
 const invalid={...a,name:'شیر پرچرب ۱ لیتر'};const partial=s.result([invalid,b,c],{},new Set(['a']));assert.equal(partial.items[0].products.length,0);assert.equal(partial.items[1].products.length,1);assert.equal(partial.items[2].products.length,1);
 assert.equal(s.pending([a,b,c],context,true).length,3,'Explicit full-list search refreshes all duplicate rows');
 console.log('Duplicate list rows retain independent IDs, quantities and cached results; new names retry; full search refreshes all.');
+
+ // Strict candidate validation does not promote partial data or refresh timestamps.
+ const checkpointSession=new Session(),delivery={location:'ارسال به تهران',shipment_type:'scheduled',coordinates:'35.7|51.4'};
+ const checkpointContext=JSON.stringify(['scheduled',[35.7,51.4]]);
+ checkpointSession.reset(checkpointContext,false);
+ const now=Date.now(),completed={id:'a',products:[product],checkpoint_complete:true,checkpoint_started_at_ms:now-1000};
+ const unfinished={id:'b',products:[product],checkpoint_complete:false,checkpoint_started_at_ms:now-1000};
+ const jobId='active-job',snapshot={...delivery,source:'digikala-automatic',search_job_id:jobId,requested_items:[a,b],items:[completed,unfinished]};
+ const candidates=(payload=snapshot,current=[a,b],invalid=new Set())=>checkpointSession.checkpointCandidates(current,delivery,[a,b],payload,jobId,invalid,now);
+ assert.deepEqual(candidates().map(x=>[x.id,x.time]),[['a',now-1000]]);
+ assert.equal(checkpointSession.entries.size,0,'Validation must not promote candidates into cache');
+ assert.deepEqual(candidates({...snapshot,search_job_id:'previous-job'}),[]);
+ assert.deepEqual(candidates({...snapshot,search_job_id:undefined}),[]);
+ assert.deepEqual(checkpointSession.checkpointCandidates([a,b],delivery,[a,b],snapshot,undefined,new Set(),now),[]);
+ for(const patch of [{checkpoint_complete:false},{checkpoint_started_at_ms:now-900000},{checkpoint_started_at_ms:now+1},{warning:'partial'},{warnings:['partial']},{error:'partial'},{products:[]}])assert.deepEqual(candidates({...snapshot,items:[{...completed,...patch},unfinished]}),[]);
+ assert.deepEqual(candidates({...snapshot,coordinates:'36|52'}),[]);
+ assert.deepEqual(candidates({...snapshot,requested_items:[{...a,query:'different'},b]}),[]);
+ assert.deepEqual(candidates({...snapshot,items:[completed,completed]}),[]);
+ assert.deepEqual(candidates(snapshot,[{...a,department:'produce'},b]),[]);
+ assert.deepEqual(candidates(snapshot,[a,b],new Set(['a'])),[]);
+ assert.deepEqual(candidates(snapshot,[{...a,quantity:3},b]).map(x=>x.id),['a'],'Requested count changes do not change catalogue identity');
+ console.log('Checkpoint validation: exact row identity, context, freshness and warning checks; no cache promotion.');
+
+ // Cancellation stages only validated IDs in memory; no completed-cache promotion.
+ const staged=checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,jobId,new Set(),now);
+ assert.deepEqual(staged.map(x=>x.id),['a']);
+ assert.equal(checkpointSession.entries.size,0);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now).map(x=>x.id),['a']);
+ assert.deepEqual(checkpointSession.interruptedCandidates([{...a,department:'produce'},b],delivery,new Set(),now),[]);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(['a']),now),[]);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now+900000),[]);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],{...delivery,coordinates:'36|52'},new Set(),now),[]);
+ checkpointSession.reset(checkpointContext,false);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now),[]);
+ assert.deepEqual(checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,'different-job',new Set(),now),[]);
+
+ // Resume planning is row-specific, even when the ordinary cache aliases queries.
+ checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,jobId,new Set(),now);
+ const resume=checkpointSession.resumePlan([a,b,c],delivery,new Set(),now);
+ assert.deepEqual(resume.reused.map(e=>e.id),['a']);
+ assert.deepEqual(resume.pending.map(i=>i.id),['b','c']);
+ assert.equal(resume.reused[0].time,now-1000);
+ assert.deepEqual(checkpointSession.resumedRow(resume,{...a,quantity:4},delivery,new Set(),now).products,[product]);
+ for(const row of [b,c,{...a,name:'different'},{...a,department:'produce'},{...a,query:'different'}])assert.equal(checkpointSession.resumedRow(resume,row,delivery,new Set(),now),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(['a']),now),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now+899000),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now-1001),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,{...delivery,coordinates:'36|52'},new Set(),now),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,{...delivery,shipment_type:'on_demand'},new Set(),now),null);
+ assert.deepEqual(checkpointSession.resumePlan([a,b],delivery,new Set(['a']),now).pending.map(i=>i.id),['a','b']);
+ assert.deepEqual(checkpointSession.resumePlan([a,b],delivery,new Set(),now+899000).reused,[]);
+ assert.deepEqual(checkpointSession.resumePlan([a,a],delivery,new Set(),now).reused,[]);
+ assert.deepEqual(checkpointSession.resumePlan([b,c],delivery,new Set(),now).pending.map(i=>i.id),['b','c']);
+ assert.equal(checkpointSession.entries.size,0,'Resume planning must not write the ordinary cache');
+ checkpointSession.reset('other-context',false);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now),null);
+ console.log('Resume plan: exact rows only, duplicate isolation, original freshness, context and invalidation guards.');
+
+ // Resumed composition never falls back to query aliases or promotes into the cache.
+ checkpointSession.reset(checkpointContext,false);
+ checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,jobId,new Set(),now);
+ const composedPlan=checkpointSession.resumePlan([a,b,c],delivery,new Set(),now);
+ const freshProduct={...product,title:'Fresh'};
+ const freshPayload={...delivery,source:'digikala-automatic',captured_at:new Date(now).toISOString(),requested_items:[b,c],items:[{id:'b',products:[freshProduct]},{id:'c',products:[]}]};
+ const compose=(items=[a,b,c],payload=freshPayload,invalid=new Set(),at=now)=>checkpointSession.resumeResult(composedPlan,items,delivery,payload,invalid,at);
+ assert.deepEqual(compose().items.map(r=>r.products),[[product],[freshProduct],[]]);
+ assert.equal(compose().captured_at,new Date(now-1000).toISOString());
+ assert.deepEqual(compose([a,b,c],null).items.map(r=>r.products),[[product],[],[]]);
+ assert.deepEqual(compose([a,b,c],{...freshPayload,requested_items:[{...b,query:'wrong'},c]}).items.map(r=>r.products),[[product],[],[]]);
+ assert.deepEqual(compose([{...a,department:'produce'},b,c]).items.map(r=>r.products),[[],[freshProduct],[]]);
+ assert.deepEqual(compose([a,b,c],freshPayload,new Set(),now+899000).items.map(r=>r.products),[[],[freshProduct],[]]);
+ assert.equal(checkpointSession.entries.size,0);

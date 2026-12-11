@@ -8,9 +8,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
   if(path.endsWith('/location')&&req.method()==='GET')data={...location,app_version:release.version};
   else if(path.endsWith('/addresses'))data=[{title:'ونک',address:'تهران، ونک',latitude:35.75,longitude:51.4}];
   else if(path.endsWith('/location'))data=location={location:'ارسال به تهران، ونک',shipment_type:'on_demand'};
-  else if(path.endsWith('/search')){requests.push(body);data={id:'fixture'};}
-  else if(path.endsWith('/status')&&holdSearch)data={state:'running',completed:0,total:1,products:0,stores:0,tasks:[]};
-  else if(path.endsWith('/status'))data={state:'done',completed:1,total:1,detail:'آماده',products:35,stores:1,result:{source:'digikala-automatic',...location,items:requests[requests.length-1].items.map(i=>({id:i.id,products:i.id==='bread'?products.map(p=>({...p,title:p.title.replace('شیر کم چرب ۱ لیتر','نان ۱ کیلوگرم'),store_name:'فروشگاه دوم',store_id:'2'})):products})),checkout_quotes:[]}};
+  else if(path.endsWith('/search')){requests.push(body);data={id:'fixture-'+requests.length};}
+  else if(path.endsWith('/status')&&holdSearch){data={state:'running',completed:0,total:1,percent:24,products:1,stores:1,tasks:[]};if(new URL(req.url()).searchParams.get('revision')!=='1')data.partial={search_job_id:'fixture-'+requests.length,source:'digikala-automatic',...location,revision:1,captured_at:new Date().toISOString(),requested_items:requests.at(-1).items,items:requests.at(-1).items.map(i=>({id:i.id,products:[products[0]]})),checkout_quotes:[]};}
+  else if(path.endsWith('/status'))data={state:'done',completed:1,total:1,detail:'آماده',products:35,stores:1,result:{search_job_id:'fixture-'+requests.length,source:'digikala-automatic',...location,items:requests[requests.length-1].items.map(i=>({id:i.id,products:i.id==='bread'?products.map(p=>({...p,title:p.title.replace('شیر کم چرب ۱ لیتر','نان ۱ کیلوگرم'),store_name:'فروشگاه دوم',store_id:'2'})):products})),checkout_quotes:[]}};
   else data={};return route.fulfill({json:data});
  });
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.body.classList.contains('automatic'));
@@ -19,14 +19,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.locator('#optimize').click();await page.getByRole('dialog',{name:'انتخاب موقعیت تحویل'}).waitFor();
  await page.getByRole('searchbox',{name:'جستجوی نشانی'}).fill('تهران ونک');await page.getByRole('button',{name:'جستجوی نشانی',exact:true}).click();
  await page.getByRole('button',{name:'ونک — تهران، ونک',exact:true}).click();await page.locator('#tab-results>.search-progress').waitFor();
- assert.equal(await page.locator('#results').isVisible(),false);
+ assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('dialog.search-progress').count(),0);
  assert.equal(await page.locator('.run-bar #stop-search').isVisible(),true);
  assert.equal(await page.locator('#optimize').isVisible(),false);
  assert.equal(await page.locator('#search-new').isVisible(),false);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
- holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1);
- assert.equal(await page.locator('#tab-results>.search-progress').isVisible(),false);
+ await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),24);
+ assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
+ holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
+ assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),100);
+ await page.locator('#tab-results>.search-progress').waitFor({state:'hidden'});
  assert.equal(await page.locator('#stop-search').isVisible(),false);
  assert.equal(await page.locator('#optimize').isVisible(),true);
  assert.equal(await page.locator('#search-new').isVisible(),true);
