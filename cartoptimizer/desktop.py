@@ -157,6 +157,10 @@ class DesktopService:
             with self.lock:
                 if self.jobs.get(key, {}).get('state') != 'running':
                     raise InterruptedError()
+                # Stamp the authoritative job and submitted row identities at the service boundary.
+                for name in ('partial', 'result'):
+                    if isinstance(fields.get(name), dict):
+                        fields[name] = {**fields[name], 'search_job_id': key, 'requested_items': items}
                 self.jobs[key].update(fields)
                 if fields.get('state') == 'done': self.jobs[key].pop('partial', None)
         try:
@@ -263,6 +267,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         'items':[], 'checkout_quotes':[], 'fee_checks':[], 'resources':budget}
     entries, pending, aliases, queries = {}, {}, {}, {}
     totals, active_previews = {}, {}
+    search_started_at_ms = int(time.time() * 1000)
     preview_revision, preview_signature, last_percent, preparation = 0, None, 0, 2
     preview_dirty, next_preview, preview_products, preview_stores = True, 0, 0, 0
     queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; deadlines = {}; task_states = {}
@@ -295,7 +300,10 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         for p in preview.get('products', []):
                             identity = json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
                             if len(rows)<1000 or identity in rows: rows[identity]=p
-                partial_rows[key] = {**entry, 'products':list(rows.values())}
+                # Evaluate only merged work, not products discovered by active workers.
+                partial_rows[key] = {**entry, 'products':list(rows.values()),
+                    'checkpoint_complete':pending[key] == 0 and entry['error'] is None and bool(entry['products']),
+                    'checkpoint_started_at_ms':search_started_at_ms}
             partial_quotes = list(result['checkout_quotes'])
             for _, preview in active_previews.values():
                 for quote in preview.get('checkout_quotes', []):
@@ -403,6 +411,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         if remaining < 1:
                             entries[task['id']]['error']='بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.'
                             pending[task['id']]-=1
+                            preview_dirty=True
                             task_states[slot]['fraction']=0
                             progress('بررسی این کالا کامل نشد · '+task['name'])
                             continue
