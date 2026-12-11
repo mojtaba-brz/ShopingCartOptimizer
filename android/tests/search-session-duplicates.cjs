@@ -89,3 +89,6 @@ console.log('Duplicate list rows retain independent IDs, quantities and cached r
  assert.deepEqual(compose([{...a,department:'produce'},b,c]).items.map(r=>r.products),[[],[freshProduct],[]]);
  assert.deepEqual(compose([a,b,c],freshPayload,new Set(),now+899000).items.map(r=>r.products),[[],[freshProduct],[]]);
  assert.equal(checkpointSession.entries.size,0);
+
+ // Known diagnostic categories are exact and unknown retailer strings never misclassify.
+ for(const [message,kind] of [['موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.','address'],['سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.','challenge'],['صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.','timeout'],['نتایج فروشگاه ناقص است. دوباره تلاش کنید.','incomplete'],['لیست خرید تغییر کرده است؛ دوباره جست‌وجو کنید.','list'],['صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP 503 داد؛ دسترسی به سرویس برقرار نشد.','connection'],['arbitrary captcha-looking text','unknown']])assert.equal(Session.failureKind(message),kind);

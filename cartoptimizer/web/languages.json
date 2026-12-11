@@ -4097,6 +4097,78 @@
       "ckb": "مێژووی ئێستا بە مێژووی فایلەکە بگۆڕدرێت؟",
       "ku": "Dîroka heyî bi dîroka pelê were guherandin?",
       "az-Arab": "ایندیکی تاریخچه فایلین تاریخچه‌سی ایله عوض اولسون؟"
+    },
+    "تأیید انسانی را فقط در مرورگر رسمی فروشگاه انجام دهید. برنامه این بررسی را دور نمی‌زند.": {
+      "en": "Complete the human verification only in the retailer's official browser. The app does not bypass this check.",
+      "ckb": "پشتڕاستکردنەوەی مرۆڤبوون تەنها لە وێبگەڕی فەرمی فرۆشگا بکە؛ بەرنامەکە ئەم پشکنینە تێناپەڕێنێت.",
+      "ku": "Piştrastkirina mirovbûnê tenê di geroka fermî ya firoşgehê de bike. Sepan vê kontrolê derbas nake.",
+      "az-Arab": "ایnsan تصدیقینی یالنیز مازاغانین رسمی براوزرینده ائت. برنامه بو یوخلامانی کئچمیر."
+    },
+    "پیش‌نیازهای اتصال دسکتاپ را مطابق پیام نصب کنید؛ سپس دوباره تلاش کنید.": {
+      "en": "Install the desktop connection prerequisites described in the message, then retry.",
+      "ckb": "پێداویستییەکانی پەیوەندی کۆمپیوتەر بەپێی نامەکە دابمەزرێنە، پاشان هەوڵ بدەوە.",
+      "ku": "Pêdiviyên girêdana sermaseyê li gorî peyamê saz bike, paşê dîsa biceribîne.",
+      "az-Arab": "مساژا اویغون دئسکتاپ باغلانتی گره‌کلرینی قور، سونرا یئنی‌دن چالیش."
+    },
+    "پاسخ فروشگاه در زمان مجاز دریافت نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید.": {
+      "en": "The retailer did not respond in time; check the connection and retry.",
+      "ckb": "فرۆشگا لە کاتی دیاریکراودا وەڵامی نەدا؛ پەیوەندی بپشکنە و هەوڵ بدەوە.",
+      "ku": "Firoşgeh di dema destûrdayî de bersiv neda; girêdanê kontrol bike û dîsa biceribîne.",
+      "az-Arab": "مازاغا مجاز واختدا جواب وئرمه‌دی؛ باغلانتی‌نی یوخلا و یئنی‌دن چالیش."
+    },
+    "اجازه دهید عملیات قبلی پایان یابد یا آن را متوقف کنید؛ سپس دوباره تلاش کنید.": {
+      "en": "Let the previous operation finish or stop it, then retry.",
+      "ckb": "چاوەڕێی تەواوبوونی کاری پێشوو بکە یان بوەستێنە، پاشان هەوڵ بدەوە.",
+      "ku": "Bihêle karê berê biqede an rawestîne, paşê dîsa biceribîne.",
+      "az-Arab": "اولکی عملیاتین بیتمه‌سینی گؤزله یا دایاندیر، سونرا یئنی‌دن چالیش."
+    },
+    "نتیجه معتبر کامل دریافت نشد؛ برای دریافت نتیجه تازه دوباره جست‌وجو کنید.": {
+      "en": "A complete valid result was not received; search again for fresh results.",
+      "ckb": "ئەنجامی تەواو و دروست وەرنەگیرا؛ بۆ ئەنجامی نوێ دووبارە بگەڕێ.",
+      "ku": "Encameke tam û derbasdar nehat wergirtin; ji bo encamên nû dîsa bigere.",
+      "az-Arab": "تام و معتبر نتیجه آلینمادی؛ یئنی نتیجه اوچون یئنی‌دن آختار."
+    },
+    "مرورگر یا نشست جست‌وجو بسته شده است؛ دوباره شروع کنید.": {
+      "en": "The browser or search session was closed; start again.",
+      "ckb": "وێبگەڕ یان دانیشتنی گەڕان داخراوە؛ دووبارە دەست پێ بکە.",
+      "ku": "Gerok an danişîna lêgerînê hat girtin; dîsa dest pê bike.",
+      "az-Arab": "براوزر یا آختاریش اوتورومو باغلانیب؛ یئنی‌دن باشلا."
+    },
+    "اتصال و دسترسی به فروشگاه را بررسی کنید؛ سپس دوباره تلاش کنید.": {
+      "en": "Check your connection and retailer access, then retry.",
+      "ckb": "پەیوەندی و دەستڕاگەیشتن بە فرۆشگا بپشکنە، پاشان هەوڵ بدەوە.",
+      "ku": "Girêdan û gihîştina firoşgehê kontrol bike, paşê dîsa biceribîne.",
+      "az-Arab": "باغلانتی‌نی و مازاغایا گیریشی یوخلا، سونرا یئنی‌دن چالیش."
+    },
+    "اندازه هر درخواست (اختیاری)": {
+      "en": "Size per request (optional)",
+      "ckb": "قەبارەی هەر داواکاری (ئارەزوومەندانە)",
+      "ku": "Mezinahiya her daxwazê (bijarte)",
+      "az-Arab": "هر ایسته‌یین اؤلچوسو (ایختیاری)"
+    },
+    "واحد اندازه": {
+      "en": "Size unit",
+      "ckb": "یەکەی قەبارە",
+      "ku": "Yekeya mezinahiyê",
+      "az-Arab": "اؤلچو واحدی"
+    },
+    "اندازه به نام کالا افزوده می‌شود؛ تعداد درخواست جداگانه است.": {
+      "en": "Size is added to the item name; request count stays separate.",
+      "ckb": "قەبارە دەخرێتە ناوی کاڵا؛ ژمارەی داواکاری جیاوازە.",
+      "ku": "Mezinahî li navê berhemê tê zêdekirin; hejmara daxwazan cuda ye.",
+      "az-Arab": "اؤلچو مال آدینا آرتیریلیر؛ ایسته‌ک ساییسی آیری‌دیر."
+    },
+    "اندازه معتبر وارد کنید.": {
+      "en": "Enter a valid size.",
+      "ckb": "قەبارەی دروست بنووسە.",
+      "ku": "Mezinahiyeke derbasdar binivîse.",
+      "az-Arab": "معتبر اؤلچو یاز."
+    },
+    "اندازه در نام کالا وجود دارد؛ اندازه جداگانه را پاک کنید.": {
+      "en": "The item name already contains a size; clear the separate size.",
+      "ckb": "قەبارە لە ناوی کاڵاکەدایە؛ قەبارەی جیاواز بسڕەوە.",
+      "ku": "Navê berhemê jixwe mezinahî dihewîne; mezinahiya cuda jê bibe.",
+      "az-Arab": "مال آدیندا اؤلچو وار؛ آیری اؤلچونو سیل."
     }
   },
   "guide": {

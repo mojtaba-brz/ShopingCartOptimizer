@@ -99,7 +99,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.locator('#toggle-entry-count').click();await page.locator('#entry-count').fill('4');
  await page.locator('#item-form [name=name]').fill('چای');await page.locator('#item-form button[type=submit]').click();
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),4);
- assert.equal(await page.locator('#entry-count').inputValue(),'1');await page.locator('#toggle-entry-count').click();
+ assert.equal(await page.locator('#entry-count').inputValue(),'1');
+ await page.locator('#entry-count').fill('2');await page.locator('#entry-size').fill('1.5');await page.locator('#entry-unit').selectOption('l');await page.locator('#item-form [name=name]').fill('شیر');await page.locator('#item-form button[type=submit]').click();
+ assert.deepEqual(await page.evaluate(()=>[state.items.at(-1).name,state.items.at(-1).quantity,CartwisePackages.amount(state.items.at(-1).name)]),['شیر 1.5 لیتر',2,{value:1500,unit:'ml'}]);
+ assert.equal(await page.locator('#entry-size').inputValue(),'');
+ await page.locator('#entry-size').fill('2');await page.locator('#item-form [name=name]').fill('شیر ۱ لیتر');const beforeDuplicateSize=await page.evaluate(()=>state.items.length);await page.locator('#item-form button[type=submit]').click();assert.equal(await page.evaluate(()=>state.items.length),beforeDuplicateSize);
+ await page.locator('#item-form [name=name]').fill('');await page.locator('#toggle-entry-count').click();
+ const focusedId=await page.locator('#items [data-name]').last().getAttribute('data-name');await page.locator('#items [data-list-control=increase]').last().focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement?.closest('.item-row')?.querySelector('[data-name]')?.dataset.name),focusedId);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.listControl),'increase');
  await page.evaluate(items=>{state.items=items;save();},beforeQuantity);
  assert.equal(await page.locator('#message').getAttribute('role'),'status');
  await page.locator('.contextual-guide').first().click();assert.equal(await page.locator('#guide-chapter-2').evaluate(e=>e.open),true);
@@ -182,10 +188,12 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
+  const targets=await page.locator('#items .item-row').first().evaluate(row=>[...row.querySelectorAll('input,select,button')].map(e=>({label:e.getAttribute('aria-label'),height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,button:e.tagName==='BUTTON'})));assert.ok(targets.every(x=>x.label&&x.height>=44&&(!x.button||x.width>=44)),theme+' shopping control size/name: '+JSON.stringify(targets));
   // Simulate the taller navigation seen with device font/display scaling.
   for(const width of [320,390,412]){
    await page.setViewportSize({width,height:720});
    await page.locator('.sidebar nav').evaluate(e=>e.style.minHeight='144px');
+   if(width===320){const fit=await page.locator('#items .item-row').first().evaluate(row=>{const controls=[...row.querySelectorAll('input,select,button')];for(const e of controls)e.style.setProperty('font-size','200%','important');const box=row.getBoundingClientRect(),ok=controls.every(e=>{const b=e.getBoundingClientRect();return b.left>=box.left-1&&b.right<=box.right+1&&b.height>=44;});for(const e of controls)e.style.removeProperty('font-size');return ok;});assert.ok(fit,theme+' row controls fit 320px with enlarged text');}
    await page.waitForFunction(()=>{const n=document.querySelector('.sidebar nav').getBoundingClientRect(),f=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(f.bottom-n.top)<=1;});
    for(const id of ['optimize','search-new'])assert.ok(await page.locator('#'+id).evaluate(e=>{const b=e.getBoundingClientRect(),n=document.querySelector('.sidebar nav').getBoundingClientRect();return b.height>=44&&b.top>=0&&b.bottom<=n.top+1&&e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'Search control must be fully visible and tappable: '+id+' / '+theme+' / '+width);
    assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)>=document.querySelector('.sidebar nav').offsetHeight+document.querySelector('.run-bar').offsetHeight),'Content clears both fixed bars');
@@ -552,6 +560,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await touch('touchMove',[[120,180,1],[160,180,2]]);await page.waitForFunction(()=>testMap.zoom()<13.7);await touch('touchEnd',[]);
  await page.evaluate(()=>{testMap.close();document.getElementById('gesture-map').remove();});
  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});await cdp.detach();
+ const profile=await page.evaluate(()=>{const original=state.items,elapsed=[];try{state.items=Array.from({length:15},(_,i)=>({id:'profile-'+i,name:'آزمایش '+i,quantity:1}));for(let i=0;i<10;i++){const t=performance.now();render();elapsed.push(performance.now()-t);}return {samples:elapsed,rows:document.querySelectorAll('#items .item-row').length,controls:document.querySelectorAll('#items [data-list-control]').length};}finally{state.items=original;render();}});assert.equal(profile.rows,15);assert.equal(profile.controls,45);console.log('15-row render profile (ms): '+JSON.stringify(profile.samples));
  const dictionary=require('../../cartoptimizer/web/languages.json');
  assert.ok(!/جت|جێت|\bJet\b/.test(JSON.stringify(dictionary.phrases)),'UI translations use the familiar supermarket name');
  assert.deepEqual(errors,[]);await browser.close();console.log('Persian themes, unit-price ranking/pagination, merchant/photo/deal UI, saved picker replay and checkout matching passed');

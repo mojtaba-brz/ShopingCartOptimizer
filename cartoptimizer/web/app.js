@@ -74,7 +74,8 @@ function render() {
   $('source-badge').textContent = state.source === 'demo' ? 'نمونه · قیمت‌های ساختگی' : `${state.source} snapshot`;
   $('source-badge').classList.toggle('demo', state.source === 'demo');
   $('snapshot-time').textContent = `Captured ${new Date(state.captured_at).toLocaleString()}`;
-  $('items').innerHTML = state.items.length ? state.items.map((item, i) => `<div class="item-row"><span class="item-number">${new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2}).format(i+1)}</span><div class="item-name"><input type="text" class="item-name-input" maxlength="300" required value="${escapeHTML(item.name)}" data-name="${escapeHTML(item.id)}" aria-label="ویرایش نام ${escapeHTML(item.name)}" title="برای تغییر نام، متن را ویرایش کنید" dir="auto"><small>${state.offers.filter((o) => o.item_id === item.id).length} گزینه مرتبط</small></div><input type="number" class="item-quantity" min="1" max="50" value="${item.quantity}" data-quantity="${escapeHTML(item.id)}" aria-label="تعداد ${escapeHTML(item.name)}"><button class="icon-button" type="button" data-remove-item="${escapeHTML(item.id)}" aria-label="حذف ${escapeHTML(item.name)}">×</button></div>`).join('') : '<div class="empty"><span class="empty-icon">＋</span><h3>خرید بعدی را از اینجا شروع کنید.</h3><p>اولین کالا را بنویسید؛ مثلاً شیر کم‌چرب یک لیتر.</p></div>';
+  const offerCounts=new Map();for(const offer of state.offers)offerCounts.set(offer.item_id,(offerCounts.get(offer.item_id)||0)+1);
+  $('items').innerHTML = state.items.length ? state.items.map((item, i) => `<div class="item-row"><span class="item-number">${new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2}).format(i+1)}</span><div class="item-name"><input type="text" class="item-name-input" maxlength="300" required value="${escapeHTML(item.name)}" data-name="${escapeHTML(item.id)}" aria-label="ویرایش نام ${escapeHTML(item.name)}" title="برای تغییر نام، متن را ویرایش کنید" dir="auto"><small>${offerCounts.get(item.id)||0} گزینه مرتبط</small></div><input type="number" class="item-quantity" min="1" max="50" value="${item.quantity}" data-quantity="${escapeHTML(item.id)}" aria-label="تعداد ${escapeHTML(item.name)}"><button class="icon-button" type="button" data-remove-item="${escapeHTML(item.id)}" aria-label="حذف ${escapeHTML(item.name)}">×</button></div>`).join('') : '<div class="empty"><span class="empty-icon">＋</span><h3>خرید بعدی را از اینجا شروع کنید.</h3><p>اولین کالا را بنویسید؛ مثلاً شیر کم‌چرب یک لیتر.</p></div>';
   selectOptions($('offer-item'), state.items, 'name');
   ['offer-store','coupon-store','store-edit'].forEach((key) => selectOptions($(key), state.stores, 'name'));
   if (!dirty.has('store-form')) fillStore();
@@ -214,7 +215,7 @@ function submit(formId, handler) {
 }
 function addShoppingItem(form) {
   if (state.items.length >= 15) throw new Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
-  const name = String(form.get('name')||'').trim(),quantity=window.CartwiseEntryQuantity?.()??1;
+  const rawName=String(form.get('name')||'').trim(),name=window.CartwiseEntryName?.(rawName)??rawName,quantity=window.CartwiseEntryQuantity?.()??1;
   if (!name||name.length>300) throw new Error('نام کالا را وارد کنید.');
   state.items.push({id:id(),name,quantity});clearForm('item-form');window.CartwiseResetEntryQuantity?.();
 }
