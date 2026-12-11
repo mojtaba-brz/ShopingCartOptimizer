@@ -46,7 +46,9 @@
   if(!items.length||items.length>15||!items.every(validItem))throw Error('ابتدا لیست خرید را وارد کنید.');
   return items;
  }
- let referenceOptions=[];
+ let referenceOptions=[],copiedEstimate=null;
+ const estimateField=$('history-estimated');
+ estimateField.addEventListener('input',()=>{copiedEstimate=null;});
  function refreshReferences(){const select=$('history-reference');select.textContent='';const none=el('option','بدون سبد مرجع');none.value='';select.append(none);referenceOptions=(window.CartwiseHistoryReferences?.()||[]).filter(r=>validReference(r,Date.now()));for(const r of referenceOptions){const o=el('option',tr(modes[r.mode])+' · '+num(r.reference/10)+' '+tr('تومان'));o.value=r.mode;o.setAttribute('data-no-translate','');select.append(o);}select.disabled=!referenceOptions.length;}
  function paint(){
   const rows=read(),summary=$('history-summary'),suggestions=$('history-suggestions'),list=$('history-rows');
@@ -89,16 +91,16 @@
   if(!rows.length)list.append(el('p','هنوز خریدی ثبت نشده است.','hint'));
   $('history-clear').disabled=!rows.length;
  }
- button.onclick=()=>{if(busy)return;status('');$('history-paid').value='';$('history-estimated').value='';$('history-use-estimate').disabled=window.CartwiseHistoryEstimate?.()==null;try{refreshReferences();paint();}catch(e){status(e.message);$('history-clear').disabled=false;}dialog.showModal();};
+ button.onclick=()=>{if(busy)return;status('');$('history-paid').value='';estimateField.value='';copiedEstimate=null;$('history-use-estimate').disabled=window.CartwiseHistoryEstimateSnapshot?.()==null;try{refreshReferences();paint();}catch(e){status(e.message);$('history-clear').disabled=false;}dialog.showModal();};
  dialog.querySelector('[data-history-close]').onclick=()=>dialog.close();
- $('history-use-estimate').onclick=()=>{const v=window.CartwiseHistoryEstimate?.();if(v!=null)$('history-estimated').value=String(v);else status('برآورد قابل مقایسه در دسترس نیست.');};
+ $('history-use-estimate').onclick=()=>{const e=window.CartwiseHistoryEstimateSnapshot?.();if(e&&amount(e.value)&&e.value!==null){copiedEstimate={...e};estimateField.value=String(e.value);status('');}else status('برآورد قابل مقایسه در دسترس نیست.');};
  $('history-suggestions-enabled').onchange=()=>{try{localStorage.setItem(suggestionKey,$('history-suggestions-enabled').checked?'on':'off');paint();}catch(e){status(e.message);}};
  $('history-save').onsubmit=e=>{e.preventDefault();try{
   const rows=read();if(rows.length>=limit)throw Error('تاریخچه پر است؛ ابتدا یک ثبت را حذف کنید.');
   const raw=$('history-paid').value,paid=raw===''?null:Number(raw);if(paid!==null&&(!Number.isSafeInteger(paid)||paid<0||paid>100000000000))throw Error('مبلغ معتبر وارد کنید.');
   const rawEstimate=$('history-estimated').value,estimated=rawEstimate===''?null:Number(rawEstimate);if(!amount(estimated))throw Error('مبلغ معتبر وارد کنید.');
-  const items=snapshot(),entry={id:id(),time:Date.now(),items,paid};if(estimated!==null)entry.estimated=estimated;const chosen=$('history-reference').value;if(chosen){const offered=referenceOptions.find(r=>r.mode===chosen),fresh=(window.CartwiseHistoryReferences?.()||[]).find(r=>r.mode===chosen);if(!offered||!fresh||JSON.stringify(offered)!==JSON.stringify(fresh)||!validReference(fresh,entry.time))throw Error('سبد مرجع دیگر معتبر نیست؛ دوباره مقایسه کنید.');entry.reference=cleanReference(fresh);}if(!validEntry(entry))throw Error('خواندن تاریخچه خرید کامل نشد.');
-  write([...rows,entry]);$('history-paid').value='';$('history-estimated').value='';refreshReferences();paint();status('خرید در تاریخچه ثبت شد.');
+  const items=snapshot(),entry={id:id(),time:Date.now(),items,paid};if(copiedEstimate){const fresh=window.CartwiseHistoryEstimateSnapshot?.();if(!fresh||JSON.stringify(fresh)!==JSON.stringify(copiedEstimate)||estimated!==copiedEstimate.value)throw Error('برآورد فعلی دیگر معتبر نیست؛ دوباره مقایسه کنید یا مبلغ را دستی وارد کنید.');}if(estimated!==null)entry.estimated=estimated;const chosen=$('history-reference').value;if(chosen){const offered=referenceOptions.find(r=>r.mode===chosen),fresh=(window.CartwiseHistoryReferences?.()||[]).find(r=>r.mode===chosen);if(!offered||!fresh||JSON.stringify(offered)!==JSON.stringify(fresh)||!validReference(fresh,entry.time))throw Error('سبد مرجع دیگر معتبر نیست؛ دوباره مقایسه کنید.');entry.reference=cleanReference(fresh);}if(!validEntry(entry))throw Error('خواندن تاریخچه خرید کامل نشد.');
+  write([...rows,entry]);$('history-paid').value='';estimateField.value='';copiedEstimate=null;refreshReferences();paint();status('خرید در تاریخچه ثبت شد.');
  }catch(e){status(e.message);}};
  $('history-backup').onclick=()=>{try{downloadBackup(true);}catch(e){status(e.message);}};
  $('history-clear').onclick=()=>{if(!confirm(tr('همه ثبت‌های تاریخچه خرید حذف شوند؟')))return;try{write([]);paint();status('تاریخچه خرید پاک شد.');}catch(e){status(e.message);}};
