@@ -57,7 +57,8 @@ public final class MainActivity extends BackNavigationActivity {
                     android.util.Log.w("MainActivity", "Could not remove obsolete model: " + name);
             }
         });
-        acceptSharedList(getIntent());
+        // A recreated activity has no unreviewed payload to restore.
+        if(savedInstanceState==null)acceptSharedList(getIntent());
         createPlanner();
     }
 
@@ -67,8 +68,10 @@ public final class MainActivity extends BackNavigationActivity {
         if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
         String raw=null;
         try{if("text/plain".equals(intent.getType())){CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);if(text!=null&&text.length()<=20000)raw=SharedShoppingList.canonical(text.toString());}}catch(RuntimeException ignored){}
-        // Clear the original intent so recreation does not reprocess it.
-        setIntent(new Intent(this,MainActivity.class));
+        // Keep launch filter identity (action/type/component/categories), not the
+        // external extras, ClipData, URI or grants. This also keeps ActivityScenario
+        // able to identify the cold-start activity by its launch intent.
+        setIntent(intent.cloneFilter().setDataAndType(null,intent.getType()).setFlags(0));
         // Even a rejected external share must not initiate retailer navigation.
         preflightStarted=true;
         if(raw==null){toast(AppLanguage.text(this,"فهرست اشتراکی معتبر نیست."));return;}

@@ -97,6 +97,7 @@ public class OfflineSmokeTest {
         android.content.Intent send=RetailerFixtures.plannerIntent().setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,raw);
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(send)){
             waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+            scenario.onActivity(activity->{android.content.Intent sanitized=activity.getIntent();assertTrue(android.content.Intent.ACTION_SEND.equals(sanitized.getAction()));assertTrue("text/plain".equals(sanitized.getType()));assertTrue(sanitized.getExtras()==null&&sanitized.getClipData()==null&&sanitized.getData()==null);});
             eval(scenario,"state=initialState();dirty.clear();save();showTab('list');document.getElementById('open-collaborative-list').click();true");
             waitFor(scenario,"document.getElementById('collaborative-list').open");
             assertTrue(eval(scenario,"state.items.length===0 && JSON.parse(document.getElementById('collaborative-list-text').value).items[0].name==='fixture' && document.querySelectorAll('#collaborative-list button')[2].disabled").equals("true"));
