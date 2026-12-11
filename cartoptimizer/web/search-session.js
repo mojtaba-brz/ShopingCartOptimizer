@@ -93,10 +93,15 @@
    return {...entry.row,id:item.id};
   }
   // Compose a resumed view by exact row ID, never by the normal query cache.
+  matchesResumePayload(plan,payload){
+   if(!plan||payload?.source!=='digikala-automatic'||payload.error||deliveryContext(payload)!==plan.context||!Array.isArray(payload.requested_items)||!Array.isArray(payload.items))return false;
+   const submitted=new Map(plan.pending.map(i=>[i.id,rowIdentity(i)]));
+   return payload.requested_items.length===submitted.size&&payload.requested_items.every(i=>i&&submitted.get(i.id)===rowIdentity(i))&&new Set(payload.requested_items.map(i=>i.id)).size===submitted.size&&payload.items.length===submitted.size&&payload.items.every(r=>r&&submitted.has(r.id)&&Array.isArray(r.products)&&r.products.length<=1000)&&new Set(payload.items.map(r=>r.id)).size===submitted.size;
+  }
   resumeResult(plan,items,delivery,payload,invalidIds=new Set(),now=Date.now()){
    const sameContext=plan?.context===this.context&&plan.context===deliveryContext(delivery);
    const submitted=new Map((plan?.pending||[]).map(i=>[i.id,rowIdentity(i)]));
-   const validPayload=sameContext&&payload?.source==='digikala-automatic'&&!payload.error&&deliveryContext(payload)===plan.context&&Array.isArray(payload.requested_items)&&payload.requested_items.length===submitted.size&&new Set(payload.requested_items.map(i=>i.id)).size===submitted.size&&payload.requested_items.every(i=>submitted.get(i.id)===rowIdentity(i))&&Array.isArray(payload.items)&&payload.items.length===submitted.size&&new Set(payload.items.map(r=>r.id)).size===submitted.size&&payload.items.every(r=>submitted.has(r.id)&&Array.isArray(r.products)&&r.products.length<=1000);
+   const validPayload=sameContext&&this.matchesResumePayload(plan,payload);
    const fresh=new Map(validPayload?payload.items.map(r=>[r.id,r]):[]),times=[];
    const captured=Date.parse(payload?.captured_at);
    const rows=items.map(i=>{
