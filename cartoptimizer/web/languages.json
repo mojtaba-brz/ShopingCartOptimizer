@@ -3857,6 +3857,18 @@
       "ckb": "مەزەندەکە لە بودجە زیاترە.",
       "ku": "Texmîn ji budçeyê zêdetir e.",
       "az-Arab": "تخمین بودجه‌دن چوخدور."
+    },
+    "باز کردن صفحه کالا": {
+      "en": "Open product page",
+      "ckb": "کردنەوەی پەڕەی کاڵا",
+      "ku": "Rûpela berhemê veke",
+      "az-Arab": "مال صفحه‌سینی آچ"
+    },
+    "باز کردن فروشگاه": {
+      "en": "Open store",
+      "ckb": "کردنەوەی فرۆشگا",
+      "ku": "Firoşgehê veke",
+      "az-Arab": "مازاغانی آچ"
     }
   },
   "guide": {

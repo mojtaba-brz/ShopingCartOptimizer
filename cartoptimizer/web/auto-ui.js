@@ -209,34 +209,47 @@
  }
  // Display-only shopping status. No inference of completed catalogue coverage from previews.
  function updateListStatus(){
-  const data=lastResult&&context(lastResult)===context()?new Map(lastResult.items.map(row=>[row.id,row])):new Map(),previous=new Map(requested.map(i=>[i.id,i]));
+  const data=lastResult&&context(lastResult)===context()?new Map(lastResult.items.map(row=>[row.id,row])):new Map(),previous=new Map(requested.map(i=>[i.id,i])),current=new Map(state.items.map(i=>[i.id,i]));
   for(const row of $('items').querySelectorAll('.item-row')){
-   const id=row.querySelector('[data-name]')?.dataset.name,item=state.items.find(i=>i.id===id),old=previous.get(id);
+   const id=row.querySelector('[data-name]')?.dataset.name,item=current.get(id),old=previous.get(id);
    if(!item)continue;let status=row.querySelector('.item-search-status');if(!status){status=document.createElement('span');status.className='item-search-status';row.querySelector('.item-name').append(status);}
    const valid=old&&old.name===item.name&&old.department===CartwiseTypes.item(item);
    const result=valid?data.get(id):null;
-   status.textContent=result?.products?.length?(provisional?'گزینه‌های موقت پیدا شد':'گزینه‌هایی پیدا شد'):busy&&valid?'در حال بررسی':result&&!provisional?'گزینه‌ای پیدا نشد':interruptedUntil&&valid?'بررسی کامل نشده':'هنوز بررسی نشده';
+   const text=result?.products?.length?(provisional?'گزینه‌های موقت پیدا شد':'گزینه‌هایی پیدا شد'):busy&&valid?'در حال بررسی':result&&!provisional&&(result.error||result.warning||result.warnings?.length)?'بررسی کامل نشده':result&&!provisional?'گزینه‌ای پیدا نشد':interruptedUntil&&valid?'بررسی کامل نشده':'هنوز بررسی نشده';
+   status.id='item-search-status-'+encodeURIComponent(id);if(status.dataset.status!==text){status.dataset.status=text;status.textContent=text;}
+   for(const input of row.querySelectorAll('[data-name],[data-quantity]'))input.setAttribute('aria-describedby',status.id);
   }
  }
  const renderWithStatus=render;render=function(){renderWithStatus();updateListStatus();};
  const budgetKey='cartwise.shopping-budget.v1';let shoppingBudget=null;
  try{const v=JSON.parse(localStorage.getItem(budgetKey)||'null');if(Number.isSafeInteger(v)&&v>0&&v<=1e12)shoppingBudget=v;}catch{}
+ // Open only explicitly observed public product/store URLs. Strip unnecessary parameters.
+ function purchaseLink(product){try{const u=new URL(product.url);if(u.protocol!=='https:'||u.port||u.username||u.password||!['digikala.com','www.digikala.com','digikalajet.ir','www.digikalajet.ir'].includes(u.hostname))return null;
+  if(/(?:^|\/)product\/[^/]+/.test(u.pathname))return {url:u.origin+u.pathname,label:'باز کردن صفحه کالا'};
+  const shop=u.searchParams.get('shopId');if(u.hostname.endsWith('digikalajet.ir')&&u.pathname==='/search/shop'&&shop&&shop===String(product.store_id))return {url:u.origin+'/search/shop?shopId='+encodeURIComponent(shop),label:'باز کردن فروشگاه'};
+ }catch{}return null;}
+ function purchaseActions(product){const link=purchaseLink(product),target=window.CartwiseRetailer.checkoutMode==='store-refresh'?'_blank':'_self';return '<div class="purchase-actions">'+(link?'<a class="secondary" href="'+escapeHTML(link.url)+'" target="'+target+'" rel="noopener noreferrer" referrerpolicy="no-referrer">'+link.label+'</a>':'')+copyButton(product.title)+'</div>';}
  // Purchase tracking is a temporary checklist, not evidence of actual payment.
+ const budgetEditor=document.createElement('details');budgetEditor.className='shopping-budget-list';budgetEditor.innerHTML='<summary>بودجه خرید (تومان)</summary><form id="list-budget-form"><label>بودجه اختیاری<input id="list-budget-input" type="number" min="1" max="100000000000" step="1" inputmode="numeric"></label><button class="secondary" type="submit">ذخیره بودجه</button><button type="button" class="quiet" id="list-budget-clear">حذف بودجه</button><p role="status" id="list-budget-status"></p></form>';$('item-form').closest('.card').append(budgetEditor);
+ function syncBudgetEditor(){const input=$('list-budget-input');if(document.activeElement!==input)input.value=shoppingBudget===null?'':String(shoppingBudget/10);}
+ function changeBudget(n){if(n!==null&&(!Number.isSafeInteger(n)||n<1||n>1e11))throw Error('مبلغ معتبر وارد کنید.');if(n===null)localStorage.removeItem(budgetKey);else localStorage.setItem(budgetKey,JSON.stringify(n*10));shoppingBudget=n===null?null:n*10;syncBudgetEditor();}
+ syncBudgetEditor();$('list-budget-form').onsubmit=e=>{e.preventDefault();try{changeBudget(Number($('list-budget-input').value));$('list-budget-status').textContent='ذخیره شد.';if(lastResult)calculate(false);}catch(error){$('list-budget-status').textContent=error.message;}};
+ $('list-budget-clear').onclick=()=>{try{changeBudget(null);$('list-budget-input').value='';$('list-budget-status').textContent='حذف شد.';if(lastResult)calculate(false);}catch(error){$('list-budget-status').textContent=error.message;}};
  let purchaseIdentity='',purchaseMarks=new Set();
  function purchasePanel(proposal,partial){
   if(!proposal||provisional||partial||!proposal.complete||!proposal.carts.length)return '';
   const identity=JSON.stringify([context(lastResult),lastResult.captured_at,proposalMode,proposal.carts.map(c=>[c.name,c.picks.map(p=>[p.item_id,p.product.key,p.quantity])])]);
   if(identity!==purchaseIdentity){purchaseIdentity=identity;purchaseMarks.clear();}
   const totalLines=proposal.carts.reduce((n,c)=>n+c.picks.length,0);
-  return '<section class="card purchase-checklist"><h3>پیگیری خرید پیشنهادی</h3><p class="hint">پس از خرید در فروشگاه، هر ردیف را خودتان علامت بزنید. این علامت به معنی تأیید پرداخت نیست.</p><p id="purchase-count" role="status">'+fa(purchaseMarks.size)+' از '+fa(totalLines)+' ردیف</p>'+proposal.carts.map((cart,ci)=>'<details '+(cart.picks.some((_,pi)=>!purchaseMarks.has(ci+":"+pi))&&proposal.carts.slice(0,ci).every((c,j)=>c.picks.every((_,pi)=>purchaseMarks.has(j+":"+pi)))?'open':'')+'><summary>'+fa(ci+1)+' · <bdi data-no-translate>'+escapeHTML(cart.name)+'</bdi></summary>'+cart.picks.map((p,pi)=>'<label class="checkbox"><input type="checkbox" data-purchased-line="'+ci+':'+pi+'" '+(purchaseMarks.has(ci+':'+pi)?'checked':'')+'><span><bdi data-no-translate>'+escapeHTML(p.product.title)+'</bdi> × '+fa(p.quantity)+'</span></label>').join('')+'</details>').join('')+'<p class="hint">موجودی، قیمت نهایی و نشانی را پیش از پرداخت در فروشگاه بررسی کنید.</p></section>';
+  return '<section class="card purchase-checklist"><h3>پیگیری خرید پیشنهادی</h3><p class="hint">پس از خرید در فروشگاه، هر ردیف را خودتان علامت بزنید. این علامت به معنی تأیید پرداخت نیست.</p><p id="purchase-count" role="status">'+fa(purchaseMarks.size)+' از '+fa(totalLines)+' ردیف</p>'+proposal.carts.map((cart,ci)=>'<details '+(cart.picks.some((_,pi)=>!purchaseMarks.has(ci+":"+pi))&&proposal.carts.slice(0,ci).every((c,j)=>c.picks.every((_,pi)=>purchaseMarks.has(j+":"+pi)))?'open':'')+'><summary>'+fa(ci+1)+' · <bdi data-no-translate>'+escapeHTML(cart.name)+'</bdi></summary>'+cart.picks.map((p,pi)=>'<label class="checkbox"><input type="checkbox" data-purchased-line="'+ci+':'+pi+'" '+(purchaseMarks.has(ci+':'+pi)?'checked':'')+'><span><bdi data-no-translate>'+escapeHTML(p.product.title)+'</bdi> × '+fa(p.quantity)+'</span></label>'+purchaseActions(p.product)).join('')+'</details>').join('')+'<p class="hint">موجودی، قیمت نهایی و نشانی را پیش از پرداخت در فروشگاه بررسی کنید.</p></section>';
  }
  function budgetPanel(proposal,partial){
   return '<section class="card shopping-budget"><h3>بودجه خرید (تومان)</h3><form id="shopping-budget-form"><label>بودجه اختیاری<input id="shopping-budget-input" type="number" min="1" max="100000000000" step="1" inputmode="numeric" value="'+(shoppingBudget===null?'':shoppingBudget/10)+'"></label><button class="secondary" type="submit">ذخیره بودجه</button><button class="quiet" type="button" id="clear-shopping-budget">حذف بودجه</button></form><p class="hint">بودجه فقط برای مقایسه مبلغ است و انتخاب کالاها را تغییر نمی‌دهد.</p>'+(shoppingBudget!==null&&proposal?'<p role="status">'+(partial||provisional||!proposal.complete||proposal.unknown_fees||proposal.price_unknown?'مقایسه قطعی با بودجه ممکن نیست.':proposal.total<=shoppingBudget?'برآورد در محدوده بودجه است.':'برآورد از بودجه بیشتر است.')+'</p>':'')+'</section>';
  }
  function wirePurchaseAndBudget(proposal){
   const checks=$('results').querySelectorAll('[data-purchased-line]');checks.forEach(b=>b.onchange=()=>{if(b.checked)purchaseMarks.add(b.dataset.purchasedLine);else purchaseMarks.delete(b.dataset.purchasedLine);$('purchase-count').textContent=fa(purchaseMarks.size)+' از '+fa(checks.length)+' ردیف';});
-  const form=$('shopping-budget-form');if(!form)return;form.onsubmit=e=>{e.preventDefault();const n=Number($('shopping-budget-input').value);if(!Number.isSafeInteger(n)||n<1||n>1e11)return;shoppingBudget=n*10;try{localStorage.setItem(budgetKey,JSON.stringify(shoppingBudget));}catch{}calculate(false);};
-  $('clear-shopping-budget').onclick=()=>{shoppingBudget=null;try{localStorage.removeItem(budgetKey);}catch{}calculate(false);};
+  const form=$('shopping-budget-form');if(!form)return;form.onsubmit=e=>{e.preventDefault();const n=Number($('shopping-budget-input').value);if(!Number.isSafeInteger(n)||n<1||n>1e11)return;try{changeBudget(n);calculate(false);}catch(error){message(error.message,true);}};
+  $('clear-shopping-budget').onclick=()=>{try{changeBudget(null);calculate(false);}catch(error){message(error.message,true);}};
  }
  async function calculate(reveal=true){
   clearTimeout(expiryTimer);if(expireInterrupted()||!lastResult||invalidateContext()){updateListStatus();return;}

@@ -6,3 +6,6 @@ Integrated after #52 merge d97671d: retain results hierarchy, comparison, filter
 
 
 Integrated with main 046164f: preserve the entire resume job lifecycle, exact-row result composition, freshness guards and resume UI. Replay checklist/budget/status changes onto those functions instead of replacing their implementations. Prior API30 failed with a shell exit and ADB startup errors, without an assertion in the retrieved log; cause unconfirmed. Fresh CI required; no assertion removed.
+
+
+UX-012/025/041/051 follow-up: per-item status describes both name and quantity controls, distinguishes incomplete from empty final rows, and avoids rewriting unchanged status nodes. Budget can now be edited before a search, synchronises with the result view and reports storage failure instead of silently claiming persistence. Purchase checklist includes explicitly observed public product URLs and matching public Jet store links, with exact title copy fallback when a product URL is unavailable. No invented retailer route, account integration, transfer or checkout action. Real retailer navigation and physical assistive-device checks still required. CI pending.
