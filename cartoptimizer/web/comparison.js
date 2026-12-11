@@ -50,5 +50,19 @@
   const first=parts[0],cost=parts.reduce((n,p)=>n+p.cost,0),total=parts.some(p=>p.total===null)?null:parts.reduce((n,p)=>n+p.total,0);
   return {...first,parts,quantity:parts.reduce((n,p)=>n+p.quantity,0),cost,total,consumer_total:first.consumer_target===null?null:parts.reduce((n,p)=>n+p.consumer_total,0),amazing_quantity:parts.reduce((n,p)=>n+p.amazing_quantity,0),base_quantity:parts.reduce((n,p)=>n+p.base_quantity,0),price_unknown:parts.some(p=>p.price_unknown),effective_unit_price:total?cost*(['g','ml'].includes(first.unit)?1000:1)/total:null};
  }
- const api={combine,measure,unitPrice,key,query,options,requiredUnit,group,plan,purchase};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
+ // Use only an observed public URL, never manufacture a product or store identity.
+ function purchaseLink(product){
+  try{
+   if(typeof product?.url!=='string'||product.url.length>2048)return null;
+   const u=new URL(product.url);
+   if(u.protocol!=='https:'||u.port||u.username||u.password)return null;
+   const jet=['digikalajet.com','www.digikalajet.com'].includes(u.hostname);
+   const main=['digikala.com','www.digikala.com'].includes(u.hostname);
+   if(main&&/^\/product\/[^/]+(?:\/[^/]+)?\/?$/.test(u.pathname)&&!/%(?:2f|5c)/i.test(u.pathname))return {url:u.origin+u.pathname,label:'باز کردن صفحه کالا'};
+   const ids=u.searchParams.getAll('shopId'),shop=ids[0];
+   if(jet&&u.pathname==='/search/shop'&&ids.length===1&&shop&&shop.length<=200&&shop===String(product.store_id))return {url:u.origin+'/search/shop?shopId='+encodeURIComponent(shop),label:'باز کردن فروشگاه'};
+  }catch{}
+  return null;
+ }
+ const api={combine,measure,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

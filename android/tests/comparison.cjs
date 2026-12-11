@@ -30,3 +30,9 @@ for(const name of ['دستمال کاغذی','دستمال کاغذی 200 برگ
 let tuna=c.plan({id:'tuna',name:'تن ماهی',quantity:3},[p('تن ماهی 180 گرم بسته 10 عددی',1000),p('تن ماهی 180 گرم بسته 3 عددی',500)]);assert.equal(tuna.quantity,1);assert.equal(tuna.total,540);
 assert.equal(c.plan({id:'tuna',name:'تن ماهی',quantity:3},[p('تن ماهی 180 گرم بسته 2 عددی',200)]),null,'No silent rounding to four cans');
 assert.equal(c.plan({id:'t',name:'دستمال کاغذی 3 جعبه',quantity:1},[p('دستمال کاغذی 200 برگ',200)]).quantity,3);
+
+ // Guided purchasing: observed retailer origin and store identity only.
+ assert.deepEqual(c.purchaseLink({url:'https://www.digikalajet.com/search/shop?shopId=42&token=private#fragment',store_id:'42'}),{url:'https://www.digikalajet.com/search/shop?shopId=42',label:'باز کردن فروشگاه'});
+ assert.deepEqual(c.purchaseLink({url:'https://www.digikala.com/product/dkp-123/example/?source=tracking#private'}),{url:'https://www.digikala.com/product/dkp-123/example/',label:'باز کردن صفحه کالا'});
+ for(const url of ['http://www.digikalajet.com/search/shop?shopId=42','https://www.digikalajet.ir/search/shop?shopId=42','https://www.digikalajet.com.evil.example/search/shop?shopId=42','https://user@www.digikalajet.com/search/shop?shopId=42','https://www.digikalajet.com:444/search/shop?shopId=42','https://www.digikalajet.com/search/shop?shopId=43','https://www.digikalajet.com/search/shop?shopId=42&shopId=43','https://www.digikalajet.com/checkout?shopId=42','https://www.digikala.com/product/dkp-123%2Fcheckout','https://www.digikala.com/user/product/dkp-123'])assert.equal(c.purchaseLink({url,store_id:'42'}),null,url);
+ assert.equal(c.purchaseLink({store_id:'42'}),null);

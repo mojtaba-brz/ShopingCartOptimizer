@@ -460,8 +460,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.ok(await page.locator('[data-name]').first().getAttribute('aria-describedby'));
  const firstPurchase=page.locator('[data-purchased-line]').first();await firstPurchase.check();
  assert.equal(await firstPurchase.isChecked(),true);
+ await page.evaluate(()=>{window.__budgetSolveCalls=0;const original=CartwiseBasket.solve;CartwiseBasket.solve=(...args)=>{window.__budgetSolveCalls++;return original(...args);};window.__purchaseBeforeBudget=document.querySelector('[data-purchased-line]');});
  await page.locator('#shopping-budget-input').fill('1000000');await page.locator('#shopping-budget-form [type=submit]').click();
  await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')==='10000000'&&document.querySelector('[data-purchased-line]')?.checked);
+ assert.equal(await page.evaluate(()=>window.__budgetSolveCalls),0);assert.ok(await page.evaluate(()=>window.__purchaseBeforeBudget===document.querySelector('[data-purchased-line]')));assert.equal(await page.locator('#reference-budget-comparison').count(),1);
  await page.locator('#clear-shopping-budget').click();
  await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')===null);
  await page.evaluate(()=>{document.querySelector('.shopping-budget-list').open=true;document.getElementById('list-budget-input').value='500000';document.getElementById('list-budget-form').requestSubmit();});
