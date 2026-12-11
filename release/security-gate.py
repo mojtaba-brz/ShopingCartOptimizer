@@ -67,6 +67,11 @@ def certificate(value):
         raise ValueError("Expected a 64-digit SHA-256 certificate fingerprint")
     return clean
 
+def verify_signer(output, expected):
+    actual = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\S+)\s*$", output, re.M)
+    if len(actual) != 1 or certificate(actual[0]) != certificate(expected):
+        raise ValueError("APK signer does not match the pinned publisher certificate")
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("apk")
@@ -79,9 +84,7 @@ def main():
         expected = certificate(os.environ.get("SABADCHIN_SIGNING_CERT_SHA256", ""))
         signer = tool("apksigner", "build-tools/*/apksigner")
         result = subprocess.check_output([signer, "verify", "--verbose", "--print-certs", args.apk], text=True)
-        actual = re.findall(r"^Signer #\\d+ certificate SHA-256 digest: (\\S+)\\s*$", result, re.M)
-        if len(actual) != 1 or certificate(actual[0]) != expected:
-            raise ValueError("APK signer does not match the pinned publisher certificate")
+        verify_signer(result, expected)
     print("APK security gate passed" + (" (unsigned CI candidate only)" if args.unsigned else " (publisher signature verified)"))
 
 if __name__ == "__main__":

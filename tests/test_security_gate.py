@@ -47,5 +47,15 @@ class SecurityGateTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 gate.certificate(value)
 
+    def test_signer_output(self):
+        expected = "ab" * 32
+        line = "Signer #1 certificate SHA-256 digest: " + expected
+        gate.verify_signer("Verifies\n" + line + "\nSigner #1 certificate SHA-1 digest: other\n", expected)
+        for output in ("", line.replace(expected, "cd" * 32),
+                       line + "\n" + line.replace("#1", "#2"),
+                       "Source Stamp Signer #1 certificate SHA-256 digest: " + expected):
+            with self.subTest(output=output), self.assertRaises(ValueError):
+                gate.verify_signer(output, expected)
+
 if __name__ == "__main__":
     unittest.main()
