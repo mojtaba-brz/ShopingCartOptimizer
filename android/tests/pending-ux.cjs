@@ -10,3 +10,7 @@ const baskets={two:p,best:{...p,total:90},single:{...p,total:110},three:{...p,to
 assert.deepEqual(ux.compareModes(baskets,'two',items,false,95),{reference:[{mode:'best',total:90,difference:-10},{mode:'single',total:110,difference:10}],alternatives:[{mode:'best',total:90}]});
 assert.deepEqual(ux.compareModes(baskets,'two',items,true,95),{reference:[],alternatives:[]});assert.equal(ux.comparable({...p,unknown_fees:1},items),null);assert.equal(ux.comparable({...p,picks:[{item_id:'a',unit:'ml',target:1000,total:500}]},items),null);
 console.log('Pending UX: address boundaries, list exchange, preferences and comparable same-quantity reference baskets passed.');
+
+assert.deepEqual(ux.cleanDraft({name:'شیر',count:3,size:'1.5',unit:'l',expanded:true,search:true}),{name:'شیر',bulk:'',count:3,size:'1.5',unit:'l',expanded:true,search:true});
+assert.deepEqual(ux.cleanDraft({name:'milk',count:99,size:'0.5',unit:'count',search:'true'}),{name:'milk',bulk:'',count:1,size:'',unit:'g',expanded:false,search:false});
+assert.equal(ux.cleanDraft({count:2}).expanded,true,'Legacy count drafts remain recoverable');

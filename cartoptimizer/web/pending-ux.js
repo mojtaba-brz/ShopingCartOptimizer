@@ -20,7 +20,14 @@
   const reference=[],alternatives=[];for(const k of ['best','single','two','three']){if(k===mode)continue;const p=baskets[k];if(comparable(p,items)!==signature)continue;reference.push({mode:k,total:p.total,difference:p.total-active.total});if(Number.isSafeInteger(budget)&&budget>0&&p.total<=budget&&p.total<active.total)alternatives.push({mode:k,total:p.total});}
   return {reference,alternatives};
  }
- const api={point,address,validateAddresses,validateShared,shared,prefs,comparable,compareModes};
+ function cleanDraft(value){
+  const v=value&&typeof value==='object'&&!Array.isArray(value)?value:{},units=['g','kg','ml','l','count'];
+  const name=typeof v.name==='string'?v.name.slice(0,300):'',bulk=typeof v.bulk==='string'?v.bulk.slice(0,6000):'',count=validQty(v.count)?v.count:1,unit=units.includes(v.unit)?v.unit:'g';
+  const size=typeof v.size==='string'&&v.size.length<=20&&/^\d+(?:\.\d{1,3})?$/.test(v.size)&&Number(v.size)>0&&Number(v.size)<=1000000&&(unit!=='count'||Number.isInteger(Number(v.size)))?v.size:'';
+  const expanded=v.expanded===true||count!==1||size!=='';
+  return {name,bulk,count:expanded?count:1,size:expanded?size:'',unit:expanded?unit:'g',expanded,search:v.search===true};
+ }
+ const api={point,address,validateAddresses,validateShared,shared,prefs,comparable,compareModes,cleanDraft};
  root.CartwisePendingUX=api;if(typeof module!=='undefined')module.exports=api;
  if(typeof document==='undefined'||!document.body.classList.contains('automatic'))return;
  const addressKey='cartwise.named-deliveries.v1',prefsKey='cartwise.shopping-preferences.v1',draftKey='cartwise.recoverable-draft.v1';
@@ -51,17 +58,18 @@
  root.CartwiseWorkspaceReady.then(applyPrefs);
  // Recovery stores only unsaved user input and a marker, never partial product data.
  const recover=card('بازیابی ورودی خرید');recover.id='recover-shopping-draft';recover.hidden=true;const recoverText=element('p');recover.append(recoverText);itemForm.closest('.card').before(recover);
- let recovery=load(draftKey,{}),restoring=false;if(!recovery||typeof recovery!=='object'||Array.isArray(recovery))recovery={};
- function draft(){const n=itemForm.elements.name.value,bulk=$('bulk-entry-text')?.value||'',count=Number($('entry-count')?.value||1);return {name:n.slice(0,300),bulk:bulk.slice(0,6000),count:validQty(count)?count:1,search:recovery.search===true};}
- function persistDraft(){if(restoring)return;try{const next=draft();if(next.name||next.bulk||next.search)put(draftKey,next);else localStorage.removeItem(draftKey);recovery=next;}catch{}}
- api.searchStarted=()=>{recovery.search=true;persistDraft();};api.searchFinished=()=>{recovery.search=false;persistDraft();};
- function showRecovery(){if(recovery&&typeof recovery==='object'&&(recovery.name||recovery.bulk||recovery.search)){recover.hidden=false;recoverText.textContent=recovery.search?'جست‌وجوی قبلی ممکن است کامل نشده باشد؛ برای نتیجه تازه دوباره جست‌وجو کنید.':'ورودی ذخیره‌نشده از اجرای قبلی موجود است.';}}
- recover.append(action('بازیابی ورودی',()=>{if(busy||itemForm.elements.name.value.trim()||$('bulk-entry-text')?.value.trim())return;restoring=true;itemForm.elements.name.value=typeof recovery.name==='string'?recovery.name.slice(0,300):'';if($('bulk-entry-text'))$('bulk-entry-text').value=typeof recovery.bulk==='string'?recovery.bulk.slice(0,6000):'';if(validQty(recovery.count)&&recovery.count!==1&&$('entry-count-field')?.hidden)$('toggle-entry-count').click();if($('entry-count'))$('entry-count').value=validQty(recovery.count)?recovery.count:1;restoring=false;recover.hidden=true;persistDraft();}),action('صرف‌نظر',()=>{recovery={};recover.hidden=true;localStorage.removeItem(draftKey);}));
- document.addEventListener('input',e=>{if(itemForm.contains(e.target)||['bulk-entry-text','entry-count'].includes(e.target.id))persistDraft();});
+ let recovery=cleanDraft(load(draftKey,{})),restoring=false,searchActive=false,previousInterrupted=recovery.search;
+ function draft(){const expanded=$('entry-count-field')?.hidden===false;return cleanDraft({name:itemForm.elements.name.value,bulk:$('bulk-entry-text')?.value||'',count:expanded?Number($('entry-count')?.value||1):1,size:expanded?$('entry-size')?.value:'',unit:expanded?$('entry-unit')?.value:'g',expanded,search:searchActive||previousInterrupted});}
+ function persistDraft(){if(restoring)return;try{const next=draft();if(!recover.hidden&&!next.name&&!next.bulk&&!next.expanded){next.name=recovery.name;next.bulk=recovery.bulk;next.count=recovery.count;next.size=recovery.size;next.unit=recovery.unit;next.expanded=recovery.expanded;}if(next.name||next.bulk||next.expanded||next.search)put(draftKey,next);else localStorage.removeItem(draftKey);recovery=next;}catch{}}
+ api.searchStarted=()=>{if(searchActive)return;searchActive=true;persistDraft();};api.searchFinished=()=>{if(!searchActive)return;searchActive=false;previousInterrupted=false;persistDraft();};
+ function showRecovery(){if(recovery&&typeof recovery==='object'&&(recovery.name||recovery.bulk||recovery.expanded||recovery.search)){recover.hidden=false;recoverText.textContent=recovery.search?'جست‌وجوی قبلی ممکن است کامل نشده باشد؛ برای نتیجه تازه دوباره جست‌وجو کنید.':'ورودی ذخیره‌نشده از اجرای قبلی موجود است.';}}
+ recover.append(action('بازیابی ورودی',()=>{if(busy||itemForm.elements.name.value.trim()||$('bulk-entry-text')?.value.trim())return;restoring=true;itemForm.elements.name.value=typeof recovery.name==='string'?recovery.name.slice(0,300):'';if($('bulk-entry-text'))$('bulk-entry-text').value=typeof recovery.bulk==='string'?recovery.bulk.slice(0,6000):'';if(recovery.expanded&&$('entry-count-field')?.hidden)$('toggle-entry-count').click();if($('entry-count'))$('entry-count').value=String(recovery.count);if($('entry-size'))$('entry-size').value=recovery.size;if($('entry-unit'))$('entry-unit').value=recovery.unit;previousInterrupted=false;restoring=false;recover.hidden=true;persistDraft();}),action('صرف‌نظر',()=>{recovery=cleanDraft({});previousInterrupted=false;recover.hidden=true;persistDraft();}));
+ document.addEventListener('input',e=>{if(itemForm.contains(e.target)||['bulk-entry-text','entry-count','entry-size','entry-unit'].includes(e.target.id))persistDraft();});
+ document.addEventListener('change',e=>{if(e.target.id==='entry-unit')persistDraft();});
+ $('toggle-entry-count')?.addEventListener('click',persistDraft);
  document.addEventListener('submit',e=>{if(e.target===itemForm||e.target.closest('#bulk-entry-dialog'))queueMicrotask(persistDraft);});
  root.CartwiseWorkspaceReady.then(showRecovery);
- // Keep the search recovery indicator independent of product cache state. A restored search is never launched automatically.
- window.addEventListener('cartwise:auto-progress',()=>api.searchStarted());
+ // Search marker updates come only from the accepted automatic job lifecycle.
  // Comparison output is derived from existing solver modes, not a new optimisation objective.
  api.renderComparison=({baskets,mode,items,partial,time,recalculate})=>{
   const budgetKey='cartwise.shopping-budget.v1',budget=load(budgetKey,null),fresh=Number.isFinite(time)&&Date.now()-time>=0&&Date.now()-time<900000;
