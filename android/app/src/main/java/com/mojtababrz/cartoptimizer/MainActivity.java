@@ -227,23 +227,36 @@ public final class MainActivity extends BackNavigationActivity {
         }
         @JavascriptInterface public String savedLanguage(){return AppLanguage.get(MainActivity.this);}
         @JavascriptInterface public String savedFont(){return AppAppearance.font(MainActivity.this);}
+        // Startup echoes these settings. Avoid disk writes and UI queue work for
+        // identical stored values, while preserving explicit vs system preferences.
+        private void saveAppearanceString(String key,String value){
+            android.content.SharedPreferences prefs=getSharedPreferences("cartwise-preferences",MODE_PRIVATE);
+            if(value.equals(prefs.getString(key,null)))return;
+            prefs.edit().putString(key,value).apply();
+            runOnUiThread(MainActivity.this::refreshPlannerAppearance);
+        }
         @JavascriptInterface public void setFont(String font){
             if(!AppAppearance.validFont(font))return;
-            getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("font",font).apply();
-            runOnUiThread(MainActivity.this::refreshPlannerAppearance);
+            saveAppearanceString("font",font);
         }
         @JavascriptInterface public boolean systemNightMode(){return AppAppearance.systemNight(MainActivity.this);}
         @JavascriptInterface public void setNightModePreference(String preference){
             if(!"system".equals(preference)&&!"true".equals(preference)&&!"false".equals(preference))return;
-            android.content.SharedPreferences.Editor edit=getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit();
-            if("system".equals(preference))edit.remove("night");else edit.putBoolean("night","true".equals(preference));
-            edit.apply();runOnUiThread(MainActivity.this::refreshPlannerAppearance);
-        }
-        @JavascriptInterface public void setNightMode(boolean night){getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putBoolean("night",night).apply();runOnUiThread(MainActivity.this::refreshPlannerAppearance);}
-        @JavascriptInterface public void setLanguage(String language){if(!AppLanguage.valid(language))return;getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("language",language).apply();runOnUiThread(MainActivity.this::refreshPlannerAppearance);}
-        @JavascriptInterface public void setAppearance(String theme) {
-            if(AppAppearance.supported(theme))getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().putString("theme",theme).apply();
+            android.content.SharedPreferences prefs=getSharedPreferences("cartwise-preferences",MODE_PRIVATE);
+            if("system".equals(preference)){
+                if(!prefs.contains("night"))return;
+                prefs.edit().remove("night").apply();
+            }else{
+                boolean night="true".equals(preference);
+                if(prefs.contains("night")&&prefs.getBoolean("night",false)==night)return;
+                prefs.edit().putBoolean("night",night).apply();
+            }
             runOnUiThread(MainActivity.this::refreshPlannerAppearance);
+        }
+        @JavascriptInterface public void setNightMode(boolean night){setNightModePreference(Boolean.toString(night));}
+        @JavascriptInterface public void setLanguage(String language){if(AppLanguage.valid(language))saveAppearanceString("language",language);}
+        @JavascriptInterface public void setAppearance(String theme) {
+            if(AppAppearance.supported(theme))saveAppearanceString("theme",theme);
         }
         @JavascriptInterface public void cancelAutomaticSearch(){runOnUiThread(DigikalaActivity::cancelInlineSearch);}
         @JavascriptInterface public void editAutomaticSearchAddress(){runOnUiThread(()->DigikalaActivity.editInlineAddress(MainActivity.this));}
