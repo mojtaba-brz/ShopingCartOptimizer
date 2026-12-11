@@ -30,6 +30,8 @@
  function toggleProduct(item,key){syncProductExclusions();let entry=excludedProducts.get(item.id);if(!entry||entry.identity!==exclusionIdentity(item)){entry={identity:exclusionIdentity(item),keys:new Set()};excludedProducts.set(item.id,entry);}if(entry.keys.has(key)){entry.keys.delete(key);if(!entry.keys.size)excludedProducts.delete(item.id);}else{entry.keys.add(key);if(selected[item.id]===key){delete selected[item.id];delete quantities[item.id];}}}
  function exclusionButton(item,key){const excluded=!!isExcluded(item,key);return `<button type="button" class="secondary" data-exclude-product="${escapeHTML(key)}" aria-pressed="${excluded}">${excluded?'بازگرداندن به بهینه‌سازی':'حذف از بهینه‌سازی'}</button>`;}
  let requested=[],lastResult=null,selected={},quantities={},plans=new Map(),activeItem=null,activeUnit='',visibleCount=60,activeChoices=[],choiceReviewKeys=new Set(),expiryTimer=null;
+ let historyEstimate=null;
+ window.CartwiseHistoryEstimate=()=>{if(busy||provisional||!historyEstimate||historyEstimate.generation!==calculation||historyEstimate.context!==context()||Date.now()-historyEstimate.time<0||Date.now()-historyEstimate.time>=900000)return null;return historyEstimate.value;};
  const sheet=document.createElement('dialog');sheet.className='choice-sheet';sheet.id='choice-dialog';sheet.setAttribute('aria-label','تغییر انتخاب کالا');document.body.appendChild(sheet);
  const resetPolicy=$('manual-selection-policy'),policyKey='cartwise-manual-policy';
  function policy(){const value=localStorage.getItem(policyKey);return ['keep','reset'].includes(value)?value:'ask';}
@@ -226,6 +228,7 @@
   }).join('');
   const unmatched=missingIds();
   const partial=provisional||lastResult.items.some(x=>x.error||x.warning||(Array.isArray(x.warnings)&&x.warnings.length))||baskets.bounded;
+  historyEstimate=!partial&&proposal?.complete&&!missing.length&&!proposal.unknown_fees&&!proposal.price_unknown&&Number.isSafeInteger(proposal.total)&&proposal.total>=0?{generation,context:context(lastResult),time:Date.parse(lastResult.captured_at),value:Math.round(proposal.total/10)}:null;
   const emptyCatalogue=!provisional&&!allProducts.length&&requested.length>0;
   const recovery=emptyCatalogue?'<section class="card" id="empty-catalogue-recovery"><h3>هیچ گزینه‌ای خوانده نشد</h3><p>این نتیجه به معنی ناموجود بودن کالاها نیست. نام کالاها، نوع فروشگاه و اتصال را بررسی کنید.</p><button class="secondary" type="button" id="review-shopping-list">بازگشت به لیست خرید</button></section>':'';
   const storeFilterOpen=$('results').querySelector('.store-filter')?.open;

@@ -12,12 +12,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.shopping-history.v1')),null);
   // Older WebViews may lack this API; the history renderer must not need it.
   await page.evaluate(()=>{for(const id of ['history-summary','history-suggestions','history-rows'])Object.defineProperty(document.getElementById(id),'replaceChildren',{value:undefined});});
-  await page.locator('#open-shopping-history').click();await page.locator('#history-paid').fill('12345');await page.locator('#history-save button[type=submit]').click();
+  await page.locator('#open-shopping-history').click();await page.locator('#history-paid').fill('12345');await page.locator('#history-estimated').fill('13000');await page.locator('#history-save button[type=submit]').click();
   await page.locator('#history-save button[type=submit]').click();
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.shopping-history.v1')));
-  assert.equal(data.length,2);assert.equal(data[0].paid,12345);assert.equal(data[1].paid,null);
+  assert.equal(data.length,2);assert.equal(data[0].paid,12345);assert.equal(data[0].estimated,13000);assert.equal(data[1].paid,null);assert.equal(data[1].estimated,undefined);
+  assert.equal(await page.locator('#history-comparison p').count(),5);assert.equal(await page.locator('#history-months p').count(),1);
   assert.deepEqual(data[0].items,[{name:'شیر',quantity:2,department:'supermarket'}]);assert.ok(!JSON.stringify(data).includes('انقلاب'));
   assert.equal(await page.locator('#history-suggestions button').count(),1);
+  await page.locator('#history-suggestions-enabled').uncheck();assert.equal(await page.locator('#history-suggestions button').count(),0);await page.locator('#history-suggestions-enabled').check();assert.equal(await page.locator('#history-suggestions button').count(),1);
   await page.locator('#history-suggestions button').click();
   assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),1);
   await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');

@@ -21,7 +21,8 @@ final class ShoppingHistory {
             java.util.HashSet<String> ids=new java.util.HashSet<>();
             for(int j=0;j<rows.length();j++){
                 JSONObject row=rows.getJSONObject(j);
-                if(row.length()!=4||!row.has("paid"))return false;
+                if((row.length()!=4&&row.length()!=5)||!row.has("paid")||(row.length()==5&&!row.has("estimated")))return false;
+                if(row.has("estimated")&&row.get("estimated")!=JSONObject.NULL&&!integer(row.get("estimated"),0,100000000000L))return false;
                 Object id=row.get("id"),time=row.get("time"),paid=row.get("paid");
                 if(!(id instanceof String)||((String)id).isEmpty()||((String)id).length()>100||!ids.add((String)id)||!integer(time,1,Long.MAX_VALUE))return false;
                 if(paid!=JSONObject.NULL&&!integer(paid,0,100000000000L))return false;

@@ -3899,6 +3899,84 @@
       "ckb": "مێژووی کڕین سڕایەوە.",
       "ku": "Dîroka kirînê hate paqijkirin.",
       "az-Arab": "آلیش وئریش تاریخی سیلیندی."
+    },
+    "مبلغ برآوردی (تومان، اختیاری)": {
+      "en": "Estimated amount (toman, optional)",
+      "ckb": "بڕی خەمڵێنراو (تمەن، ئارەزوومەندانە)",
+      "ku": "Mîqdara texmînî (tûmen, bijarte)",
+      "az-Arab": "تخمینی مبلغ (تومن، ایختیاری)"
+    },
+    "استفاده از برآورد فعلی": {
+      "en": "Use current estimate",
+      "ckb": "بەکارهێنانی خەمڵاندنی ئێستا",
+      "ku": "Texmîna niha bi kar bîne",
+      "az-Arab": "ایندیکی تخمینی ایشلت"
+    },
+    "مقایسه برآورد و پرداخت": {
+      "en": "Estimate versus payment",
+      "ckb": "بەراوردی خەمڵاندن و پارەدان",
+      "ku": "Berawirdkirina texmîn û dayînê",
+      "az-Arab": "تخمین و اودنیشین مقایسه‌سی"
+    },
+    "مبالغ ماهانه ثبت‌شده": {
+      "en": "Recorded monthly spending",
+      "ckb": "خەرجی مانگانەی تۆمارکراو",
+      "ku": "Xercên mehane yên tomarkirî",
+      "az-Arab": "قید اولونموش آیلیق خرج"
+    },
+    "نمایش پیشنهادهای خرید تکراری": {
+      "en": "Show recurring shopping suggestions",
+      "ckb": "پیشاندانی پێشنیاری کڕینی دووبارە",
+      "ku": "Pêşniyarên kirîna dubare nîşan bide",
+      "az-Arab": "تکراری آلیش تکیف‌لرینی گؤستر"
+    },
+    "ثبت دارای هر دو مبلغ:": {
+      "en": "Records with both amounts:",
+      "ckb": "تۆمار بە هەردوو بڕەکە:",
+      "ku": "Tomarên bi her du mîqdaran:",
+      "az-Arab": "هر ایکی مبلغی اولان قیدلر:"
+    },
+    "جمع برآورد:": {
+      "en": "Total estimate:",
+      "ckb": "کۆی خەمڵاندن:",
+      "ku": "Tevahiya texmînê:",
+      "az-Arab": "تخمینین جمعی:"
+    },
+    "جمع پرداخت:": {
+      "en": "Total paid:",
+      "ckb": "کۆی پارەدان:",
+      "ku": "Tevahiya dayînê:",
+      "az-Arab": "اودنیشین جمعی:"
+    },
+    "اختلاف پرداخت و برآورد:": {
+      "en": "Paid minus estimate:",
+      "ckb": "جیاوازی پارەدان و خەمڵاندن:",
+      "ku": "Dayîn kêmî texmîn:",
+      "az-Arab": "اودنیش منهای تخمین:"
+    },
+    "برای مقایسه، هر دو مبلغ را ثبت کنید.": {
+      "en": "Record both amounts to compare them.",
+      "ckb": "بۆ بەراورد هەردوو بڕەکە تۆمار بکە.",
+      "ku": "Ji bo berawirdê her du mîqdaran tomar bike.",
+      "az-Arab": "مقایسه اوچون هر ایکی مبلغی قید ائت."
+    },
+    "اختلاف پرداخت و برآورد، صرفه‌جویی تأییدشده نیست.": {
+      "en": "The difference between payment and estimate is not verified savings.",
+      "ckb": "جیاوازی پارەدان و خەمڵاندن پاشەکەوتی پشتڕاستکراوە نییە.",
+      "ku": "Cudahîya dayîn û texmînê teserûfa piştrastkirî nîne.",
+      "az-Arab": "اودنیش و تخمین فرقی تصدیقلنمیش صرفه‌جویی دئییل."
+    },
+    "مبلغ برآوردی:": {
+      "en": "Estimated amount:",
+      "ckb": "بڕی خەمڵێنراو:",
+      "ku": "Mîqdara texmînî:",
+      "az-Arab": "تخمینی مبلغ:"
+    },
+    "برآورد قابل مقایسه در دسترس نیست.": {
+      "en": "No comparable estimate is available.",
+      "ckb": "خەمڵاندنی بەراوردپذیر بەردەست نییە.",
+      "ku": "Texmîna berawirdbar peyda nabe.",
+      "az-Arab": "مقایسه اولونا بیلن تخمین یوخدور."
     }
   },
   "guide": {
