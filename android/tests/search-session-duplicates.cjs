@@ -39,3 +39,16 @@ console.log('Duplicate list rows retain independent IDs, quantities and cached r
  assert.deepEqual(candidates(snapshot,[a,b],new Set(['a'])),[]);
  assert.deepEqual(candidates(snapshot,[{...a,quantity:3},b]).map(x=>x.id),['a'],'Requested count changes do not change catalogue identity');
  console.log('Checkpoint validation: exact row identity, context, freshness and warning checks; no cache promotion.');
+
+ // Cancellation stages only validated IDs in memory; no completed-cache promotion.
+ const staged=checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,jobId,new Set(),now);
+ assert.deepEqual(staged.map(x=>x.id),['a']);
+ assert.equal(checkpointSession.entries.size,0);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now).map(x=>x.id),['a']);
+ assert.deepEqual(checkpointSession.interruptedCandidates([{...a,department:'produce'},b],delivery,new Set(),now),[]);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(['a']),now),[]);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now+900000),[]);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],{...delivery,coordinates:'36|52'},new Set(),now),[]);
+ checkpointSession.reset(checkpointContext,false);
+ assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now),[]);
+ assert.deepEqual(checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,'different-job',new Set(),now),[]);
