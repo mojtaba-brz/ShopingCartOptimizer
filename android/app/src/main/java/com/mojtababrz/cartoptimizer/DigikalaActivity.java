@@ -360,6 +360,9 @@ public final class DigikalaActivity extends BackNavigationActivity {
             public void map(){openOfficialAddressSearch();}
             public void cancelled(){setResult(RESULT_CANCELED);finish();}
         });addressPicker.show();
+        String savedLabel=getIntent().getStringExtra("saved_address_label"),savedPoint=getIntent().getStringExtra("saved_address_point");
+        getIntent().removeExtra("saved_address_label");getIntent().removeExtra("saved_address_point");
+        if(appPicker&&DeliveryChoice.usableLabel(savedLabel)&&DeliveryChoice.validCoordinates(savedPoint))addressPicker.initialPoint(new JetAddressClient.Point(savedLabel,savedLabel,savedPoint));
     }
     private void openOfficialAddressSearch(){
         ++locationEpoch;officialLocationEditor=true;manualLocationChange=true;sawLocationEditor=false;closeMap.setVisibility(android.view.View.VISIBLE);

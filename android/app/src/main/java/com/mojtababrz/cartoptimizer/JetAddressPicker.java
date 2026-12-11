@@ -49,6 +49,7 @@ final class JetAddressPicker {
     }
     private Button button(String text,int id){Button b=new Button(activity);b.setText(text);b.setId(id);AppAppearance.button(b,false);return b;}
     void show(){dialog.show();AppAppearance.dialogButtons(dialog);confirm=dialog.getButton(AlertDialog.BUTTON_POSITIVE);confirm.setId(R.id.address_confirm);confirm.setEnabled(false);confirm.setOnClickListener(v->verify());dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
+    void initialPoint(JetAddressClient.Point point){if(closed||point==null||!DeliveryChoice.validCoordinates(point.coordinates)||!DeliveryChoice.usableLabel(point.label))return;selected=point;confirm.setEnabled(true);message.setText(point.label);}
     boolean isShowing(){return !closed&&dialog.isShowing();}
     void dismiss(){dialog.dismiss();close();}
     private boolean current(int ticket){return !closed&&ticket==generation&&!activity.isFinishing()&&!activity.isDestroyed();}
