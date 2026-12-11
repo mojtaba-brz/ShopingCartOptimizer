@@ -30,6 +30,7 @@ final class JetSearchPool {
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ArrayDeque<JSONObject> queue=new ArrayDeque<>();private final ArrayList<Worker> workers=new ArrayList<>();
     private final LinkedHashMap<String,JSONObject> entries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> pending=new LinkedHashMap<>(),totals=new LinkedHashMap<>();
+    private final long searchStartedAt=System.currentTimeMillis();
     private int percent=5,previewProducts,previewStores;private boolean previewDirty=true;private long nextPreview;
     private final JSONArray quotes=new JSONArray();private final HashSet<String> quoteKeys=new HashSet<>();
     private final JSONArray requested;private final LinkedHashMap<String,String> queries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> weights=new LinkedHashMap<>();private final LinkedHashMap<String,Long> deadlines=new LinkedHashMap<>();
@@ -135,6 +136,12 @@ final class JetSearchPool {
         nextCheck=now+2000;handler.postDelayed(this::checkResources,2000);
     }
     private void fail(String message){if(stopped)return;stop();listener.failed(message);}
+    // A checkpoint is a finished bounded query, not evidence of full retailer inventory.
+    // A partial/empty/warned row must never be treated as reusable completed work.
+    static boolean checkpointComplete(int outstanding,JSONObject entry){
+        JSONArray products=entry.optJSONArray("products");
+        return outstanding==0&&entry.has("error")&&entry.isNull("error")&&products!=null&&products.length()>0;
+    }
     private void publishPreview(){
         if(!previewDirty||android.os.SystemClock.uptimeMillis()<nextPreview)return;previewDirty=false;nextPreview=android.os.SystemClock.uptimeMillis()+500;
         try{
@@ -143,7 +150,10 @@ final class JetSearchPool {
             for(Worker w:workers)if(w.task!=null&&w.preview!=null){JSONArray qs=w.preview.optJSONArray("checkout_quotes");if(qs!=null)for(int i=0;i<qs.length()&&observed.length()<100;i++)if(quoteSet.add(qs.getJSONObject(i).toString()))observed.put(qs.getJSONObject(i));}
             for(int i=0;i<requested.length();i++){
                 JSONObject item=requested.getJSONObject(i);String id=queries.get(queryKey(item.optString("query",item.getString("name"))));
-                JSONObject entry=new JSONObject(entries.get(id).toString());JSONArray rows=entry.getJSONArray("products");
+                JSONObject entry=new JSONObject(entries.get(id).toString());
+                // Evaluate the merged row BEFORE adding any running worker snapshot.
+                entry.put("checkpoint_complete",checkpointComplete(pending.get(id),entry)).put("checkpoint_started_at_ms",searchStartedAt);
+                JSONArray rows=entry.getJSONArray("products");
                 HashSet<String> seen=new HashSet<>();for(int j=0;j<rows.length();j++)seen.add(identity(rows.getJSONObject(j)));
                 for(Worker w:workers)if(w.task!=null&&id.equals(w.task.optString("id"))&&w.preview!=null){
                     JSONArray fresh=w.preview.optJSONArray("products");if(fresh!=null)for(int j=0;j<fresh.length()&&rows.length()<1000;j++)if(seen.add(identity(fresh.getJSONObject(j))))rows.put(fresh.getJSONObject(j));

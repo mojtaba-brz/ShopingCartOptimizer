@@ -8,9 +8,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
   if(path.endsWith('/location')&&req.method()==='GET')data={...location,app_version:release.version};
   else if(path.endsWith('/addresses'))data=[{title:'ونک',address:'تهران، ونک',latitude:35.75,longitude:51.4}];
   else if(path.endsWith('/location'))data=location={location:'ارسال به تهران، ونک',shipment_type:'on_demand'};
-  else if(path.endsWith('/search')){requests.push(body);data={id:'fixture'};}
-  else if(path.endsWith('/status')&&holdSearch){data={state:'running',completed:0,total:1,percent:24,products:1,stores:1,tasks:[]};if(new URL(req.url()).searchParams.get('revision')!=='1')data.partial={source:'digikala-automatic',...location,revision:1,captured_at:new Date().toISOString(),requested_items:requests.at(-1).items,items:requests.at(-1).items.map(i=>({id:i.id,products:[products[0]]})),checkout_quotes:[]};}
-  else if(path.endsWith('/status'))data={state:'done',completed:1,total:1,detail:'آماده',products:35,stores:1,result:{source:'digikala-automatic',...location,items:requests[requests.length-1].items.map(i=>({id:i.id,products:i.id==='bread'?products.map(p=>({...p,title:p.title.replace('شیر کم چرب ۱ لیتر','نان ۱ کیلوگرم'),store_name:'فروشگاه دوم',store_id:'2'})):products})),checkout_quotes:[]}};
+  else if(path.endsWith('/search')){requests.push(body);data={id:'fixture-'+requests.length};}
+  else if(path.endsWith('/status')&&holdSearch){data={state:'running',completed:0,total:1,percent:24,products:1,stores:1,tasks:[]};if(new URL(req.url()).searchParams.get('revision')!=='1')data.partial={search_job_id:'fixture-'+requests.length,source:'digikala-automatic',...location,revision:1,captured_at:new Date().toISOString(),requested_items:requests.at(-1).items,items:requests.at(-1).items.map(i=>({id:i.id,products:[products[0]]})),checkout_quotes:[]};}
+  else if(path.endsWith('/status'))data={state:'done',completed:1,total:1,detail:'آماده',products:35,stores:1,result:{search_job_id:'fixture-'+requests.length,source:'digikala-automatic',...location,items:requests[requests.length-1].items.map(i=>({id:i.id,products:i.id==='bread'?products.map(p=>({...p,title:p.title.replace('شیر کم چرب ۱ لیتر','نان ۱ کیلوگرم'),store_name:'فروشگاه دوم',store_id:'2'})):products})),checkout_quotes:[]}};
   else data={};return route.fulfill({json:data});
  });
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.body.classList.contains('automatic'));
