@@ -210,6 +210,34 @@ public final class MainActivity extends BackNavigationActivity {
                 return true;
             } catch(RuntimeException e){return false;}
         }
+        // User-triggered OS share sheet; never send a workspace, history or address object.
+        @JavascriptInterface public boolean shareShoppingList(String raw){
+            if(raw==null||raw.length()>20000||isFinishing()||isDestroyed())return false;
+            final String payload;
+            try{
+                JSONObject input=new JSONObject(raw);
+                if(input.length()!=2||!"sabadchin-list-1".equals(input.getString("schema")))return false;
+                org.json.JSONArray items=input.getJSONArray("items"),clean=new org.json.JSONArray();
+                if(items.length()<1||items.length()>15)return false;
+                for(int i=0;i<items.length();i++){
+                    JSONObject item=items.getJSONObject(i);
+                    if(item.length()!=3)return false;
+                    Object name=item.get("name"),quantity=item.get("quantity"),department=item.get("department");
+                    if(!(name instanceof String)||((String)name).trim().isEmpty()||((String)name).length()>300||!(quantity instanceof Number)||!(department instanceof String))return false;
+                    double n=((Number)quantity).doubleValue();
+                    if(!Double.isFinite(n)||n!=Math.rint(n)||n<1||n>50||!((String)department).matches("supermarket|pastry|produce|meat_shop|bakery|pet_shop|all_mart"))return false;
+                    clean.put(new JSONObject().put("name",name).put("quantity",(int)n).put("department",department));
+                }
+                payload=new JSONObject().put("schema","sabadchin-list-1").put("items",clean).toString();
+            }catch(Exception e){return false;}
+            runOnUiThread(()->{
+                if(isFinishing()||isDestroyed()||!resumed)return;
+                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload);
+                try{startActivity(Intent.createChooser(send,AppLanguage.text(MainActivity.this,"ارسال لیست با برنامه دیگر")));}
+                catch(ActivityNotFoundException e){toast(AppLanguage.text(MainActivity.this,"ارسال لیست در دسترس نیست؛ متن را کپی کنید."));}
+            });
+            return true;
+        }
         @JavascriptInterface public String updateSource() {
             String source=installerPackage();
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";

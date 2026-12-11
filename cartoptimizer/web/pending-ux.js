@@ -88,6 +88,19 @@
  shareInput.oninput=()=>{reviewed=null;preview.textContent='';shareStatus.textContent='';importButton.disabled=true;};
  const reviewButton=action('بررسی لیست دریافتی',()=>{try{review();}catch(e){reviewed=null;preview.textContent='';importButton.disabled=true;shareStatus.textContent=e.message;}});reviewButton.setAttribute('aria-controls',preview.id);const importButton=action('افزودن لیست دریافتی',importReviewed);importButton.disabled=true;importButton.setAttribute('aria-describedby',shareStatus.id);
  inner.append(action('کپی متن',async()=>{try{if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(shareInput.value);else{shareInput.focus();shareInput.select();if(!document.execCommand('copy'))throw Error('متن را انتخاب و کپی کنید.');}shareStatus.textContent='متن کپی شد.';}catch{shareInput.focus();shareInput.select();shareStatus.textContent='متن را انتخاب و کپی کنید.';}}),reviewButton,importButton,action('بستن',()=>share.close()));document.body.append(share);
+ // Send only the canonical exchange schema, never the surrounding workspace.
+ const sendButton=action('ارسال لیست با برنامه دیگر',async()=>{
+  try{
+   if(busy)return;
+   const raw=shared(validateShared(shareInput.value));
+   if(typeof root.CartwiseAndroid?.shareShoppingList==='function'){
+    if(!root.CartwiseAndroid.shareShoppingList(raw))throw Error('ارسال لیست در دسترس نیست؛ متن را کپی کنید.');
+   }else if(typeof navigator.share==='function'){
+    await navigator.share({text:raw});
+   }else{shareInput.focus();shareInput.select();shareStatus.textContent='ارسال لیست در دسترس نیست؛ متن را کپی کنید.';}
+  }catch(e){if(e.name!=='AbortError')shareStatus.textContent=e.message;}
+ });
+ sendButton.id='send-collaborative-list';inner.append(sendButton);
  function importReviewed(){try{if(busy||!reviewed||JSON.stringify(reviewed)!==JSON.stringify(validateShared(shareInput.value)))throw Error('ابتدا لیست دریافتی را بررسی کنید.');if(itemForm.elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');if(state.items.length+reviewed.length>15)throw Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');commitShoppingDraft();state.items.push(...reviewed.map(i=>({...i,id:id()})));save();share.close();}catch(e){shareStatus.textContent=e.message;}}
 
  const exchangeButton=action('تبادل لیست خرید',guarded(()=>{shareInput.value=state.items.length?shared(state.items.map(i=>({...i,department:CartwiseTypes.item(i)}))):'';reviewed=null;preview.textContent='';shareStatus.textContent='';importButton.disabled=true;share.showModal();shareInput.focus({preventScroll:true});}));exchangeButton.id='open-collaborative-list';exchangeButton.setAttribute('aria-haspopup','dialog');exchangeButton.setAttribute('aria-controls',share.id);itemForm.after(exchangeButton);share.addEventListener('close',()=>{reviewed=null;importButton.disabled=true;if(exchangeButton.isConnected&&exchangeButton.getClientRects().length)exchangeButton.focus({preventScroll:true});});
