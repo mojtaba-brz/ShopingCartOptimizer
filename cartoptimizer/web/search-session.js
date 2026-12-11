@@ -2,6 +2,8 @@
 (function(root){
  'use strict';
  const feeKey='cartwise.store-fees.v1',feeTTL=604800000,resultsKey='cartwise.search-results.v1',resultsTTL=900000,maxResults=15;
+ const deliveryContext=d=>{const xy=String(d?.coordinates||'').split('|');return JSON.stringify([d?.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d?.location||'']);};
+ const rowIdentity=i=>JSON.stringify([i.id,i.name,i.query,i.department]);
  function storedChecks(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.checks)?data.checks.filter(freshCheck):[];}catch{return [];}}
  function freshCheck(q){const age=Date.now()-Date.parse(q?.captured_at);return q&&typeof q.store_id==='string'&&typeof q.store_type==='string'&&age>=-60000&&age<(q.observed===true?feeTTL:3600000);}
  function storedFees(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.quotes)?data.quotes.filter(q=>q.page_kind==='store'&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Date.parse(q.captured_at)<=Date.now()+60000):[];}catch{return [];}}
@@ -53,10 +55,9 @@
   checkpointCandidates(items,delivery,pending,result,expectedJobId,invalidIds=new Set(),now=Date.now()){
    // The expected ID must come from the active job, not from the candidate itself.
    if(typeof expectedJobId!=='string'||!expectedJobId||result?.search_job_id!==expectedJobId)return [];
-   const contextOf=d=>{const xy=String(d?.coordinates||'').split('|');return JSON.stringify([d?.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d?.location||'']);};
-   if(!result||result.source!=='digikala-automatic'||result.error||!delivery?.location||!['scheduled','on_demand'].includes(delivery.shipment_type)||contextOf(delivery)!==contextOf(result)||this.context!==contextOf(delivery))return [];
+   if(!result||result.source!=='digikala-automatic'||result.error||!delivery?.location||!['scheduled','on_demand'].includes(delivery.shipment_type)||deliveryContext(delivery)!==deliveryContext(result)||this.context!==deliveryContext(delivery))return [];
    if(!Array.isArray(pending)||!pending.length||!Array.isArray(result.requested_items)||!Array.isArray(result.items)||result.requested_items.length!==pending.length||result.items.length!==pending.length)return [];
-   const identity=i=>JSON.stringify([i.id,i.name,i.query,i.department]);
+   const identity=rowIdentity;
    const valid=i=>i&&['id','name','query','department'].every(k=>typeof i[k]==='string'&&i[k].length>0);
    if(!pending.every(valid)||!result.requested_items.every(valid)||new Set(pending.map(i=>i.id)).size!==pending.length||new Set(result.requested_items.map(i=>i.id)).size!==pending.length)return [];
    const jobs=new Map(pending.map(i=>[i.id,identity(i)]));
@@ -73,6 +74,23 @@
   interruptedCandidates(items,delivery,invalidIds=new Set(),now=Date.now()){
    const job=this.interrupted;if(!job)return [];
    return this.checkpointCandidates(items,delivery,job.pending,job.result,job.jobId,invalidIds,now).filter(c=>job.ids.has(c.id));
+  }
+  // A resume plan is independent of the normal query-keyed cache. Every current
+  // row without an exact reusable checkpoint must be searched, including duplicates.
+  resumePlan(items,delivery,invalidIds=new Set(),now=Date.now()){
+   const context=deliveryContext(delivery),job=this.interrupted;
+   const candidates=job&&new Set(items.map(i=>i.id)).size===items.length?this.interruptedCandidates(items,delivery,invalidIds,now):[];
+   const byId=new Map(candidates.map(c=>[c.id,c]));
+   const reused=items.filter(i=>byId.has(i.id)).map(i=>({id:i.id,identity:rowIdentity(i),time:byId.get(i.id).time,row:JSON.parse(JSON.stringify(byId.get(i.id).row))}));
+   return {context,jobId:reused.length?job.jobId:null,reused,pending:items.filter(i=>!byId.has(i.id)).map(i=>({...i}))};
+  }
+  // Recheck identity and original observation time at display/consumption time.
+  // Missing/expired rows are not replaced with normal-cache data.
+  resumedRow(plan,item,delivery,invalidIds=new Set(),now=Date.now()){
+   if(!plan?.jobId||plan.context!==this.context||plan.context!==deliveryContext(delivery)||!delivery?.location||invalidIds.has(item.id))return null;
+   const entry=plan.reused.find(e=>e.id===item.id&&e.identity===rowIdentity(item));
+   if(!entry||!Number.isSafeInteger(entry.time)||now-entry.time<0||now-entry.time>=resultsTTL)return null;
+   return {...entry.row,id:item.id};
   }
   preview(items,delivery,pending,result,invalidIds=new Set()){
    const xy=String(delivery.coordinates||'').split('|'),context=JSON.stringify([delivery.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):delivery.location||'']);

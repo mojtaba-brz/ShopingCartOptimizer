@@ -52,3 +52,25 @@ console.log('Duplicate list rows retain independent IDs, quantities and cached r
  checkpointSession.reset(checkpointContext,false);
  assert.deepEqual(checkpointSession.interruptedCandidates([a,b],delivery,new Set(),now),[]);
  assert.deepEqual(checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,'different-job',new Set(),now),[]);
+
+ // Resume planning is row-specific, even when the ordinary cache aliases queries.
+ checkpointSession.stageInterrupted([a,b],delivery,[a,b],snapshot,jobId,new Set(),now);
+ const resume=checkpointSession.resumePlan([a,b,c],delivery,new Set(),now);
+ assert.deepEqual(resume.reused.map(e=>e.id),['a']);
+ assert.deepEqual(resume.pending.map(i=>i.id),['b','c']);
+ assert.equal(resume.reused[0].time,now-1000);
+ assert.deepEqual(checkpointSession.resumedRow(resume,{...a,quantity:4},delivery,new Set(),now).products,[product]);
+ for(const row of [b,c,{...a,name:'different'},{...a,department:'produce'},{...a,query:'different'}])assert.equal(checkpointSession.resumedRow(resume,row,delivery,new Set(),now),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(['a']),now),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now+899000),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now-1001),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,{...delivery,coordinates:'36|52'},new Set(),now),null);
+ assert.equal(checkpointSession.resumedRow(resume,a,{...delivery,shipment_type:'on_demand'},new Set(),now),null);
+ assert.deepEqual(checkpointSession.resumePlan([a,b],delivery,new Set(['a']),now).pending.map(i=>i.id),['a','b']);
+ assert.deepEqual(checkpointSession.resumePlan([a,b],delivery,new Set(),now+899000).reused,[]);
+ assert.deepEqual(checkpointSession.resumePlan([a,a],delivery,new Set(),now).reused,[]);
+ assert.deepEqual(checkpointSession.resumePlan([b,c],delivery,new Set(),now).pending.map(i=>i.id),['b','c']);
+ assert.equal(checkpointSession.entries.size,0,'Resume planning must not write the ordinary cache');
+ checkpointSession.reset('other-context',false);
+ assert.equal(checkpointSession.resumedRow(resume,a,delivery,new Set(),now),null);
+ console.log('Resume plan: exact rows only, duplicate isolation, original freshness, context and invalidation guards.');
