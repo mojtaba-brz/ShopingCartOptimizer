@@ -62,6 +62,29 @@ public class OfflineSmokeTest {
             });
         }
     }
+    @Test public void shoppingHistoryLoadsFromBundledAssetsAndPersistsOnlyExplicitRecords() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+            assertTrue("History script must load from the Android asset origin",eval(scenario,"Boolean(document.getElementById('open-shopping-history'))").equals("true"));
+            eval(scenario,"localStorage.removeItem('cartwise.shopping-history.v1');CartwiseAndroid.saveShoppingHistory('[]');state=initialState();state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];dirty.clear();save();showTab('list');true");
+            assertTrue(eval(scenario,"JSON.parse(CartwiseAndroid.savedShoppingHistory()).length===0").equals("true"));
+            try {
+                eval(scenario,"document.getElementById('open-shopping-history').click();document.getElementById('history-paid').value='12345';document.getElementById('history-save').requestSubmit();true");
+                waitFor(scenario,"(()=>{const entries=JSON.parse(CartwiseAndroid.savedShoppingHistory()||'[]');return entries.length===1 && entries[0].paid===12345 && entries[0].items[0].name==='شیر' && entries[0].items[0].quantity===2})()");
+                assertTrue("Initial record must render: "+eval(scenario,"JSON.stringify({status:document.getElementById('history-status').textContent,open:document.getElementById('shopping-history').open,rows:document.querySelectorAll('#history-rows article').length,ua:navigator.userAgent})"),eval(scenario,"document.getElementById('shopping-history').open && document.querySelectorAll('#history-rows article').length===1").equals("true"));
+                assertTrue("Unexpected fields must be refused without modifying history",eval(scenario,"(()=>{const raw=CartwiseAndroid.savedShoppingHistory(),rows=JSON.parse(raw);rows[0].address='not permitted';return !CartwiseAndroid.saveShoppingHistory(JSON.stringify(rows)) && CartwiseAndroid.savedShoppingHistory()===raw})()").equals("true"));
+                scenario.recreate();
+                waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+                assertTrue("Explicit history must survive native activity recreation",eval(scenario,"(()=>{const rows=JSON.parse(CartwiseAndroid.savedShoppingHistory()||'[]');return rows.length===1 && rows[0].paid===12345 && rows[0].items[0].quantity===2})()").equals("true"));
+                eval(scenario,"showTab('list');document.getElementById('open-shopping-history').click();true");
+                try{waitFor(scenario,"document.getElementById('shopping-history').open && document.querySelectorAll('#history-rows article').length===1");}
+                catch(AssertionError failure){throw new AssertionError("Restored history UI: "+eval(scenario,"JSON.stringify({status:document.getElementById('history-status')?.textContent,open:document.getElementById('shopping-history')?.open,rows:document.querySelectorAll('#history-rows article').length,busy:busy,replaceChildren:typeof Element.prototype.replaceChildren,ua:navigator.userAgent})"),failure);}
+            } finally {
+                eval(scenario,"document.getElementById('shopping-history')?.close();CartwiseAndroid.saveShoppingHistory('[]');localStorage.removeItem('cartwise.shopping-history.v1');true");
+            }
+        }
+    }
+
     @Test public void demoWorksOfflineAndWorkspaceSurvivesRecreation() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario, "Boolean(window.CartwiseEngine && document.getElementById('demo'))");

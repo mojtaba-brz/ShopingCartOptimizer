@@ -74,7 +74,8 @@ function render() {
   $('source-badge').textContent = state.source === 'demo' ? 'نمونه · قیمت‌های ساختگی' : `${state.source} snapshot`;
   $('source-badge').classList.toggle('demo', state.source === 'demo');
   $('snapshot-time').textContent = `Captured ${new Date(state.captured_at).toLocaleString()}`;
-  $('items').innerHTML = state.items.length ? state.items.map((item, i) => `<div class="item-row"><span class="item-number">${new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2}).format(i+1)}</span><div class="item-name"><input type="text" class="item-name-input" maxlength="300" required value="${escapeHTML(item.name)}" data-name="${escapeHTML(item.id)}" aria-label="ویرایش نام ${escapeHTML(item.name)}" title="برای تغییر نام، متن را ویرایش کنید" dir="auto"><small>${state.offers.filter((o) => o.item_id === item.id).length} گزینه مرتبط</small></div><input type="number" class="item-quantity" min="1" max="50" value="${item.quantity}" data-quantity="${escapeHTML(item.id)}" aria-label="تعداد ${escapeHTML(item.name)}"><button class="icon-button" type="button" data-remove-item="${escapeHTML(item.id)}" aria-label="حذف ${escapeHTML(item.name)}">×</button></div>`).join('') : '<div class="empty"><span class="empty-icon">＋</span><h3>خرید بعدی را از اینجا شروع کنید.</h3><p>اولین کالا را بنویسید؛ مثلاً شیر کم‌چرب یک لیتر.</p></div>';
+  const offerCounts=new Map();for(const offer of state.offers)offerCounts.set(offer.item_id,(offerCounts.get(offer.item_id)||0)+1);
+  $('items').innerHTML = state.items.length ? state.items.map((item, i) => `<div class="item-row"><span class="item-number">${new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2}).format(i+1)}</span><div class="item-name"><input type="text" class="item-name-input" maxlength="300" required value="${escapeHTML(item.name)}" data-name="${escapeHTML(item.id)}" aria-label="ویرایش نام ${escapeHTML(item.name)}" title="برای تغییر نام، متن را ویرایش کنید" dir="auto"><small>${offerCounts.get(item.id)||0} گزینه مرتبط</small></div><input type="number" class="item-quantity" min="1" max="50" value="${item.quantity}" data-quantity="${escapeHTML(item.id)}" aria-label="تعداد ${escapeHTML(item.name)}"><button class="icon-button" type="button" data-remove-item="${escapeHTML(item.id)}" aria-label="حذف ${escapeHTML(item.name)}">×</button></div>`).join('') : '<div class="empty"><span class="empty-icon">＋</span><h3>خرید بعدی را از اینجا شروع کنید.</h3><p>اولین کالا را بنویسید؛ مثلاً شیر کم‌چرب یک لیتر.</p></div>';
   selectOptions($('offer-item'), state.items, 'name');
   ['offer-store','coupon-store','store-edit'].forEach((key) => selectOptions($(key), state.stores, 'name'));
   if (!dirty.has('store-form')) fillStore();
@@ -214,7 +215,7 @@ function submit(formId, handler) {
 }
 function addShoppingItem(form) {
   if (state.items.length >= 15) throw new Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
-  const name = String(form.get('name')||'').trim(),quantity=window.CartwiseEntryQuantity?.()??1;
+  const rawName=String(form.get('name')||'').trim(),name=window.CartwiseEntryName?.(rawName)??rawName,quantity=window.CartwiseEntryQuantity?.()??1;
   if (!name||name.length>300) throw new Error('نام کالا را وارد کنید.');
   state.items.push({id:id(),name,quantity});clearForm('item-form');window.CartwiseResetEntryQuantity?.();
 }
@@ -300,14 +301,21 @@ function backupLists(value) {
     return {name:row.name.trim(),items:CartwiseEngine.normalize({...initialState(),items:row.items}).items};
   });
 }
-$('export').addEventListener('click', () => {
-  try{commitShoppingDraft();const value={...state,app_backup:{schema:1,lists:JSON.parse(localStorage.getItem('cartwise.lists.v1')||'[]')}};backupLists(value);if(new Blob([JSON.stringify(value,null,2)]).size>1000000)throw Error('حجم پشتیبان نباید بیش از یک مگابایت باشد.');download(value,'sabadchin-backup.json');}
-  catch(error){message(error.message,true);}
-});
+function downloadBackup(includeHistory=false){
+  commitShoppingDraft();const value={...state,app_backup:{schema:1,lists:JSON.parse(localStorage.getItem('cartwise.lists.v1')||'[]')}};backupLists(value);
+  if(includeHistory){if(!window.CartwiseHistoryBackup)throw Error('خواندن تاریخچه خرید کامل نشد.');value.app_backup.history=window.CartwiseHistoryBackup.read();}
+  if(new Blob([JSON.stringify(value,null,2)]).size>1000000)throw Error('حجم پشتیبان نباید بیش از یک مگابایت باشد.');download(value,'sabadchin-backup.json');
+}
+$('export').addEventListener('click', () => {try{downloadBackup();}catch(error){message(error.message,true);}});
 async function restoreBackup(value) {
-  const lists=backupLists(value),validated=await api('/api/validate',value);
+  const lists=backupLists(value),historyAPI=window.CartwiseHistoryBackup,hasHistory=Object.prototype.hasOwnProperty.call(value.app_backup||{},'history');
+  if(hasHistory&&!historyAPI)throw Error('خواندن تاریخچه خرید کامل نشد.');
+  const history=hasHistory?historyAPI.validate(value.app_backup.history):null,validated=await api('/api/validate',value);
   if((state.items.length||dirty.size||lists&&localStorage.getItem('cartwise.lists.v1'))&&!confirm('فایل پشتیبان جایگزین لیست فعلی شود؟'))return;
+  if(hasHistory&&!confirm('تاریخچه موجود با تاریخچه فایل جایگزین شود؟'))return;
+  const previousLists=lists!==null?localStorage.getItem('cartwise.lists.v1'):null;
   if(lists!==null)localStorage.setItem('cartwise.lists.v1',JSON.stringify(lists));
+  try{if(hasHistory)historyAPI.restore(history);}catch(error){if(lists!==null){if(previousLists===null)localStorage.removeItem('cartwise.lists.v1');else localStorage.setItem('cartwise.lists.v1',previousLists);}throw error;}
   replaceWorkspace(validated.snapshot);message('پشتیبان بازیابی شد؛ تاریخ قیمت‌ها و آدرس را پیش از خرید بررسی کنید.');
 }
 $('export-plan').addEventListener('click', () => { if (plan) download({snapshot: state, plan}, 'cartoptimizer-plan.json'); });
