@@ -72,6 +72,7 @@ tasks.register('syncWebAssets', Copy) {
             .replace('src="/i18n.js"', 'src="/assets/i18n.js"')
             .replace('src="/startup.js"', 'src="/assets/startup.js"')
             .replace('src="/pending-ux.js"', 'src="/assets/pending-ux.js"')
+            .replace('src="/shopping-history.js"', 'src="/assets/shopping-history.js"')
             .replace('src="/sabadchin-logo.webp"', 'src="/assets/sabadchin-logo.webp"') }
     }
     from('../../cartoptimizer/web') { include '*.ttf', '*.woff2', '*-OFL.txt', 'languages.json', 'sabadchin-logo.webp' }

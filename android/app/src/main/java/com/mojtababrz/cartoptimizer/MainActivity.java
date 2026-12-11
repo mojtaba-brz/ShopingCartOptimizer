@@ -236,6 +236,8 @@ public final class MainActivity extends BackNavigationActivity {
         }
         @JavascriptInterface public void cancelAutomaticSearch(){runOnUiThread(DigikalaActivity::cancelInlineSearch);}
         @JavascriptInterface public void editAutomaticSearchAddress(){runOnUiThread(()->DigikalaActivity.editInlineAddress(MainActivity.this));}
+        @JavascriptInterface public String savedShoppingHistory(){return new ShoppingHistory(MainActivity.this).read();}
+        @JavascriptInterface public boolean saveShoppingHistory(String raw){return new ShoppingHistory(MainActivity.this).write(raw);}
         @JavascriptInterface public String savedDelivery() {
             try {DeliveryChoice c=new DeliveryChoice(MainActivity.this);return new JSONObject().put("location",c.location()).put("coordinates",c.coordinates()).put("shipment_type",c.mode()).put("updated_at",c.updatedAt()).toString();}catch(Exception e){return "{}";}
         }
@@ -252,7 +254,7 @@ public final class MainActivity extends BackNavigationActivity {
                 .setMessage(AppLanguage.text(MainActivity.this,"لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست سوپرمارکت دیجی‌کالا از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"پاک شود"),(dialog,which)->{
                     android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
-                    SearchResult.clear(MainActivity.this);getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().clear().apply();
+                    SearchResult.clear(MainActivity.this);new ShoppingHistory(MainActivity.this).clear();getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().clear().apply();
                     RetailerSession.discard();getSharedPreferences("jet-account",MODE_PRIVATE).edit().clear().apply();new DeliveryChoice(MainActivity.this).clear();
                     android.webkit.CookieManager.getInstance().removeAllCookies(ok->{android.webkit.WebStorage.getInstance().deleteAllData();if(webView!=null&&!isDestroyed())webView.evaluateJavascript("localStorage.clear();location.reload()",null);});
                 }).setNegativeButton(AppLanguage.text(MainActivity.this,"انصراف"),null).show());});

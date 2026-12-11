@@ -3762,6 +3762,414 @@
       "ku": "Lêgerîn bi dawî bû",
       "az-Arab": "آختاریش باشا چاتدی"
     },
+    "گزینه‌های موقت پیدا شد": {
+      "en": "Provisional options found",
+      "ckb": "هەڵبژاردەی کاتی دۆزرایەوە",
+      "ku": "Vebijarkên demkî hatin dîtin",
+      "az-Arab": "موقت سئچیملر تاپیلدی"
+    },
+    "گزینه‌هایی پیدا شد": {
+      "en": "Options found",
+      "ckb": "هەڵبژاردە دۆزرایەوە",
+      "ku": "Vebijark hatin dîtin",
+      "az-Arab": "سئچیملر تاپیلدی"
+    },
+    "در حال بررسی": {
+      "en": "Checking",
+      "ckb": "لە پشکنیندایە",
+      "ku": "Tê kontrolkirin",
+      "az-Arab": "یوخلانیر"
+    },
+    "گزینه‌ای پیدا نشد": {
+      "en": "No options found",
+      "ckb": "هەڵبژاردە نەدۆزرایەوە",
+      "ku": "Vebijark nehatin dîtin",
+      "az-Arab": "سئچیم تاپیلمادی"
+    },
+    "هنوز بررسی نشده": {
+      "en": "Not yet checked",
+      "ckb": "هێشتا نەپشکنراوە",
+      "ku": "Hê nehatiye kontrolkirin",
+      "az-Arab": "هله یوخلانماییب"
+    },
+    "پیگیری خرید پیشنهادی": {
+      "en": "Track proposed purchases",
+      "ckb": "بەدواداچوونی کڕینی پێشنیارکراو",
+      "ku": "Şopandina kirîna pêşniyarkirî",
+      "az-Arab": "پیشنهادی آلیشین ایزلنمه‌سی"
+    },
+    "پس از خرید در فروشگاه، هر ردیف را خودتان علامت بزنید. این علامت به معنی تأیید پرداخت نیست.": {
+      "en": "Mark each line yourself after purchasing in the store. A check mark is not payment verification.",
+      "ckb": "دوای کڕین لە فرۆشگا هەر ڕیزێک نیشانە بکە. ئەمە پشتڕاستکردنەوەی پارەدان نییە.",
+      "ku": "Piştî kirînê li dikanê her rêzê nîşan bike. Ev piştrastkirina dayînê nîne.",
+      "az-Arab": "ماغازادا آلدیقدان سونرا هر سطیری ایشاره‌له‌یین. بو اؤدنیشین تصدیقی دئییل."
+    },
+    "موجودی، قیمت نهایی و نشانی را پیش از پرداخت در فروشگاه بررسی کنید.": {
+      "en": "Check stock, final price and address in the retailer before paying.",
+      "ckb": "پێش پارەدان لە فرۆشگا مەوجودی و نرخی کۆتایی و ناونیشان بپشکنە.",
+      "ku": "Berî dayînê stok, bihayê dawî û navnîşan li dikanê kontrol bike.",
+      "az-Arab": "اؤدنیشدن اؤنجه موجودی، سون قیمت و آدرسی ماغازادا یوخلایین."
+    },
+    "بودجه خرید (تومان)": {
+      "en": "Shopping budget (toman)",
+      "ckb": "بودجەی کڕین (تمەن)",
+      "ku": "Budçeya kirînê (toman)",
+      "az-Arab": "آلیش بودجه‌سی (تومن)"
+    },
+    "بودجه اختیاری": {
+      "en": "Optional budget",
+      "ckb": "بودجەی ئیختیاری",
+      "ku": "Budçeya vebijarkî",
+      "az-Arab": "اختیاری بودجه"
+    },
+    "ذخیره بودجه": {
+      "en": "Save budget",
+      "ckb": "پاشەکەوتکردنی بودجە",
+      "ku": "Budçeyê tomar bike",
+      "az-Arab": "بودجه‌نی ساخلا"
+    },
+    "حذف بودجه": {
+      "en": "Clear budget",
+      "ckb": "سڕینەوەی بودجە",
+      "ku": "Budçeyê jê bibe",
+      "az-Arab": "بودجه‌نی سیل"
+    },
+    "بودجه فقط برای مقایسه مبلغ است و انتخاب کالاها را تغییر نمی‌دهد.": {
+      "en": "The budget is only for comparing amounts; it does not change product selection.",
+      "ckb": "بودجە تەنها بۆ بەراوردی بڕەکانە؛ هەڵبژاردنی کاڵا ناگۆڕێت.",
+      "ku": "Budçe tenê ji bo berawirdkirina mîqdaran e; hilbijartina berheman naguherîne.",
+      "az-Arab": "بودجه یالنیز مبلغ مقایسه‌سی اوچوندور؛ مال سئچیمینی دَییشدیرمیر."
+    },
+    "مقایسه قطعی با بودجه ممکن نیست.": {
+      "en": "A definite budget comparison is not possible.",
+      "ckb": "بەراوردی دڵنیا لەگەڵ بودجە ناممکینە.",
+      "ku": "Berawirdkirina teqez bi budçeyê re ne mumkin e.",
+      "az-Arab": "بودجه‌له قطعی مقایسه ممکن دئییل."
+    },
+    "برآورد در محدوده بودجه است.": {
+      "en": "The estimate is within budget.",
+      "ckb": "مەزەندەکە لە چوارچێوەی بودجەدایە.",
+      "ku": "Texmîn di nav budçeyê de ye.",
+      "az-Arab": "تخمین بودجه حدینده‌دیر."
+    },
+    "برآورد از بودجه بیشتر است.": {
+      "en": "The estimate exceeds the budget.",
+      "ckb": "مەزەندەکە لە بودجە زیاترە.",
+      "ku": "Texmîn ji budçeyê zêdetir e.",
+      "az-Arab": "تخمین بودجه‌دن چوخدور."
+    },
+    "باز کردن صفحه کالا": {
+      "en": "Open product page",
+      "ckb": "کردنەوەی پەڕەی کاڵا",
+      "ku": "Rûpela berhemê veke",
+      "az-Arab": "مال صفحه‌سینی آچ"
+    },
+    "باز کردن فروشگاه": {
+      "en": "Open store",
+      "ckb": "کردنەوەی فرۆشگا",
+      "ku": "Firoşgehê veke",
+      "az-Arab": "مازاغانی آچ"
+    },
+    "تاریخچه خرید": {
+      "en": "Shopping history",
+      "ckb": "مێژووی کڕین",
+      "ku": "Dîroka kirînê",
+      "az-Arab": "آلیش وئریش تاریخی"
+    },
+    "تاریخچه اختیاری و فقط روی همین دستگاه است. تنها با ثبت دستی شما ذخیره می‌شود.": {
+      "en": "History is optional and stays on this device. Entries are saved only when you record them.",
+      "ckb": "مێژوو ئارەزوومەندانەیە و تەنها لەم ئامێرەدا دەمێنێتەوە. تەنها بە تۆمارکردنی تۆ پاشەکەوت دەکرێت.",
+      "ku": "Dîrok bijarte ye û tenê li ser vê amûrê dimîne. Tenê dema tu tomar dikî tê parastin.",
+      "az-Arab": "تاریخ اختیاری‌دیر و یالنیز بو دستگاهدا قالیر. یالنیز سیزین ثبتینیزله ساخلانیر."
+    },
+    "مبلغ واقعی پرداخت‌شده (تومان، اختیاری)": {
+      "en": "Actual amount paid (toman, optional)",
+      "ckb": "بڕی پارەی دراو (تمەن، ئارەزوومەندانە)",
+      "ku": "Mîqdara rastîn a dayî (toman, bijarte)",
+      "az-Arab": "حقیقی اؤدنیلن مبلغ (تومن، اختیاری)"
+    },
+    "لیست درخواست‌ها ثبت می‌شود، نه کالاهای تأییدشده در رسید فروشگاه.": {
+      "en": "This records your requested list, not verified receipt items.",
+      "ckb": "لیستی داواکاری تۆمار دەکرێت، نە کاڵاکانی پسوڵەی پشتڕاستکراوە.",
+      "ku": "Lîsteya daxwazan tê tomarkirin, ne berhemên fatûreya piştrastkirî.",
+      "az-Arab": "ایسته‌کلر لیستی ثبت اولونور، تصدیقلنمیش رسید ماللاری یوخ."
+    },
+    "ثبت لیست فعلی در تاریخچه": {
+      "en": "Record current list in history",
+      "ckb": "تۆمارکردنی لیستی ئێستا لە مێژوودا",
+      "ku": "Lîsteya niha di dîrokê de tomar bike",
+      "az-Arab": "ایندیکی لیستی تاریخه ثبت ائت"
+    },
+    "پاک کردن تاریخچه خرید": {
+      "en": "Clear shopping history",
+      "ckb": "سڕینەوەی مێژووی کڕین",
+      "ku": "Dîroka kirînê paqij bike",
+      "az-Arab": "آلیش وئریش تاریخینی سیل"
+    },
+    "خلاصه مبالغ ثبت‌شده": {
+      "en": "Recorded spending summary",
+      "ckb": "پوختەی بڕە تۆمارکراوەکان",
+      "ku": "Kurtiya mesrefên tomarkirî",
+      "az-Arab": "ثبت اولونان مبلغ‌لرین خلاصه‌سی"
+    },
+    "پیشنهاد از خریدهای ثبت‌شده": {
+      "en": "Suggestions from recorded shopping",
+      "ckb": "پێشنیار لە کڕینە تۆمارکراوەکان",
+      "ku": "Pêşniyar ji kirînên tomarkirî",
+      "az-Arab": "ثبت اولونان آلیش وئریشلردن پیشنهاد"
+    },
+    "خریدهای ثبت‌شده": {
+      "en": "Recorded shopping sessions",
+      "ckb": "کڕینە تۆمارکراوەکان",
+      "ku": "Kirînên tomarkirî",
+      "az-Arab": "ثبت اولونان آلیش وئریشلر"
+    },
+    "خواندن تاریخچه خرید کامل نشد.": {
+      "en": "Shopping history could not be read.",
+      "ckb": "خوێندنەوەی مێژووی کڕین تەواو نەبوو.",
+      "ku": "Dîroka kirînê nehat xwendin.",
+      "az-Arab": "آلیش وئریش تاریخی اوخونمادی."
+    },
+    "جمع مبالغ واردشده:": {
+      "en": "Total entered amounts:",
+      "ckb": "کۆی بڕە داخڵکراوەکان:",
+      "ku": "Tevahiya mîqdarên ketî:",
+      "az-Arab": "گیریلن مبلغ‌لرین جمعی:"
+    },
+    "ثبت دارای مبلغ واقعی": {
+      "en": "entries with an actual amount",
+      "ckb": "تۆمار بە بڕی ڕاستەقینە",
+      "ku": "tomarên bi mîqdara rastîn",
+      "az-Arab": "حقیقی مبلغی اولان ثبتلر"
+    },
+    "مبالغ به‌صورت دستی وارد شده‌اند؛ صرفه‌جویی یا پرداخت تأییدشده محاسبه نمی‌شود.": {
+      "en": "Amounts are entered manually; verified savings or payments are not calculated.",
+      "ckb": "بڕەکان بە دەستی داخڵ کراون؛ پاشەکەوت یان پارەدانی پشتڕاستکراوە حیساب ناکرێت.",
+      "ku": "Mîqdar bi destan hatine têxistin; teserûf an dayîna piştrastkirî nayê hesabkirin.",
+      "az-Arab": "مبلغ‌لر ائلله گیریلیب؛ تصدیقلنمیش صرفه یا اؤدنیش حساب اولونمور."
+    },
+    "پیشنهاد پس از ثبت حداقل دو خرید مشابه نمایش داده می‌شود.": {
+      "en": "Suggestions appear after at least two similar recorded sessions.",
+      "ckb": "پێشنیار دوای تۆمارکردنی لانیکەم دوو کڕینی هاوشێوە پیشان دەدرێت.",
+      "ku": "Pêşniyar piştî tomarkirina herî kêm du kirînên wekhev xuya dibin.",
+      "az-Arab": "ان آزی ایکی اوخشاش آلیش وئریش ثبت اولوندوق‌دان سونرا پیشنهاد گؤسترلیر."
+    },
+    "مبلغ واقعی ثبت نشده است.": {
+      "en": "No actual amount recorded.",
+      "ckb": "بڕی ڕاستەقینە تۆمار نەکراوە.",
+      "ku": "Mîqdara rastîn nehatiye tomarkirin.",
+      "az-Arab": "حقیقی مبلغ ثبت اولماییب."
+    },
+    "مبلغ واردشده:": {
+      "en": "Entered amount:",
+      "ckb": "بڕی داخڵکراو:",
+      "ku": "Mîqdara ketî:",
+      "az-Arab": "گیریلن مبلغ:"
+    },
+    "این ثبت از تاریخچه حذف شود؟": {
+      "en": "Delete this history entry?",
+      "ckb": "ئەم تۆمارە لە مێژوو بسڕدرێتەوە؟",
+      "ku": "Ev tomar ji dîrokê were jêbirin?",
+      "az-Arab": "بو ثبت تاریخدن سیلینسین؟"
+    },
+    "هنوز خریدی ثبت نشده است.": {
+      "en": "No shopping sessions recorded yet.",
+      "ckb": "هێشتا هیچ کڕینێک تۆمار نەکراوە.",
+      "ku": "Hê kirîn nehatiye tomarkirin.",
+      "az-Arab": "هله آلیش وئریش ثبت اولماییب."
+    },
+    "تاریخچه پر است؛ ابتدا یک ثبت را حذف کنید.": {
+      "en": "History is full; delete an entry first.",
+      "ckb": "مێژوو پڕە؛ سەرەتا تۆمارێک بسڕەوە.",
+      "ku": "Dîrok tijî ye; pêşî tomarekê jê bibe.",
+      "az-Arab": "تاریخ دولودور؛ اؤنجه بیر ثبت سیلین."
+    },
+    "مبلغ معتبر وارد کنید.": {
+      "en": "Enter a valid amount.",
+      "ckb": "بڕێکی دروست داخڵ بکە.",
+      "ku": "Mîqdarekî derbasdar têxe.",
+      "az-Arab": "اعتبارلی مبلغ گیرین."
+    },
+    "خرید در تاریخچه ثبت شد.": {
+      "en": "Shopping session recorded.",
+      "ckb": "کڕین لە مێژوودا تۆمار کرا.",
+      "ku": "Kirîn di dîrokê de hat tomarkirin.",
+      "az-Arab": "آلیش وئریش تاریخه ثبت اولدو."
+    },
+    "همه ثبت‌های تاریخچه خرید حذف شوند؟": {
+      "en": "Delete all shopping history entries?",
+      "ckb": "هەموو تۆمارەکانی مێژووی کڕین بسڕدرێنەوە؟",
+      "ku": "Hemû tomarên dîroka kirînê werin jêbirin?",
+      "az-Arab": "بوتون آلیش وئریش تاریخی ثبتلری سیلینسین؟"
+    },
+    "تاریخچه خرید پاک شد.": {
+      "en": "Shopping history cleared.",
+      "ckb": "مێژووی کڕین سڕایەوە.",
+      "ku": "Dîroka kirînê hate paqijkirin.",
+      "az-Arab": "آلیش وئریش تاریخی سیلیندی."
+    },
+    "مبلغ برآوردی (تومان، اختیاری)": {
+      "en": "Estimated amount (toman, optional)",
+      "ckb": "بڕی خەمڵێنراو (تمەن، ئارەزوومەندانە)",
+      "ku": "Mîqdara texmînî (tûmen, bijarte)",
+      "az-Arab": "تخمینی مبلغ (تومن، ایختیاری)"
+    },
+    "استفاده از برآورد فعلی": {
+      "en": "Use current estimate",
+      "ckb": "بەکارهێنانی خەمڵاندنی ئێستا",
+      "ku": "Texmîna niha bi kar bîne",
+      "az-Arab": "ایندیکی تخمینی ایشلت"
+    },
+    "مقایسه برآورد و پرداخت": {
+      "en": "Estimate versus payment",
+      "ckb": "بەراوردی خەمڵاندن و پارەدان",
+      "ku": "Berawirdkirina texmîn û dayînê",
+      "az-Arab": "تخمین و اودنیشین مقایسه‌سی"
+    },
+    "مبالغ ماهانه ثبت‌شده": {
+      "en": "Recorded monthly spending",
+      "ckb": "خەرجی مانگانەی تۆمارکراو",
+      "ku": "Xercên mehane yên tomarkirî",
+      "az-Arab": "قید اولونموش آیلیق خرج"
+    },
+    "نمایش پیشنهادهای خرید تکراری": {
+      "en": "Show recurring shopping suggestions",
+      "ckb": "پیشاندانی پێشنیاری کڕینی دووبارە",
+      "ku": "Pêşniyarên kirîna dubare nîşan bide",
+      "az-Arab": "تکراری آلیش تکیف‌لرینی گؤستر"
+    },
+    "ثبت دارای هر دو مبلغ:": {
+      "en": "Records with both amounts:",
+      "ckb": "تۆمار بە هەردوو بڕەکە:",
+      "ku": "Tomarên bi her du mîqdaran:",
+      "az-Arab": "هر ایکی مبلغی اولان قیدلر:"
+    },
+    "جمع برآورد:": {
+      "en": "Total estimate:",
+      "ckb": "کۆی خەمڵاندن:",
+      "ku": "Tevahiya texmînê:",
+      "az-Arab": "تخمینین جمعی:"
+    },
+    "جمع پرداخت:": {
+      "en": "Total paid:",
+      "ckb": "کۆی پارەدان:",
+      "ku": "Tevahiya dayînê:",
+      "az-Arab": "اودنیشین جمعی:"
+    },
+    "اختلاف پرداخت و برآورد:": {
+      "en": "Paid minus estimate:",
+      "ckb": "جیاوازی پارەدان و خەمڵاندن:",
+      "ku": "Dayîn kêmî texmîn:",
+      "az-Arab": "اودنیش منهای تخمین:"
+    },
+    "برای مقایسه، هر دو مبلغ را ثبت کنید.": {
+      "en": "Record both amounts to compare them.",
+      "ckb": "بۆ بەراورد هەردوو بڕەکە تۆمار بکە.",
+      "ku": "Ji bo berawirdê her du mîqdaran tomar bike.",
+      "az-Arab": "مقایسه اوچون هر ایکی مبلغی قید ائت."
+    },
+    "اختلاف پرداخت و برآورد، صرفه‌جویی تأییدشده نیست.": {
+      "en": "The difference between payment and estimate is not verified savings.",
+      "ckb": "جیاوازی پارەدان و خەمڵاندن پاشەکەوتی پشتڕاستکراوە نییە.",
+      "ku": "Cudahîya dayîn û texmînê teserûfa piştrastkirî nîne.",
+      "az-Arab": "اودنیش و تخمین فرقی تصدیقلنمیش صرفه‌جویی دئییل."
+    },
+    "مبلغ برآوردی:": {
+      "en": "Estimated amount:",
+      "ckb": "بڕی خەمڵێنراو:",
+      "ku": "Mîqdara texmînî:",
+      "az-Arab": "تخمینی مبلغ:"
+    },
+    "برآورد قابل مقایسه در دسترس نیست.": {
+      "en": "No comparable estimate is available.",
+      "ckb": "خەمڵاندنی بەراوردپذیر بەردەست نییە.",
+      "ku": "Texmîna berawirdbar peyda nabe.",
+      "az-Arab": "مقایسه اولونا بیلن تخمین یوخدور."
+    },
+    "پشتیبان‌گیری همراه تاریخچه": {
+      "en": "Back up with history",
+      "ckb": "پاشەکەوت لەگەڵ مێژوو",
+      "ku": "Bi dîrokê re paşve tomar bike",
+      "az-Arab": "تاریخچه ایله پشتیبان آل"
+    },
+    "تاریخچه موجود با تاریخچه فایل جایگزین شود؟": {
+      "en": "Replace existing history with the file's history?",
+      "ckb": "مێژووی ئێستا بە مێژووی فایلەکە بگۆڕدرێت؟",
+      "ku": "Dîroka heyî bi dîroka pelê were guherandin?",
+      "az-Arab": "ایندیکی تاریخچه فایلین تاریخچه‌سی ایله عوض اولسون؟"
+    },
+    "تأیید انسانی را فقط در مرورگر رسمی فروشگاه انجام دهید. برنامه این بررسی را دور نمی‌زند.": {
+      "en": "Complete the human verification only in the retailer's official browser. The app does not bypass this check.",
+      "ckb": "پشتڕاستکردنەوەی مرۆڤبوون تەنها لە وێبگەڕی فەرمی فرۆشگا بکە؛ بەرنامەکە ئەم پشکنینە تێناپەڕێنێت.",
+      "ku": "Piştrastkirina mirovbûnê tenê di geroka fermî ya firoşgehê de bike. Sepan vê kontrolê derbas nake.",
+      "az-Arab": "ایnsan تصدیقینی یالنیز مازاغانین رسمی براوزرینده ائت. برنامه بو یوخلامانی کئچمیر."
+    },
+    "پیش‌نیازهای اتصال دسکتاپ را مطابق پیام نصب کنید؛ سپس دوباره تلاش کنید.": {
+      "en": "Install the desktop connection prerequisites described in the message, then retry.",
+      "ckb": "پێداویستییەکانی پەیوەندی کۆمپیوتەر بەپێی نامەکە دابمەزرێنە، پاشان هەوڵ بدەوە.",
+      "ku": "Pêdiviyên girêdana sermaseyê li gorî peyamê saz bike, paşê dîsa biceribîne.",
+      "az-Arab": "مساژا اویغون دئسکتاپ باغلانتی گره‌کلرینی قور، سونرا یئنی‌دن چالیش."
+    },
+    "پاسخ فروشگاه در زمان مجاز دریافت نشد؛ اتصال را بررسی کنید و دوباره تلاش کنید.": {
+      "en": "The retailer did not respond in time; check the connection and retry.",
+      "ckb": "فرۆشگا لە کاتی دیاریکراودا وەڵامی نەدا؛ پەیوەندی بپشکنە و هەوڵ بدەوە.",
+      "ku": "Firoşgeh di dema destûrdayî de bersiv neda; girêdanê kontrol bike û dîsa biceribîne.",
+      "az-Arab": "مازاغا مجاز واختدا جواب وئرمه‌دی؛ باغلانتی‌نی یوخلا و یئنی‌دن چالیش."
+    },
+    "اجازه دهید عملیات قبلی پایان یابد یا آن را متوقف کنید؛ سپس دوباره تلاش کنید.": {
+      "en": "Let the previous operation finish or stop it, then retry.",
+      "ckb": "چاوەڕێی تەواوبوونی کاری پێشوو بکە یان بوەستێنە، پاشان هەوڵ بدەوە.",
+      "ku": "Bihêle karê berê biqede an rawestîne, paşê dîsa biceribîne.",
+      "az-Arab": "اولکی عملیاتین بیتمه‌سینی گؤزله یا دایاندیر، سونرا یئنی‌دن چالیش."
+    },
+    "نتیجه معتبر کامل دریافت نشد؛ برای دریافت نتیجه تازه دوباره جست‌وجو کنید.": {
+      "en": "A complete valid result was not received; search again for fresh results.",
+      "ckb": "ئەنجامی تەواو و دروست وەرنەگیرا؛ بۆ ئەنجامی نوێ دووبارە بگەڕێ.",
+      "ku": "Encameke tam û derbasdar nehat wergirtin; ji bo encamên nû dîsa bigere.",
+      "az-Arab": "تام و معتبر نتیجه آلینمادی؛ یئنی نتیجه اوچون یئنی‌دن آختار."
+    },
+    "مرورگر یا نشست جست‌وجو بسته شده است؛ دوباره شروع کنید.": {
+      "en": "The browser or search session was closed; start again.",
+      "ckb": "وێبگەڕ یان دانیشتنی گەڕان داخراوە؛ دووبارە دەست پێ بکە.",
+      "ku": "Gerok an danişîna lêgerînê hat girtin; dîsa dest pê bike.",
+      "az-Arab": "براوزر یا آختاریش اوتورومو باغلانیب؛ یئنی‌دن باشلا."
+    },
+    "اتصال و دسترسی به فروشگاه را بررسی کنید؛ سپس دوباره تلاش کنید.": {
+      "en": "Check your connection and retailer access, then retry.",
+      "ckb": "پەیوەندی و دەستڕاگەیشتن بە فرۆشگا بپشکنە، پاشان هەوڵ بدەوە.",
+      "ku": "Girêdan û gihîştina firoşgehê kontrol bike, paşê dîsa biceribîne.",
+      "az-Arab": "باغلانتی‌نی و مازاغایا گیریشی یوخلا، سونرا یئنی‌دن چالیش."
+    },
+    "اندازه هر درخواست (اختیاری)": {
+      "en": "Size per request (optional)",
+      "ckb": "قەبارەی هەر داواکاری (ئارەزوومەندانە)",
+      "ku": "Mezinahiya her daxwazê (bijarte)",
+      "az-Arab": "هر ایسته‌یین اؤلچوسو (ایختیاری)"
+    },
+    "واحد اندازه": {
+      "en": "Size unit",
+      "ckb": "یەکەی قەبارە",
+      "ku": "Yekeya mezinahiyê",
+      "az-Arab": "اؤلچو واحدی"
+    },
+    "اندازه به نام کالا افزوده می‌شود؛ تعداد درخواست جداگانه است.": {
+      "en": "Size is added to the item name; request count stays separate.",
+      "ckb": "قەبارە دەخرێتە ناوی کاڵا؛ ژمارەی داواکاری جیاوازە.",
+      "ku": "Mezinahî li navê berhemê tê zêdekirin; hejmara daxwazan cuda ye.",
+      "az-Arab": "اؤلچو مال آدینا آرتیریلیر؛ ایسته‌ک ساییسی آیری‌دیر."
+    },
+    "اندازه معتبر وارد کنید.": {
+      "en": "Enter a valid size.",
+      "ckb": "قەبارەی دروست بنووسە.",
+      "ku": "Mezinahiyeke derbasdar binivîse.",
+      "az-Arab": "معتبر اؤلچو یاز."
+    },
+    "اندازه در نام کالا وجود دارد؛ اندازه جداگانه را پاک کنید.": {
+      "en": "The item name already contains a size; clear the separate size.",
+      "ckb": "قەبارە لە ناوی کاڵاکەدایە؛ قەبارەی جیاواز بسڕەوە.",
+      "ku": "Navê berhemê jixwe mezinahî dihewîne; mezinahiya cuda jê bibe.",
+      "az-Arab": "مال آدیندا اؤلچو وار؛ آیری اؤلچونو سیل."
+    },
     "نشانی‌های ذخیره‌شده": {
       "en": "Saved addresses",
       "ckb": "ناونیشانە پاشەکەوتکراوەکان",

@@ -32,7 +32,20 @@
   try{root.localStorage?.setItem(resultsKey,JSON.stringify({context,entries:[...entries].slice(-maxResults)}));}catch{}
  }
  function clearResults(context){try{const data=JSON.parse(root.localStorage?.getItem(resultsKey)||'null');if(data?.context===context)root.localStorage?.removeItem(resultsKey);}catch{}}
+ // Match only known producer diagnostics; unknown strings remain unknown.
+ const failureGroups={
+  address:['موقعیت تحویل تغییر کرد؛ دوباره جست‌وجو کنید.','سوپرمارکت دیجی‌کالا مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید.','سوپرمارکت دیجی‌کالا این نقطه را خارج از محدودهٔ خدمات اعلام کرده است؛ نشانی دیگری انتخاب کنید.','اتصال به سوپرمارکت دیجی‌کالا کامل نشد. نشانی انتخاب‌شده هنوز در برنامه تأیید نشده است.','ثبت موقعیت کامل نشد؛ نشانی را دوباره انتخاب کنید.','موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.','موقعیت تغییر کرد؛ دوباره جست‌وجو کنید.','موقعیت یا روش ارسال تغییر کرد؛ دوباره تلاش کنید.','موقعیت نمایش‌داده‌شده تغییر کرد؛ دوباره تلاش کنید.','ابتدا موقعیت تحویل را انتخاب کنید.','سوپرمارکت دیجی‌کالا پوشش خدمات در این نقطه را تأیید نکرد؛ نشانی دیگری انتخاب کنید.'],
+  list:['لیست خرید تغییر کرده است؛ دوباره جست‌وجو کنید.','لیست باید بین ۱ تا ۱۵ قلم داشته باشد.','قلم خرید معتبر نیست.','نوع فروشگاه معتبر نیست.','نام، تعداد یا شناسهٔ قلم خرید معتبر نیست.'],
+  version:['سرور و رابط هماهنگ نیستند؛ Python را با Ctrl+C متوقف و از پوشهٔ نسخهٔ جدید دوباره اجرا کنید.','نسخهٔ سرور و رابط یکسان نیست؛ Python را با Ctrl+C متوقف و دوباره اجرا کنید.'],
+  challenge:['سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.'],
+  setup:['اتصال دسکتاپ نصب نیست. در پوشهٔ پروژه اجرا کنید: py -m pip install -e ".[live]"','مرورگر جست‌وجو در دسترس نیست. Chrome یا Edge نصب کنید، یا اجرا کنید: py -m playwright install chromium'],
+  timeout:['آماده‌سازی جست‌وجو ظرف ۲۰ ثانیه کامل نشد؛ دوباره تلاش کنید.','صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.'],
+  busy:['ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.','ابتدا جست‌وجوی جاری را متوقف کنید.','جست‌وجوی قبلی هنوز در پس‌زمینه ادامه دارد؛ پس از پایان آن دوباره تلاش کنید.','نتیجهٔ جست‌وجوی قبلی در حال آماده‌سازی است.'],
+  incomplete:['نتایج فروشگاه ناقص است. دوباره تلاش کنید.','خواندن نتایج ناموفق بود.','آماده‌سازی نتیجه ناموفق بود.'],
+  closed:['مرورگر فروشگاه بسته شد؛ جست‌وجو را دوباره شروع کنید.','جست‌وجو پیدا نشد؛ دوباره شروع کنید.'],
+  connection:['ارتباط با برنامه کامل نشد.','آماده‌سازی جست‌وجوی کالاها ناموفق بود.']};
  class Session{
+  static failureKind(detail){const s=String(detail||'');for(const [kind,messages] of Object.entries(failureGroups))if(messages.includes(s))return kind;if(/^صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP \d{3} داد؛ دسترسی به سرویس برقرار نشد\.$/.test(s)||s.startsWith('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '))return 'connection';return 'unknown';}
   constructor(){this.entries=new Map();this.quotes=[];this.context='';this.interrupted=null;}
   reset(context,restore=true){this.clearInterrupted();this.entries.clear();this.quotes=storedFees(context);this.context=context;if(restore)for(const entry of storedResults(context))this.entries.set(entry.key,{row:entry.row,time:entry.time});}
   feeCache(delivery){return {coordinates:delivery.coordinates||'',shipment_type:delivery.shipment_type||'',checks:storedChecks(this.context).filter(c=>!c.observed||this.quotes.some(q=>q.store_id===c.store_id&&q.store_type===c.store_type&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Object.keys(q.fields||{}).length))};}
