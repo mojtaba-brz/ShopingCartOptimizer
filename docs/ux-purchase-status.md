@@ -1,0 +1,11 @@
+# Purchase and shopping-status increments
+
+UX-025: per-item list status (unchecked, checking, provisional options, options found, no options), separate from verified completeness. UX-041: session-local per-order product-line purchase checklist, reversible user confirmation, reset on new search/address/changed proposal; no payment claims. UX-012: ordered store review checklist and retailer verification guidance; direct retailer product navigation remains pending. UX-051: optional local purchase budget in toman, read-only comparison with known complete estimates, suppress definitive comparisons if unknown fees/prices or incomplete/partial results. No changes to solver, order submission, account data or permissions. Browser regression added; CI and real-device review pending.
+
+Integrated after #52 merge d97671d: retain results hierarchy, comparison, filters, exclusions, freshness, sharing and manual locks while adding per-item status, budget and purchase checklist. Existing #51 browser assertions retained alongside #52 regressions. Translation keys added only if absent from main; existing translations preserved. Durable backlog refreshed. Fresh combined CI required, real device and locale review pending. No changes to optimizer or payment behavior.
+
+
+Integrated with main 046164f: preserve the entire resume job lifecycle, exact-row result composition, freshness guards and resume UI. Replay checklist/budget/status changes onto those functions instead of replacing their implementations. Prior API30 failed with a shell exit and ADB startup errors, without an assertion in the retrieved log; cause unconfirmed. Fresh CI required; no assertion removed.
+
+
+UX-012/025/041/051 follow-up: per-item status describes both name and quantity controls, distinguishes incomplete from empty final rows, and avoids rewriting unchanged status nodes. Budget can now be edited before a search, synchronises with the result view and reports storage failure instead of silently claiming persistence. Purchase checklist includes explicitly observed public product URLs and matching public Jet store links, with exact title copy fallback when a product URL is unavailable. No invented retailer route, account integration, transfer or checkout action. Real retailer navigation and physical assistive-device checks still required. CI pending.
