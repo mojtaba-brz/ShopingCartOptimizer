@@ -224,11 +224,7 @@
  const budgetKey='cartwise.shopping-budget.v1';let shoppingBudget=null,refreshBudgetView=()=>{};
  try{const v=JSON.parse(localStorage.getItem(budgetKey)||'null');if(Number.isSafeInteger(v)&&v>0&&v<=1e12)shoppingBudget=v;}catch{}
  // Open only explicitly observed public product/store URLs. Strip unnecessary parameters.
- function purchaseLink(product){try{const u=new URL(product.url);if(u.protocol!=='https:'||u.port||u.username||u.password||!['digikala.com','www.digikala.com','digikalajet.ir','www.digikalajet.ir'].includes(u.hostname))return null;
-  if(/(?:^|\/)product\/[^/]+/.test(u.pathname))return {url:u.origin+u.pathname,label:'باز کردن صفحه کالا'};
-  const shop=u.searchParams.get('shopId');if(u.hostname.endsWith('digikalajet.ir')&&u.pathname==='/search/shop'&&shop&&shop===String(product.store_id))return {url:u.origin+'/search/shop?shopId='+encodeURIComponent(shop),label:'باز کردن فروشگاه'};
- }catch{}return null;}
- function purchaseActions(product){const link=purchaseLink(product),target=window.CartwiseRetailer.checkoutMode==='store-refresh'?'_blank':'_self';return '<div class="purchase-actions">'+(link?'<a class="secondary" href="'+escapeHTML(link.url)+'" target="'+target+'" rel="noopener noreferrer" referrerpolicy="no-referrer">'+link.label+'</a>':'')+copyButton(product.title)+'</div>';}
+ function purchaseActions(product){const link=cmp.purchaseLink(product),target=window.CartwiseRetailer.checkoutMode==='store-refresh'?'_blank':'_self';return '<div class="purchase-actions">'+(link?'<a class="secondary" href="'+escapeHTML(link.url)+'" target="'+target+'" rel="noopener noreferrer" referrerpolicy="no-referrer">'+link.label+'</a>':'')+copyButton(product.title)+'</div>';}
  // Purchase tracking is a temporary checklist, not evidence of actual payment.
  const budgetEditor=document.createElement('details');budgetEditor.className='shopping-budget-list';budgetEditor.innerHTML='<summary>بودجه خرید (تومان)</summary><form id="list-budget-form"><label>بودجه اختیاری<input id="list-budget-input" type="number" min="1" max="100000000000" step="1" inputmode="numeric"></label><button class="secondary" type="submit">ذخیره بودجه</button><button type="button" class="quiet" id="list-budget-clear">حذف بودجه</button><p role="status" id="list-budget-status"></p></form>';$('item-form').closest('.card').append(budgetEditor);
  function syncBudgetEditor(){const input=$('list-budget-input');if(document.activeElement!==input)input.value=shoppingBudget===null?'':String(shoppingBudget/10);}
