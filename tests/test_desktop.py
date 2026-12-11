@@ -103,6 +103,7 @@ class DesktopTests(unittest.TestCase):
             self.assertNotIn('partial', service.status(job))
             self.assertEqual(service.status(job)['result']['items'][0]['id'], 'milk')
             self.assertEqual(service.status(job)['result']['search_job_id'], job)
+            self.assertEqual(service.status(job)['result']['requested_items'], validate_items(ITEMS))
             next_job = service.start(ITEMS)['id']
             self.assertNotEqual(next_job, job)
             for _ in range(100):
