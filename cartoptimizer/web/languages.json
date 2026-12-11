@@ -4511,6 +4511,18 @@
       "ckb": "سەبەتی بەراورد چیتر دروست نییە؛ دووبارە بەراورد بکە.",
       "ku": "Selika referansê êdî derbasdar nîne; dîsa berawird bike.",
       "az-Arab": "مرجع سبد داها معتبر دئییل؛ یئنی‌دن مقایسه ائت."
+    },
+    "ارسال لیست با برنامه دیگر": {
+      "en": "Share list using another app",
+      "ckb": "ناردنی لیست بە بەرنامەیەکی تر",
+      "ku": "Lîsteyê bi sepaneke din parve bike",
+      "az-Arab": "لیستی باشقا برنامه‌له گؤندر"
+    },
+    "ارسال لیست در دسترس نیست؛ متن را کپی کنید.": {
+      "en": "Sharing is unavailable; copy the text instead.",
+      "ckb": "ناردنی لیست بەردەست نییە؛ دەقەکە کۆپی بکە.",
+      "ku": "Parvekirin tune ye; nivîsê kopî bike.",
+      "az-Arab": "لیست گؤندرمه ممکن دئییل؛ متنی کوپی ائت."
     }
   },
   "guide": {
