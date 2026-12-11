@@ -69,10 +69,10 @@ public final class MainActivity extends BackNavigationActivity {
         try{if("text/plain".equals(intent.getType())){CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);if(text!=null&&text.length()<=20000)raw=SharedShoppingList.canonical(text.toString());}}catch(RuntimeException ignored){}
         // Clear the original intent so recreation does not reprocess it.
         setIntent(new Intent(this,MainActivity.class));
+        // Even a rejected external share must not initiate retailer navigation.
+        preflightStarted=true;
         if(raw==null){toast(AppLanguage.text(this,"فهرست اشتراکی معتبر نیست."));return;}
         if(!incomingList.compareAndSet(null,raw)){toast(AppLanguage.text(this,"ابتدا لیست دریافتی قبلی را بررسی کنید."));return;}
-        // Do not open the address preflight over the received list workflow.
-        preflightStarted=true;
         toast(AppLanguage.text(this,"لیست دریافت شد؛ آن را در تبادل لیست خرید بررسی کنید."));
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);acceptSharedList(intent);}

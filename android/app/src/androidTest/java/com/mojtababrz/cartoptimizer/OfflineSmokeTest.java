@@ -91,6 +91,7 @@ public class OfflineSmokeTest {
     @Test public void receivedListRequiresReviewAndNativeSchemaRejectsPrivateFields() throws Exception {
         String raw="{\"schema\":\"sabadchin-list-1\",\"items\":[{\"name\":\"fixture\",\"quantity\":2,\"department\":\"bakery\"}]}";
         assertTrue(SharedShoppingList.canonical(raw)!=null);
+        assertTrue("Reject trailing or deeply nested content",SharedShoppingList.canonical(raw+"{}")==null&&SharedShoppingList.canonical(new String(new char[2000]).replace('\0','[')+new String(new char[2000]).replace('\0',']'))==null);
         for(String bad:new String[]{raw.replace("\"quantity\":2","\"quantity\":51"),raw.replace("\"quantity\":2","\"quantity\":1.5"),raw.replace("\"quantity\":2","\"quantity\":\"2\""),raw.replace("\"department\":\"bakery\"","\"department\":\"bakery\",\"address\":\"private\""),raw.replace("sabadchin-list-1","unknown"),"not json"})
             assertTrue("Malformed exchange must be rejected",SharedShoppingList.canonical(bad)==null);
         android.content.Intent send=RetailerFixtures.plannerIntent().setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,raw);

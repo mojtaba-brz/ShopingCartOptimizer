@@ -5,11 +5,28 @@ import org.json.JSONObject;
 /** A bounded, canonical item-only exchange format, used on both sides of Android sharing. */
 final class SharedShoppingList {
     private SharedShoppingList(){}
+    // Prevent untrusted deeply nested text from reaching the recursive JSON parser.
+    // The exchange has exactly three structural levels; quoted product text is opaque.
+    private static boolean boundedStructure(String raw){
+        int depth=0;boolean quoted=false,escaped=false;
+        for(int i=0;i<raw.length();i++){
+            char ch=raw.charAt(i);
+            if(quoted){if(escaped)escaped=false;else if(ch=='\\')escaped=true;else if(ch=='"')quoted=false;continue;}
+            if(ch=='"')quoted=true;
+            else if(ch=='{'||ch=='['){if(++depth>3)return false;}
+            else if(ch=='}'||ch==']'){if(--depth<0)return false;}
+            else if(ch=='\''||ch=='/'||ch=='#')return false;
+        }
+        return !quoted&&!escaped&&depth==0;
+    }
     static String canonical(String raw){
-            if(raw==null||raw.length()>20000)return null;
+            if(raw==null||raw.length()>20000||!boundedStructure(raw))return null;
             final String payload;
             try{
-                JSONObject input=new JSONObject(raw);
+                org.json.JSONTokener tokener=new org.json.JSONTokener(raw);
+                Object parsed=tokener.nextValue();
+                if(!(parsed instanceof JSONObject)||tokener.nextClean()!=0)return null;
+                JSONObject input=(JSONObject)parsed;
                 if(input.length()!=2||!"sabadchin-list-1".equals(input.getString("schema")))return null;
                 org.json.JSONArray items=input.getJSONArray("items"),clean=new org.json.JSONArray();
                 if(items.length()<1||items.length()>15)return null;
