@@ -301,14 +301,21 @@ function backupLists(value) {
     return {name:row.name.trim(),items:CartwiseEngine.normalize({...initialState(),items:row.items}).items};
   });
 }
-$('export').addEventListener('click', () => {
-  try{commitShoppingDraft();const value={...state,app_backup:{schema:1,lists:JSON.parse(localStorage.getItem('cartwise.lists.v1')||'[]')}};backupLists(value);if(new Blob([JSON.stringify(value,null,2)]).size>1000000)throw Error('حجم پشتیبان نباید بیش از یک مگابایت باشد.');download(value,'sabadchin-backup.json');}
-  catch(error){message(error.message,true);}
-});
+function downloadBackup(includeHistory=false){
+  commitShoppingDraft();const value={...state,app_backup:{schema:1,lists:JSON.parse(localStorage.getItem('cartwise.lists.v1')||'[]')}};backupLists(value);
+  if(includeHistory){if(!window.CartwiseHistoryBackup)throw Error('خواندن تاریخچه خرید کامل نشد.');value.app_backup.history=window.CartwiseHistoryBackup.read();}
+  if(new Blob([JSON.stringify(value,null,2)]).size>1000000)throw Error('حجم پشتیبان نباید بیش از یک مگابایت باشد.');download(value,'sabadchin-backup.json');
+}
+$('export').addEventListener('click', () => {try{downloadBackup();}catch(error){message(error.message,true);}});
 async function restoreBackup(value) {
-  const lists=backupLists(value),validated=await api('/api/validate',value);
+  const lists=backupLists(value),historyAPI=window.CartwiseHistoryBackup,hasHistory=Object.prototype.hasOwnProperty.call(value.app_backup||{},'history');
+  if(hasHistory&&!historyAPI)throw Error('خواندن تاریخچه خرید کامل نشد.');
+  const history=hasHistory?historyAPI.validate(value.app_backup.history):null,validated=await api('/api/validate',value);
   if((state.items.length||dirty.size||lists&&localStorage.getItem('cartwise.lists.v1'))&&!confirm('فایل پشتیبان جایگزین لیست فعلی شود؟'))return;
+  if(hasHistory&&!confirm('تاریخچه موجود با تاریخچه فایل جایگزین شود؟'))return;
+  const previousLists=lists!==null?localStorage.getItem('cartwise.lists.v1'):null;
   if(lists!==null)localStorage.setItem('cartwise.lists.v1',JSON.stringify(lists));
+  try{if(hasHistory)historyAPI.restore(history);}catch(error){if(lists!==null){if(previousLists===null)localStorage.removeItem('cartwise.lists.v1');else localStorage.setItem('cartwise.lists.v1',previousLists);}throw error;}
   replaceWorkspace(validated.snapshot);message('پشتیبان بازیابی شد؛ تاریخ قیمت‌ها و آدرس را پیش از خرید بررسی کنید.');
 }
 $('export-plan').addEventListener('click', () => { if (plan) download({snapshot: state, plan}, 'cartoptimizer-plan.json'); });

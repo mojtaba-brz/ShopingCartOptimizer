@@ -128,7 +128,7 @@ jobs:
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:8765/
           export CHROMIUM_PATH="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           failed=0
-          for test in browser-ui.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs; do
+          for test in browser-ui.cjs shopping-history.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs; do
             echo "::group::Browser test: $test"
             if node "android/tests/$test"; then
               echo "PASS: $test"
