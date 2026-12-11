@@ -158,7 +158,9 @@ jobs:
         if: always()
         with:
           name: browser-ui-previews
-          path: /tmp/cartwise-ui/*.png
+          path: |
+            /tmp/cartwise-ui/*.png
+            /tmp/cartwise-ui/theme-evaluation.json
   emulator-smoke:
     strategy:
       fail-fast: false
