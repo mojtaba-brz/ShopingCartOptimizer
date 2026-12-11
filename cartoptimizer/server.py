@@ -72,6 +72,7 @@ class Handler(BaseHTTPRequestHandler):
                   '/sabadchin-logo.webp': ('sabadchin-logo.webp', 'image/webp'),
                   '/favicon.ico': ('sabadchin-logo.webp', 'image/webp'),
                   '/startup.js': ('startup.js', 'text/javascript; charset=utf-8'),
+                  '/pending-ux.js': ('pending-ux.js', 'text/javascript; charset=utf-8'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),
                   '/engine.js': ('engine.js', 'text/javascript; charset=utf-8'),
                   '/mobile.js': ('mobile.js', 'text/javascript; charset=utf-8'),

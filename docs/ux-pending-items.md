@@ -1,0 +1,11 @@
+# Remaining UX work — first integrated batch
+
+UX-015: named address slots in local storage; selecting an address on desktop calls the existing coverage-validation service; Android presents the stored point in its existing native confirmation picker and verifies it before application. No GPS, account or credential handling added. Saved address coordinates remain private local data, not exported with list exchange.
+
+UX-035: store bounded draft fields and an interrupted-search marker, with explicit restoration; do not persist provisional price data or automatically relaunch searches. UX-038: editable default quantity, store department, comparison mode and grouping. UX-053: explicit schema-validated list exchange and review, preserving duplicates and assigning new local IDs; no real-time multiuser synchronization.
+
+UX-040/052: compare only complete, fee-known, price-known, unbounded modes from the same observation and exact purchased quantity by item; show estimated differences, never verified savings. Budget suggestions choose among existing modes, never change the solver. Further integration and UI validation required.
+
+UX-048: OS keyboard dictation handoff, no new mic permission and no recognition performed by the app. UX-049: optional browser-local TextDetector where supported, bounded image input, user reviews text in the existing bulk editor; Android and unsupported browsers require device OCR then paste. No image upload. Full native speech/Persian OCR needs a separately approved on-device engine and device testing.
+
+UX-047: historical PR #25 implemented account cart transfer; PR #28 deliberately removed account integration. Public search did not establish an official consumer cart-write API or current authorization for third-party automation. Do not restore account or cart mutation without retailer permission and explicit approval; keep manual purchasing. Third-party wrappers are not authorization (https://pypi.org/project/digikala-mcp/0.6.1/ describes read-only use). UX-034: retain Ancient Iran default until actual user preference evidence exists; existing browser suite measures 10 themes x light/dark, contrast, fonts, geometry and fixed navigation. UX-032: independent terminology audit and locale review required. No claim of complete acceptance before full CI and real-device validation.

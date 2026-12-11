@@ -240,6 +240,10 @@ public final class MainActivity extends BackNavigationActivity {
             try {DeliveryChoice c=new DeliveryChoice(MainActivity.this);return new JSONObject().put("location",c.location()).put("coordinates",c.coordinates()).put("shipment_type",c.mode()).put("updated_at",c.updatedAt()).toString();}catch(Exception e){return "{}";}
         }
         @JavascriptInterface public void chooseDelivery(){runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true),LIVE_DIGIKALA);});}
+        @JavascriptInterface public void chooseSavedDelivery(String label,String coordinates){
+            if(!DeliveryChoice.usableLabel(label)||!DeliveryChoice.validCoordinates(coordinates))return;
+            runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("app_picker",true).putExtra("saved_address_label",DeliveryChoice.label(label)).putExtra("saved_address_point",coordinates),LIVE_DIGIKALA);});
+        }
         @JavascriptInterface public void readCheckout() {
             runOnUiThread(()->{if(!preventRetailerConflict())launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("checkout_only",true),CHECKOUT_DIGIKALA);});
         }
