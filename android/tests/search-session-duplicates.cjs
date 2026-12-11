@@ -24,10 +24,13 @@ console.log('Duplicate list rows retain independent IDs, quantities and cached r
  checkpointSession.reset(checkpointContext,false);
  const now=Date.now(),completed={id:'a',products:[product],checkpoint_complete:true,checkpoint_started_at_ms:now-1000};
  const unfinished={id:'b',products:[product],checkpoint_complete:false,checkpoint_started_at_ms:now-1000};
- const snapshot={...delivery,source:'digikala-automatic',requested_items:[a,b],items:[completed,unfinished]};
- const candidates=(payload=snapshot,current=[a,b],invalid=new Set())=>checkpointSession.checkpointCandidates(current,delivery,[a,b],payload,invalid,now);
+ const jobId='active-job',snapshot={...delivery,source:'digikala-automatic',search_job_id:jobId,requested_items:[a,b],items:[completed,unfinished]};
+ const candidates=(payload=snapshot,current=[a,b],invalid=new Set())=>checkpointSession.checkpointCandidates(current,delivery,[a,b],payload,jobId,invalid,now);
  assert.deepEqual(candidates().map(x=>[x.id,x.time]),[['a',now-1000]]);
  assert.equal(checkpointSession.entries.size,0,'Validation must not promote candidates into cache');
+ assert.deepEqual(candidates({...snapshot,search_job_id:'previous-job'}),[]);
+ assert.deepEqual(candidates({...snapshot,search_job_id:undefined}),[]);
+ assert.deepEqual(checkpointSession.checkpointCandidates([a,b],delivery,[a,b],snapshot,undefined,new Set(),now),[]);
  for(const patch of [{checkpoint_complete:false},{checkpoint_started_at_ms:now-900000},{checkpoint_started_at_ms:now+1},{warning:'partial'},{warnings:['partial']},{error:'partial'},{products:[]}])assert.deepEqual(candidates({...snapshot,items:[{...completed,...patch},unfinished]}),[]);
  assert.deepEqual(candidates({...snapshot,coordinates:'36|52'}),[]);
  assert.deepEqual(candidates({...snapshot,requested_items:[{...a,query:'different'},b]}),[]);

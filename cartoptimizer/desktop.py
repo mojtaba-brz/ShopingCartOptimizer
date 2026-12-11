@@ -157,6 +157,10 @@ class DesktopService:
             with self.lock:
                 if self.jobs.get(key, {}).get('state') != 'running':
                     raise InterruptedError()
+                # Stamp the authoritative job identity at the service boundary.
+                for name in ('partial', 'result'):
+                    if isinstance(fields.get(name), dict):
+                        fields[name] = {**fields[name], 'search_job_id': key}
                 self.jobs[key].update(fields)
                 if fields.get('state') == 'done': self.jobs[key].pop('partial', None)
         try:

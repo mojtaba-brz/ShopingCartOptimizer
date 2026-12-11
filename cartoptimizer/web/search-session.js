@@ -50,7 +50,9 @@
   }
   // Validate checkpoint candidates without mutating the completed cache.
   // Only an exact matching active job and a fresh, explicitly complete row qualify.
-  checkpointCandidates(items,delivery,pending,result,invalidIds=new Set(),now=Date.now()){
+  checkpointCandidates(items,delivery,pending,result,expectedJobId,invalidIds=new Set(),now=Date.now()){
+   // The expected ID must come from the active job, not from the candidate itself.
+   if(typeof expectedJobId!=='string'||!expectedJobId||result?.search_job_id!==expectedJobId)return [];
    const contextOf=d=>{const xy=String(d?.coordinates||'').split('|');return JSON.stringify([d?.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d?.location||'']);};
    if(!result||result.source!=='digikala-automatic'||result.error||!delivery?.location||!['scheduled','on_demand'].includes(delivery.shipment_type)||contextOf(delivery)!==contextOf(result)||this.context!==contextOf(delivery))return [];
    if(!Array.isArray(pending)||!pending.length||!Array.isArray(result.requested_items)||!Array.isArray(result.items)||result.requested_items.length!==pending.length||result.items.length!==pending.length)return [];
