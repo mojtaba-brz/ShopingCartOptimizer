@@ -3761,6 +3761,222 @@
       "ckb": "گەڕان تەواو بوو",
       "ku": "Lêgerîn bi dawî bû",
       "az-Arab": "آختاریش باشا چاتدی"
+    },
+    "نشانی‌های ذخیره‌شده": {
+      "en": "Saved addresses",
+      "ckb": "ناونیشانە پاشەکەوتکراوەکان",
+      "ku": "Navnîşanên tomarkirî",
+      "az-Arab": "ساخلانمیش آدرس‌لر"
+    },
+    "نام نشانی": {
+      "en": "Address name",
+      "ckb": "ناوی ناونیشان",
+      "ku": "Navê navnîşanê",
+      "az-Arab": "آدرس آدی"
+    },
+    "نشانی فقط روی همین دستگاه ذخیره می‌شود و هنگام انتخاب دوباره بررسی خواهد شد.": {
+      "en": "The address stays on this device and is revalidated when selected.",
+      "ckb": "ناونیشان تەنها لەم ئامێرەدا پاشەکەوت دەکرێت و لە کاتی هەڵبژاردن دووبارە دەپشکنرێتەوە.",
+      "ku": "Navnîşan tenê li ser vê amûrê tê tomarkirin û dema hilbijartinê ji nû ve tê kontrolkirin.",
+      "az-Arab": "آدرس یالنیز بو دستگاهدا ساخلانیر و سئچیلنده یئنی‌دن یوخلانیر."
+    },
+    "انتخاب نشانی ذخیره‌شده در این نسخه در دسترس نیست.": {
+      "en": "Saved address selection is unavailable in this version.",
+      "ckb": "هەڵبژاردنی ناونیشانی پاشەکەوتکراو لەم وەشانەدا بەردەست نییە.",
+      "ku": "Hilbijartina navnîşana tomarkirî di vê guhertoyê de tune ye.",
+      "az-Arab": "بو نسخه‌ده ساخلانمیش آدرس سئچیمی یوخدور."
+    },
+    "نشانی برای بررسی دوباره ارسال شد.": {
+      "en": "Address submitted for revalidation.",
+      "ckb": "ناونیشان بۆ پشکنینەوە نێردرا.",
+      "ku": "Navnîşan ji bo kontrola nû hat şandin.",
+      "az-Arab": "آدرس یئنی یوخلامایا گؤندریلدی."
+    },
+    "ذخیره نشانی فعلی": {
+      "en": "Save current address",
+      "ckb": "ناونیشانی ئێستا پاشەکەوت بکە",
+      "ku": "Navnîşana niha tomar bike",
+      "az-Arab": "ایندیکی آدرسی ساخلا"
+    },
+    "نشانی با همین نام جایگزین شود؟": {
+      "en": "Replace the address with this name?",
+      "ckb": "ناونیشانی بە هەمان ناو بگۆڕدرێت؟",
+      "ku": "Navnîşana bi heman navî were guherandin?",
+      "az-Arab": "بو آدلا آدرس عوض اولسون؟"
+    },
+    "ترجیحات خرید": {
+      "en": "Shopping preferences",
+      "ckb": "پەسەندەکانی کڕین",
+      "ku": "Vebijarkên kirînê",
+      "az-Arab": "آلیش ترجیح‌لری"
+    },
+    "نوع فروشگاه پیش‌فرض": {
+      "en": "Default store type",
+      "ckb": "جۆری فرۆشگای بنەڕەتی",
+      "ku": "Cureya firoşgeha standard",
+      "az-Arab": "پیش‌فرض مازاغا نوعو"
+    },
+    "تعداد پیش‌فرض": {
+      "en": "Default quantity",
+      "ckb": "ژمارەی بنەڕەتی",
+      "ku": "Hejmara standard",
+      "az-Arab": "پیش‌فرض سای"
+    },
+    "حالت مقایسه پیش‌فرض": {
+      "en": "Default comparison mode",
+      "ckb": "دۆخی بنەڕەتی بەراورد",
+      "ku": "Moda berawirda standard",
+      "az-Arab": "پیش‌فرض مقایسه حالتی"
+    },
+    "بازیابی ورودی خرید": {
+      "en": "Recover shopping draft",
+      "ckb": "گەڕاندنەوەی ڕەشنووسی کڕین",
+      "ku": "Vegera pêşnivîsa kirînê",
+      "az-Arab": "آلیش یازیسینی قایتار"
+    },
+    "جست‌وجوی قبلی ممکن است کامل نشده باشد؛ برای نتیجه تازه دوباره جست‌وجو کنید.": {
+      "en": "The previous search may be incomplete; search again for fresh results.",
+      "ckb": "گەڕانی پێشوو لەوانەیە تەواو نەبووبێت؛ بۆ ئەنجامی نوێ دووبارە بگەڕێ.",
+      "ku": "Dibe ku lêgerîna berê temam nebûbe; ji bo encamên nû dîsa bigere.",
+      "az-Arab": "اولکی آختاریش تام اولمایا بیلر؛ یئنی نتیجه اوچون یئنی‌دن آختار."
+    },
+    "ورودی ذخیره‌نشده از اجرای قبلی موجود است.": {
+      "en": "An unsaved draft from the previous session is available.",
+      "ckb": "ڕەشنووسی پاشەکەوتنەکراو لە دانیشتنی پێشوو هەیە.",
+      "ku": "Pêşnivîseke tomarnakirî ji rûniştina berê heye.",
+      "az-Arab": "اولکی اوتورومدان ساخلانمامیش یازی وار."
+    },
+    "بازیابی ورودی": {
+      "en": "Restore draft",
+      "ckb": "ڕەشنووس بگەڕێنەوە",
+      "ku": "Pêşnivîsê vegerîne",
+      "az-Arab": "یازینی قایتار"
+    },
+    "صرف‌نظر": {
+      "en": "Discard",
+      "ckb": "وازبهێنە",
+      "ku": "Dev jê berde",
+      "az-Arab": "واز گئچ"
+    },
+    "تبادل لیست خرید": {
+      "en": "Exchange shopping list",
+      "ckb": "ئاڵوگۆڕی لیستی کڕین",
+      "ku": "Danûstandina lîsteya kirînê",
+      "az-Arab": "آلیش لیستی ده‌ییشیمی"
+    },
+    "فقط نام، تعداد و نوع کالا منتقل می‌شود. همگام‌سازی خودکار وجود ندارد.": {
+      "en": "Only item names, quantities and categories are exchanged. No automatic synchronisation.",
+      "ckb": "تەنها ناو، ژمارە و جۆری کاڵا دەگوازرێتەوە؛ هاوکاتکردنی خۆکار نییە.",
+      "ku": "Tenê nav, hejmar û cureya berhemê têne veguhastin. Hevdemkirina otomatîk tune ye.",
+      "az-Arab": "یالنیز مال آدی، سایی و نوعو کئچیریلیر. اوتوماتیک سینخرونلاشما یوخدور."
+    },
+    "متن لیست اشتراکی": {
+      "en": "Shared list text",
+      "ckb": "دەقی لیستی هاوبەش",
+      "ku": "Nivîsa lîsteya parvekirî",
+      "az-Arab": "پایلاشیلان لیست متنی"
+    },
+    "فهرست اشتراکی معتبر نیست.": {
+      "en": "Invalid shared list.",
+      "ckb": "لیستی هاوبەش دروست نییە.",
+      "ku": "Lîsteya parvekirî ne derbasdar e.",
+      "az-Arab": "پایلاشیلان لیست معتبر دئییل."
+    },
+    "لیست را پیش از افزودن بررسی کنید.": {
+      "en": "Review the list before adding it.",
+      "ckb": "پێش زیادکردن لیستەکە بپشکنە.",
+      "ku": "Berî zêdekirinê lîsteyê kontrol bike.",
+      "az-Arab": "آرتیرماقدان اؤنجه لیستی یوخلا."
+    },
+    "بررسی لیست دریافتی": {
+      "en": "Review received list",
+      "ckb": "پشکنینی لیستی وەرگیراو",
+      "ku": "Kontrola lîsteya wergirtî",
+      "az-Arab": "آلینان لیستی یوخلا"
+    },
+    "افزودن لیست دریافتی": {
+      "en": "Add received list",
+      "ckb": "زیادکردنی لیستی وەرگیراو",
+      "ku": "Lîsteya wergirtî zêde bike",
+      "az-Arab": "آلینان لیستی آرتیر"
+    },
+    "ابتدا لیست دریافتی را بررسی کنید.": {
+      "en": "Review the received list first.",
+      "ckb": "سەرەتا لیستی وەرگیراو بپشکنە.",
+      "ku": "Pêşî lîsteya wergirtî kontrol bike.",
+      "az-Arab": "اؤنجه آلینان لیستی یوخلا."
+    },
+    "ورود صوتی با صفحه‌کلید": {
+      "en": "Keyboard voice input",
+      "ckb": "نووسینی دەنگی بە تەختەکلیل",
+      "ku": "Ketina dengî bi klavyeyê",
+      "az-Arab": "کیبوردلا سسلی گیریش"
+    },
+    "اگر صفحه‌کلید شما ورودی صوتی دارد، میکروفون آن را بزنید و متن را پیش از افزودن بررسی کنید.": {
+      "en": "If your keyboard supports voice input, tap its microphone and review the text before adding.",
+      "ckb": "ئەگەر تەختەکلیلەکەت نووسینی دەنگی هەیە، میکرۆفۆنەکەی دابگرە و دەقەکە بپشکنە.",
+      "ku": "Heke klavyeya te ketina dengî heye, mîkrofona wê bitikîne û nivîsê kontrol bike.",
+      "az-Arab": "کیبوردون سسلی گیریشی وارسا میکروفونونا باس و متنی یوخلا."
+    },
+    "خواندن متن تصویر": {
+      "en": "Read image text",
+      "ckb": "خوێندنەوەی دەقی وێنە",
+      "ku": "Xwendina nivîsa wêneyê",
+      "az-Arab": "شکیل متنینی اوخو"
+    },
+    "تشخیص متن محلی در این دستگاه در دسترس نیست؛ متن را با ابزار دستگاه استخراج و در افزودن چند کالا بچسبانید.": {
+      "en": "Local text recognition is unavailable. Extract text using your device and paste it into bulk entry.",
+      "ckb": "ناسینەوەی دەقی ناوخۆیی بەردەست نییە؛ دەق بە ئامێرەکەت دەربهێنە و لە زیادکردنی چەند کاڵا بیلکێنە.",
+      "ku": "Naskirina nivîsa herêmî tune ye; nivîsê bi amûra xwe derxe û li ketina komî bizeliqîne.",
+      "az-Arab": "محلی متن تانینما یوخدور؛ دستگاهلا متنی چیخارت و چوخلو گیریشه یاپیشدیر."
+    },
+    "تصویر معتبر انتخاب کنید.": {
+      "en": "Select a valid image.",
+      "ckb": "وێنەیەکی دروست هەڵبژێرە.",
+      "ku": "Wêneyeke derbasdar hilbijêre.",
+      "az-Arab": "معتبر شکیل سئچ."
+    },
+    "متن فعلی جایگزین شود؟": {
+      "en": "Replace the current text?",
+      "ckb": "دەقی ئێستا بگۆڕدرێت؟",
+      "ku": "Nivîsa niha were guherandin?",
+      "az-Arab": "ایندیکی متن عوض اولسون؟"
+    },
+    "مقایسه سبد مرجع و بودجه": {
+      "en": "Reference basket and budget comparison",
+      "ckb": "بەراوردی سەبەت و بودجە",
+      "ku": "Berawirda selika referansê û budceyê",
+      "az-Arab": "مرجع سبد و بودجه مقایسه‌سی"
+    },
+    "مقایسه برآوردها برای مقدار خرید یکسان، با هزینه‌های خوانده‌شده؛ صرفه‌جویی واقعی تأیید نشده است.": {
+      "en": "Estimated comparison for equal quantities with observed fees; actual savings are not verified.",
+      "ckb": "بەراوردی خەمڵاندن بۆ بڕی یەکسان و تێچووی خوێندراو؛ پاشەکەوتی ڕاستەقینە پشتڕاست نەکراوەتەوە.",
+      "ku": "Berawirda texmînî ji bo mîqdarên wekhev û lêçûnên dîtî; teserûfa rastîn ne piştrastkirî ye.",
+      "az-Arab": "برابر مقدار و مشاهده اولونموش خرجله تخمینی مقایسه؛ واقعی صرفه‌جویی تصدیقلنمیش دئییل."
+    },
+    "اختلاف سبد مرجع با سبد فعلی:": {
+      "en": "Reference minus current basket:",
+      "ckb": "جیاوازی سەبەتی بەراورد و ئێستا:",
+      "ku": "Selika referansê kêmî selika niha:",
+      "az-Arab": "مرجع سبد منهای ایندیکی سبد:"
+    },
+    "سبد مرجع قابل مقایسه در دسترس نیست.": {
+      "en": "No comparable reference basket is available.",
+      "ckb": "سەبەتی بەراوردپذیر بەردەست نییە.",
+      "ku": "Selika referansê ya berawirdbar tune ye.",
+      "az-Arab": "مقایسه اولونا بیلن مرجع سبد یوخدور."
+    },
+    "گزینه‌های در محدوده بودجه": {
+      "en": "Options within budget",
+      "ckb": "هەڵبژاردەکان لە سنووری بودجەدا",
+      "ku": "Vebijarkên di nav budceyê de",
+      "az-Arab": "بودجه داخیلین‌ده سئچه‌نه‌کلر"
+    },
+    "گزینه ارزان‌تر و قابل مقایسه در محدوده بودجه پیدا نشد.": {
+      "en": "No cheaper comparable option was found within budget.",
+      "ckb": "هەڵبژاردەی هەرزانتر و بەراوردپذیر لە بودجەدا نەدۆزرایەوە.",
+      "ku": "Vebijarkeke erzantir û berawirdbar di budceyê de nehat dîtin.",
+      "az-Arab": "بودجه‌ده داها اوجوز و مقایسه اولونا بیلن سئچه‌نه‌ک تاپیلمادی."
     }
   },
   "guide": {
