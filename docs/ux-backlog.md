@@ -33,7 +33,7 @@ Scope: 48 approved items. UX-014 expressly excluded. No changes to optimization 
 | UX-029 | Adequate touch targets | Merged #58; 44px shopping targets and browser checks; device audit pending. |
 | UX-030 | TalkBack support | Partial: merged #58; accessible labels/focus; physical TalkBack acceptance outstanding. |
 | UX-031 | Small screens and large fonts | Merged #58; 320px and enlarged-text checks; device acceptance pending. |
-| UX-032 | Consistent terminology | Partial: merged #59; canonical phrase lookup; independent terminology/translation audit outstanding. |
+| UX-032 | Consistent terminology | Partial: merged #59; canonical phrase lookup; follow-up resolves nine untranslated diagnostics and three inconsistent aliases in browser and native lookup. Independent language review still outstanding. |
 | UX-033 | Responsiveness | Merged #58; 15-item render samples 1.6–2.4ms in CI browser, not device latency. |
 | UX-039 | Optional categorisation | Merged #52; optional grouping. |
 | UX-040 | Savings with valid reference basket | Merged #59; equal-quantity reference estimates with known costs; follow-up records an explicit named baseline. Actual savings not verified. |
