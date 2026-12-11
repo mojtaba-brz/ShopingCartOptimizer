@@ -214,6 +214,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'-dark.png'});
  }
  // The default theme and a shared shopping-focused icon system.
+ const themeEvaluation=[];
  await page.evaluate(()=>CartwiseI18n.ready);
  await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseFont.setFont('auto');});
  assert.equal(await page.locator('[name=theme]').first().inputValue(),'ancient-iran');
@@ -277,8 +278,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
 
   assert.equal(await page.locator('.brand-icon').evaluate(e=>getComputedStyle(e).backgroundImage),'none');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await page.screenshot({path:'/tmp/cartwise-ui/shopping-'+theme+'-'+(dark?'dark':'light')+'.png'});
+  const screenshot='shopping-'+theme+'-'+(dark?'dark':'light')+'.png';
+  themeEvaluation.push({theme,scheme:dark?'dark':'light',viewport:page.viewportSize(),font:actualFonts.body,minimumPaletteContrast:Math.min(...contrast.map(p=>p.ratio)),palettePairs:contrast,layoutPassed:true,screenshot});
+  await page.screenshot({path:'/tmp/cartwise-ui/'+screenshot});
  }
+ assert.equal(themeEvaluation.length,20);fs.writeFileSync('/tmp/cartwise-ui/theme-evaluation.json',JSON.stringify({schema:1,scope:'Automated palette, font and layout checks; not user preference or physical-device evidence',currentDefault:'ancient-iran',cases:themeEvaluation},null,2)+'\n');
  await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseAppearance.setNightMode(true);});
 
  for(const width of [412,1200]){
