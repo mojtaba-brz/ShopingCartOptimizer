@@ -400,15 +400,18 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const products=[offer('شیر کم چرب ۱ لیتر',700000,'سروش'),offer('شیر کم چرب ۱٫۵ لیتر',1200000,'بهار',{promo_price:900000,amazing:true}),offer('شیر کم چرب ۱٫۵ لیتر',990000,'باغ'),...Array.from({length:65},(_,i)=>offer('شیر کم چرب ۱ لیتر',1000000+i*10000,'فروشگاه '+i))];
  // A live snapshot is visible while the job remains running; no provisional catalogue cache.
  const partial={source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[],captured_at:new Date().toISOString(),items:[{id:'milk',products:[products[0]]},{id:'rice',products:[]}]};
- await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:22,partial:{...data,revision:1,requested_items:window.__autoSearchCalls.at(-1)}}),partial);
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:22,search_job_id:'fixture-job-a',partial:{...data,search_job_id:'fixture-job-a',revision:1,requested_items:window.__autoSearchCalls.at(-1)}}),partial);
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
  assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
  await page.locator('[data-change-item="milk"]').click();
  await page.locator('#choice-query').fill('سروش');
- await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:29,partial:{...data,revision:2,requested_items:window.__autoSearchCalls.at(-1)}}),{...partial,items:[{id:'milk',products:[products[0],offer('شیر کم چرب ۱ لیتر',600000,'سروش دوم')]},{id:'rice',products:[]}]});
+ await page.evaluate(data=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:29,search_job_id:'fixture-job-a',partial:{...data,search_job_id:'fixture-job-a',revision:2,requested_items:window.__autoSearchCalls.at(-1)}}),{...partial,items:[{id:'milk',products:[products[0],offer('شیر کم چرب ۱ لیتر',600000,'سروش دوم')]},{id:'rice',products:[]}]});
  await page.waitForFunction(()=>document.querySelectorAll('#choice-list .offer-option').length===2);
  assert.equal(await page.locator('#choice-query').inputValue(),'سروش');
  await page.locator('[data-close-choice]').click();
+ // A late event from a different job must not finish or replace the active job.
+ await page.evaluate(data=>{window.dispatchEvent(new CustomEvent('cartwise:auto-preview',{detail:{...data,search_job_id:'stale-job',revision:99,requested_items:window.__autoSearchCalls.at(-1)}}));window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{error:'Stale error',search_job_id:'stale-job'}}));},partial);
+ assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
  // Stopping a live search retains reviewable data, but not a completed cache.
  await page.evaluate(()=>window.dispatchEvent(new Event('cartwise:auto-cancelled')));
  await page.waitForFunction(()=>!busy&&document.querySelector('.basket-summary')?.textContent.includes('جستجو متوقف شد')&&document.querySelectorAll('.product-result').length===1);
@@ -421,6 +424,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.locator('[data-quantity-item="milk"][data-delta="1"]').click();
  await page.waitForFunction(()=>document.querySelector('.basket-summary')?.textContent.includes('جستجو متوقف شد'));
  assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.search-results.v1')===null),true);
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{search_job_id:'fixture-job-a',error:'Late cancelled result'}})));
+ assert.equal(await page.locator('#search-recovery').count(),0);
  // A new explicit full-list search clears the interrupted preview and accepts only its final response.
  await page.click('#optimize');
  await page.waitForFunction(()=>busy&&document.querySelectorAll('.product-result').length===0);
