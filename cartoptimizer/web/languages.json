@@ -3762,6 +3762,114 @@
       "ku": "Lêgerîn bi dawî bû",
       "az-Arab": "آختاریش باشا چاتدی"
     },
+    "گزینه‌های موقت پیدا شد": {
+      "en": "Provisional options found",
+      "ckb": "هەڵبژاردەی کاتی دۆزرایەوە",
+      "ku": "Vebijarkên demkî hatin dîtin",
+      "az-Arab": "موقت سئچیملر تاپیلدی"
+    },
+    "گزینه‌هایی پیدا شد": {
+      "en": "Options found",
+      "ckb": "هەڵبژاردە دۆزرایەوە",
+      "ku": "Vebijark hatin dîtin",
+      "az-Arab": "سئچیملر تاپیلدی"
+    },
+    "در حال بررسی": {
+      "en": "Checking",
+      "ckb": "لە پشکنیندایە",
+      "ku": "Tê kontrolkirin",
+      "az-Arab": "یوخلانیر"
+    },
+    "گزینه‌ای پیدا نشد": {
+      "en": "No options found",
+      "ckb": "هەڵبژاردە نەدۆزرایەوە",
+      "ku": "Vebijark nehatin dîtin",
+      "az-Arab": "سئچیم تاپیلمادی"
+    },
+    "هنوز بررسی نشده": {
+      "en": "Not yet checked",
+      "ckb": "هێشتا نەپشکنراوە",
+      "ku": "Hê nehatiye kontrolkirin",
+      "az-Arab": "هله یوخلانماییب"
+    },
+    "پیگیری خرید پیشنهادی": {
+      "en": "Track proposed purchases",
+      "ckb": "بەدواداچوونی کڕینی پێشنیارکراو",
+      "ku": "Şopandina kirîna pêşniyarkirî",
+      "az-Arab": "پیشنهادی آلیشین ایزلنمه‌سی"
+    },
+    "پس از خرید در فروشگاه، هر ردیف را خودتان علامت بزنید. این علامت به معنی تأیید پرداخت نیست.": {
+      "en": "Mark each line yourself after purchasing in the store. A check mark is not payment verification.",
+      "ckb": "دوای کڕین لە فرۆشگا هەر ڕیزێک نیشانە بکە. ئەمە پشتڕاستکردنەوەی پارەدان نییە.",
+      "ku": "Piştî kirînê li dikanê her rêzê nîşan bike. Ev piştrastkirina dayînê nîne.",
+      "az-Arab": "ماغازادا آلدیقدان سونرا هر سطیری ایشاره‌له‌یین. بو اؤدنیشین تصدیقی دئییل."
+    },
+    "موجودی، قیمت نهایی و نشانی را پیش از پرداخت در فروشگاه بررسی کنید.": {
+      "en": "Check stock, final price and address in the retailer before paying.",
+      "ckb": "پێش پارەدان لە فرۆشگا مەوجودی و نرخی کۆتایی و ناونیشان بپشکنە.",
+      "ku": "Berî dayînê stok, bihayê dawî û navnîşan li dikanê kontrol bike.",
+      "az-Arab": "اؤدنیشدن اؤنجه موجودی، سون قیمت و آدرسی ماغازادا یوخلایین."
+    },
+    "بودجه خرید (تومان)": {
+      "en": "Shopping budget (toman)",
+      "ckb": "بودجەی کڕین (تمەن)",
+      "ku": "Budçeya kirînê (toman)",
+      "az-Arab": "آلیش بودجه‌سی (تومن)"
+    },
+    "بودجه اختیاری": {
+      "en": "Optional budget",
+      "ckb": "بودجەی ئیختیاری",
+      "ku": "Budçeya vebijarkî",
+      "az-Arab": "اختیاری بودجه"
+    },
+    "ذخیره بودجه": {
+      "en": "Save budget",
+      "ckb": "پاشەکەوتکردنی بودجە",
+      "ku": "Budçeyê tomar bike",
+      "az-Arab": "بودجه‌نی ساخلا"
+    },
+    "حذف بودجه": {
+      "en": "Clear budget",
+      "ckb": "سڕینەوەی بودجە",
+      "ku": "Budçeyê jê bibe",
+      "az-Arab": "بودجه‌نی سیل"
+    },
+    "بودجه فقط برای مقایسه مبلغ است و انتخاب کالاها را تغییر نمی‌دهد.": {
+      "en": "The budget is only for comparing amounts; it does not change product selection.",
+      "ckb": "بودجە تەنها بۆ بەراوردی بڕەکانە؛ هەڵبژاردنی کاڵا ناگۆڕێت.",
+      "ku": "Budçe tenê ji bo berawirdkirina mîqdaran e; hilbijartina berheman naguherîne.",
+      "az-Arab": "بودجه یالنیز مبلغ مقایسه‌سی اوچوندور؛ مال سئچیمینی دَییشدیرمیر."
+    },
+    "مقایسه قطعی با بودجه ممکن نیست.": {
+      "en": "A definite budget comparison is not possible.",
+      "ckb": "بەراوردی دڵنیا لەگەڵ بودجە ناممکینە.",
+      "ku": "Berawirdkirina teqez bi budçeyê re ne mumkin e.",
+      "az-Arab": "بودجه‌له قطعی مقایسه ممکن دئییل."
+    },
+    "برآورد در محدوده بودجه است.": {
+      "en": "The estimate is within budget.",
+      "ckb": "مەزەندەکە لە چوارچێوەی بودجەدایە.",
+      "ku": "Texmîn di nav budçeyê de ye.",
+      "az-Arab": "تخمین بودجه حدینده‌دیر."
+    },
+    "برآورد از بودجه بیشتر است.": {
+      "en": "The estimate exceeds the budget.",
+      "ckb": "مەزەندەکە لە بودجە زیاترە.",
+      "ku": "Texmîn ji budçeyê zêdetir e.",
+      "az-Arab": "تخمین بودجه‌دن چوخدور."
+    },
+    "باز کردن صفحه کالا": {
+      "en": "Open product page",
+      "ckb": "کردنەوەی پەڕەی کاڵا",
+      "ku": "Rûpela berhemê veke",
+      "az-Arab": "مال صفحه‌سینی آچ"
+    },
+    "باز کردن فروشگاه": {
+      "en": "Open store",
+      "ckb": "کردنەوەی فرۆشگا",
+      "ku": "Firoşgehê veke",
+      "az-Arab": "مازاغانی آچ"
+    },
     "تاریخچه خرید": {
       "en": "Shopping history",
       "ckb": "مێژووی کڕین",
