@@ -35,6 +35,7 @@ public final class MainActivity extends BackNavigationActivity {
     private WebView webView;
     private FrameLayout plannerFrame;
     private String pendingExport,queuedAutoItems,queuedFeeCache;
+    private final java.util.concurrent.atomic.AtomicReference<String> incomingList=new java.util.concurrent.atomic.AtomicReference<>();
     private boolean deliveringPendingSearchResult,inlineProgressSeen;
     private JSONObject lastInlinePreview;
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -56,8 +57,25 @@ public final class MainActivity extends BackNavigationActivity {
                     android.util.Log.w("MainActivity", "Could not remove obsolete model: " + name);
             }
         });
+        acceptSharedList(getIntent());
         createPlanner();
     }
+
+    // Receiving is intentionally separate from import. Do not retain external
+    // intent extras, grant flags or URIs, and never launch a retailer operation.
+    private void acceptSharedList(Intent intent){
+        if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
+        String raw=null;
+        try{if("text/plain".equals(intent.getType())){CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);if(text!=null&&text.length()<=20000)raw=SharedShoppingList.canonical(text.toString());}}catch(RuntimeException ignored){}
+        // Clear the original intent so recreation does not reprocess it.
+        setIntent(new Intent(this,MainActivity.class));
+        if(raw==null){toast(AppLanguage.text(this,"فهرست اشتراکی معتبر نیست."));return;}
+        if(!incomingList.compareAndSet(null,raw)){toast(AppLanguage.text(this,"ابتدا لیست دریافتی قبلی را بررسی کنید."));return;}
+        // Do not open the address preflight over the received list workflow.
+        preflightStarted=true;
+        toast(AppLanguage.text(this,"لیست دریافت شد؛ آن را در تبادل لیست خرید بررسی کنید."));
+    }
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);acceptSharedList(intent);}
 
     // The packaged UI echoes its saved settings during every WebView startup.
     // Avoid reapplying the Activity theme and layout for unchanged settings.
@@ -212,24 +230,9 @@ public final class MainActivity extends BackNavigationActivity {
         }
         // User-triggered OS share sheet; never send a workspace, history or address object.
         @JavascriptInterface public boolean shareShoppingList(String raw){
-            if(raw==null||raw.length()>20000||isFinishing()||isDestroyed())return false;
-            final String payload;
-            try{
-                JSONObject input=new JSONObject(raw);
-                if(input.length()!=2||!"sabadchin-list-1".equals(input.getString("schema")))return false;
-                org.json.JSONArray items=input.getJSONArray("items"),clean=new org.json.JSONArray();
-                if(items.length()<1||items.length()>15)return false;
-                for(int i=0;i<items.length();i++){
-                    JSONObject item=items.getJSONObject(i);
-                    if(item.length()!=3)return false;
-                    Object name=item.get("name"),quantity=item.get("quantity"),department=item.get("department");
-                    if(!(name instanceof String)||((String)name).trim().isEmpty()||((String)name).length()>300||!(quantity instanceof Number)||!(department instanceof String))return false;
-                    double n=((Number)quantity).doubleValue();
-                    if(!Double.isFinite(n)||n!=Math.rint(n)||n<1||n>50||!((String)department).matches("supermarket|pastry|produce|meat_shop|bakery|pet_shop|all_mart"))return false;
-                    clean.put(new JSONObject().put("name",name).put("quantity",(int)n).put("department",department));
-                }
-                payload=new JSONObject().put("schema","sabadchin-list-1").put("items",clean).toString();
-            }catch(Exception e){return false;}
+            if(isFinishing()||isDestroyed())return false;
+            final String payload=SharedShoppingList.canonical(raw);
+            if(payload==null)return false;
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed()||!resumed)return;
                 Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload);
@@ -238,6 +241,7 @@ public final class MainActivity extends BackNavigationActivity {
             });
             return true;
         }
+        @JavascriptInterface public String takeIncomingShoppingList(){String raw=incomingList.getAndSet(null);return raw==null?"":raw;}
         @JavascriptInterface public String updateSource() {
             String source=installerPackage();
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";

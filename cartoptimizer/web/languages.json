@@ -4523,6 +4523,24 @@
       "ckb": "ناردنی لیست بەردەست نییە؛ دەقەکە کۆپی بکە.",
       "ku": "Parvekirin tune ye; nivîsê kopî bike.",
       "az-Arab": "لیست گؤندرمه ممکن دئییل؛ متنی کوپی ائت."
+    },
+    "ابتدا لیست دریافتی قبلی را بررسی کنید.": {
+      "en": "Review the previous received list first.",
+      "ckb": "سەرەتا لیستی وەرگیراوی پێشوو بپشکنە.",
+      "ku": "Pêşî lîsteya berê ya wergirtî kontrol bike.",
+      "az-Arab": "اؤلجه قبلی آلینان لیستی یوخلا."
+    },
+    "لیست دریافت شد؛ آن را در تبادل لیست خرید بررسی کنید.": {
+      "en": "List received; review it in Exchange shopping list.",
+      "ckb": "لیست وەرگیرا؛ لە ئاڵوگۆڕی لیستی کڕیندا بیپشکنە.",
+      "ku": "Lîste hat wergirtin; di danûstandina lîsteya kirînê de wê kontrol bike.",
+      "az-Arab": "لیست آلینْدی؛ آلیش لیستی ده‌ییشیمین‌ده اونو یوخلا."
+    },
+    "لیست دریافت شد؛ آن را پیش از افزودن بررسی کنید.": {
+      "en": "List received; review it before adding.",
+      "ckb": "لیست وەرگیرا؛ پێش زیادکردن بیپشکنە.",
+      "ku": "Lîste hat wergirtin; berî zêdekirinê wê kontrol bike.",
+      "az-Arab": "لیست آلینْدی؛ آرتیرماقدان اؤنجه اونو یوخلا."
     }
   },
   "guide": {

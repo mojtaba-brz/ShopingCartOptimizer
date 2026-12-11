@@ -51,7 +51,7 @@ Scope: 48 approved items. UX-014 expressly excluded. No changes to optimization 
 | UX-050 | Actual versus estimated spending/savings history | Merged #54; monthly entered spending and estimate comparison; follow-up records and aggregates explicitly selected comparable reference estimates. Actual savings not verified. |
 | UX-051 | Budget | Merged #51, #59; pre/post-search budget and display-only updates. |
 | UX-052 | Optional budget alternatives without changing modes | Merged #59; cheaper comparable existing-mode options. |
-| UX-053 | Collaborative lists | Partial: merged #59; explicit validated list exchange; follow-up adds user-triggered native/browser sharing. No live collaborative synchronization. |
+| UX-053 | Collaborative lists | Partial: merged #59; explicit validated list exchange; merged #65 user-triggered native/browser sharing; receiving follow-up adds validated Android text sharing with explicit review. No live collaborative synchronization. |
 
 Related merged bug fix: [#43](https://github.com/mojtaba-brz/ShopingCartOptimizer/pull/43) foreground cancellation and back navigation; not an additional UX task. Physical-device, live-retailer and independent locale review remain outstanding. Reconcile this record against actual main, PR heads and CI each run. Do not equate prerequisite changes with completion of whole UX items.
 

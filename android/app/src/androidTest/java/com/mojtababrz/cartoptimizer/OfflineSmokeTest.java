@@ -88,6 +88,23 @@ public class OfflineSmokeTest {
         }
     }
 
+    @Test public void receivedListRequiresReviewAndNativeSchemaRejectsPrivateFields() throws Exception {
+        String raw="{\"schema\":\"sabadchin-list-1\",\"items\":[{\"name\":\"fixture\",\"quantity\":2,\"department\":\"bakery\"}]}";
+        assertTrue(SharedShoppingList.canonical(raw)!=null);
+        for(String bad:new String[]{raw.replace("\"quantity\":2","\"quantity\":51"),raw.replace("\"quantity\":2","\"quantity\":1.5"),raw.replace("\"quantity\":2","\"quantity\":\"2\""),raw.replace("\"department\":\"bakery\"","\"department\":\"bakery\",\"address\":\"private\""),raw.replace("sabadchin-list-1","unknown"),"not json"})
+            assertTrue("Malformed exchange must be rejected",SharedShoppingList.canonical(bad)==null);
+        android.content.Intent send=RetailerFixtures.plannerIntent().setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,raw);
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(send)){
+            waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
+            eval(scenario,"state=initialState();dirty.clear();save();showTab('list');document.getElementById('open-collaborative-list').click();true");
+            waitFor(scenario,"document.getElementById('collaborative-list').open");
+            assertTrue(eval(scenario,"state.items.length===0 && JSON.parse(document.getElementById('collaborative-list-text').value).items[0].name==='fixture' && document.querySelectorAll('#collaborative-list button')[2].disabled").equals("true"));
+            eval(scenario,"document.querySelectorAll('#collaborative-list button')[1].click();document.querySelectorAll('#collaborative-list button')[2].click();true");
+            waitFor(scenario,"state.items.length===1 && state.items[0].name==='fixture' && state.items[0].quantity===2 && state.items[0].department==='bakery'");
+            assertTrue(eval(scenario,"CartwiseAndroid.takeIncomingShoppingList()===''").equals("true"));
+        }
+    }
+
     @Test public void demoWorksOfflineAndWorkspaceSurvivesRecreation() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario, "Boolean(window.CartwiseEngine && document.getElementById('demo'))");
