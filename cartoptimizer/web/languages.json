@@ -4679,6 +4679,42 @@
       "ckb": "کرێی پارەدان بە چوار قست",
       "ku": "Heqê dayînê bi çar qistan",
       "az-Arab": "دؤرد قسط اؤده‌مه کارمزدی"
+    },
+    "خواندن هزینه‌ها": {
+      "en": "Read charges",
+      "ckb": "خوێندنەوەی تێچووەکان",
+      "ku": "Xwendina mesrefan",
+      "az-Arab": "خرجلری اوخو"
+    },
+    "خواندن هزینه‌های مرحله پرداخت": {
+      "en": "Read checkout charges",
+      "ckb": "خوێندنەوەی تێچووی پارەدان",
+      "ku": "Xwendina mesrefên dayînê",
+      "az-Arab": "اؤده‌مه خرجلرینی اوخو"
+    },
+    "سبد یک فروشگاه را باز کنید و تا انتخاب روش پرداخت ادامه دهید. سایر هزینه‌ها و مشاهده اقلام را باز کنید؛ سپس «خواندن هزینه‌ها» را بزنید. سبدچین خریدی ثبت نمی‌کند.": {
+      "en": "Open one store’s basket and continue to payment method selection. Expand Other charges and View items, then tap Read charges. SabadChin does not place an order.",
+      "ckb": "سەبەتەی یەک فرۆشگا بکەرەوە و بڕۆ تا هەڵبژاردنی شێوازی پارەدان. تێچووەکانی تر و بینینی کاڵاکان بکەرەوە؛ پاشان خوێندنەوەی تێچووەکان دابگرە. سەبەتچین داواکاری تۆمار ناکات.",
+      "ku": "Sepeta yek firoşgehê veke û heta hilbijartina awayê dayîna pere here. Mesrefên din û dîtina tiştan veke; paşê Xwendina mesrefan bitikîne. SabadChin siparîşê nade.",
+      "az-Arab": "بیر ماقازانین سبدینی آچین و اؤده‌مه اوصولو سئچیمینه قدر گئدین. باشقا خرجلری و ماللاری گؤرمه‌یی آچین، سونرا خرجلری اوخو دویمه‌سینه باسین. سبدچین سفارش ثبت ائتمیر."
+    },
+    "ابتدا جزئیات پرداخت را باز کنید.": {
+      "en": "Open payment details first.",
+      "ckb": "سەرەتا وردەکاری پارەدان بکەرەوە.",
+      "ku": "Pêşî hûrguliyên dayînê veke.",
+      "az-Arab": "اولجه اؤده‌مه جزئیاتینی آچین."
+    },
+    "هزینه ثابت فروشگاه ثبت شد.": {
+      "en": "Fixed store charge saved.",
+      "ckb": "تێچووی جێگیری فرۆشگا تۆمار کرا.",
+      "ku": "Mesrefa sabît a firoşgehê hat tomarkirin.",
+      "az-Arab": "ماقازانین ثابت خرجی ثبت اولدو."
+    },
+    "هزینه ثابت با شناسه فروشگاه تطبیق داده نشد؛ جزئیات پرداخت و اقلام را باز کنید.": {
+      "en": "The fixed charge could not be matched to a store ID; expand payment details and items.",
+      "ckb": "تێچووی جێگیر بە ناسنامەی فرۆشگا نەبەسترا؛ وردەکاری پارەدان و کاڵاکان بکەرەوە.",
+      "ku": "Mesrefa sabît bi nasnameya firoşgehê re nehat girêdan; hûrguliyên dayînê û tiştan veke.",
+      "az-Arab": "ثابت خرج ماقازا شناسه‌سی ایله اویغونلاشما‌دی؛ اؤده‌مه جزئیاتینی و ماللاری آچین."
     }
   },
   "guide": {

@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']}),page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.addInitScript(()=>{window.CartwiseAndroid={findAutomatically:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به ونک',shipment_type:'on_demand'}),openDigikala:()=>{}};});
+ await page.addInitScript(()=>{window.CartwiseAndroid={findAutomatically:()=>{},savedDelivery:()=>JSON.stringify({location:'ارسال به ونک',shipment_type:'on_demand'}),openDigikala:()=>{},readCheckout:()=>{window.__checkoutReads=(window.__checkoutReads||0)+1;}};});
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');await page.waitForSelector('#search-new');await page.evaluate(()=>{localStorage.clear();state=initialState();state.items=[{id:'a',name:'چیپس',quantity:1},{id:'b',name:'پپسی',quantity:1},{id:'c',name:'شیرینی',quantity:1,department:'pastry'}];save();});await page.click('#optimize');
  // Three distinct merchants across two departments, with a more expensive
  // common supermarket option. A one-store cap cannot cover both departments.
@@ -10,6 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===3&&document.querySelectorAll('.store-basket').length===2);
  assert.equal(await page.locator('#proposal-store-limit').inputValue(),'two');
  assert.equal(await page.locator('#proposal-payment-mode').inputValue(),'cash');
+ await page.locator('#read-payment-fees').click();assert.equal(await page.evaluate(()=>window.__checkoutReads),1,'Open the explicit native checkout reader only on user action');
  await page.locator('#proposal-payment-mode').selectOption('installments');await page.waitForFunction(()=>document.querySelector('#proposal-payment-mode')?.value==='installments'&&[...document.querySelectorAll('.store-basket')].every(e=>e.textContent.includes('کارمزد پرداخت چهارقسطی')));
  await page.locator('#proposal-payment-mode').selectOption('cash');await page.waitForFunction(()=>document.querySelector('#proposal-payment-mode')?.value==='cash'&&![...document.querySelectorAll('.store-basket')].some(e=>e.textContent.includes('کارمزد پرداخت چهارقسطی')));
  await page.locator('#proposal-store-limit').selectOption('three');
@@ -28,7 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  const second=page.locator('.product-results-grid .product-result').nth(1);
  assert.match(await second.innerText(),/فروشگاه ب/);
  assert.equal(await page.locator('.unit-ranked-offer,.unit-result-item,.store-basket,.basket-summary,.purchase-checklist,.checkout-summary').count(),0);
- assert.equal(await page.locator('#proposal-store-limit').count(),0);assert.equal(await page.locator('#proposal-payment-mode').count(),0);
+ assert.equal(await page.locator('#proposal-store-limit').count(),0);assert.equal(await page.locator('#proposal-payment-mode').count(),0);assert.equal(await page.locator('#read-payment-fees').count(),0);
  await second.locator('[data-change-item]').click();
  assert.equal(await page.locator('#choice-dialog .offer-option').count(),2);
  assert.match(await page.locator('#choice-dialog .offer-option').first().innerText(),/فروشگاه ب/);

@@ -57,3 +57,10 @@ assert.equal(api.fixedFeeQuotes([{...itemized,delivery_verified:false}]).length,
 assert.equal(api.fixedFeeQuotes([{...itemized,cart_items:[{title:'شیر کم چرب',quantity:1}]}]).length,0);
 assert.equal(read([node('هزینه توسعه‌ی خدمات ۱۲٬۹۰۰ تومان')]).fields.processing_fee.value,129000);
 assert.equal(read([node('کارمزد پرداخت چهار قسطی ۳۰٬۰۰۰ تومان')]).fields.installment_fee.value,300000);
+
+const financeRow=read([node('کارمزد پرداخت ۴ قسطی ۳۰٬۰۰۰ تومان')]);assert.equal(financeRow.fields.installment_fee.value,300000);assert.equal(financeRow.fields.service_fee,null);
+const named={...itemized,store_type:'',cart_items:[{title:'شیر کم چرب',quantity:1,store_name:'فروشگاه الف'}]};
+const merchants=[{store_id:'shop-a',store_type:'supermarket',store_name:'فروشگاه الف'}];
+assert.equal(api.fixedFeeQuotes([api.identifyCartMerchants(named,merchants)])[0].store_id,'shop-a');
+assert.equal(api.fixedFeeQuotes([api.identifyCartMerchants(named,[...merchants,{...merchants[0],store_id:'shop-b'}])]).length,0);
+assert.equal(api.fixedFeeQuotes([api.identifyCartMerchants({...named,cart_items:[{title:'شیر کم چرب',quantity:1}]},merchants)]).length,0);

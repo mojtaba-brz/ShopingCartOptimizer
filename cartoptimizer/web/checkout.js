@@ -67,5 +67,23 @@
     }
     return out;
   }
-  const api={clean,reconcile,otherFee,installmentFee,fixedFeeQuotes};root.CartwiseCheckout=api;if(typeof module!=='undefined')module.exports=api;
+  // Resolve only explicitly observed merchant identities against the live
+  // catalogue. A product title alone is never evidence of a store identity.
+  function identifyCartMerchants(quote,products){
+    if(quote?.page_kind!=='cart'||!quote.items_complete||!Array.isArray(quote.cart_items))return quote;
+    const norm=s=>String(s||'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim();
+    const merchants=new Map();
+    for(const p of products||[])if(p.store_id&&p.store_type&&p.store_type!=='unknown'){
+      const key=p.store_type+'|'+p.store_id;
+      if(!merchants.has(key))merchants.set(key,{store_id:String(p.store_id),store_name:p.store_name||'',store_type:p.store_type});
+    }
+    const items=quote.cart_items.map(i=>{
+      const id=i.store_id||quote.store_id,name=i.store_name||quote.store_name,type=i.store_type||quote.store_type;
+      if(!id&&!name)return i;
+      const matches=[...merchants.values()].filter(m=>(!id||String(id)===m.store_id)&&(!name||norm(name)===norm(m.store_name))&&(!type||type==='unknown'||type===m.store_type));
+      return matches.length===1?{...i,...matches[0]}:i;
+    });
+    return {...quote,cart_items:items};
+  }
+  const api={clean,reconcile,otherFee,installmentFee,fixedFeeQuotes,identifyCartMerchants};root.CartwiseCheckout=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
