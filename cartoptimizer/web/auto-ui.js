@@ -223,16 +223,9 @@
   }
  }
  const renderWithStatus=render;render=function(){renderWithStatus();updateListStatus();};
- const budgetKey='cartwise.shopping-budget.v1';let shoppingBudget=null,refreshBudgetView=()=>{};
- // Budget is no longer offered in the shopping interface.
  // Open only explicitly observed public product/store URLs. Strip unnecessary parameters.
  function purchaseActions(product){const link=cmp.purchaseLink(product),target=window.CartwiseRetailer.checkoutMode==='store-refresh'?'_blank':'_self';return '<div class="purchase-actions">'+(link?'<a class="secondary" href="'+escapeHTML(link.url)+'" target="'+target+'" rel="noopener noreferrer" referrerpolicy="no-referrer">'+link.label+'</a>':'')+copyButton(product.title)+'</div>';}
  // Purchase tracking is a temporary checklist, not evidence of actual payment.
- const budgetEditor=document.createElement('details');budgetEditor.className='shopping-budget-list';budgetEditor.innerHTML='<summary>بودجه خرید (تومان)</summary><form id="list-budget-form"><label>بودجه اختیاری<input id="list-budget-input" type="number" min="1" max="100000000000" step="1" inputmode="numeric"></label><button class="secondary" type="submit">ذخیره بودجه</button><button type="button" class="quiet" id="list-budget-clear">حذف بودجه</button><p role="status" id="list-budget-status"></p></form>';budgetEditor.hidden=true;document.body.append(budgetEditor);
- function syncBudgetEditor(){const input=$('list-budget-input');if(document.activeElement!==input)input.value=shoppingBudget===null?'':String(shoppingBudget/10);}
- function changeBudget(n){if(n!==null&&(!Number.isSafeInteger(n)||n<1||n>1e11))throw Error('مبلغ معتبر وارد کنید.');if(n===null)localStorage.removeItem(budgetKey);else localStorage.setItem(budgetKey,JSON.stringify(n*10));shoppingBudget=n===null?null:n*10;syncBudgetEditor();}
- syncBudgetEditor();$('list-budget-form').onsubmit=e=>{e.preventDefault();try{changeBudget(Number($('list-budget-input').value));$('list-budget-status').textContent='ذخیره شد.';refreshBudgetView();}catch(error){$('list-budget-status').textContent=error.message;}};
- $('list-budget-clear').onclick=()=>{try{changeBudget(null);$('list-budget-input').value='';$('list-budget-status').textContent='حذف شد.';refreshBudgetView();}catch(error){$('list-budget-status').textContent=error.message;}};
  let purchaseIdentity='',purchaseMarks=new Set();
  function purchasePanel(proposal,partial){
   if(!proposal||provisional||partial||!proposal.complete||!proposal.carts.length)return '';
@@ -241,13 +234,8 @@
   const totalLines=proposal.carts.reduce((n,c)=>n+c.picks.length,0);
   return '<section class="card purchase-checklist"><h3>پیگیری خرید پیشنهادی</h3><p class="hint">پس از خرید در فروشگاه، هر ردیف را خودتان علامت بزنید. این علامت به معنی تأیید پرداخت نیست.</p><p id="purchase-count" role="status">'+fa(purchaseMarks.size)+' از '+fa(totalLines)+' ردیف</p>'+proposal.carts.map((cart,ci)=>'<details '+(cart.picks.some((_,pi)=>!purchaseMarks.has(ci+":"+pi))&&proposal.carts.slice(0,ci).every((c,j)=>c.picks.every((_,pi)=>purchaseMarks.has(j+":"+pi)))?'open':'')+'><summary>'+fa(ci+1)+' · <bdi data-no-translate>'+escapeHTML(cart.name)+'</bdi></summary>'+cart.picks.map((p,pi)=>'<label class="checkbox"><input type="checkbox" data-purchased-line="'+ci+':'+pi+'" '+(purchaseMarks.has(ci+':'+pi)?'checked':'')+'><span><bdi data-no-translate>'+escapeHTML(p.product.title)+'</bdi> × '+fa(p.quantity)+'</span></label>'+purchaseActions(p.product)).join('')+'</details>').join('')+'<p class="hint">موجودی، قیمت نهایی و نشانی را پیش از پرداخت در فروشگاه بررسی کنید.</p></section>';
  }
- function budgetPanel(proposal,partial){
-  return '<section class="card shopping-budget"><h3>بودجه خرید (تومان)</h3><form id="shopping-budget-form"><label>بودجه اختیاری<input id="shopping-budget-input" type="number" min="1" max="100000000000" step="1" inputmode="numeric" value="'+(shoppingBudget===null?'':shoppingBudget/10)+'"></label><button class="secondary" type="submit">ذخیره بودجه</button><button class="quiet" type="button" id="clear-shopping-budget">حذف بودجه</button></form><p class="hint">بودجه فقط برای مقایسه مبلغ است و انتخاب کالاها را تغییر نمی‌دهد.</p>'+(shoppingBudget!==null&&proposal?'<p role="status">'+(partial||provisional||!proposal.complete||proposal.unknown_fees||proposal.price_unknown?'مقایسه قطعی با بودجه ممکن نیست.':proposal.total<=shoppingBudget?'برآورد در محدوده بودجه است.':'برآورد از بودجه بیشتر است.')+'</p>':'')+'</section>';
- }
  function wirePurchaseAndBudget(proposal){
   const checks=$('results').querySelectorAll('[data-purchased-line]');checks.forEach(b=>b.onchange=()=>{if(b.checked)purchaseMarks.add(b.dataset.purchasedLine);else purchaseMarks.delete(b.dataset.purchasedLine);$('purchase-count').textContent=fa(purchaseMarks.size)+' از '+fa(checks.length)+' ردیف';});
-  const form=$('shopping-budget-form');if(!form)return;form.onsubmit=e=>{e.preventDefault();const n=Number($('shopping-budget-input').value);if(!Number.isSafeInteger(n)||n<1||n>1e11)return;try{changeBudget(n);refreshBudgetView();}catch(error){message(error.message,true);}};
-  $('clear-shopping-budget').onclick=()=>{try{changeBudget(null);refreshBudgetView();}catch(error){message(error.message,true);}};
  }
  async function calculate(reveal=true){
   clearTimeout(expiryTimer);if(expireInterrupted()||!lastResult||invalidateContext()){updateListStatus();return;}
@@ -303,9 +291,8 @@
    };
   }
   wirePurchaseAndBudget(proposal);updateListStatus();
-  const renderBudgetComparison=()=>window.CartwisePendingUX?.renderComparison?.({baskets,mode:proposalMode,items:requested,partial,time:Date.parse(lastResult.captured_at),recalculate:()=>refreshBudgetView()});
+  const renderBudgetComparison=()=>window.CartwisePendingUX?.renderComparison?.({baskets,mode:proposalMode,items:requested,partial,time:Date.parse(lastResult.captured_at),recalculate:()=>{}});
   // Budget is a display-only setting: never re-run the solver or rebuild purchase checks.
-  refreshBudgetView=()=>{if(generation!==calculation||!lastResult||invalidateContext())return;const existing=$('results').querySelector('.shopping-budget');if(!existing)return;existing.outerHTML=budgetPanel(proposal,partial);wirePurchaseAndBudget(proposal);renderBudgetComparison();};
   renderBudgetComparison();prepareImages($('results'));
   if(sheet.open&&activeItem){const item=requested.find(i=>i.id===activeItem.id);if(!item)sheet.close();else{const list=sheet.querySelector('#choice-list'),top=list.scrollTop;refreshChoiceData(item);paintChoices();list.scrollTop=top;}}
   const upcoming=allProducts.filter(p=>p.amazing).map(p=>p.amazing_expires_at).filter(t=>Number.isFinite(t)&&t>Date.now());

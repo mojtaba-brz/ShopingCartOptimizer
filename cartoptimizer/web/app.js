@@ -215,7 +215,7 @@ function submit(formId, handler) {
 }
 function addShoppingItem(form) {
   if (state.items.length >= 15) throw new Error('در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.');
-  const rawName=String(form.get('name')||'').trim(),name=window.CartwiseEntryName?.(rawName)??rawName,preferences=window.CartwisePendingUX?.preferences?.(),quantity=$('entry-count-field')?.hidden?(preferences?.quantity??1):(window.CartwiseEntryQuantity?.()??1);
+  const rawName=String(form.get('name')||'').trim(),name=window.CartwiseEntryName?.(rawName)??rawName,preferences=window.CartwisePendingUX?.preferences?.(),quantity=preferences?.quantity??1;
   if (!name||name.length>300) throw new Error('نام کالا را وارد کنید.');
   state.items.push({id:id(),name,quantity,...(preferences&&preferences.department!=='auto'?{department:preferences.department}:{})});clearForm('item-form');window.CartwiseResetEntryQuantity?.();
 }

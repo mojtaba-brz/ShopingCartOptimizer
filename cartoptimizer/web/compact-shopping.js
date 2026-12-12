@@ -15,21 +15,20 @@
  function rows(){for(const row of $('items').querySelectorAll('.item-row')){
   const select=row.querySelector('select[data-list-control=department]'),remove=row.querySelector('[data-remove-item]'),qty=row.querySelector('[data-quantity]'),wrap=row.querySelector('.list-quantity');
   if(!select||!qty||row.classList.contains('compact-item'))continue;
-  row.classList.add('compact-item');qty.readOnly=true;qty.setAttribute('inputmode','none');if(wrap){row.insertBefore(qty,wrap);wrap.remove();}
+  row.classList.add('compact-item');qty.setAttribute('inputmode','numeric');if(wrap){row.insertBefore(qty,wrap);wrap.remove();}
   const group=document.createElement('details');group.className='compact-group';const summary=document.createElement('summary');summary.className='compact-icon';const label=select.options[select.selectedIndex]?.textContent||'نوع فروشگاه';summary.setAttribute('aria-label',label);summary.title=label;summary.innerHTML=svg(paths[select.value]?select.value:'supermarket');group.append(summary);
   const menu=document.createElement('div');menu.className='compact-group-menu';for(const opt of select.options){const b=document.createElement('button');b.type='button';b.innerHTML=svg(paths[opt.value]?opt.value:'supermarket');const span=document.createElement('span');span.textContent=opt.textContent;b.append(span);b.setAttribute('aria-pressed',String(opt.selected));b.onclick=()=>{select.value=opt.value;group.open=false;select.dispatchEvent(new Event('change',{bubbles:true}));};menu.append(b);}group.append(menu);select.hidden=true;row.insertBefore(group,remove);icon(remove,'trash',remove.getAttribute('aria-label'));
  }}
  function addresses(){for(const row of document.querySelectorAll('#named-addresses .saved-list-row')){if(row.classList.contains('compact-address'))continue;row.classList.add('compact-address');const buttons=row.querySelectorAll('button');icon(buttons[0],'eye','انتخاب نشانی');icon(buttons[1],'trash','حذف نشانی');}}
- function emptyResults(){const panel=$('tab-results');panel.classList.toggle('compact-empty-results',!$('results').querySelector('.basket-summary')&&!$('results').querySelector('.product-result'));}
- const history=$('open-shopping-history');if(history)history.hidden=true;
- for(const id of ['bulk-entry-dialog','share-text-dialog','collaborative-list','shopping-history']){const el=$(id);if(el)el.addEventListener('cancel',()=>{});}
+ function emptyResults(){const panel=$('tab-results');panel.classList.toggle('compact-empty-results',!!$('results').querySelector('.empty')&&!$('results').querySelector('.basket-summary'));}
+ 
  const refresh=()=>{rows();addresses();emptyResults();};
  new MutationObserver(refresh).observe($('items'),{childList:true});
  const addr=$('named-addresses');if(addr)new MutationObserver(addresses).observe(addr,{childList:true,subtree:true});
  new MutationObserver(emptyResults).observe($('results'),{childList:true});refresh();
  // A resized WebView would otherwise move a fixed dock above the IME. Keep the
  // dock mounted and shift it beyond the resized viewport while text is edited.
- let fullHeight=window.innerHeight;
- function keyboard(){const height=window.innerHeight,editing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');if(!editing)fullHeight=Math.max(height,fullHeight);const obscured=editing&&height<fullHeight-100;document.documentElement.style.setProperty('--compact-ime-offset',obscured?(fullHeight-height)+'px':'0px');document.body.classList.toggle('compact-ime',obscured);}
- window.addEventListener('resize',keyboard);document.addEventListener('focusin',keyboard);document.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
+ let fullHeight=window.innerHeight,lastWidth=window.innerWidth;
+ function keyboard(){const height=window.innerHeight,editing=/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName||'');if(lastWidth!==window.innerWidth){lastWidth=window.innerWidth;fullHeight=height;}if(!editing&&height>=fullHeight-100)fullHeight=height;const obscured=height<fullHeight-100;document.documentElement.style.setProperty('--compact-ime-offset',obscured?(fullHeight-height)+'px':'0px');document.body.classList.toggle('compact-ime',obscured);}
+ window.addEventListener('resize',keyboard);window.visualViewport?.addEventListener('resize',keyboard);document.addEventListener('focusin',keyboard);document.addEventListener('focusout',()=>requestAnimationFrame(keyboard));
 })();

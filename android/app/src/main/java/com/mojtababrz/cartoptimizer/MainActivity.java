@@ -35,7 +35,6 @@ public final class MainActivity extends BackNavigationActivity {
     private WebView webView;
     private FrameLayout plannerFrame;
     private String pendingExport,queuedAutoItems,queuedFeeCache;
-    private final java.util.concurrent.atomic.AtomicReference<String> incomingList=new java.util.concurrent.atomic.AtomicReference<>();
     private boolean deliveringPendingSearchResult,inlineProgressSeen;
     private JSONObject lastInlinePreview;
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
@@ -62,21 +61,11 @@ public final class MainActivity extends BackNavigationActivity {
         createPlanner();
     }
 
-    // Receiving is intentionally separate from import. Do not retain external
-    // intent extras, grant flags or URIs, and never launch a retailer operation.
+    // Retired share target: ignore and strip any explicit legacy SEND intent.
     private void acceptSharedList(Intent intent){
         if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return;
-        String raw=null;
-        try{if("text/plain".equals(intent.getType())){CharSequence text=intent.getCharSequenceExtra(Intent.EXTRA_TEXT);if(text!=null&&text.length()<=20000)raw=SharedShoppingList.canonical(text.toString());}}catch(RuntimeException ignored){}
-        // Keep launch filter identity (action/type/component/categories), not the
-        // external extras, ClipData, URI or grants. This also keeps ActivityScenario
-        // able to identify the cold-start activity by its launch intent.
         setIntent(intent.cloneFilter().setDataAndType(null,intent.getType()).setFlags(0));
-        // Even a rejected external share must not initiate retailer navigation.
         preflightStarted=true;
-        if(raw==null){toast(AppLanguage.text(this,"فهرست اشتراکی معتبر نیست."));return;}
-        if(!incomingList.compareAndSet(null,raw)){toast(AppLanguage.text(this,"ابتدا لیست دریافتی قبلی را بررسی کنید."));return;}
-        toast(AppLanguage.text(this,"لیست دریافت شد؛ آن را در تبادل لیست خرید بررسی کنید."));
     }
     @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);acceptSharedList(intent);}
 
@@ -231,20 +220,6 @@ public final class MainActivity extends BackNavigationActivity {
                 return true;
             } catch(RuntimeException e){return false;}
         }
-        // User-triggered OS share sheet; never send a workspace, history or address object.
-        @JavascriptInterface public boolean shareShoppingList(String raw){
-            if(isFinishing()||isDestroyed())return false;
-            final String payload=SharedShoppingList.canonical(raw);
-            if(payload==null)return false;
-            runOnUiThread(()->{
-                if(isFinishing()||isDestroyed()||!resumed)return;
-                Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,payload);
-                try{startActivity(Intent.createChooser(send,AppLanguage.text(MainActivity.this,"ارسال لیست با برنامه دیگر")));}
-                catch(ActivityNotFoundException e){toast(AppLanguage.text(MainActivity.this,"ارسال لیست در دسترس نیست؛ متن را کپی کنید."));}
-            });
-            return true;
-        }
-        @JavascriptInterface public String takeIncomingShoppingList(){String raw=incomingList.getAndSet(null);return raw==null?"":raw;}
         @JavascriptInterface public String updateSource() {
             String source=installerPackage();
             return "com.android.vending".equals(source)?"play":"com.farsitel.bazaar".equals(source)?"bazaar":"direct";

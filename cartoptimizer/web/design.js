@@ -39,25 +39,6 @@
  function measureBars(){for(const [el,key] of [[nav,'--mobile-nav-height'],[actions,'--mobile-actions-height']]){const value=Math.ceil(el.getBoundingClientRect().height)+'px';if(document.documentElement.style.getPropertyValue(key)!==value)document.documentElement.style.setProperty(key,value);}}
  const bars=new ResizeObserver(measureBars);bars.observe(nav);bars.observe(actions);measureBars();
  const settings=document.getElementById('tab-settings');
- // Explicit multiline entry: never guess quantities from product names.
- const bulkButton=document.createElement('button');bulkButton.id='bulk-entry';bulkButton.type='button';bulkButton.className='secondary';bulkButton.textContent='افزودن چند کالا';bulkButton.hidden=true;
- const bulkDialog=document.createElement('dialog');bulkDialog.id='bulk-entry-dialog';bulkDialog.className='choice-sheet';bulkDialog.setAttribute('aria-labelledby','bulk-entry-title');
- bulkDialog.innerHTML='<header class="choice-header"><h3 id="bulk-entry-title">افزودن چند کالا</h3><button type="button" class="icon-button" data-close-bulk aria-label="بستن">×</button></header><form class="choice-search"><label for="bulk-entry-text">هر کالا در یک خط</label><textarea id="bulk-entry-text" dir="auto" rows="7" maxlength="6000" required></textarea><p class="hint">نام کالاها را بنویسید یا متن را بچسبانید. تعداد هر قلم ابتدا یک است و در لیست قابل تغییر است.</p><p role="status" class="hint" data-bulk-status></p><button type="submit" class="primary">افزودن به لیست</button></form>';
- document.body.append(bulkDialog);
- const bulkText=bulkDialog.querySelector('textarea'),bulkStatus=bulkDialog.querySelector('[data-bulk-status]');
- bulkButton.onclick=()=>{if(busy)return;bulkStatus.textContent='';bulkDialog.showModal();bulkText.focus();};
- bulkDialog.querySelector('[data-close-bulk]').onclick=()=>bulkDialog.close();
- bulkDialog.querySelector('form').onsubmit=e=>{
-  e.preventDefault();if(busy){bulkStatus.textContent='ابتدا جست‌وجوی جاری را متوقف کنید.';return;}
-  const names=bulkText.value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  if(!names.length){bulkStatus.textContent='نام کالا را وارد کنید.';return;}
-  if(names.some(name=>name.length>300)){bulkStatus.textContent='نام هر کالا باید حداکثر ۳۰۰ نویسه باشد.';return;}
-  const pending=$('item-form').elements.name.value.trim();
-  if(pending){bulkStatus.textContent='ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.';return;}
-  if(state.items.length+names.length>15){bulkStatus.textContent='در این نسخه می‌توانید حداکثر ۱۵ قلم کالا اضافه کنید.';return;}
-  try{commitShoppingDraft();}catch(error){bulkStatus.textContent=error.message;return;}
-  state.items.push(...names.map(name=>({id:id(),name,quantity:1})));save();bulkText.value='';bulkDialog.close();bulkButton.focus();
- };
  // Named shopping lists stay in app storage, on both desktop and Android.
  const listsKey='cartwise.lists.v1',library=document.createElement('dialog');let deletedList=null;library.id='saved-lists';library.className='choice-sheet';library.setAttribute('aria-label','لیست‌های من');
  library.innerHTML='<header class="choice-header"><h3>لیست‌های من</h3><button type="button" class="icon-button" data-close-lists aria-label="بستن لیست‌ها">×</button></header><form class="choice-search" id="save-list-form"><label>نام لیست<input id="saved-list-name" dir="auto" required maxlength="80" placeholder="مثلاً خرید هفتگی"></label><button class="primary" type="submit">ذخیرهٔ لیست فعلی</button><button type="button" class="quiet" data-new-list>لیست جدید</button><p class="hint">ذخیره با نام یکسان، همان لیست را به‌روزرسانی می‌کند. لیست‌ها فقط روی این دستگاه می‌مانند.</p></form><p class="saved-list-message" role="status"></p><button type="button" class="secondary" data-undo-list hidden>بازگرداندن آخرین لیست حذف‌شده</button><div class="saved-list-rows"></div>';document.body.append(library);
@@ -118,13 +99,6 @@
  $('dismiss-quick-start').onclick=()=>{introDismissed=true;try{localStorage.setItem(introKey,'1');}catch{}updateIntro();itemForm.elements.name.focus();};
  intro.querySelector('[data-guide-start]').onclick=()=>openGuide(1);
  for(const [panel,chapter,label] of [[list,2,'راهنمای ساخت لیست'],[results,5,'راهنمای مقایسه قیمت‌ها']]){const button=document.createElement('button');button.type='button';button.className='quiet contextual-guide';button.textContent=label;button.onclick=()=>openGuide(chapter);panel.querySelector('.section-heading').append(button);}
- // Explicit optional entry count: preserve the default name-only form and quantity semantics.
- const countToggle=document.createElement('button');countToggle.type='button';countToggle.className='quiet';countToggle.id='toggle-entry-count';countToggle.textContent='تعیین تعداد هنگام افزودن';countToggle.setAttribute('aria-expanded','false');
- const countField=document.createElement('div');countField.id='entry-count-field';countField.hidden=true;countField.innerHTML='<label>تعداد درخواست<input id="entry-count" type="number" min="1" max="50" value="1" inputmode="numeric"></label><label>اندازه هر درخواست (اختیاری)<input id="entry-size" type="number" min="0.001" max="1000000" step="0.001" inputmode="decimal"></label><label>واحد اندازه<select id="entry-unit"><option value="g">گرم</option><option value="kg">کیلوگرم</option><option value="ml">میلی‌لیتر</option><option value="l">لیتر</option><option value="count">عدد</option></select></label><p class="hint">اندازه به نام کالا افزوده می‌شود؛ تعداد درخواست جداگانه است.</p>';countToggle.setAttribute('aria-controls',countField.id);
- countToggle.hidden=true;countField.hidden=true;countToggle.onclick=()=>{countField.hidden=!countField.hidden;countToggle.setAttribute('aria-expanded',String(!countField.hidden));if(countField.hidden)window.CartwiseResetEntryQuantity?.();if(!countField.hidden)$('entry-count').focus();};
- window.CartwiseEntryQuantity=()=>{if(countField.hidden)return 1;const n=Number($('entry-count').value);if(!Number.isInteger(n)||n<1||n>50){$('entry-count').focus();throw Error('تعداد باید بین ۱ و ۵۰ باشد.');}return n;};
- window.CartwiseEntryName=name=>{if(countField.hidden||$('entry-size').value==='')return name;if(!name)return name;const n=Number($('entry-size').value),unit=$('entry-unit').value,units={g:'گرم',kg:'کیلوگرم',ml:'میلی لیتر',l:'لیتر',count:'عدد'};if(!Number.isFinite(n)||n<=0||n>1000000||Math.abs(n*1000-Math.round(n*1000))>1e-6||unit==='count'&&!Number.isInteger(n)||!Object.prototype.hasOwnProperty.call(units,unit)){$('entry-size').focus();throw Error('اندازه معتبر وارد کنید.');}if(CartwisePackages.explicit(name)){$('entry-size').focus();throw Error('اندازه در نام کالا وجود دارد؛ اندازه جداگانه را پاک کنید.');}const combined=name+' '+n+' '+units[unit];if(combined.length>300)throw Error('نام کالا را وارد کنید.');return combined;};
- window.CartwiseResetEntryQuantity=()=>{$('entry-count').value='1';$('entry-size').value='';$('entry-unit').value='g';};
  // Local feedback draft: do not collect a shopping list, address, account or logs.
  const feedback=document.createElement('section');feedback.className='card';feedback.id='feedback-card';feedback.innerHTML='<h3>گزارش مشکل</h3><label>شرح مشکل<textarea id="feedback-description" rows="4" maxlength="2000" dir="auto"></textarea></label><p class="hint">فقط شرح مشکل و نسخه برنامه در متن گزارش قرار می‌گیرند. اطلاعات شخصی وارد نکنید.</p><button type="button" class="secondary" id="prepare-feedback">آماده‌سازی متن گزارش</button><textarea id="feedback-draft" rows="6" readonly hidden dir="auto" data-no-translate></textarea><p class="hint" id="feedback-instructions" hidden>متن را کپی و از راه تماس با ناشر ارسال کنید.</p>';
  $('app-version').closest('section').after(feedback);
@@ -135,8 +109,8 @@
  const oldRenderGuidance=render;render=function(){oldRenderGuidance();updateIntro();};updateIntro();
  // Optional list tools: single-item entry remains unchanged.
  const tools=document.createElement('div');tools.className='shopping-tools';
- tools.innerHTML='<button type="button" class="secondary" id="shopping-shortcuts">میانبرهای خرید</button><button type="button" class="secondary" id="share-shopping-list">اشتراک متن لیست</button><label class="checkbox"><input type="checkbox" id="group-shopping-list">گروه‌بندی بر اساس نوع فروشگاه</label>';
- itemForm.after(tools);$('share-shopping-list').hidden=true;
+ tools.innerHTML='<button type="button" class="secondary" id="shopping-shortcuts">میانبرهای خرید</button><label class="checkbox"><input type="checkbox" id="group-shopping-list">گروه‌بندی بر اساس نوع فروشگاه</label>';
+ itemForm.after(tools);
  const shortcut=document.createElement('dialog');shortcut.id='shopping-shortcut-dialog';shortcut.className='choice-sheet';shortcut.setAttribute('aria-labelledby','shopping-shortcut-title');
  shortcut.innerHTML='<header class="choice-header"><h3 id="shopping-shortcut-title">میانبرهای خرید</h3><button type="button" class="icon-button" data-close-shortcuts aria-label="بستن">×</button></header><div class="choice-search"><form id="favorite-form"><label>نام کالا<input id="favorite-name" maxlength="300" required dir="auto"></label><button type="submit" class="secondary">افزودن به علاقه‌مندی‌ها</button></form><p role="alert"></p></div><div class="choice-list"><h3>علاقه‌مندی‌ها</h3><div id="favorite-rows"></div><h3>کالاهای پرتکرار در لیست‌های ذخیره‌شده</h3><div id="frequent-rows"></div></div>';
  document.body.append(shortcut);const favoritesKey='cartwise.favorites.v1';
@@ -172,7 +146,6 @@
  window.CartwiseShareText=text=>{$('share-text').value=String(text);share.querySelector('[role=status]').textContent='';share.showModal();};
  share.querySelector('[data-close-share]').onclick=()=>share.close();
  $('copy-share-text').onclick=async()=>{const field=$('share-text');let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(field.value);copied=true;}}catch{}if(!copied){field.focus();field.select();try{copied=document.execCommand('copy');}catch{}}share.querySelector('[role=status]').textContent=copied?'متن کپی شد.':'متن را انتخاب و کپی کنید.';};
- $('share-shopping-list').onclick=()=>{if(busy)return;try{if(itemForm.elements.name.value.trim())throw Error('ابتدا ورودی تک‌کالا را ذخیره یا پاک کنید.');window.CartwiseShareText(state.items.map(i=>i.name+' × '+i.quantity).join('\n'));}catch(e){message(e.message,true);}};
  function revealItemForm(){
   if(!itemForm.contains(document.activeElement)||!matchMedia('(max-width:760px)').matches||itemForm.closest('[hidden]'))return;
   const row=itemForm.getBoundingClientRect(),top=(window.visualViewport?.offsetTop||0)+8;
