@@ -46,31 +46,26 @@ public class LocationRecognitionTest {
             assertEquals("35.75|51.4",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());assertFalse(data.toString().contains("NEVER_COPY_ACCOUNT"));
         }
     }
-    @Test public void hiddenRetailerMapCannotKeepAutomaticAddressSelectionWaitingForever()throws Exception{
-        try(ActivityScenario<DigikalaActivity> s=ActivityScenario.launchActivityForResult(prepare())){
-            String hiddenEditor="<div id='root'></div><div id='modal-root'><p>انتخاب از روی نقشه</p></div><script>localStorage.removeItem('persist:DKNow');</script>";
-            fixture(s,"user/add-address",hiddenEditor);
-            // The retailer is editing an address, but the native progress
-            // overlay prevents the user from interacting with its map.
-            Thread.sleep(700);
-            fixture(s,"user/add-address?retry=1",hiddenEditor);
-            boolean pickerShowing=false;
-            for(int i=0;i<140&&!pickerShowing;i++){
-                assertEquals(Lifecycle.State.RESUMED,s.getState());
-                java.util.concurrent.atomic.AtomicBoolean visible=new java.util.concurrent.atomic.AtomicBoolean();
-                s.onActivity(a->{try{
-                    java.lang.reflect.Field field=DigikalaActivity.class.getDeclaredField("addressPicker");field.setAccessible(true);
-                    JetAddressPicker picker=(JetAddressPicker)field.get(a);
-                    visible.set(picker!=null&&picker.isShowing());
-                }catch(Exception e){throw new AssertionError(e);}});
-                pickerShowing=visible.get();
-                if(!pickerShowing)Thread.sleep(100);
-            }
-            assertTrue("Open native address picker automatically, without a fallback button tap",pickerShowing);
-            DeliveryChoice choice=new DeliveryChoice(ApplicationProvider.getApplicationContext());
-            assertEquals("",choice.location());
-            assertFalse("Automatic picker must not approve GPS",choice.locationApproved());
+    @Test public void startupOpensPickerDirectlyOnlyWhenAddressIsMissing()throws Exception{
+        android.content.Context context=ApplicationProvider.getApplicationContext();
+        DeliveryChoice choice=new DeliveryChoice(context);
+        choice.clear();
+        Intent picker=MainActivity.initialAddressIntent(context);
+        assertNotNull(picker);
+        assertTrue(picker.getBooleanExtra("app_picker",false));
+        assertFalse(picker.getBooleanExtra("prepare_location",false));
+        try(ActivityScenario<DigikalaActivity> scenario=ActivityScenario.launchActivityForResult(picker)){
+            scenario.onActivity(a->{try{
+                java.lang.reflect.Field field=DigikalaActivity.class.getDeclaredField("addressPicker");field.setAccessible(true);
+                JetAddressPicker visible=(JetAddressPicker)field.get(a);
+                assertTrue("The picker must already be visible when the activity resumes",visible!=null&&visible.isShowing());
+            }catch(Exception e){throw new AssertionError(e);}});
+            assertFalse(choice.locationApproved());
         }
+        choice.rememberJet("ارسال به ونک","35.75|51.4");
+        assertNull("A valid local address must skip the startup location activity",MainActivity.initialAddressIntent(context));
+        choice.rememberJet("ارسال به ونک","");
+        assertNotNull("A label alone is not a configured delivery point",MainActivity.initialAddressIntent(context));
     }
     @Test public void cachedAccountChoiceWithoutHeaderOrNetworkOverridesOldAppBookmark()throws Exception{
         Intent manual=new Intent(ApplicationProvider.getApplicationContext(),DigikalaActivity.class).putExtra("query","fixture");

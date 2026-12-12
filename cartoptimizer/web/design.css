@@ -679,3 +679,18 @@ html[data-theme][dir] #about-sabadchin>p:not(#app-version){margin-block:0 10px;l
 /* Native Android already reserves its system-bar inset. Do not reserve it again in the WebView dock. */
 @media(max-width:760px){html[data-theme][dir] body.android-app .sidebar nav.compact-dock{padding-bottom:4px}html[data-theme][dir] .sidebar nav.compact-dock{align-content:center;max-height:none}html[data-theme][dir] .sidebar nav.compact-dock>.run-bar{align-self:center}}
 html[data-theme][dir] #ui-revision{font-size:11px;color:var(--muted);direction:ltr;text-align:end}
+
+/* Keep the shortcut visually tiny and free the horizontal space for item names. */
+html[data-theme][dir] #item-form{grid-template-columns:minmax(0,1fr) 48px 32px;gap:4px}
+html[data-theme][dir] #item-form>#shopping-shortcuts{width:32px;min-width:32px;height:44px;min-height:44px;max-width:32px}
+html[data-theme][dir] #item-form>#shopping-shortcuts svg{width:14px;height:14px}
+@media(max-width:760px){
+ /* Override decorative/night-mode !important backgrounds on the former standalone bar. */
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar,
+ html.decorative-theme[data-color-scheme][data-theme][dir] .sidebar nav.compact-dock>.run-bar{
+  background:transparent!important;background-image:none!important;border:0!important;
+  box-shadow:none!important;outline:0!important;border-radius:0!important;
+ }
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar::before,
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar::after{content:none!important;display:none!important}
+}

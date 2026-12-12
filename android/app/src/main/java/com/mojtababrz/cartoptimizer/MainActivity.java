@@ -163,14 +163,17 @@ public final class MainActivity extends BackNavigationActivity {
         webView.loadUrl("https://" + HOST + "/assets/index.html");
     }
 
+    // On startup the local, user-confirmed address is sufficient. Do not
+    // show the retailer verification screen unless a search actually needs it.
+    static Intent initialAddressIntent(android.content.Context context){
+        if(new DeliveryChoice(context).hasConfiguredAddress())return null;
+        return new Intent(context,DigikalaActivity.class).putExtra("app_picker",true);
+    }
     private void schedulePreflight() {
-        final WebView view=webView;
-        if(!resumed||!plannerReady||preflightStarted||view==null||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
-        view.postDelayed(()->{
-            if(view!=webView||!resumed||!plannerReady||preflightStarted||isFinishing()||isDestroyed()||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult)return;
-            preflightStarted=true;
-            launchForResult(new Intent(MainActivity.this,DigikalaActivity.class).putExtra("prepare_location",true),PREPARE_DELIVERY);
-        },700);
+        if(!resumed||!plannerReady||preflightStarted||webView==null||isFinishing()||isDestroyed()||searchInProgress()||SearchResult.hasPending(this)||deliveringPendingSearchResult||getIntent().getBooleanExtra("skip_delivery_preflight",false))return;
+        preflightStarted=true;
+        Intent picker=initialAddressIntent(this);
+        if(picker!=null)launchForResult(picker,PREPARE_DELIVERY);
     }
 
     private void recoverPlanner() {
