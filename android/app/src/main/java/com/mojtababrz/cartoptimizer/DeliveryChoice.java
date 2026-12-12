@@ -29,6 +29,7 @@ final class DeliveryChoice {
         if(point)edit.putString("coordinates",coordinates);else edit.remove("coordinates");
         if(changed||updatedAt()==0)edit.putLong("updated-at",System.currentTimeMillis());edit.apply();
     }
+    boolean hasConfiguredAddress(){return isJet()&&usableLabel(location())&&validCoordinates(coordinates())&&"on_demand".equals(mode());}
     long updatedAt() {return prefs.getLong("updated-at",0);}
     String location() {return prefs.getString("label","");}
     void rememberCoordinates(String coordinates) {

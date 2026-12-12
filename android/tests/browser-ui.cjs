@@ -73,7 +73,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // Adding an item requires only a name and a square plus button. Quantity lives in the list.
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
- assert.equal(await page.locator('#item-form button').textContent(),'+');
+ assert.equal(await page.locator('#item-form button[type=submit]').textContent(),'+');
  assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right');
  await page.locator('#item-form input').fill('Dark chocolate');
  assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right','Latin item names must remain right-aligned in the Persian interface');
@@ -81,7 +81,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const width of [320,390,412]){
   await page.setViewportSize({width,height:520});
   await page.locator('#item-form [name=name]').focus();
-  await page.waitForFunction(()=>{const a=document.querySelector('#item-form input').getBoundingClientRect(),b=document.querySelector('#item-form button').getBoundingClientRect(),bar=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.height===b.height&&b.bottom<=bar.top+1&&document.querySelector('#item-form button').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+  await page.waitForFunction(()=>{const a=document.querySelector('#item-form input').getBoundingClientRect(),b=document.querySelector('#item-form button[type=submit]').getBoundingClientRect(),bar=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.height===b.height&&b.bottom<=bar.top+1&&document.querySelector('#item-form button[type=submit]').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
   assert.equal(await page.locator('.sidebar nav').isVisible(),true);
   assert.equal(await page.locator('.run-bar').isVisible(),true);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -94,18 +94,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),3);
  await page.evaluate(()=>{state.items.pop();save();document.activeElement?.blur();scrollTo(0,0);});
  await page.setViewportSize({width:412,height:915});
- // Optional quantity keeps the ordinary input unchanged and resets after successful addition.
+ // Compact quantity uses the default preference; existing rows remain editable.
  const beforeQuantity=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
- await page.locator('#toggle-entry-count').click();await page.locator('#entry-count').fill('4');
- await page.locator('#item-form [name=name]').fill('چای');await page.locator('#item-form button[type=submit]').click();
- assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),4);
- assert.equal(await page.locator('#entry-count').inputValue(),'1');
- await page.locator('#entry-count').fill('2');await page.locator('#entry-size').fill('1.5');await page.locator('#entry-unit').selectOption('l');await page.locator('#item-form [name=name]').fill('شیر');await page.locator('#item-form button[type=submit]').click();
- assert.deepEqual(await page.evaluate(()=>[state.items.at(-1).name,state.items.at(-1).quantity,CartwisePackages.amount(state.items.at(-1).name)]),['شیر 1.5 لیتر',2,{value:1500,unit:'ml'}]);
- assert.equal(await page.locator('#entry-size').inputValue(),'');
- await page.locator('#entry-size').fill('2');await page.locator('#item-form [name=name]').fill('شیر ۱ لیتر');const beforeDuplicateSize=await page.evaluate(()=>state.items.length);await page.locator('#item-form button[type=submit]').click();assert.equal(await page.evaluate(()=>state.items.length),beforeDuplicateSize);
- await page.locator('#item-form [name=name]').fill('');await page.locator('#toggle-entry-count').click();
- const focusedId=await page.locator('#items [data-name]').last().getAttribute('data-name');await page.locator('#items [data-list-control=increase]').last().focus();await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>document.activeElement?.closest('.item-row')?.querySelector('[data-name]')?.dataset.name),focusedId);assert.equal(await page.evaluate(()=>document.activeElement?.dataset.listControl),'increase');
+ assert.equal(await page.locator('#toggle-entry-count').count(),0);
+ await page.locator('#item-form [name=name]').fill('شیر ۱٫۵ لیتر');await page.locator('#item-form button[type=submit]').click();
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),1);
+ await page.locator('#items [data-quantity]').last().fill('2');await page.locator('#items [data-quantity]').last().press('Tab');
+ assert.equal(await page.evaluate(()=>state.items.at(-1).quantity),2);
  await page.evaluate(items=>{state.items=items;save();},beforeQuantity);
  assert.equal(await page.locator('#message').getAttribute('role'),'status');
  await page.locator('.contextual-guide').first().click();assert.equal(await page.locator('#guide-chapter-2').evaluate(e=>e.open),true);
@@ -114,20 +109,14 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.match(await page.locator('#feedback-draft').inputValue(),/Fixture problem/);
  assert.ok(!(await page.locator('#feedback-draft').inputValue()).includes('انقلاب'));
  await page.evaluate(()=>{$('guide-chapter-2').open=false;$('user-guide-details').open=false;showTab('list');});
- // Bulk entry accepts literal lines, preserves duplicates and rejects an over-limit batch atomically.
- const bulkBefore=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
- await page.locator('#bulk-entry').click();
- await page.locator('#bulk-entry-text').fill(' شیر ۱ لیتر \n\nنان\nنان ');
- await page.locator('#bulk-entry-dialog button[type=submit]').click();
- assert.deepEqual(await page.evaluate(()=>state.items.slice(-3).map(i=>[i.name,i.quantity])),[['شیر ۱ لیتر',1],['نان',1],['نان',1]]);
- assert.equal(await page.evaluate(()=>new Set(state.items.map(i=>i.id)).size),bulkBefore.length+3);
- await page.locator('#bulk-entry').click();
- await page.locator('#bulk-entry-text').fill(Array(15).fill('آزمایش').join('\n'));
- await page.locator('#bulk-entry-dialog button[type=submit]').click();
- assert.equal(await page.evaluate(()=>state.items.length),bulkBefore.length+3);
- assert.equal(await page.locator('#bulk-entry-dialog').evaluate(e=>e.open),true);
- await page.locator('[data-close-bulk]').click();
- await page.evaluate(items=>{state.items=items;save();},bulkBefore);
+ assert.equal(await page.locator('#bulk-entry').count(),0);
+ assert.equal(await page.locator('#item-form > #shopping-shortcuts').count(),1);
+ assert.ok(await page.locator('#shopping-shortcuts').evaluate(e=>e.getBoundingClientRect().width<=44.5));
+ const group=page.locator('.compact-group').first();await group.locator('summary').click();assert.ok(await group.evaluate(e=>e.open));
+ await page.locator('#item-form [name=name]').click();assert.equal(await group.evaluate(e=>e.open),false);await page.locator('#item-form [name=name]').blur();
+ await group.locator('summary').click();await page.keyboard.press('Escape');assert.equal(await group.evaluate(e=>e.open),false);
+ assert.equal(await page.locator('.compact-brand-row > .compact-settings').count(),1);
+
  // Optional favourites, grouping and sharing; bulk entry lives in PR #47.
  const toolsInitial=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
  await page.evaluate(()=>{state.items.push({id:'group-fixture-a',name:'پسته',quantity:1},{id:'group-fixture-b',name:'سیب',quantity:1});save();});
@@ -139,7 +128,6 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.locator('#shopping-shortcuts').click();assert.equal(await page.locator('#frequent-rows [data-add-shortcut]').count(),1);
  await page.locator('#favorite-name').fill('چای');await page.locator('#favorite-form [type=submit]').click();
  await page.locator('#favorite-rows [data-add-shortcut]').click();assert.equal(await page.evaluate(()=>state.items.at(-1).name),'چای');
- await page.locator('#share-shopping-list').click();assert.match(await page.locator('#share-text').inputValue(),/چای × 1/);assert.equal((await page.locator('#share-text').inputValue()).split('\n').length,toolsInitial.length+3);await page.locator('[data-close-share]').click();
  await page.evaluate(({items,saved})=>{localStorage.removeItem('cartwise.favorites.v1');if(saved===null)localStorage.removeItem('cartwise.lists.v1');else localStorage.setItem('cartwise.lists.v1',saved);state.items=items;save();},{items:toolsInitial,saved:shortcutsSavedBefore});
  // Active item undo preserves identity, quantity, department and order; one step only.
  const initialItems=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
@@ -188,15 +176,15 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const theme of ["simple","modern","traditional","rose","pearl","pastel-blue","pastel-green","turquoise","pomegranate","ancient-iran"]){
   await page.evaluate(t=>CartwiseAppearance.setTheme(t),theme);await page.screenshot({path:'/tmp/cartwise-ui/'+theme+'.png'});
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Mobile horizontal overflow');
-  const targets=await page.locator('#items .item-row').first().evaluate(row=>[...row.querySelectorAll('input,select,button')].map(e=>({label:e.getAttribute('aria-label'),height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,button:e.tagName==='BUTTON'})));assert.ok(targets.every(x=>x.label&&x.height>=44&&(!x.button||x.width>=44)),theme+' shopping control size/name: '+JSON.stringify(targets));
+  const targets=await page.locator('#items .item-row').first().evaluate(row=>[...row.querySelectorAll('input:not([hidden]),button,summary')].map(e=>({label:e.getAttribute('aria-label')||e.textContent,height:e.getBoundingClientRect().height,width:e.getBoundingClientRect().width,button:e.tagName==='BUTTON'})));assert.ok(targets.every(x=>x.label&&x.height>=44&&(!x.button||x.width>=44)),theme+' shopping control size/name: '+JSON.stringify(targets));
   // Simulate the taller navigation seen with device font/display scaling.
   for(const width of [320,390,412]){
    await page.setViewportSize({width,height:720});
    await page.locator('.sidebar nav').evaluate(e=>e.style.minHeight='144px');
-   if(width===320){const fit=await page.locator('#items .item-row').first().evaluate(row=>{const controls=[...row.querySelectorAll('input,select,button')];for(const e of controls)e.style.setProperty('font-size','200%','important');const box=row.getBoundingClientRect(),ok=controls.every(e=>{const b=e.getBoundingClientRect();return b.left>=box.left-1&&b.right<=box.right+1&&b.height>=44;});for(const e of controls)e.style.removeProperty('font-size');return ok;});assert.ok(fit,theme+' row controls fit 320px with enlarged text');}
-   await page.waitForFunction(()=>{const n=document.querySelector('.sidebar nav').getBoundingClientRect(),f=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(f.bottom-n.top)<=1;});
-   for(const id of ['optimize','search-new'])assert.ok(await page.locator('#'+id).evaluate(e=>{const b=e.getBoundingClientRect(),n=document.querySelector('.sidebar nav').getBoundingClientRect();return b.height>=44&&b.top>=0&&b.bottom<=n.top+1&&e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'Search control must be fully visible and tappable: '+id+' / '+theme+' / '+width);
-   assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)>=document.querySelector('.sidebar nav').offsetHeight+document.querySelector('.run-bar').offsetHeight),'Content clears both fixed bars');
+   if(width===320){const fit=await page.locator('#items .item-row').first().evaluate(row=>{const controls=[...row.querySelectorAll('input:not([hidden]),button,summary')];for(const e of controls)e.style.setProperty('font-size','200%','important');const box=row.getBoundingClientRect(),ok=controls.every(e=>{const b=e.getBoundingClientRect();return b.left>=box.left-1&&b.right<=box.right+1&&b.height>=44;});for(const e of controls)e.style.removeProperty('font-size');return ok;});assert.ok(fit,theme+' row controls fit 320px with enlarged text');}
+   await page.waitForFunction(()=>{const n=document.querySelector('.sidebar nav').getBoundingClientRect(),f=document.querySelector('.run-bar').getBoundingClientRect();return f.bottom<=n.bottom+1&&f.top>=n.top-1;});
+   for(const id of ['optimize','search-new'])assert.ok(await page.locator('#'+id).evaluate(e=>{const b=e.getBoundingClientRect(),n=document.querySelector('.sidebar nav').getBoundingClientRect();return b.height>=44&&b.top>=0&&b.bottom<=n.bottom+1&&e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'Search control must be fully visible and tappable: '+id+' / '+theme+' / '+width);
+   await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)>=document.querySelector('.sidebar nav').offsetHeight);
    await page.locator('.sidebar nav').evaluate(e=>e.style.minHeight='');
   }
   await page.setViewportSize({width:412,height:915});
@@ -230,13 +218,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
   const visual=await page.evaluate(()=>{
-   const row=document.querySelector('#items .item-row'),brand=document.querySelector('.brand'),nav=document.querySelector('.nav.active'),stepper=row.querySelector('.list-quantity');
+   const row=document.querySelector('#items .item-row'),brand=document.querySelector('.compact-brand-row'),nav=document.querySelector('.nav.active'),stepper=row.querySelector('.item-quantity');
    const styles=e=>getComputedStyle(e);
    return {header:styles(brand).backgroundImage,rowBorder:styles(row).borderTopWidth,rowRadius:styles(row).borderRadius,stepperBorder:styles(stepper).borderTopWidth,activeNavBorder:styles(nav).borderTopWidth,settingsIcons:document.querySelectorAll('#tab-settings .setting-icon[aria-hidden=true] svg').length};
   });
   assert.match(visual.header,/linear-gradient/);
   assert.equal(visual.rowBorder,'1px');assert.ok(parseFloat(visual.rowRadius)>0);
-  assert.equal(visual.stepperBorder,'1px');assert.equal(visual.activeNavBorder,'1px');
+  assert.ok(['0px','1px'].includes(visual.stepperBorder));assert.equal(visual.activeNavBorder,'1px');
   assert.ok(visual.settingsIcons>=7,theme+' settings use decorative icons');
  
   assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
@@ -264,7 +252,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.ok(contrast.every(p=>p.ratio>=4.5),theme+'/'+dark+' insufficient palette contrast: '+JSON.stringify(contrast.filter(p=>p.ratio<4.5)));
 
   assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
-  assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
+  assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),2);
+   assert.equal(await page.locator('.compact-brand-row .compact-settings .nav-icon svg').count(),1);
   // Both settings icons use the same centred, unclipped gear in every theme.
   const settingsGear=await page.evaluate(()=>{
    const nav=document.querySelector('.nav[data-tab=settings] svg path');
@@ -292,13 +281,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    const layout=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
     const style=s=>getComputedStyle(document.querySelector(s));
-    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.list-quantity').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:document.querySelector('#tab-list>.section-heading .section-icon svg path')?.getAttribute('d')};
+    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button[type=submit]').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.compact-item').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:document.querySelector('#tab-list>.section-heading .section-icon svg path')?.getAttribute('d')};
    });
    assert.equal(layout.brand>layout.brandText,rtl,'Brand icon follows reading order');
    assert.equal(layout.input>layout.add,rtl,'Add button follows reading order');
    assert.equal(layout.align,rtl?'right':'left');
    assert.equal(layout.actions,rtl?'rtl':'ltr');assert.equal(layout.stepper,rtl?'rtl':'ltr');
-   if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
+   if(width===412)assert.equal(layout.brand>layout.last,rtl,'Header settings follows reading order');
    else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
    assert.match(layout.font,rtl?/^Parastoo/:/^Georgia/);
    assert.equal(layout.mirror,'none','Functional icons do not need mirroring; their position follows language direction');
@@ -466,20 +455,15 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.ok(await page.locator('[data-name]').first().getAttribute('aria-describedby'));
  const firstPurchase=page.locator('[data-purchased-line]').first();await firstPurchase.check();
  assert.equal(await firstPurchase.isChecked(),true);
- await page.evaluate(()=>{window.__budgetSolveCalls=0;const original=CartwiseBasket.solve;CartwiseBasket.solve=(...args)=>{window.__budgetSolveCalls++;return original(...args);};window.__purchaseBeforeBudget=document.querySelector('[data-purchased-line]');});
- await page.locator('#shopping-budget-input').fill('1000000');await page.locator('#shopping-budget-form [type=submit]').click();
- try{await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')==='10000000'&&document.querySelector('[data-purchased-line]')?.checked);}catch(e){throw Error('Budget/purchase regression: '+JSON.stringify(await page.evaluate(()=>({budget:localStorage.getItem('cartwise.shopping-budget.v1'),checked:document.querySelector('[data-purchased-line]')?.checked,sameNode:window.__purchaseBeforeBudget===document.querySelector('[data-purchased-line]'),solves:window.__budgetSolveCalls,mode:document.querySelector('[data-proposal-mode][aria-pressed=true]')?.dataset.proposalMode,value:document.getElementById('shopping-budget-input')?.value,message:document.getElementById('message')?.textContent}))),{cause:e});}
- assert.equal(await page.evaluate(()=>window.__budgetSolveCalls),0);assert.ok(await page.evaluate(()=>window.__purchaseBeforeBudget===document.querySelector('[data-purchased-line]')));assert.equal(await page.locator('#reference-budget-comparison').count(),1);
- await page.locator('#clear-shopping-budget').click();
- await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')===null);
- await page.evaluate(()=>{document.querySelector('.shopping-budget-list').open=true;document.getElementById('list-budget-input').value='500000';document.getElementById('list-budget-form').requestSubmit();});
- await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')==='5000000');
- await page.evaluate(()=>document.getElementById('list-budget-clear').click());await page.waitForFunction(()=>localStorage.getItem('cartwise.shopping-budget.v1')===null);
+ assert.equal(await page.locator('#shopping-budget-input').count(),0);
+ assert.equal(await page.locator('#list-budget-input').count(),0);
+ assert.equal(await page.locator('#reference-budget-comparison').count(),1);
+ assert.ok(await firstPurchase.isChecked());
  await page.waitForFunction(()=>document.querySelector('.item-search-status')?.textContent.includes('پیدا شد'));
  await page.locator('#share-basket').click();
  const sharedBasket=await page.locator('#share-text').inputValue();assert.match(sharedBasket,/شیر/);assert.match(sharedBasket,/برنج/);assert.ok(!sharedBasket.includes('انقلاب'),'Sharing must omit the delivery location');
  await page.locator('[data-close-share]').click();
- assert.equal(await page.locator('[data-mode-comparison]').count(),4);
+ assert.equal(await page.locator('[data-mode-comparison]').count(),4);assert.equal(await page.locator('.mode-comparison').evaluate(e=>e.open),false);await page.locator('.mode-comparison summary').click();assert.ok(await page.locator('[data-mode-comparison]').first().isVisible());
  assert.equal(await page.locator('.summary-price').isVisible(),true);
  assert.equal(await page.locator('.result-observation').evaluate(e=>e.open),false);
  await page.locator('.result-observation summary').click();assert.equal(await page.locator('.result-freshness').isVisible(),true);
@@ -568,7 +552,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await touch('touchMove',[[120,180,1],[160,180,2]]);await page.waitForFunction(()=>testMap.zoom()<13.7);await touch('touchEnd',[]);
  await page.evaluate(()=>{testMap.close();document.getElementById('gesture-map').remove();});
  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});await cdp.detach();
- const profile=await page.evaluate(()=>{const original=state.items,elapsed=[];try{state.items=Array.from({length:15},(_,i)=>({id:'profile-'+i,name:'آزمایش '+i,quantity:1}));for(let i=0;i<10;i++){const t=performance.now();render();elapsed.push(performance.now()-t);}return {samples:elapsed,rows:document.querySelectorAll('#items .item-row').length,controls:document.querySelectorAll('#items [data-list-control]').length};}finally{state.items=original;render();}});assert.equal(profile.rows,15);assert.equal(profile.controls,45);console.log('15-row render profile (ms): '+JSON.stringify(profile.samples));
+ const profile=await page.evaluate(()=>{const original=state.items,elapsed=[];try{state.items=Array.from({length:15},(_,i)=>({id:'profile-'+i,name:'آزمایش '+i,quantity:1}));for(let i=0;i<10;i++){const t=performance.now();render();elapsed.push(performance.now()-t);}return {samples:elapsed,rows:document.querySelectorAll('#items .item-row').length,controls:document.querySelectorAll('#items [data-list-control]').length};}finally{state.items=original;render();}});assert.equal(profile.rows,15);assert.equal(profile.controls,15);console.log('15-row render profile (ms): '+JSON.stringify(profile.samples));
  const dictionary=require('../../cartoptimizer/web/languages.json');
  assert.ok(!/جت|جێت|\bJet\b/.test(JSON.stringify(dictionary.phrases)),'UI translations use the familiar supermarket name');
  assert.deepEqual(errors,[]);await browser.close();console.log('Persian themes, unit-price ranking/pagination, merchant/photo/deal UI, saved picker replay and checkout matching passed');

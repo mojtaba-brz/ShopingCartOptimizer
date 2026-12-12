@@ -72,6 +72,7 @@ class Handler(BaseHTTPRequestHandler):
                   '/sabadchin-logo.webp': ('sabadchin-logo.webp', 'image/webp'),
                   '/favicon.ico': ('sabadchin-logo.webp', 'image/webp'),
                   '/startup.js': ('startup.js', 'text/javascript; charset=utf-8'),
+                  '/compact-shopping.js': ('compact-shopping.js', 'text/javascript; charset=utf-8'),
                   '/pending-ux.js': ('pending-ux.js', 'text/javascript; charset=utf-8'),
                   '/shopping-history.js': ('shopping-history.js', 'text/javascript; charset=utf-8'),
                   '/app.js': ('app.js', 'text/javascript; charset=utf-8'),

@@ -62,48 +62,13 @@ public class OfflineSmokeTest {
             });
         }
     }
-    @Test public void shoppingHistoryLoadsFromBundledAssetsAndPersistsOnlyExplicitRecords() throws Exception {
+    @Test public void retiredShoppingToolsAreNotExposed() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
-            assertTrue("History script must load from the Android asset origin",eval(scenario,"Boolean(document.getElementById('open-shopping-history'))").equals("true"));
-            eval(scenario,"localStorage.removeItem('cartwise.shopping-history.v1');CartwiseAndroid.saveShoppingHistory('[]');state=initialState();state.items=[{id:'milk',name:'شیر',quantity:2,department:'supermarket'}];dirty.clear();save();showTab('list');true");
-            assertTrue(eval(scenario,"JSON.parse(CartwiseAndroid.savedShoppingHistory()).length===0").equals("true"));
-            try {
-                eval(scenario,"document.getElementById('open-shopping-history').click();document.getElementById('history-paid').value='12345';document.getElementById('history-save').requestSubmit();true");
-                waitFor(scenario,"(()=>{const entries=JSON.parse(CartwiseAndroid.savedShoppingHistory()||'[]');return entries.length===1 && entries[0].paid===12345 && entries[0].items[0].name==='شیر' && entries[0].items[0].quantity===2})()");
-                assertTrue("Initial record must render: "+eval(scenario,"JSON.stringify({status:document.getElementById('history-status').textContent,open:document.getElementById('shopping-history').open,rows:document.querySelectorAll('#history-rows article').length,ua:navigator.userAgent})"),eval(scenario,"document.getElementById('shopping-history').open && document.querySelectorAll('#history-rows article').length===1").equals("true"));
-                assertTrue("Unexpected fields must be refused without modifying history",eval(scenario,"(()=>{const raw=CartwiseAndroid.savedShoppingHistory(),rows=JSON.parse(raw);rows[0].address='not permitted';return !CartwiseAndroid.saveShoppingHistory(JSON.stringify(rows)) && CartwiseAndroid.savedShoppingHistory()===raw})()").equals("true"));
-                assertTrue("Reference-bearing record must persist through the native validator",eval(scenario,"(()=>{const rows=JSON.parse(CartwiseAndroid.savedShoppingHistory());rows[0].reference={mode:'single',currentMode:'two',observedAt:rows[0].time-1000,selected:130000,reference:150000};return CartwiseAndroid.saveShoppingHistory(JSON.stringify(rows));})()").equals("true"));
-                assertTrue("Invalid references must not overwrite the valid native record",eval(scenario,"(()=>{const raw=CartwiseAndroid.savedShoppingHistory();for(const bad of [{mode:'two'},{mode:'other'},{observedAt:1},{observedAt:Date.now()+1000},{selected:-1},{reference:1.5},{address:'private'}]){const rows=JSON.parse(raw);Object.assign(rows[0].reference,bad);if(CartwiseAndroid.saveShoppingHistory(JSON.stringify(rows))||CartwiseAndroid.savedShoppingHistory()!==raw)return false;}return true;})()").equals("true"));
-                scenario.recreate();
-                waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
-                assertTrue("Explicit history must survive native activity recreation",eval(scenario,"(()=>{const rows=JSON.parse(CartwiseAndroid.savedShoppingHistory()||'[]');return rows.length===1 && rows[0].paid===12345 && rows[0].items[0].quantity===2})()").equals("true"));
-                assertTrue("Reference estimates must survive recreation without changing actual payment",eval(scenario,"(()=>{const r=JSON.parse(CartwiseAndroid.savedShoppingHistory())[0];return r.paid===12345 && r.reference.mode==='single' && r.reference.currentMode==='two' && r.reference.reference-r.reference.selected===20000})()").equals("true"));
-                eval(scenario,"showTab('list');document.getElementById('open-shopping-history').click();true");
-                try{waitFor(scenario,"document.getElementById('shopping-history').open && document.querySelectorAll('#history-rows article').length===1 && document.querySelectorAll('#history-reference-summary p').length===3");}
-                catch(AssertionError failure){throw new AssertionError("Restored history UI: "+eval(scenario,"JSON.stringify({status:document.getElementById('history-status')?.textContent,open:document.getElementById('shopping-history')?.open,rows:document.querySelectorAll('#history-rows article').length,busy:busy,replaceChildren:typeof Element.prototype.replaceChildren,ua:navigator.userAgent})"),failure);}
-            } finally {
-                eval(scenario,"document.getElementById('shopping-history')?.close();CartwiseAndroid.saveShoppingHistory('[]');localStorage.removeItem('cartwise.shopping-history.v1');true");
-            }
-        }
-    }
-
-    @Test public void receivedListRequiresReviewAndNativeSchemaRejectsPrivateFields() throws Exception {
-        String raw="{\"schema\":\"sabadchin-list-1\",\"items\":[{\"name\":\"fixture\",\"quantity\":2,\"department\":\"bakery\"}]}";
-        assertTrue(SharedShoppingList.canonical(raw)!=null);
-        assertTrue("Reject trailing or deeply nested content",SharedShoppingList.canonical(raw+"{}")==null&&SharedShoppingList.canonical(new String(new char[2000]).replace('\0','[')+new String(new char[2000]).replace('\0',']'))==null);
-        for(String bad:new String[]{raw.replace("\"quantity\":2","\"quantity\":51"),raw.replace("\"quantity\":2","\"quantity\":1.5"),raw.replace("\"quantity\":2","\"quantity\":\"2\""),raw.replace("\"department\":\"bakery\"","\"department\":\"bakery\",\"address\":\"private\""),raw.replace("sabadchin-list-1","unknown"),"not json"})
-            assertTrue("Malformed exchange must be rejected",SharedShoppingList.canonical(bad)==null);
-        android.content.Intent send=RetailerFixtures.plannerIntent().setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT,raw);
-        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(send)){
-            waitFor(scenario,"document.documentElement.dataset.uiReady==='true'");
-            scenario.onActivity(activity->{android.content.Intent sanitized=activity.getIntent();assertTrue(android.content.Intent.ACTION_SEND.equals(sanitized.getAction()));assertTrue("text/plain".equals(sanitized.getType()));assertTrue(sanitized.getExtras()==null&&sanitized.getClipData()==null&&sanitized.getData()==null);});
-            eval(scenario,"state=initialState();dirty.clear();save();showTab('list');document.getElementById('open-collaborative-list').click();true");
-            waitFor(scenario,"document.getElementById('collaborative-list').open");
-            assertTrue(eval(scenario,"state.items.length===0 && JSON.parse(document.getElementById('collaborative-list-text').value).items[0].name==='fixture' && document.querySelectorAll('#collaborative-list button')[2].disabled").equals("true"));
-            eval(scenario,"document.querySelectorAll('#collaborative-list button')[1].click();document.querySelectorAll('#collaborative-list button')[2].click();true");
-            waitFor(scenario,"state.items.length===1 && state.items[0].name==='fixture' && state.items[0].quantity===2 && state.items[0].department==='bakery'");
-            assertTrue(eval(scenario,"CartwiseAndroid.takeIncomingShoppingList()===''").equals("true"));
+            waitFor(scenario,"Boolean(document.querySelector('.compact-brand-row .compact-settings'))");
+            assertTrue(eval(scenario,"['open-shopping-history','open-collaborative-list','bulk-entry','toggle-entry-count','share-shopping-list','list-budget-input'].every(id=>!document.getElementById(id))").equals("true"));
+            assertTrue(eval(scenario,"typeof CartwiseAndroid.shareShoppingList==='undefined' && typeof CartwiseAndroid.takeIncomingShoppingList==='undefined'").equals("true"));
+            assertTrue(eval(scenario,"Boolean(window.CartwiseHistoryBackup)").equals("true"));
         }
     }
 
