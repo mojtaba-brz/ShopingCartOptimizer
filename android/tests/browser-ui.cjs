@@ -73,7 +73,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // Adding an item requires only a name and a square plus button. Quantity lives in the list.
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
- assert.equal(await page.locator('#item-form button').textContent(),'+');
+ assert.equal(await page.locator('#item-form button[type=submit]').textContent(),'+');
  assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right');
  await page.locator('#item-form input').fill('Dark chocolate');
  assert.equal(await page.locator('#item-form input').evaluate(e=>getComputedStyle(e).textAlign),'right','Latin item names must remain right-aligned in the Persian interface');
@@ -81,7 +81,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  for(const width of [320,390,412]){
   await page.setViewportSize({width,height:520});
   await page.locator('#item-form [name=name]').focus();
-  await page.waitForFunction(()=>{const a=document.querySelector('#item-form input').getBoundingClientRect(),b=document.querySelector('#item-form button').getBoundingClientRect(),bar=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.height===b.height&&b.bottom<=bar.top+1&&document.querySelector('#item-form button').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
+  await page.waitForFunction(()=>{const a=document.querySelector('#item-form input').getBoundingClientRect(),b=document.querySelector('#item-form button[type=submit]').getBoundingClientRect(),bar=document.querySelector('.run-bar').getBoundingClientRect();return Math.abs(a.top-b.top)<1&&a.height===b.height&&b.bottom<=bar.top+1&&document.querySelector('#item-form button[type=submit]').contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));});
   assert.equal(await page.locator('.sidebar nav').isVisible(),true);
   assert.equal(await page.locator('.run-bar').isVisible(),true);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -280,7 +280,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    const layout=await page.evaluate(()=>{
     const rect=s=>document.querySelector(s).getBoundingClientRect();
     const style=s=>getComputedStyle(document.querySelector(s));
-    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.compact-item').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:document.querySelector('#tab-list>.section-heading .section-icon svg path')?.getAttribute('d')};
+    return {brand:rect('.brand-icon').left,brandText:rect('.brand>span:last-child').left,input:rect('#item-form input').left,add:rect('#item-form button[type=submit]').left,first:rect('.nav[data-tab=list]').left,last:rect('.nav[data-tab=settings]').left,sidebar:rect('.sidebar').left,align:style('#item-form input').textAlign,actions:style('.run-bar').direction,stepper:style('.compact-item').direction,font:style('body').fontFamily,mirror:style('.brand-icon').transform,motif:document.querySelector('#tab-list>.section-heading .section-icon svg path')?.getAttribute('d')};
    });
    assert.equal(layout.brand>layout.brandText,rtl,'Brand icon follows reading order');
    assert.equal(layout.input>layout.add,rtl,'Add button follows reading order');

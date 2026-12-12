@@ -80,7 +80,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
   return failures;
  });
  assert.deepEqual(translations,[]);
- assert.match(await guideSummary.innerText(),/راهنمای تصویری کاربر/);
+ assert.match(await guideSummary.innerText(),/^راهنما$/);
  await guide.locator('#guide-chapter-11 > summary').click();
  assert.equal(await guide.locator('#guide-chapter-11 .ug-screen').isVisible(),true);
  await guideSummary.focus();await page.keyboard.press('Enter');

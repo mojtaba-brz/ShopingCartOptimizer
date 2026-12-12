@@ -16,6 +16,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   assert.equal(await page.locator('.compact-brand-row .nav[data-tab=settings]').count(),1);
   assert.equal(await page.locator('.compact-dock .run-bar').count(),1);
   const row=page.locator('#items .compact-item').first();assert.equal(await row.locator('.compact-group summary svg').count(),1);await row.locator('.compact-group summary').click();await row.locator('.compact-group-menu button').filter({hasText:'میوه و سبزیجات'}).click();assert.equal(await page.evaluate(()=>state.items[0].department),'produce');
+  // Geometry, not just DOM presence: verify a genuinely compact dock and continuous header.
+  await page.evaluate(()=>showTab('list'));
+  for(const theme of ['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'])for(const dark of [false,true]){
+   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);},{theme,dark});
+   const geometry=await page.evaluate(()=>{
+    const rect=e=>e.getBoundingClientRect(),dock=document.querySelector('.compact-dock'),header=document.querySelector('.compact-brand-row'),brand=header.querySelector('.brand'),gear=header.querySelector('.compact-settings'),shortcut=document.querySelector('#shopping-shortcuts'),add=document.querySelector('#item-form [type=submit]'),input=document.querySelector('#item-form [name=name]'),controls=[...dock.querySelectorAll('button')].filter(e=>e.getClientRects().length),d=rect(dock),h=rect(header),g=rect(gear);
+    return {dockHeight:d.height,emptyBottom:d.bottom-Math.max(...controls.map(e=>rect(e).bottom)),gearInside:g.left>=h.left&&g.right<=h.right&&g.top>=h.top&&g.bottom<=h.bottom,headerGradient:getComputedStyle(header).backgroundImage,brandBackground:getComputedStyle(brand).backgroundImage,shortcutWidth:rect(shortcut).width,sameRow:Math.abs(rect(shortcut).top-rect(add).top)<=1&&Math.abs(rect(input).top-rect(add).top)<=1,aboutParagraphs:document.querySelectorAll('#about-sabadchin > p:not(#app-version):not(#ui-revision)').length};
+   });
+   assert.ok(geometry.dockHeight<=80&&geometry.emptyBottom<=10,theme+' excess dock height '+JSON.stringify(geometry));
+   assert.ok(geometry.gearInside&&geometry.headerGradient.includes('gradient')&&geometry.brandBackground==='none',theme+' split header '+JSON.stringify(geometry));
+   assert.ok(geometry.sameRow&&geometry.shortcutWidth<=45,theme+' oversized shortcut '+JSON.stringify(geometry));
+   assert.equal(geometry.aboutParagraphs,3);
+  }
+  await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseAppearance.setNightMode(true);});
+  const group=row.locator('.compact-group');await group.locator('summary').click();assert.ok(await group.evaluate(e=>e.open));await page.locator('#item-form [name=name]').click();assert.equal(await group.evaluate(e=>e.open),false);await page.locator('#item-form [name=name]').blur();
+  await page.evaluate(()=>showTab('settings'));assert.equal(await page.locator('#ui-revision').innerText(),'UI r3');await page.evaluate(()=>showTab('list'));
   // Existing results must update dynamic reference labels without replacing controls or solving again.
   await page.evaluate(async()=>{await CartwiseI18n.ready;const item={id:'fixture',name:'شیر',quantity:1,department:'supermarket'},p={complete:true,unknown_fees:0,price_unknown:0,total:10001,picks:[{item_id:item.id,unit:'ml',target:1000,total:1000}]};localStorage.setItem('cartwise.shopping-budget.v1','10000');CartwisePendingUX.renderComparison({baskets:{two:p,best:{...p,total:9001}},mode:'two',items:[item],partial:false,time:Date.now(),recalculate:()=>{throw Error('Locale switch must not recalculate');}});window.__referenceRow=document.querySelector('#reference-budget-comparison p[data-no-translate]');window.__alternative=document.querySelector('#reference-budget-comparison button[data-no-translate]');});
   for(const locale of ['en','ckb','ku','az-Arab','fa']){await page.evaluate(l=>CartwiseI18n.setLanguage(l),locale);assert.ok(await page.evaluate(()=>{const row=document.querySelector('#reference-budget-comparison p[data-no-translate]'),b=document.querySelector('#reference-budget-comparison button[data-no-translate]'),label=CartwiseI18n.text('بهترین قیمت واحد');return row===window.__referenceRow&&!b&&row.textContent.includes(label);}),locale+' reference and alternative labels');}
