@@ -7,6 +7,7 @@
   const text=e=>(e?.innerText||'').trim().replace(/[\u200c\s]+/g,' ');
   const digits=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
   const rules={delivery_fee:/^هزینه\s*(?:ارسال|پیک)(?:\s|:|\(|$)/,packaging_fee:/^(?:هزینه\s*)?بسته بندی(?:\s|:|$)/,processing_fee:/^هزینه (?:پردازش|آماده سازی|توسعه خدمات)(?:\s|:|$)/,tax_fee:/^مالیات(?:\s|:|$)/,service_fee:/^(?:هزینه\s*خدمات|کارمزد)(?:\s|:|\(|$)/,
+    other_fee:/^(?:سایر هزینه\s*ها|هزینه\s*های دیگر)(?:\s|:|$)/,discount:/^(?:سود شما از خرید|جمع تخفیف\s*ها|مجموع تخفیف\s*ها)(?:\s|:|$)/,
     minimum_order:/^حداقل\s*(?:مبلغ\s*)?(?:خرید|سفارش)(?:\s|:|$)/,free_delivery_over:/^ارسال رایگان (?:برای|با|از|در) (?:خرید|سفارش|مبلغ)/,
     subtotal:/^(?:قیمت کالاها|جمع کالاها|مبلغ کالاها)(?:\s|:|\(|$)/,total:/^(?:مبلغ قابل پرداخت|جمع کل|جمع سبد خرید)(?:\s|:|\(|$)/};
   function pricedText(node,s){
@@ -18,9 +19,9 @@
     if(/(?:رایگان|بدون هزینه)/.test(s)&&!/[۰-۹٠-٩0-9]/.test(s))return 0;
     if(/(?:از|حدود)\s*[0-9]|[0-9]\s*تا\s*[0-9]/.test(digits(s)))return null;
     if((digits(s).match(/[0-9][0-9,٬]*(?:\.[0-9])?/g)||[]).length!==1)return null;
-    const xs=[...digits(s).matchAll(/([0-9][0-9,٬]*(?:\.[0-9])?)\s*(تومان|ریال)/g)];
+    const xs=[...digits(s).matchAll(/([0-9][0-9,٬]*(?:\.[0-9])?)\s*(تومان|ریال)|(تومان|ریال)\s*([0-9][0-9,٬]*(?:\.[0-9])?)/g)];
     if(xs.length!==1)return null;
-    const v=Number(xs[0][1].replace(/[,٬]/g,''))*(xs[0][2]==='تومان'?10:1);
+    const v=Number((xs[0][1]||xs[0][4]).replace(/[,٬]/g,''))*((xs[0][2]||xs[0][3])==='تومان'?10:1);
     return Number.isSafeInteger(v)&&v>=0&&v<=1e13?v:null;
   }
   const productTitles=[...document.querySelectorAll('img[alt]')].map(e=>String(e.alt||'').replace(/[\u200c\s]+/g,' ').trim()).filter(s=>s.length>=4);

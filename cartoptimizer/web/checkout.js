@@ -1,7 +1,7 @@
 /* Checkout observations are tied to one location/mode and never treated as general fee rules. */
 (function(root){
   'use strict';
-  const keys=['delivery_fee','service_fee','packaging_fee','processing_fee','tax_fee','minimum_order','free_delivery_over','subtotal','total'];
+  const keys=['delivery_fee','service_fee','packaging_fee','processing_fee','tax_fee','other_fee','minimum_order','free_delivery_over','subtotal','discount','total'];
   function clean(rows){
     const quotes=[],seen=new Set();
     for(const q of Array.isArray(rows)?rows:[]){
@@ -10,7 +10,7 @@
       const date=Date.parse(q.captured_at);if(!Number.isFinite(date)||date>Date.now()+60000||Date.now()-date>(q.page_kind==='store'?604800000:1800000))continue;
       const fields={};for(const key of keys){const f=q.fields?.[key];if(f&&Number.isSafeInteger(f.value)&&f.value>=0&&f.value<=1e13)fields[key]={value:f.value,evidence:String(f.evidence||'').slice(0,180)};}
       const notices=(Array.isArray(q.notices)?q.notices:[]).filter(n=>typeof n==='string'&&n.length<=180).slice(0,20);
-      const unknown=(Array.isArray(q.unknown_fields)?q.unknown_fields:[]).filter(k=>keys.slice(0,7).includes(k)&&!fields[k]);
+      const unknown=(Array.isArray(q.unknown_fields)?q.unknown_fields:[]).filter(k=>keys.slice(0,8).includes(k)&&!fields[k]);
       if(!Object.keys(fields).length&&!notices.length&&!unknown.length)continue;
       const cartItems=(Array.isArray(q.cart_items)?q.cart_items:[]).filter(i=>i&&typeof i.title==='string'&&i.title.length<=300&&Number.isInteger(i.quantity)&&i.quantity>0&&i.quantity<=50).slice(0,1000).map(i=>({title:i.title,quantity:i.quantity,store_name:typeof i.store_name==='string'?i.store_name.trim().slice(0,160):'',store_id:typeof i.store_id==='string'?i.store_id.slice(0,200):'',store_type:typeof i.store_type==='string'?i.store_type:''}));
       const signature=JSON.stringify([q.page_kind,url.pathname,q.store_id,q.store_name,q.store_type,fields,unknown,notices,cartItems]);if(seen.has(signature))continue;seen.add(signature);
@@ -20,7 +20,8 @@
   }
   function reconcile(quote,proposed){
     if(quote?.delivery_verified===false||quote?.page_kind!=='cart'||!quote.items_complete||!quote.fields?.total||!proposed?.length)return {verified:false};
-    if(quote.fields.subtotal&&proposed.every(p=>Number.isSafeInteger(p.subtotal))&&quote.fields.subtotal.value!==proposed.reduce((n,p)=>n+p.subtotal,0))return {verified:false};
+    const net=quote.fields.subtotal?quote.fields.subtotal.value-(quote.fields.discount?.value??0):null;
+    if(net!==null&&(net<0||proposed.every(p=>Number.isSafeInteger(p.subtotal))&&net!==proposed.reduce((n,p)=>n+p.subtotal,0)))return {verified:false};
     const norm=s=>String(s).normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim();
     const combined=[...quote.cart_items,...proposed],hasStores=combined.some(x=>x.store_name||x.store_id);
     let field='';if(hasStores){if(combined.every(x=>x.store_name))field='store_name';else if(combined.every(x=>x.store_id))field='store_id';else return {verified:false};}
@@ -29,5 +30,19 @@
     if(actual.size!==wanted.size||[...wanted].some(([title,n])=>actual.get(title)!==n))return {verified:false};
     return {verified:true,total:quote.fields.total.value,notices:quote.notices};
   }
-  const api={clean,reconcile};root.CartwiseCheckout=api;if(typeof module!=='undefined')module.exports=api;
+  // A residual is basket-specific, not a merchant tariff. Require all four
+  // explicit values, including a zero or positive discount; never infer a
+  // missing discount or a shipping charge. Only the exact matched cart may use it.
+  function otherFee(quote){
+    const f=quote?.fields||{};
+    if(Number.isSafeInteger(f.other_fee?.value)&&f.other_fee.value>=0)return {value:f.other_fee.value,derived:false};
+    if(quote?.page_kind!=='cart'||quote.delivery_verified===false||!quote.items_complete||quote.unknown_fields?.includes('other_fee'))return null;
+    const values=['subtotal','discount','delivery_fee','total'].map(k=>f[k]?.value);
+    if(!values.every(v=>Number.isSafeInteger(v)&&v>=0))return null;
+    const [gross,discount,delivery,total]=values,net=gross-discount,other=total-net-delivery;
+    const breakdown=['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((sum,k)=>sum+(f[k]?.value??0),0);
+    if(net<0||other<0||other<breakdown||other>1e13)return null;
+    return {value:other,derived:true};
+  }
+  const api={clean,reconcile,otherFee};root.CartwiseCheckout=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

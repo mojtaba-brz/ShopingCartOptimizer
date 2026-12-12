@@ -16,6 +16,15 @@ const ingest=(delivery,extra={})=>ctx.CartwiseCatalog.ingest({shop:{id:'a',title
  plan=(await basket.solve(items,rows,[old,partial,unknown])).best;assert.equal(plan.carts[0].delivery_fee,null);assert.equal(plan.total,1015);assert.equal(plan.unknown_fees,1,'An explicit unknown invalidates old evidence instead of becoming zero');
  const actual={...q({subtotal:{value:1000},total:{value:1075},delivery_fee:{value:60},service_fee:{value:0},processing_fee:{value:15}}),source:'digikala-visible-checkout',page_kind:'cart',cart_items:[{title:'شیر 1 لیتر',quantity:1,store_id:'a',store_name:'فروشگاه',store_type:'supermarket'}],reported_units:1,items_complete:true};
  const verified=(await basket.solve(items,rows,[actual])).best;assert.equal(verified.total,1075);assert.equal(verified.carts[0].delivery_fee,60);assert.equal(verified.carts[0].extra_fees.processing_fee,15,'An exact observed basket contributes its itemized fees without making a universal store rule');assert.equal(verified.unknown_fees,0);
+ const aggregate=q({delivery_fee:{value:60},other_fee:{value:25},service_fee:{value:10},packaging_fee:{value:5},processing_fee:{value:10}});
+ const agg=(await basket.solve(items,rows,[aggregate])).best;
+ assert.equal(agg.total,1085);assert.equal(agg.known_fees,85);assert.equal(agg.unknown_fees,0);assert.deepEqual(agg.carts[0].extra_fees,{other_fee:25});
+ const observedAggregate={...actual,fields:{subtotal:{value:1200},discount:{value:200},delivery_fee:{value:60},total:{value:1085},other_fee:{value:25},processing_fee:{value:10}}};
+ const exactAgg=(await basket.solve(items,rows,[observedAggregate])).best;
+ assert.equal(exactAgg.total,1085);assert.equal(exactAgg.known_fees,85);
+ const fallback={...observedAggregate,fields:{...observedAggregate.fields}};delete fallback.fields.other_fee;
+ const derived=(await basket.solve(items,rows,[fallback])).best;assert.equal(derived.known_fees,85);assert.equal(derived.carts[0].other_fee_derived,true);
+ const mismatch=(await basket.solve([{...items[0],quantity:2}],rows,[observedAggregate])).best;assert.equal(mismatch.carts[0].extra_fees.other_fee,undefined);assert.ok(mismatch.unknown_fees);
  assert.equal(checkout.clean([{...partial,page_kind:'cart',fields:{total:{value:10}}}]).length,0,'Public shop metadata cannot verify a basket');assert.equal(checkout.clean([{...partial,store_id:'b'}])[0].store_id,'b');
  console.log('Live-shaped shipping fees, canonical types, partial metadata, membership exclusions, null/zero safety, per-field quote freshness and basket-source isolation passed');
 })().catch(e=>{console.error(e);process.exit(1)});
