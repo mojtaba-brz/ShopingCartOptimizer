@@ -30,6 +30,15 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  const adaptive=await basket.solve(four,separate,[],{},{},{workers:2,max_carts:4});assert.equal(adaptive.best.carts.length,4);
  assert.equal((await basket.solve(four,separate,[],{},{},{workers:1,max_carts:4})).best.carts.length,4,'Reducing search concurrency preserves the optimizer store budget');
  assert.equal((await basket.solve(four,separate,[],{},{},{workers:2,max_carts:4,auto_expand:false})).best,null);
+ // New global cap spans departments, and unlimited has no hardware merchant cap.
+ const globalItems=[{...item('x','شیر 1 لیتر'),department:'supermarket'},{...item('y','شیرینی 1 کیلوگرم'),department:'pastry'}];
+ const globalRows=[{id:'x',products:[{...product('شیر 1 لیتر','a',100),store_type:'supermarket'}]},{id:'y',products:[{...product('شیرینی 1 کیلوگرم','b',100),store_type:'pastry'}]}];
+ const globalPlan=await basket.solve(globalItems,globalRows,[],{},{},{global_store_limit:true,solve_ms:800});
+ assert.equal(globalPlan.single,null);assert.equal(globalPlan.two.store_count,2);assert.equal(globalPlan.best.store_count,2);
+ const seven=Array.from({length:7},(_,i)=>({...item('u'+i,'شیر'),department:'supermarket'}));
+ const sevenRows=seven.map(i=>({id:i.id,products:[product('شیر 1 لیتر',i.id,100)]}));
+ const unlimited=await basket.solve(seven,sevenRows,[],{},{},{global_store_limit:true,max_carts:3,preferred_store_mode:'best',solve_ms:800});
+ assert.equal(unlimited.best.store_count,7);assert.equal(unlimited.best.complete,true);assert.equal(unlimited.three,null);
  const minimum=await basket.solve([items[0]],[{id:'m',products:[product('شیر 1 لیتر کم','a',50),product('شیر 1 لیتر کافی','a',150)]}],[quote('a',20,{minimum_order:{value:100}})]);assert.equal(minimum.best.total,170);
  // Independent enumeration: merchant assignment + separately charged store fees.
  for(let seed=1;seed<=15;seed++){

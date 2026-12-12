@@ -446,10 +446,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
  assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),100);
- await page.locator('[data-proposal-mode=best]').click();
+ await page.locator('#proposal-store-limit').selectOption('best');
  // The previous mode can already display a matching checkout total. Wait for
  // the newly rendered mode, not just text that also exists in the old DOM.
- await page.waitForFunction(()=>document.querySelector('[data-proposal-mode=best]')?.getAttribute('aria-pressed')==='true'&&document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
+ await page.waitForFunction(()=>document.querySelector('#proposal-store-limit')?.value==='best'&&document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
  assert.equal(await page.locator('.purchase-checklist').count(),1);
  assert.equal(await page.locator('.purchase-checklist .purchase-actions').count(),await page.locator('[data-purchased-line]').count());
  assert.ok(await page.locator('[data-name]').first().getAttribute('aria-describedby'));

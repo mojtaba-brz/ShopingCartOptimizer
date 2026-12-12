@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.evaluate(()=>{state.items.push({id:'bread',name:'نان ۱ کیلوگرم',quantity:1});save();});await page.locator('#optimize').click();
  await page.waitForFunction(()=>document.querySelectorAll('.store-basket').length===2);
  assert.match(await page.locator('.store-basket').first().innerText(),/نامعلوم/);
- assert.equal(await page.locator('[data-proposal-mode=single]').isDisabled(),true);
+ await page.locator('#proposal-store-limit').selectOption('single');await page.waitForFunction(()=>document.querySelector('#proposal-store-limit')?.value==='single'&&document.querySelectorAll('.store-basket').length===0);await page.locator('#proposal-store-limit').selectOption('two');await page.waitForFunction(()=>document.querySelectorAll('.store-basket').length===2);
  await page.evaluate(()=>showTab('settings'));
  await page.evaluate(()=>window.CartwiseI18n.ready);
  assert.equal(await page.locator('#tab-settings #live-card').count(),1);
