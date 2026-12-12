@@ -314,7 +314,10 @@ public final class DigikalaActivity extends BackNavigationActivity {
                 addressFallback.setVisibility(android.view.View.VISIBLE);
             }
         }
-        if(appPicker||(autoItems!=null&&!deliveryChoice.hasConfiguredAddress()))beginLocationChange();else if(locationOnly)restartLocationPolling();
+        // First launch uses app_picker explicitly. For a legacy label-only choice,
+        // retain the established search-time retailer restoration instead of
+        // forcing the user into a new picker before that restoration can run.
+        if(appPicker||(autoItems!=null&&!DeliveryChoice.usableLabel(deliveryChoice.location())&&!DeliveryChoice.usableLabel(RetailerSession.deliveryLocation())))beginLocationChange();else if(locationOnly)restartLocationPolling();
     }
     private String preference(String command){
         try{JSONObject saved=new JSONObject().put("location",deliveryChoice.location()).put("coordinates",deliveryChoice.coordinates());return "("+preferenceScript+")("+JSONObject.quote(command)+","+saved+")";}catch(Exception e){return "({state:'unavailable'})";}

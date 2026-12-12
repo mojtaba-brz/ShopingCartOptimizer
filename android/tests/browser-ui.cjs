@@ -252,7 +252,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   assert.ok(contrast.every(p=>p.ratio>=4.5),theme+'/'+dark+' insufficient palette contrast: '+JSON.stringify(contrast.filter(p=>p.ratio<4.5)));
 
   assert.equal(await page.locator('#tab-list>.section-heading .section-icon svg').isVisible(),true);
-  assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),3);
+  assert.equal(await page.locator('.sidebar nav .nav-icon svg').count(),2);
+   assert.equal(await page.locator('.compact-brand-row .compact-settings .nav-icon svg').count(),1);
   // Both settings icons use the same centred, unclipped gear in every theme.
   const settingsGear=await page.evaluate(()=>{
    const nav=document.querySelector('.nav[data-tab=settings] svg path');
