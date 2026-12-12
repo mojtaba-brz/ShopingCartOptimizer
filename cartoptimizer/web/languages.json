@@ -4649,6 +4649,12 @@
       "ckb": "پێکهاتەکان بە سنووری گشتی فرۆشگاکان، کەمترین داواکاری، ئاستی گەیاندنی خۆڕایی و بەشی داشکاندن پشکنین دەکرێن. خەمڵاندنی تەواو پێشترە. لە یەکسانیدا تەواوی زانیاری، نرخی یەکە، بڕ و ژمارەی داواکاری گرنگن.",
       "ku": "Kombînasyon bi sînorê giştî yê firoşgehan, siparîşa herî kêm, asta şandina belaş û sînorên daxistinê tên kontrolkirin. Texmînên temam pêşî ne. Di wekheviyê de temambûna agahiyan, biha, pere û hejmar têne hesibandin.",
       "az-Arab": "ترکیبلر بوتون لیست اوچون ماقازا محدودیتی، مینیموم سفارش، پاراسیز چاتدیرما حدّی و ائندیریم سهمیه‌سی ایله یوخلانیر. تام هزینه برآوردی اوستون‌دور. برابری‌ده معلوماتین تاملیغی، واحد قیمتی، مبلغ و سفارش سایی نظره آلینیر."
+    },
+    "در حالت کمترین قیمت واحد، برای هر قلم یک کالا با کمترین قیمت واحد نمایش داده می‌شود. برای دیدن سایر گزینه‌ها «تغییر انتخاب» را بزنید. هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود. در بهینه‌سازی سبد، سقف کل فروشگاه‌ها را از منوی کشویی انتخاب کنید: ۱، ۲، ۳ یا بدون محدودیت.": {
+      "en": "In lowest unit price mode, one offer with the lowest unit price is shown for each requested item. Tap Change selection to see other offers. Delivery is excluded and no basket is selected. In basket optimisation, choose the overall store limit from the dropdown: 1, 2, 3 or unlimited.",
+      "ckb": "لە شێوازی کەمترین نرخی یەکەدا بۆ هەر کاڵایەک یەک هەڵبژاردە بە کەمترین نرخی یەکە پیشان دەدرێت. بۆ بینینی هەڵبژاردەکانی تر، گۆڕینی هەڵبژاردە دابگرە. تێچووی گەیاندن هەژمار ناکرێت و سەبەتە هەڵنابژێردرێت. لە باشترکردنی سەبەتەدا سنووری گشتی فرۆشگاکان هەڵبژێرە: ١، ٢، ٣ یان بێ سنوور.",
+      "ku": "Di moda bihayê yekeyê yê herî kêm de ji bo her tiştî yek pêşniyar bi bihayê yekeyê yê herî kêm tê nîşandan. Ji bo vebijarkên din Hilbijartinê biguherîne bitikîne. Mesrefa şandinê nayê hesibandin û sepet nayê hilbijartin. Ji bo optimîzekirina sepetê sînorê giştî hilbijêre: 1, 2, 3 an bê sînor.",
+      "az-Arab": "ان آشاغی واحد قیمتی حالتین‌ده هر مال اوچون ان آشاغی واحد قیمتلی بیر مال گؤستری‌لیر. باشقا سئچیم‌لر اوچون سئچیمی دَییش دویمه‌سینه باسین. چاتدیرما خرجی حساب اولونمور و سبد سئچیلمیر. سبد اوپتیمال ائتمه‌ده اومومی ماقازا محدودیتینی سئچین: ۱، ۲، ۳ یا محدودیت‌سیز."
     }
   },
   "guide": {
@@ -5756,6 +5762,12 @@
       "ckb": "پێکهاتەکان بە سنووری گشتی فرۆشگاکان، کەمترین داواکاری، ئاستی گەیاندنی خۆڕایی و بەشی داشکاندن پشکنین دەکرێن. خەمڵاندنی تەواو پێشترە. لە یەکسانیدا تەواوی زانیاری، نرخی یەکە، بڕ و ژمارەی داواکاری گرنگن.",
       "ku": "Kombînasyon bi sînorê giştî yê firoşgehan, siparîşa herî kêm, asta şandina belaş û sînorên daxistinê tên kontrolkirin. Texmînên temam pêşî ne. Di wekheviyê de temambûna agahiyan, biha, pere û hejmar têne hesibandin.",
       "az-Arab": "ترکیبلر بوتون لیست اوچون ماقازا محدودیتی، مینیموم سفارش، پاراسیز چاتدیرما حدّی و ائندیریم سهمیه‌سی ایله یوخلانیر. تام هزینه برآوردی اوستون‌دور. برابری‌ده معلوماتین تاملیغی، واحد قیمتی، مبلغ و سفارش سایی نظره آلینیر."
+    },
+    "در حالت کمترین قیمت واحد، برای هر قلم یک کالا با کمترین قیمت واحد نمایش داده می‌شود. برای دیدن سایر گزینه‌ها «تغییر انتخاب» را بزنید. هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود. در بهینه‌سازی سبد، سقف کل فروشگاه‌ها را از منوی کشویی انتخاب کنید: ۱، ۲، ۳ یا بدون محدودیت.": {
+      "en": "In lowest unit price mode, one offer with the lowest unit price is shown for each requested item. Tap Change selection to see other offers. Delivery is excluded and no basket is selected. In basket optimisation, choose the overall store limit from the dropdown: 1, 2, 3 or unlimited.",
+      "ckb": "لە شێوازی کەمترین نرخی یەکەدا بۆ هەر کاڵایەک یەک هەڵبژاردە بە کەمترین نرخی یەکە پیشان دەدرێت. بۆ بینینی هەڵبژاردەکانی تر، گۆڕینی هەڵبژاردە دابگرە. تێچووی گەیاندن هەژمار ناکرێت و سەبەتە هەڵنابژێردرێت. لە باشترکردنی سەبەتەدا سنووری گشتی فرۆشگاکان هەڵبژێرە: ١، ٢، ٣ یان بێ سنوور.",
+      "ku": "Di moda bihayê yekeyê yê herî kêm de ji bo her tiştî yek pêşniyar bi bihayê yekeyê yê herî kêm tê nîşandan. Ji bo vebijarkên din Hilbijartinê biguherîne bitikîne. Mesrefa şandinê nayê hesibandin û sepet nayê hilbijartin. Ji bo optimîzekirina sepetê sînorê giştî hilbijêre: 1, 2, 3 an bê sînor.",
+      "az-Arab": "ان آشاغی واحد قیمتی حالتین‌ده هر مال اوچون ان آشاغی واحد قیمتلی بیر مال گؤستری‌لیر. باشقا سئچیم‌لر اوچون سئچیمی دَییش دویمه‌سینه باسین. چاتدیرما خرجی حساب اولونمور و سبد سئچیلمیر. سبد اوپتیمال ائتمه‌ده اومومی ماقازا محدودیتینی سئچین: ۱، ۲، ۳ یا محدودیت‌سیز."
     }
   }
 }
