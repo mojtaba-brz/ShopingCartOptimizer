@@ -697,3 +697,7 @@ html[data-theme][dir] #item-form>#shopping-shortcuts svg{width:14px;height:14px}
 
 /* Empty-state illustrations are standalone glyphs, not colored tiles. */
 html[data-theme][dir] .empty .empty-icon{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important}
+
+/* The two purchase modes share the catalogue, never a selected basket in unit-price view. */
+html[data-theme][dir] .proposal-limit{display:grid;gap:4px;margin-block:8px;max-width:320px}html[data-theme][dir] .proposal-limit select{width:100%;min-height:44px}
+.unit-results-grid{display:grid;gap:12px;min-width:0}.unit-result-item{min-width:0}.unit-group{margin-block:12px}.unit-group>h4{margin:8px 0}.unit-ranked-offer{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;gap:10px;padding-block:10px;border-top:1px solid var(--line)}.unit-ranked-offer .product-photo{width:64px;height:64px;min-width:0}.unit-ranked-offer .offer-content{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}.unit-ranked-offer .offer-content button{justify-self:start}

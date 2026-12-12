@@ -4577,6 +4577,78 @@
       "ckb": "سەبەدچین بەرنامەیەکی سەربەخۆیە و هیچ پەیوەندی یان هاوکارییەکی فەرمی لەگەڵ دیجی‌کاڵا نییە.",
       "ku": "SabadChin sepaneke serbixwe ye û bi Digikala re girêdan an hevkariya fermî tune ye.",
       "az-Arab": "سبدچین مستقل بیر برنامه‌دیر و دیجی‌کالا ایله هیچ وابسته‌لییی یا رسمی همکاری‌سی یوخدور."
+    },
+    "حالت مقایسه": {
+      "en": "Comparison mode",
+      "ckb": "شێوازی بەراورد",
+      "ku": "Moda berawirdkirinê",
+      "az-Arab": "موقایسه حالتی"
+    },
+    "کمترین قیمت واحد": {
+      "en": "Lowest unit price",
+      "ckb": "کەمترین نرخی یەکە",
+      "ku": "Bihayê yekeyê yê herî kêm",
+      "az-Arab": "ان آشاغی واحد قیمتی"
+    },
+    "بهینه‌سازی سبد خرید": {
+      "en": "Optimise shopping basket",
+      "ckb": "باشترکردنی سەبەتەی کڕین",
+      "ku": "Optimîzekirina sepeta kirînê",
+      "az-Arab": "آلیش سبدینین اوپتیمال ائدیلمه‌سی"
+    },
+    "حداکثر تعداد فروشگاه": {
+      "en": "Maximum number of stores",
+      "ckb": "زۆرترین ژمارەی فرۆشگا",
+      "ku": "Hejmara herî zêde ya firoşgehan",
+      "az-Arab": "ماقازالارین ماکسیموم سایی"
+    },
+    "۱ فروشگاه": {
+      "en": "1 store",
+      "ckb": "١ فرۆشگا",
+      "ku": "1 firoşgeh",
+      "az-Arab": "۱ ماقازا"
+    },
+    "۲ فروشگاه": {
+      "en": "2 stores",
+      "ckb": "٢ فرۆشگا",
+      "ku": "2 firoşgeh",
+      "az-Arab": "۲ ماقازا"
+    },
+    "۳ فروشگاه": {
+      "en": "3 stores",
+      "ckb": "٣ فرۆشگا",
+      "ku": "3 firoşgeh",
+      "az-Arab": "۳ ماقازا"
+    },
+    "بدون محدودیت": {
+      "en": "Unlimited",
+      "ckb": "بێ سنوور",
+      "ku": "Bê sînor",
+      "az-Arab": "محدودیت‌سیز"
+    },
+    "فقط قیمت واحد؛ هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود.": {
+      "en": "Unit price only; delivery is excluded and no basket is selected.",
+      "ckb": "تەنها نرخی یەکە؛ تێچووی گەیاندن هەژمار ناکرێت و سەبەتەیەک هەڵنابژێردرێت.",
+      "ku": "Tenê bihayê yekeyê; mesrefa şandinê nayê hesibandin û sepet nayê hilbijartin.",
+      "az-Arab": "یالنیز واحد قیمتی؛ چاتدیرما خر جی حساب اولونمور و سبد سئچیلمیر."
+    },
+    "در «حالت مقایسه»، کمترین قیمت واحد یا بهینه‌سازی سبد خرید را انتخاب کنید.": {
+      "en": "Under Comparison mode, choose lowest unit price or optimise shopping basket.",
+      "ckb": "لە شێوازی بەراورد، کەمترین نرخی یەکە یان باشترکردنی سەبەتەی کڕین هەڵبژێرە.",
+      "ku": "Di Moda berawirdkirinê de, bihayê yekeyê yê herî kêm an optimîzekirina sepeta kirînê hilbijêre.",
+      "az-Arab": "موقایسه حالتین‌ده ان آشاغی واحد قیمتی یا آلیش سبدینی اوپتیمال ائتمگی سئچین."
+    },
+    "در حالت کمترین قیمت واحد، کالاها فقط بر اساس قیمت واحد مرتب می‌شوند؛ هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود. در بهینه‌سازی سبد، سقف کل فروشگاه‌ها را از منوی کشویی انتخاب کنید: ۱، ۲، ۳ یا بدون محدودیت.": {
+      "en": "Lowest unit price sorts products by unit price alone, with no delivery charge or selected basket. In basket optimisation, choose the overall store limit from the dropdown: 1, 2, 3 or unlimited.",
+      "ckb": "لە کەمترین نرخی یەکەدا کاڵاکان تەنها بە نرخی یەکە ڕیز دەکرێن؛ تێچووی گەیاندن و سەبەتە نییە. لە باشترکردنی سەبەتەدا سنووری گشتی فرۆشگاکان هەڵبژێرە: ١، ٢، ٣ یان بێ سنوور.",
+      "ku": "Di moda bihayê yekeyê de berhem tenê li gorî bihayê yekeyê tên rêzkirin; mesrefa şandinê û sepeta hilbijartî tune ne. Ji bo optimîzekirina sepetê sînorê giştî hilbijêre: 1, 2, 3 an bê sînor.",
+      "az-Arab": "واحد قیمتی حالتین‌ده ماللار یالنیز واحد قیمتی‌نه گؤره سیرالانیر؛ چاتدیرما خرجی حساب اولونمور و سبد سئچیلمیر. سبد اوپتیمال ائتمه‌ده اومومی ماقازا محدودیتینی سئچین: ۱، ۲، ۳ یا محدودیت‌سیز."
+    },
+    "ترکیب‌ها با رعایت سقف تعداد فروشگاه در کل لیست، حداقل سفارش، آستانه ارسال رایگان و سهمیه تخفیف بررسی می‌شوند. برآورد کامل هزینه بر برآورد دارای هزینه نامعلوم اولویت دارد. در تساوی امتیاز، کامل بودن اطلاعات، قیمت واحد، مبلغ و تعداد سفارش‌ها در انتخاب اثر دارند.": {
+      "en": "Combinations respect the total store limit across the entire list, minimum order, free delivery threshold and promotion quotas. Complete cost estimates are preferred. Ties consider information completeness, unit price, payable amount and order count.",
+      "ckb": "پێکهاتەکان بە سنووری گشتی فرۆشگاکان، کەمترین داواکاری، ئاستی گەیاندنی خۆڕایی و بەشی داشکاندن پشکنین دەکرێن. خەمڵاندنی تەواو پێشترە. لە یەکسانیدا تەواوی زانیاری، نرخی یەکە، بڕ و ژمارەی داواکاری گرنگن.",
+      "ku": "Kombînasyon bi sînorê giştî yê firoşgehan, siparîşa herî kêm, asta şandina belaş û sînorên daxistinê tên kontrolkirin. Texmînên temam pêşî ne. Di wekheviyê de temambûna agahiyan, biha, pere û hejmar têne hesibandin.",
+      "az-Arab": "ترکیبلر بوتون لیست اوچون ماقازا محدودیتی، مینیموم سفارش، پاراسیز چاتدیرما حدّی و ائندیریم سهمیه‌سی ایله یوخلانیر. تام هزینه برآوردی اوستون‌دور. برابری‌ده معلوماتین تاملیغی، واحد قیمتی، مبلغ و سفارش سایی نظره آلینیر."
     }
   },
   "guide": {
@@ -5612,6 +5684,78 @@
       "ckb": "بۆ سڕینەوەی کاڵا، ئایکۆنی سەبەتەی زبڵ لە تەنیشتی دابگرە.",
       "ku": "Ji bo jêbirina tiştekî, îkona çopê li kêleka wê bitikîne.",
       "az-Arab": "مالی سیلمک اوچون یانینداکی زیبیل قابینین آیکونونا باسین."
+    },
+    "حالت مقایسه": {
+      "en": "Comparison mode",
+      "ckb": "شێوازی بەراورد",
+      "ku": "Moda berawirdkirinê",
+      "az-Arab": "موقایسه حالتی"
+    },
+    "کمترین قیمت واحد": {
+      "en": "Lowest unit price",
+      "ckb": "کەمترین نرخی یەکە",
+      "ku": "Bihayê yekeyê yê herî kêm",
+      "az-Arab": "ان آشاغی واحد قیمتی"
+    },
+    "بهینه‌سازی سبد خرید": {
+      "en": "Optimise shopping basket",
+      "ckb": "باشترکردنی سەبەتەی کڕین",
+      "ku": "Optimîzekirina sepeta kirînê",
+      "az-Arab": "آلیش سبدینین اوپتیمال ائدیلمه‌سی"
+    },
+    "حداکثر تعداد فروشگاه": {
+      "en": "Maximum number of stores",
+      "ckb": "زۆرترین ژمارەی فرۆشگا",
+      "ku": "Hejmara herî zêde ya firoşgehan",
+      "az-Arab": "ماقازالارین ماکسیموم سایی"
+    },
+    "۱ فروشگاه": {
+      "en": "1 store",
+      "ckb": "١ فرۆشگا",
+      "ku": "1 firoşgeh",
+      "az-Arab": "۱ ماقازا"
+    },
+    "۲ فروشگاه": {
+      "en": "2 stores",
+      "ckb": "٢ فرۆشگا",
+      "ku": "2 firoşgeh",
+      "az-Arab": "۲ ماقازا"
+    },
+    "۳ فروشگاه": {
+      "en": "3 stores",
+      "ckb": "٣ فرۆشگا",
+      "ku": "3 firoşgeh",
+      "az-Arab": "۳ ماقازا"
+    },
+    "بدون محدودیت": {
+      "en": "Unlimited",
+      "ckb": "بێ سنوور",
+      "ku": "Bê sînor",
+      "az-Arab": "محدودیت‌سیز"
+    },
+    "فقط قیمت واحد؛ هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود.": {
+      "en": "Unit price only; delivery is excluded and no basket is selected.",
+      "ckb": "تەنها نرخی یەکە؛ تێچووی گەیاندن هەژمار ناکرێت و سەبەتەیەک هەڵنابژێردرێت.",
+      "ku": "Tenê bihayê yekeyê; mesrefa şandinê nayê hesibandin û sepet nayê hilbijartin.",
+      "az-Arab": "یالنیز واحد قیمتی؛ چاتدیرما خر جی حساب اولونمور و سبد سئچیلمیر."
+    },
+    "در «حالت مقایسه»، کمترین قیمت واحد یا بهینه‌سازی سبد خرید را انتخاب کنید.": {
+      "en": "Under Comparison mode, choose lowest unit price or optimise shopping basket.",
+      "ckb": "لە شێوازی بەراورد، کەمترین نرخی یەکە یان باشترکردنی سەبەتەی کڕین هەڵبژێرە.",
+      "ku": "Di Moda berawirdkirinê de, bihayê yekeyê yê herî kêm an optimîzekirina sepeta kirînê hilbijêre.",
+      "az-Arab": "موقایسه حالتین‌ده ان آشاغی واحد قیمتی یا آلیش سبدینی اوپتیمال ائتمگی سئچین."
+    },
+    "در حالت کمترین قیمت واحد، کالاها فقط بر اساس قیمت واحد مرتب می‌شوند؛ هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود. در بهینه‌سازی سبد، سقف کل فروشگاه‌ها را از منوی کشویی انتخاب کنید: ۱، ۲، ۳ یا بدون محدودیت.": {
+      "en": "Lowest unit price sorts products by unit price alone, with no delivery charge or selected basket. In basket optimisation, choose the overall store limit from the dropdown: 1, 2, 3 or unlimited.",
+      "ckb": "لە کەمترین نرخی یەکەدا کاڵاکان تەنها بە نرخی یەکە ڕیز دەکرێن؛ تێچووی گەیاندن و سەبەتە نییە. لە باشترکردنی سەبەتەدا سنووری گشتی فرۆشگاکان هەڵبژێرە: ١، ٢، ٣ یان بێ سنوور.",
+      "ku": "Di moda bihayê yekeyê de berhem tenê li gorî bihayê yekeyê tên rêzkirin; mesrefa şandinê û sepeta hilbijartî tune ne. Ji bo optimîzekirina sepetê sînorê giştî hilbijêre: 1, 2, 3 an bê sînor.",
+      "az-Arab": "واحد قیمتی حالتین‌ده ماللار یالنیز واحد قیمتی‌نه گؤره سیرالانیر؛ چاتدیرما خرجی حساب اولونمور و سبد سئچیلمیر. سبد اوپتیمال ائتمه‌ده اومومی ماقازا محدودیتینی سئچین: ۱، ۲، ۳ یا محدودیت‌سیز."
+    },
+    "ترکیب‌ها با رعایت سقف تعداد فروشگاه در کل لیست، حداقل سفارش، آستانه ارسال رایگان و سهمیه تخفیف بررسی می‌شوند. برآورد کامل هزینه بر برآورد دارای هزینه نامعلوم اولویت دارد. در تساوی امتیاز، کامل بودن اطلاعات، قیمت واحد، مبلغ و تعداد سفارش‌ها در انتخاب اثر دارند.": {
+      "en": "Combinations respect the total store limit across the entire list, minimum order, free delivery threshold and promotion quotas. Complete cost estimates are preferred. Ties consider information completeness, unit price, payable amount and order count.",
+      "ckb": "پێکهاتەکان بە سنووری گشتی فرۆشگاکان، کەمترین داواکاری، ئاستی گەیاندنی خۆڕایی و بەشی داشکاندن پشکنین دەکرێن. خەمڵاندنی تەواو پێشترە. لە یەکسانیدا تەواوی زانیاری، نرخی یەکە، بڕ و ژمارەی داواکاری گرنگن.",
+      "ku": "Kombînasyon bi sînorê giştî yê firoşgehan, siparîşa herî kêm, asta şandina belaş û sînorên daxistinê tên kontrolkirin. Texmînên temam pêşî ne. Di wekheviyê de temambûna agahiyan, biha, pere û hejmar têne hesibandin.",
+      "az-Arab": "ترکیبلر بوتون لیست اوچون ماقازا محدودیتی، مینیموم سفارش، پاراسیز چاتدیرما حدّی و ائندیریم سهمیه‌سی ایله یوخلانیر. تام هزینه برآوردی اوستون‌دور. برابری‌ده معلوماتین تاملیغی، واحد قیمتی، مبلغ و سفارش سایی نظره آلینیر."
     }
   }
 }

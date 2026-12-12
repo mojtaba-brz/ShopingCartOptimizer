@@ -10,7 +10,7 @@
  const norm=a.normalize,less=(x,y)=>x<y-1e-9,same=(x,y)=>Math.abs(x-y)<1e-9;
  function budget(value={}){return {base:3,max:Math.max(3,Math.min(6,Number(value.max_carts)||3)),states:Math.max(1000,Math.min(80000,Number(value.state_limit)||20000)),ms:Math.max(50,Math.min(800,Number(value.solve_ms)||200))};}
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
-  const limits=budget(resources),allowed=resources.auto_expand===false?3:limits.max,started=Date.now(),observations=checkout.clean(quotes),aliases=new Map(),names=new Map();
+  const limits=budget(resources),globalLimit=resources.global_store_limit===true,started=Date.now(),observations=checkout.clean(quotes),aliases=new Map(),names=new Map();let allowed=resources.auto_expand===false?3:limits.max;
   for(const e of results)for(const p of e.products||[])if(p.store_name){const name=types.store(p)+'|'+norm(p.store_name);if(!aliases.has(name))aliases.set(name,new Set());if(p.store_id)aliases.get(name).add(p.store_id);if(p.store_id)names.set(types.store(p)+'|id:'+p.store_id,p.store_name);else names.set('name:'+name,p.store_name);}
   function merchant(p){const prefix=types.store(p)+'|';if(p.store_id)return prefix+'id:'+p.store_id;const n=norm(p.store_name),ids=aliases.get(prefix+n);if(!n||ids?.size>1)return '';return ids?.size===1?prefix+'id:'+[...ids][0]:prefix+'name:'+n;}
   const feeCache=new Map();
@@ -73,6 +73,8 @@
   for(const x of required)for(const p of x.unitOptions){p.score_weight=p.total?(['g','ml'].includes(p.unit)?1000:1)/p.total:0;for(const part of parts(p))part.score_weight=p.score_weight;}
   function score(picks){return picks.reduce((sum,p)=>sum+p.cost*p.score_weight,0);}
   const ordered=[...required].sort((x,y)=>x.options.length-y.options.length);
+  // In the new unrestricted mode, device limits bound work and repeated orders, not distinct merchants.
+  if(globalLimit)allowed=Math.max(3,new Set(required.flatMap(x=>x.options.flatMap(storeKeys))).size);
   let best=null,single=null,two=null,three=null,unit=null,nodes=0,bounded=false,exploredLimit=3;
   let splitBounded=false;const splitCache=new Map();
   function cartOptions(c,split=false){
@@ -145,10 +147,11 @@
    if(!bundles.length)return null;const picks=bundles.flatMap(p=>parts(p).map(x=>({...x,score_weight:p.score_weight}))),stores=new Map();
    for(const p of picks){let c=stores.get(p.store_key);if(!c){c={id:p.store_key,name:names.get(p.store_key)||p.product.store_name||'فروشگاه',picks:[],lines:[]};stores.set(p.store_key,c);}c.picks.push(p);c.lines.push(p.line);}
    if(stores.size>limit||stores.size>allowed)return null;
+   const orderAllowance=globalLimit?Math.max(limits.max,stores.size):allowed;
    let frontier=new Map([[0,summary([])]]);
    for(const c of stores.values()){
-    const variants=await merchantPlans(c,allowed-stores.size+1),next=new Map();
-    for(const prior of frontier.values())for(const v of variants){const n=prior.carts.length+v.carts.length;if(n>allowed)continue;const joined=summary([...prior.carts,...v.carts]);if(cheaper(joined,next.get(n)))next.set(n,joined);}
+    const variants=await merchantPlans(c,orderAllowance-stores.size+1),next=new Map();
+    for(const prior of frontier.values())for(const v of variants){const n=prior.carts.length+v.carts.length;if(n>orderAllowance)continue;const joined=summary([...prior.carts,...v.carts]);if(cheaper(joined,next.get(n)))next.set(n,joined);}
     frontier=next;
    }
    let chosen=null;for(const v of frontier.values())if(cheaper(v,chosen)||chosen&&same(v.unit_score,chosen.unit_score)&&v.known_total===chosen.known_total&&v.carts.length<chosen.carts.length)chosen=v;
@@ -211,7 +214,8 @@
    if(index===ordered.length){remember(await evaluate(picks,limit));return;}
    for(const p of ordered[index].options){const fresh=storeKeys(p).filter(k=>!stores.has(k));if(stores.size+fresh.length>limit)continue;fresh.forEach(k=>stores.add(k));picks.push(p);await visit(index+1,picks,stores,limit);picks.pop();fresh.forEach(k=>stores.delete(k));if(bounded)return;}
   }
-  for(let limit=Math.min(3,keys.size||1);limit<=Math.min(allowed,keys.size);limit++){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}
+  if(globalLimit){const max=Math.min(allowed,keys.size||1),preferred={single:1,two:2,three:3,best:max}[resources.preferred_store_mode]||max;for(const limit of new Set([Math.min(preferred,max),Math.min(2,max),Math.min(3,max),max])){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}}
+  else for(let limit=Math.min(3,keys.size||1);limit<=Math.min(allowed,keys.size);limit++){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}
   return {best,single,two,three,unit,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:bounded||splitBounded||mixedBounded,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و سهمیهٔ تخفیف باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
  async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
@@ -223,10 +227,25 @@
    const run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled);
    if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}
    for(const key of ['best','single','two','three','unit','selected'])for(const c of run[key]?.carts||[]){c.department=department;c.store_type=c.picks[0]?.product.store_type||department;}
-   sections.push({department,label:types.labels[department],...run});
+   sections.push({department,label:types.labels[department],item_count:groupItems.length,...run});
   }
-  const aggregate=key=>{const values=sections.map(s=>s[key]).filter(Boolean);if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),complete:values.length===sections.length&&values.every(v=>v.complete)};};
-  return {groups:sections,best:aggregate('best'),single:aggregate('single'),two:aggregate('two'),three:aggregate('three'),unit:aggregate('unit'),selected:aggregate('selected'),unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:sections.some(s=>s.bounded),hardware_limit:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
+  const combine=values=>{if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),complete:values.length===sections.length&&values.every(v=>v.complete)};};
+  const aggregate=key=>combine(sections.map(s=>s[key]).filter(Boolean));
+  // Allocate the global cap across departments. Merchant identities include their type,
+  // so department counts are additive and each department keeps its existing solver.
+  const betterGlobal=(a,b)=>{if(!b)return true;const ak=!a.unknown_fees&&!a.price_unknown,bk=!b.unknown_fees&&!b.price_unknown;if(ak!==bk)return ak;return less(a.optimization_score,b.optimization_score)||same(a.optimization_score,b.optimization_score)&&(a.unknown_fees<b.unknown_fees||a.unknown_fees===b.unknown_fees&&(a.price_unknown<b.price_unknown||a.price_unknown===b.price_unknown&&(less(a.unit_score,b.unit_score)||same(a.unit_score,b.unit_score)&&(a.total<b.total||a.total===b.total&&a.order_count<b.order_count))));};
+  function capped(cap){
+   let frontier=new Map([['0|true',[]]]);
+   for(const section of sections){
+    if(section.unresolved.length===section.item_count)continue;
+    const candidates=[...new Set(['single','two','three','best'].map(k=>section[k]).filter(p=>p&&p.store_count<=cap))],next=new Map();
+    for(const prior of frontier.values())for(const p of candidates){const values=[...prior,p],merged=combine(values);if(merged.store_count>cap)continue;const key=merged.store_count+'|'+(!merged.unknown_fees&&!merged.price_unknown),old=next.get(key);if(!old||betterGlobal(merged,combine(old)))next.set(key,values);}
+    frontier=next;if(!frontier.size)return null;
+   }
+   let winner=null;for(const values of frontier.values()){const p=combine(values);if(p&&betterGlobal(p,winner))winner=p;}return winner;
+  }
+  const global=resources.global_store_limit===true;
+  return {groups:sections,best:aggregate('best'),single:global?capped(1):aggregate('single'),two:global?capped(2):aggregate('two'),three:global?capped(3):aggregate('three'),unit:aggregate('unit'),selected:aggregate('selected'),unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:sections.some(s=>s.bounded),hardware_limit:global?null:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
  }
  const api={solve,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
