@@ -552,7 +552,21 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await touch('touchMove',[[120,180,1],[160,180,2]]);await page.waitForFunction(()=>testMap.zoom()<13.7);await touch('touchEnd',[]);
  await page.evaluate(()=>{testMap.close();document.getElementById('gesture-map').remove();});
  await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});await cdp.detach();
- const profile=await page.evaluate(()=>{const original=state.items,elapsed=[];try{state.items=Array.from({length:15},(_,i)=>({id:'profile-'+i,name:'آزمایش '+i,quantity:1}));for(let i=0;i<10;i++){const t=performance.now();render();elapsed.push(performance.now()-t);}return {samples:elapsed,rows:document.querySelectorAll('#items .item-row').length,controls:document.querySelectorAll('#items [data-list-control]').length};}finally{state.items=original;render();}});assert.equal(profile.rows,15);assert.equal(profile.controls,15);console.log('15-row render profile (ms): '+JSON.stringify(profile.samples));
+ // Include the MutationObserver that converts the initial row markup to the
+ // compact UI in the render measurement; assert the actual final DOM.
+ const profile=await page.evaluate(async()=>{
+  const original=state.items,elapsed=[];
+  try{
+   state.items=Array.from({length:15},(_,i)=>({id:'profile-'+i,name:'آزمایش '+i,quantity:1}));
+   for(let i=0;i<10;i++){
+    const t=performance.now();render();await Promise.resolve();
+    elapsed.push(performance.now()-t);
+   }
+   return {samples:elapsed,rows:document.querySelectorAll('#items .compact-item').length,controls:document.querySelectorAll('#items [data-list-control]').length,groups:document.querySelectorAll('#items .compact-group summary').length,quantities:document.querySelectorAll('#items [data-quantity]').length,steppers:document.querySelectorAll('#items .list-quantity').length};
+  }finally{state.items=original;render();await Promise.resolve();}
+ });
+ assert.equal(profile.rows,15);assert.equal(profile.controls,15);assert.equal(profile.groups,15);assert.equal(profile.quantities,15);assert.equal(profile.steppers,0);
+ console.log('15-row compact render profile (ms): '+JSON.stringify(profile.samples));
  const dictionary=require('../../cartoptimizer/web/languages.json');
  assert.ok(!/جت|جێت|\bJet\b/.test(JSON.stringify(dictionary.phrases)),'UI translations use the familiar supermarket name');
  assert.deepEqual(errors,[]);await browser.close();console.log('Persian themes, unit-price ranking/pagination, merchant/photo/deal UI, saved picker replay and checkout matching passed');
