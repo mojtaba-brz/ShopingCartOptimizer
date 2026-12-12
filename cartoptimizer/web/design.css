@@ -694,3 +694,6 @@ html[data-theme][dir] #item-form>#shopping-shortcuts svg{width:14px;height:14px}
  html[data-theme][dir] .sidebar nav.compact-dock>.run-bar::before,
  html[data-theme][dir] .sidebar nav.compact-dock>.run-bar::after{content:none!important;display:none!important}
 }
+
+/* Empty-state illustrations are standalone glyphs, not colored tiles. */
+html[data-theme][dir] .empty .empty-icon{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important}

@@ -5,7 +5,16 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.addInitScript(()=>{window.CartwiseAndroid={savedDelivery:()=>JSON.stringify({location:'Tehran fixture',shipment_type:'on_demand',coordinates:'35.7|51.4'}),chooseSavedDelivery:(label,coords)=>window.__selectedSavedAddress=[label,coords],findAutomatically:()=>{},readCheckout:()=>{},openDigikala:()=>{},saveJSON:()=>{},setAppearance:()=>{},shareShoppingList:raw=>{window.__sharedList=raw;return true;},takeIncomingShoppingList:()=>{const r=window.__incomingList||'';window.__incomingList='';return r;}};});
   const response=await page.request.get('http://127.0.0.1:8765/pending-ux.js');assert.equal(response.status(),200);
   await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
-  await page.evaluate(()=>{state.items=[];save();showTab('settings');});
+  await page.evaluate(()=>{state.items=[];save();showTab('list');});
+  for(const theme of ['simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate','ancient-iran'])for(const dark of [false,true]){
+   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);},{theme,dark});
+   for(const selector of ['#items .empty .empty-icon','#results .empty .empty-icon']){
+    const glyph=page.locator(selector).first();assert.equal(await glyph.count(),1,selector);
+    const style=await glyph.evaluate(e=>{const s=getComputedStyle(e);return [s.backgroundColor,s.backgroundImage,s.borderTopWidth,s.boxShadow];});
+    assert.deepEqual(style,['rgba(0, 0, 0, 0)','none','0px','none'],theme+' '+dark+' '+selector);
+   }
+  }
+  await page.evaluate(()=>{CartwiseAppearance.setTheme('simple');CartwiseAppearance.setNightMode(false);showTab('settings');});
   await page.locator('#named-addresses input').fill('Home');await page.locator('#named-addresses button').first().click();assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.named-deliveries.v1')).length),1);
   await page.locator('#named-addresses .saved-list-row button').first().click();assert.deepEqual(await page.evaluate(()=>window.__selectedSavedAddress),['Tehran fixture','35.7|51.4']);
   await page.locator('#preferred-count').fill('3');await page.locator('#preferred-department').selectOption('bakery');await page.locator('#shopping-preferences-form [type=submit]').click();
@@ -32,7 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   }
   await page.evaluate(()=>{CartwiseAppearance.setTheme('ancient-iran');CartwiseAppearance.setNightMode(true);});
   const group=row.locator('.compact-group');await group.locator('summary').click();assert.ok(await group.evaluate(e=>e.open));await page.locator('#item-form [name=name]').click();assert.equal(await group.evaluate(e=>e.open),false);await page.locator('#item-form [name=name]').blur();
-  await page.evaluate(()=>showTab('settings'));assert.equal(await page.locator('#ui-revision').innerText(),'UI r4');await page.evaluate(()=>showTab('list'));
+  await page.evaluate(()=>showTab('settings'));assert.equal(await page.locator('#ui-revision').innerText(),'UI r5');await page.evaluate(()=>showTab('list'));
   // Existing results must update dynamic reference labels without replacing controls or solving again.
   await page.evaluate(async()=>{await CartwiseI18n.ready;const item={id:'fixture',name:'شیر',quantity:1,department:'supermarket'},p={complete:true,unknown_fees:0,price_unknown:0,total:10001,picks:[{item_id:item.id,unit:'ml',target:1000,total:1000}]};localStorage.setItem('cartwise.shopping-budget.v1','10000');CartwisePendingUX.renderComparison({baskets:{two:p,best:{...p,total:9001}},mode:'two',items:[item],partial:false,time:Date.now(),recalculate:()=>{throw Error('Locale switch must not recalculate');}});window.__referenceRow=document.querySelector('#reference-budget-comparison p[data-no-translate]');window.__alternative=document.querySelector('#reference-budget-comparison button[data-no-translate]');});
   for(const locale of ['en','ckb','ku','az-Arab','fa']){await page.evaluate(l=>CartwiseI18n.setLanguage(l),locale);assert.ok(await page.evaluate(()=>{const row=document.querySelector('#reference-budget-comparison p[data-no-translate]'),b=document.querySelector('#reference-budget-comparison button[data-no-translate]'),label=CartwiseI18n.text('بهترین قیمت واحد');return row===window.__referenceRow&&!b&&row.textContent.includes(label);}),locale+' reference and alternative labels');}
