@@ -4547,6 +4547,36 @@
       "ckb": "خەمڵاندنی ئێستا چیتر دروست نییە. دووبارە بەراورد بکە یان بڕەکە بە دەست بنووسە.",
       "ku": "Texmîna heyî êdî derbasdar nîne. Dîsa berawird bike an nirxê bi destê xwe binivîse.",
       "az-Arab": "ایندیکی تخمینی مبلغ داها معتبر دئییل؛ یئنی‌دن مقایسه ائت یا مبلغی ال ایله یاز."
+    },
+    "راهنما": {
+      "en": "Guide",
+      "ckb": "ڕێبەر",
+      "ku": "Rêber",
+      "az-Arab": "راهنما"
+    },
+    "نام کالا را بنویسید.": {
+      "en": "Enter an item name.",
+      "ckb": "ناوی کاڵا بنووسە.",
+      "ku": "Navê berhemê binivîse.",
+      "az-Arab": "مالین آدینی یازین."
+    },
+    "سبدچین به شما کمک می‌کند خریدی آسان‌تر و به‌صرفه‌تر داشته باشید. کافی است لیست خریدتان را وارد کنید تا قیمت کالاها و اندازه بسته‌ها را در فروشگاه‌های مختلف مقایسه کنید.": {
+      "en": "SabadChin helps you shop more easily and economically. Enter your shopping list to compare product prices and pack sizes across stores.",
+      "ckb": "سەبەدچین یارمەتیت دەدات بە ئاسانی و بە نرخێکی گونجاو کڕین بکەیت. لیستی کڕینت بنووسە بۆ بەراوردی نرخ و قەبارەی پاکەتەکان لە فرۆشگاکان.",
+      "ku": "SabadChin alîkariya te dike ku hêsantir û bi mesrefekî kêmtir bikirî. Lîsteya kirînê binivîse da ku bihayê berhem û mezinahiya paketan li firoşgehan berawird bikî.",
+      "az-Arab": "سبدچین آسان و صرفه‌لی آلیش ائتمکده سیزه کومک ائدیر. آلیش لیستینی یازین، مختلف ماقادازالاردا قیمت‌لری و بسته اؤلچولرینی موقایسه ائدین."
+    },
+    "سبدچین با در نظر گرفتن تعداد و مقدار مورد نیاز، تخفیف‌ها، هزینه ارسال و محدودیت تعداد فروشگاه‌ها، سبد خرید شما را بهینه می‌کند و ترکیب مناسبی از کالاها را پیشنهاد می‌دهد. انتخاب نهایی همیشه با شماست.": {
+      "en": "SabadChin considers your requested quantities, discounts, delivery costs and store-count limits to optimise your basket and suggest a suitable combination of products. The final choice is always yours.",
+      "ckb": "سەبەدچین ژمارە و بڕی داواکراو، داشکاندن، تێچووی گەیاندن و سنووری ژمارەی فرۆشگا لەبەرچاو دەگرێت و سەبەتەیەکی گونجاو پێشنیار دەکات. بڕیاری کۆتایی هەمیشە هی تۆیە.",
+      "ku": "SabadChin hejmar û mîqdara daxwazkirî, daxistin, mesrefa şandinê û sînorê hejmara firoşgehan dihesibîne û sepeteke guncaw pêşniyar dike. Hilbijartina dawî her tim ya te ye.",
+      "az-Arab": "سبدچین ایسته‌دینیز سایی و میقداری، ائندیریمی، چاتدیرما خرجینی و ماقازا سایینین محدودیتی‌نی نظره آلیب سبدی اوپتیمال ائدیر. سون سئچیم همیشه سیزین‌دیر."
+    },
+    "سبدچین یک برنامه مستقل است و هیچ وابستگی یا همکاری رسمی با دیجی‌کالا ندارد.": {
+      "en": "SabadChin is an independent app with no affiliation or official partnership with Digikala.",
+      "ckb": "سەبەدچین بەرنامەیەکی سەربەخۆیە و هیچ پەیوەندی یان هاوکارییەکی فەرمی لەگەڵ دیجی‌کاڵا نییە.",
+      "ku": "SabadChin sepaneke serbixwe ye û bi Digikala re girêdan an hevkariya fermî tune ye.",
+      "az-Arab": "سبدچین مستقل بیر برنامه‌دیر و دیجی‌کالا ایله هیچ وابسته‌لییی یا رسمی همکاری‌سی یوخدور."
     }
   },
   "guide": {
@@ -5551,6 +5581,37 @@
       "ckb": "تێچووی گەیاندن",
       "ku": "Lêçûna radestkirinê",
       "az-Arab": "چاتدیرما خَرجی"
+    },
+    "راهنما": {
+      "en": "Guide",
+      "ckb": "ڕێبەر",
+      "ku": "Rêber",
+      "az-Arab": "راهنما"
+    },
+    "سبد پیشنهادی": {
+      "en": "Suggested basket",
+      "ckb": "سەبەتەی پێشنیارکراو",
+      "ku": "Sepeta pêşniyarkirî",
+      "az-Arab": "تکلیف اولونان سبد"
+    },
+    "جستجو": {
+      "en": "Search",
+      "ckb": "گەڕان",
+      "ku": "Lêgerîn",
+      "az-Arab": "آختاریش",
+      "fa": "جستجو"
+    },
+    "تعداد را در همان ردیف وارد کنید یا تعداد پیش‌فرض را در تنظیمات تعیین کنید. اگر برند، وزن یا حجم برایتان مهم است، در نام کالا بنویسید.": {
+      "en": "Enter the quantity in the same row or set the default in Settings. Include any important brand, weight or volume in the name.",
+      "ckb": "ژمارە لە هەمان ڕیز بنووسە یان لە ڕێکخستنەکان ژمارەی بنەڕەتی دیاری بکە. ئەگەر براند، کێش یان قەبارە گرنگە لە ناودا بینووسە.",
+      "ku": "Hejmarê di heman rêzê de binivîse an di mîhengan de hejmarê standard diyar bike. Heke marka, giranî an qebare girîng e, di nav de binivîse.",
+      "az-Arab": "سایی‌نی همان صیرا‌دا یازین یا تنظیملرده پیش‌فرض سایی‌نی سئچین. مارکا، چکی یا حجم مهم‌دیرسه آددا یازین."
+    },
+    "برای حذف یک قلم، آیکن سطل آشغال کنار آن را بزنید.": {
+      "en": "Tap the trash icon beside an item to remove it.",
+      "ckb": "بۆ سڕینەوەی کاڵا، ئایکۆنی سەبەتەی زبڵ لە تەنیشتی دابگرە.",
+      "ku": "Ji bo jêbirina tiştekî, îkona çopê li kêleka wê bitikîne.",
+      "az-Arab": "مالی سیلمک اوچون یانینداکی زیبیل قابینین آیکونونا باسین."
     }
   }
 }

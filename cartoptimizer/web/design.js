@@ -149,7 +149,7 @@
  function revealItemForm(){
   if(!itemForm.contains(document.activeElement)||!matchMedia('(max-width:760px)').matches||itemForm.closest('[hidden]'))return;
   const row=itemForm.getBoundingClientRect(),top=(window.visualViewport?.offsetTop||0)+8;
-  const bottom=Math.min(window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:innerHeight,nav.getBoundingClientRect().top,actions.getBoundingClientRect().top)-8;
+  const viewportBottom=window.visualViewport?window.visualViewport.offsetTop+window.visualViewport.height:innerHeight;const bottom=Math.min(viewportBottom,nav.getBoundingClientRect().top,actions.getBoundingClientRect().top)-8;
   if(bottom-top<row.height)return;
   if(row.bottom>bottom)window.scrollBy(0,row.bottom-bottom);
   else if(row.top<top)window.scrollBy(0,row.top-top);

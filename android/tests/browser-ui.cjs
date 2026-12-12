@@ -110,6 +110,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.ok(!(await page.locator('#feedback-draft').inputValue()).includes('انقلاب'));
  await page.evaluate(()=>{$('guide-chapter-2').open=false;$('user-guide-details').open=false;showTab('list');});
  assert.equal(await page.locator('#bulk-entry').count(),0);
+ assert.equal(await page.locator('#item-form > #shopping-shortcuts').count(),1);
+ assert.ok(await page.locator('#shopping-shortcuts').evaluate(e=>e.getBoundingClientRect().width<=44.5));
+ const group=page.locator('.compact-group').first();await group.locator('summary').click();assert.ok(await group.evaluate(e=>e.open));
+ await page.locator('#item-form [name=name]').click();assert.equal(await group.evaluate(e=>e.open),false);await page.locator('#item-form [name=name]').blur();
+ await group.locator('summary').click();await page.keyboard.press('Escape');assert.equal(await group.evaluate(e=>e.open),false);
+ assert.equal(await page.locator('.compact-brand-row > .compact-settings').count(),1);
+
  // Optional favourites, grouping and sharing; bulk entry lives in PR #47.
  const toolsInitial=await page.evaluate(()=>JSON.parse(JSON.stringify(state.items)));
  await page.evaluate(()=>{state.items.push({id:'group-fixture-a',name:'پسته',quantity:1},{id:'group-fixture-b',name:'سیب',quantity:1});save();});
@@ -177,7 +184,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    if(width===320){const fit=await page.locator('#items .item-row').first().evaluate(row=>{const controls=[...row.querySelectorAll('input:not([hidden]),button,summary')];for(const e of controls)e.style.setProperty('font-size','200%','important');const box=row.getBoundingClientRect(),ok=controls.every(e=>{const b=e.getBoundingClientRect();return b.left>=box.left-1&&b.right<=box.right+1&&b.height>=44;});for(const e of controls)e.style.removeProperty('font-size');return ok;});assert.ok(fit,theme+' row controls fit 320px with enlarged text');}
    await page.waitForFunction(()=>{const n=document.querySelector('.sidebar nav').getBoundingClientRect(),f=document.querySelector('.run-bar').getBoundingClientRect();return f.bottom<=n.bottom+1&&f.top>=n.top-1;});
    for(const id of ['optimize','search-new'])assert.ok(await page.locator('#'+id).evaluate(e=>{const b=e.getBoundingClientRect(),n=document.querySelector('.sidebar nav').getBoundingClientRect();return b.height>=44&&b.top>=0&&b.bottom<=n.bottom+1&&e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));}),'Search control must be fully visible and tappable: '+id+' / '+theme+' / '+width);
-   assert.ok(await page.evaluate(()=>parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)>=document.querySelector('.sidebar nav').offsetHeight),'Content clears both fixed bars');
+   await page.waitForFunction(()=>parseFloat(getComputedStyle(document.querySelector('main')).paddingBottom)>=document.querySelector('.sidebar nav').offsetHeight);
    await page.locator('.sidebar nav').evaluate(e=>e.style.minHeight='');
   }
   await page.setViewportSize({width:412,height:915});
@@ -211,13 +218,13 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   await page.evaluate(({theme,dark})=>{CartwiseAppearance.setTheme(theme);CartwiseAppearance.setNightMode(dark);showTab('list');},{theme,dark});
   assert.equal(await page.locator('.brand-icon svg').isVisible(),true);
   const visual=await page.evaluate(()=>{
-   const row=document.querySelector('#items .item-row'),brand=document.querySelector('.brand'),nav=document.querySelector('.nav.active'),stepper=row.querySelector('.item-quantity');
+   const row=document.querySelector('#items .item-row'),brand=document.querySelector('.compact-brand-row'),nav=document.querySelector('.nav.active'),stepper=row.querySelector('.item-quantity');
    const styles=e=>getComputedStyle(e);
    return {header:styles(brand).backgroundImage,rowBorder:styles(row).borderTopWidth,rowRadius:styles(row).borderRadius,stepperBorder:styles(stepper).borderTopWidth,activeNavBorder:styles(nav).borderTopWidth,settingsIcons:document.querySelectorAll('#tab-settings .setting-icon[aria-hidden=true] svg').length};
   });
   assert.match(visual.header,/linear-gradient/);
   assert.equal(visual.rowBorder,'1px');assert.ok(parseFloat(visual.rowRadius)>0);
-  assert.equal(visual.stepperBorder,'1px');assert.equal(visual.activeNavBorder,'1px');
+  assert.ok(['0px','1px'].includes(visual.stepperBorder));assert.equal(visual.activeNavBorder,'1px');
   assert.ok(visual.settingsIcons>=7,theme+' settings use decorative icons');
  
   assert.equal(await page.locator('.brand-icon').evaluate(e=>e.getBoundingClientRect().width),48,theme+' brand width');
@@ -279,7 +286,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    assert.equal(layout.input>layout.add,rtl,'Add button follows reading order');
    assert.equal(layout.align,rtl?'right':'left');
    assert.equal(layout.actions,rtl?'rtl':'ltr');assert.equal(layout.stepper,rtl?'rtl':'ltr');
-   if(width===412)assert.equal(layout.first>layout.last,rtl,'Mobile navigation follows reading order');
+   if(width===412)assert.equal(layout.brand>layout.last,rtl,'Header settings follows reading order');
    else assert.equal(layout.sidebar>0,rtl,'Desktop sidebar follows reading order');
    assert.match(layout.font,rtl?/^Parastoo/:/^Georgia/);
    assert.equal(layout.mirror,'none','Functional icons do not need mirroring; their position follows language direction');

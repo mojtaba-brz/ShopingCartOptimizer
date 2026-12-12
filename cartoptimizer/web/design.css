@@ -631,3 +631,47 @@ html[data-theme][dir] .compact-group-menu button[aria-pressed=true]{border:1px s
 html[data-theme][dir] .compact-empty-results #purchase-responsibility-notice{display:none}
 html[data-theme][dir] .compact-settings.active:before{display:none}
 @media(max-width:760px){html[data-theme][dir] .sidebar nav.compact-dock{padding-bottom:max(4px,env(safe-area-inset-bottom));border-radius:0}html[data-theme][dir] .compact-dock .run-bar button[hidden]{display:none!important}}
+
+/* One branded header, one entry row, and one tightly fitted dock. */
+html[data-theme][dir] .sidebar .compact-brand-row{
+ position:relative;isolation:isolate;overflow:hidden;gap:4px;padding-inline-end:8px;
+ background:linear-gradient(125deg,var(--hero-start),var(--hero-end));
+ border:1px solid var(--hero-start);border-radius:var(--radius);box-shadow:var(--panel-shadow);
+}
+html[data-theme][dir] .sidebar .compact-brand-row .brand{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible;
+}
+html[data-theme=ancient-iran][dir] .sidebar .compact-brand-row{border-bottom:2px solid #c6a45e}
+html[data-theme=ancient-iran][dir] .sidebar .compact-brand-row .brand::after{inset-inline-end:-52px}
+html[data-theme][dir] .sidebar .compact-brand-row .compact-settings{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;
+ color:var(--hero-text)!important;background:transparent;border:0;box-shadow:none;
+}
+html[data-theme][dir] .sidebar .compact-brand-row .compact-settings.active{background:#ffffff18}
+html[data-theme][dir] #item-form{grid-template-columns:minmax(0,1fr) 48px 44px;gap:5px;border-bottom:0;padding-bottom:0}
+html[data-theme][dir] #item-form>#shopping-shortcuts{
+ width:44px;min-width:44px;height:48px;min-height:44px;padding:0;display:grid;place-items:center;
+ border:0;background:transparent;box-shadow:none;color:var(--green);
+}
+html[data-theme][dir] #item-form>#shopping-shortcuts svg{width:18px;height:18px}
+html[data-theme][dir] .shopping-tools{margin-block:4px;gap:0}
+html[data-theme][dir] .shopping-tools .checkbox{min-height:32px}
+html[data-theme][dir] .compact-group-menu{overflow-y:auto;overscroll-behavior:contain}
+html[data-theme][dir] .compact-group.opens-up .compact-group-menu{top:auto;bottom:100%}
+html[data-theme][dir] .compact-group-menu button{border-radius:6px;min-height:44px}
+html[data-theme][dir] #about-sabadchin>p:not(#app-version){margin-block:0 10px;line-height:1.75}
+@media(max-width:760px){
+ html[data-theme][dir] .sidebar .compact-brand-row{border-radius:0 0 18px 18px;border-inline:0;border-top:0}
+ html[data-theme][dir] .sidebar nav.compact-dock{
+  display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;
+  height:auto;min-height:0;grid-template:none;gap:4px;margin:0;
+  padding:4px 6px max(4px,env(safe-area-inset-bottom));box-sizing:border-box;
+ }
+ html[data-theme][dir] .sidebar nav.compact-dock>.nav{flex:1 1 0;min-width:0;width:auto;min-height:48px;margin:0;padding:2px;align-self:stretch}
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar{
+  flex:2 1 0;min-width:0;width:auto;position:static;inset:auto;margin:0;padding:0!important;
+  grid-template-rows:auto;align-items:center;align-content:center;
+ }
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar>button{margin:0;justify-content:center;align-items:center;min-height:44px;height:auto}
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar>button[hidden]{display:none!important}
+}
