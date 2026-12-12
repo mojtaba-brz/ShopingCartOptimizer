@@ -314,7 +314,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
                 addressFallback.setVisibility(android.view.View.VISIBLE);
             }
         }
-        if(appPicker)beginLocationChange();else if(locationOnly)restartLocationPolling();
+        if(appPicker||(automated()&&deliveryChoice.location().isEmpty()))beginLocationChange();else if(locationOnly)restartLocationPolling();
     }
     private String preference(String command){
         try{JSONObject saved=new JSONObject().put("location",deliveryChoice.location()).put("coordinates",deliveryChoice.coordinates());return "("+preferenceScript+")("+JSONObject.quote(command)+","+saved+")";}catch(Exception e){return "({state:'unavailable'})";}
