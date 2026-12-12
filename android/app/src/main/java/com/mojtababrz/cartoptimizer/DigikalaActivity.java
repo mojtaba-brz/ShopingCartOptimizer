@@ -111,6 +111,11 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private String captureScript, checkoutScript, locationScript, jetScript, preferenceScript,deliveryPointScript,expansionScript;
     private boolean appPicker;private boolean preparing,restoreReloaded,manualLocationChange,locationRestoreTried,locationCompleted,sawLocationEditor;
     private int locationEpoch;
+    private static final long AUTOMATIC_ADDRESS_WAIT_MS=8000;
+    // One deadline for the entire automatic verification, not one per page load.
+    // -1 means the native picker was already opened or verification completed.
+    private long automaticAddressDeadline;
+    private final Runnable automaticAddressTimeout=this::onAutomaticAddressTimeout;
     private String locationBaseline="",lastLocationPoint="",stableLocationKey="";
     private long stableLocationSince;
     private androidx.webkit.ScriptHandler locationHandler;
@@ -340,8 +345,35 @@ public final class DigikalaActivity extends BackNavigationActivity {
     private String locationSnapshot(){
         return "(()=>{const p="+preference("read")+";return {source:'digikala-live-page',retailer:'jet',captured_at:new Date().toISOString(),location:p.location||'',shipment_type:'on_demand',location_editing:p.editing===true,delivery_preference:p,products:[]};})()";
     }
+    private boolean awaitingAutomaticAddress(){
+        return automated()&&!appPicker&&locationOnly&&!locationCompleted&&!scanning&&!resultReturned
+            &&!manualLocationChange&&!officialLocationEditor&&shop!=null
+            &&addressToApply==null&&!applyingPickedAddress&&(addressPicker==null||!addressPicker.isShowing())
+            &&!isFinishing()&&!isDestroyed()&&automaticAddressDeadline>=0;
+    }
+    private void scheduleAutomaticAddressTimeout(){
+        if(!awaitingAutomaticAddress())return;
+        long now=android.os.SystemClock.elapsedRealtime();
+        if(automaticAddressDeadline==0)automaticAddressDeadline=now+AUTOMATIC_ADDRESS_WAIT_MS;
+        scanHandler.removeCallbacks(automaticAddressTimeout);
+        scanHandler.postDelayed(automaticAddressTimeout,Math.max(0,automaticAddressDeadline-now));
+    }
+    private void onAutomaticAddressTimeout(){
+        if(!awaitingAutomaticAddress())return;
+        // A retailer editor can be stuck behind our opaque progress overlay;
+        // its editing/map flags or an unavailable JS callback must not block
+        // access to the app-owned picker indefinitely. Never display a dialog
+        // from the background; the inline host can expose its address action.
+        if(!activityResumed){if(addressFallback!=null)addressFallback.setVisibility(android.view.View.VISIBLE);return;}
+        beginLocationChange();
+    }
+    private void stopAutomaticAddressTimeout(){
+        automaticAddressDeadline=-1;
+        scanHandler.removeCallbacks(automaticAddressTimeout);
+    }
     private void restartLocationPolling(){
         if(!locationOnly||locationCompleted||shop==null)return;
+        scheduleAutomaticAddressTimeout();
         int epoch=++locationEpoch;stableLocationKey="";scanHandler.postDelayed(()->pollLocation(epoch,0),350);
     }
     private void beginLocationChange(){
@@ -350,6 +382,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
     void openAddressPicker(JetAddressClient client){
         if(shop==null)return;
         if(addressPicker!=null&&addressPicker.isShowing())return;
+        stopAutomaticAddressTimeout();
         ++locationEpoch;manualLocationChange=true;locationRestoreTried=true;sawLocationEditor=false;
         locationBaseline=lastLocationPoint.isEmpty()?deliveryChoice.coordinates():lastLocationPoint;
         if(locationHandler!=null){locationHandler.remove();locationHandler=null;}
@@ -457,7 +490,6 @@ public final class DigikalaActivity extends BackNavigationActivity {
                     }
                     if(manualLocationChange){status.setText(configured?AppLanguage.text(DigikalaActivity.this,"موقعیت ثبت‌شده پیدا شد؛ در حال تأیید…"):editing?AppLanguage.text(DigikalaActivity.this,"پس از ثبت موقعیت در سوپرمارکت دیجی‌کالا، برنامه آن را خودکار می‌خواند."):AppLanguage.text(DigikalaActivity.this,"در حال بررسی موقعیت ثبت‌شده در سوپرمارکت دیجی‌کالا…"));}
                     else if(automated()){
-                        if(!configured&&!blocking&&!editing&&attempts>=5&&deliveryChoice.location().isEmpty()){beginLocationChange();return;}
                         boolean invalid=p.optBoolean("invalid_address");
                         showProgress(invalid?AppLanguage.text(DigikalaActivity.this,"موقعیت نیاز به اصلاح دارد"):configured?AppLanguage.text(DigikalaActivity.this,"تأیید موقعیت ثبت‌شده"):AppLanguage.text(DigikalaActivity.this,"بررسی موقعیت سوپرمارکت دیجی‌کالا"),invalid?AppLanguage.text(DigikalaActivity.this,"سوپرمارکت دیجی‌کالا مختصات این آدرس را معتبر نمی‌داند؛ از «تغییر موقعیت» آن را اصلاح کنید."):configured?AppLanguage.text(DigikalaActivity.this,"اطلاعات موقعیت دریافت شد؛ در حال تأیید پایداری انتخاب…"):AppLanguage.text(DigikalaActivity.this,"منتظر اطلاعات آدرس انتخاب‌شده در سوپرمارکت دیجی‌کالا…"));
                         if(invalid||attempts>=12||deliveryChoice.location().isEmpty())addressFallback.setVisibility(android.view.View.VISIBLE);
@@ -603,7 +635,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
         if(taskRows!=null)taskRows.removeAllViews();if(taskScroll!=null)taskScroll.setVisibility(android.view.View.GONE);
     }
     private void completeCapture(JSONObject data,String mode) throws org.json.JSONException {
-        if(locationCompleted)return;locationCompleted=true;++locationEpoch;
+        if(locationCompleted)return;locationCompleted=true;++locationEpoch;stopAutomaticAddressTimeout();
         rememberCheckout(data);
         JSONObject preference=data.optJSONObject("delivery_preference");String point=preference==null?"":preference.optString("coordinates");
         if(!DeliveryChoice.validCoordinates(point))point=RetailerSession.deliveryCoordinates();
@@ -791,6 +823,8 @@ public final class DigikalaActivity extends BackNavigationActivity {
     @Override public void onTrimMemory(int level){super.onTrimMemory(level);if(searchPool!=null&&SearchBudget.trimRequiresReduction(level))searchPool.conserveMemory();}
     @Override protected void onResume(){
         super.onResume();activityResumed=true;if(searchPool!=null)searchPool.setForeground(true);
+        if(automaticAddressDeadline>0&&android.os.SystemClock.elapsedRealtime()>=automaticAddressDeadline)onAutomaticAddressTimeout();
+        else scheduleAutomaticAddressTimeout();
         if(inlineSearch&&!resultReturned){
             if(inlineEditRequested){inlineEditRequested=false;beginLocationChange();}
             else if(scanning||(!manualLocationChange&&DeliveryChoice.usableLabel(deliveryChoice.location())&&DeliveryChoice.validCoordinates(deliveryChoice.coordinates()))){
@@ -822,7 +856,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
     @Override protected void onDestroy() {
         boolean preserveSearch=scanning&&SearchForegroundService.isActive();
         clearTaskTyping();if(searchPool!=null&&!preserveSearch)searchPool.stop();
-        ++locationEpoch;if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();finishGeolocation(false);
+        ++locationEpoch;stopAutomaticAddressTimeout();if(locationHandler!=null)locationHandler.remove();if(addressPicker!=null)addressPicker.dismiss();finishGeolocation(false);
         if(!preserveSearch){releaseInlineSearch();scanning=false;scanHandler.removeCallbacksAndMessages(null);if(shop!=null)RetailerSession.release(this,shop);}
         super.onDestroy();
     }
