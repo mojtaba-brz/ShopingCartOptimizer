@@ -19,6 +19,11 @@ const ingest=(delivery,extra={})=>ctx.CartwiseCatalog.ingest({shop:{id:'a',title
  const aggregate=q({delivery_fee:{value:60},other_fee:{value:25},service_fee:{value:10},packaging_fee:{value:5},processing_fee:{value:10}});
  const agg=(await basket.solve(items,rows,[aggregate])).best;
  assert.equal(agg.total,1085);assert.equal(agg.known_fees,85);assert.equal(agg.unknown_fees,0);assert.deepEqual(agg.carts[0].extra_fees,{other_fee:25});
+ const financed=(await basket.solve(items,rows,[aggregate],{},{},{payment_mode:'installments'})).best;
+ assert.equal(financed.total,301085);assert.equal(financed.known_fees,300085);assert.equal(financed.carts[0].extra_fees.installment_fee,300000);
+ const expensiveRows=[{id:'m',products:[{...rows[0].products[0],regular_price:20000000}]}];
+ const expensive=(await basket.solve(items,expensiveRows,[aggregate],{},{},{payment_mode:'installments'})).best;
+ assert.equal(expensive.carts[0].extra_fees.installment_fee,Math.round((20000000+85)/40));
  const observedAggregate={...actual,fields:{subtotal:{value:1200},discount:{value:200},delivery_fee:{value:60},total:{value:1085},other_fee:{value:25},processing_fee:{value:10}}};
  const exactAgg=(await basket.solve(items,rows,[observedAggregate])).best;
  assert.equal(exactAgg.total,1085);assert.equal(exactAgg.known_fees,85);

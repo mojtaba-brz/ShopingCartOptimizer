@@ -1,7 +1,7 @@
 /* Checkout observations are tied to one location/mode and never treated as general fee rules. */
 (function(root){
   'use strict';
-  const keys=['delivery_fee','service_fee','packaging_fee','processing_fee','tax_fee','other_fee','minimum_order','free_delivery_over','subtotal','discount','total'];
+  const keys=['delivery_fee','service_fee','packaging_fee','processing_fee','tax_fee','other_fee','minimum_order','free_delivery_over','subtotal','discount','total','installment_fee'];
   function clean(rows){
     const quotes=[],seen=new Set();
     for(const q of Array.isArray(rows)?rows:[]){
@@ -44,5 +44,28 @@
     if(net<0||other<0||other<breakdown||other>1e13)return null;
     return {value:other,derived:true};
   }
-  const api={clean,reconcile,otherFee};root.CartwiseCheckout=api;if(typeof module!=='undefined')module.exports=api;
+  // Amounts in rials. Minimum applies independently to each actual order.
+  function installmentFee(base){if(!Number.isSafeInteger(base)||base<0)return null;return Math.max(300000,Math.round(base/40));}
+  // Only fully itemized single-merchant observations may be reused as a fixed
+  // tariff, based on the configured fixed-charge model. Do not copy the cart
+  // total or installment charge to the store cache.
+  function fixedFeeQuotes(rows){
+    const out=[];
+    for(const q of clean(rows)){
+      if(q.page_kind!=='cart'||q.delivery_verified===false||!q.items_complete||!q.cart_items.length)continue;
+      const f=q.fields,first=q.cart_items[0],id=first.store_id||q.store_id,type=first.store_type||q.store_type;
+      if(!id||!type||type==='unknown'||!q.cart_items.every(p=>(p.store_id||q.store_id)===id&&(p.store_type||q.store_type)===type))continue;
+      if(!first.store_id&&!q.store_id)continue;
+      const aggregate=f.other_fee?.value,finance=f.installment_fee?.value??0;
+      const keys=['service_fee','packaging_fee','processing_fee','tax_fee'];
+      if(!f.packaging_fee||!f.processing_fee||q.unknown_fields.some(k=>keys.includes(k)||k==='other_fee'))continue;
+      const fixed=keys.reduce((n,k)=>n+(f[k]?.value??0),0);
+      if(!Number.isSafeInteger(aggregate)||fixed+finance!==aggregate)continue;
+      const fields={other_fee:{value:fixed,evidence:'سایر هزینه‌ها: '+fixed+' ریال (اجزای ثابت مشاهده‌شده)'}};
+      for(const k of keys)if(f[k])fields[k]=f[k];
+      out.push({source:q.source,page_kind:'store',page_url:q.page_url,captured_at:q.captured_at,store_id:id,store_name:first.store_name||q.store_name,store_type:type,fields,unknown_fields:[],notices:[]});
+    }
+    return out;
+  }
+  const api={clean,reconcile,otherFee,installmentFee,fixedFeeQuotes};root.CartwiseCheckout=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

@@ -4655,6 +4655,30 @@
       "ckb": "لە شێوازی کەمترین نرخی یەکەدا بۆ هەر کاڵایەک یەک هەڵبژاردە بە کەمترین نرخی یەکە پیشان دەدرێت. بۆ بینینی هەڵبژاردەکانی تر، گۆڕینی هەڵبژاردە دابگرە. تێچووی گەیاندن هەژمار ناکرێت و سەبەتە هەڵنابژێردرێت. لە باشترکردنی سەبەتەدا سنووری گشتی فرۆشگاکان هەڵبژێرە: ١، ٢، ٣ یان بێ سنوور.",
       "ku": "Di moda bihayê yekeyê yê herî kêm de ji bo her tiştî yek pêşniyar bi bihayê yekeyê yê herî kêm tê nîşandan. Ji bo vebijarkên din Hilbijartinê biguherîne bitikîne. Mesrefa şandinê nayê hesibandin û sepet nayê hilbijartin. Ji bo optimîzekirina sepetê sînorê giştî hilbijêre: 1, 2, 3 an bê sînor.",
       "az-Arab": "ان آشاغی واحد قیمتی حالتین‌ده هر مال اوچون ان آشاغی واحد قیمتلی بیر مال گؤستری‌لیر. باشقا سئچیم‌لر اوچون سئچیمی دَییش دویمه‌سینه باسین. چاتدیرما خرجی حساب اولونمور و سبد سئچیلمیر. سبد اوپتیمال ائتمه‌ده اومومی ماقازا محدودیتینی سئچین: ۱، ۲، ۳ یا محدودیت‌سیز."
+    },
+    "روش پرداخت": {
+      "en": "Payment method",
+      "ckb": "شێوازی پارەدان",
+      "ku": "Awayê dayîna pere",
+      "az-Arab": "اؤده‌مه اوصولو"
+    },
+    "پرداخت نقدی": {
+      "en": "Pay in full",
+      "ckb": "پارەدانی نەقد",
+      "ku": "Dayîna pere bi tevahî",
+      "az-Arab": "نقد اؤده‌مه"
+    },
+    "پرداخت چهارقسطی": {
+      "en": "Pay in four instalments",
+      "ckb": "پارەدان بە چوار قست",
+      "ku": "Dayîn bi çar qistan",
+      "az-Arab": "دؤرد قسط اؤده‌مه"
+    },
+    "کارمزد پرداخت چهارقسطی": {
+      "en": "Four-instalment fee",
+      "ckb": "کرێی پارەدان بە چوار قست",
+      "ku": "Heqê dayînê bi çar qistan",
+      "az-Arab": "دؤرد قسط اؤده‌مه کارمزدی"
     }
   },
   "guide": {

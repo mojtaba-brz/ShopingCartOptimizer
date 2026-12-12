@@ -46,3 +46,14 @@ assert.equal(api.otherFee({...residual,fields:{...residual.fields,discount:undef
 assert.equal(api.otherFee({...residual,fields:{...residual.fields,total:{value:1}}}),null);
 assert.equal(read([node('سایر هزینه ها تومان ۱۳٬۸۰۰')]).fields.other_fee.value,138000);
 assert.equal(read([node('سایر هزینه ها ۱۳٬۸۰۰ تومان'),node('سایر هزینه ها ۱۲٬۰۰۰ تومان')]).fields.other_fee,null);
+
+for(const [base,fee] of [[5000000,300000],[12000000,300000],[20000000,500000],[40000000,1000000]])assert.equal(api.installmentFee(base),fee);
+assert.equal(api.installmentFee(-1),null);
+const itemized={...exact,fields:{...exact.fields,packaging_fee:{value:9000},processing_fee:{value:129000}},store_type:'supermarket',cart_items:[{title:'شیر کم چرب',quantity:1,store_id:'shop-a',store_type:'supermarket',store_name:'فروشگاه الف'}]};
+assert.equal(api.fixedFeeQuotes([itemized])[0].fields.other_fee.value,138000);
+assert.equal(api.fixedFeeQuotes([{...itemized,fields:{...itemized.fields,other_fee:{value:438000},installment_fee:{value:300000}}}])[0].fields.other_fee.value,138000);
+assert.equal(api.fixedFeeQuotes([{...itemized,fields:{...itemized.fields,other_fee:{value:438000}}}]).length,0);
+assert.equal(api.fixedFeeQuotes([{...itemized,delivery_verified:false}]).length,0);
+assert.equal(api.fixedFeeQuotes([{...itemized,cart_items:[{title:'شیر کم چرب',quantity:1}]}]).length,0);
+assert.equal(read([node('هزینه توسعه‌ی خدمات ۱۲٬۹۰۰ تومان')]).fields.processing_fee.value,129000);
+assert.equal(read([node('کارمزد پرداخت چهار قسطی ۳۰٬۰۰۰ تومان')]).fields.installment_fee.value,300000);

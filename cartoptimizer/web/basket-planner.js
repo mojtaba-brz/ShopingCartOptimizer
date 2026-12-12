@@ -10,7 +10,7 @@
  const norm=a.normalize,less=(x,y)=>x<y-1e-9,same=(x,y)=>Math.abs(x-y)<1e-9;
  function budget(value={}){return {base:3,max:Math.max(3,Math.min(6,Number(value.max_carts)||3)),states:Math.max(1000,Math.min(80000,Number(value.state_limit)||20000)),ms:Math.max(50,Math.min(800,Number(value.solve_ms)||200))};}
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
-  const limits=budget(resources),globalLimit=resources.global_store_limit===true,started=Date.now(),observations=checkout.clean(quotes),aliases=new Map(),names=new Map();let allowed=resources.auto_expand===false?3:limits.max;
+  const limits=budget(resources),globalLimit=resources.global_store_limit===true,started=Date.now(),observations=checkout.clean([...quotes,...checkout.fixedFeeQuotes(quotes)]),installments=resources.payment_mode==='installments',aliases=new Map(),names=new Map();let allowed=resources.auto_expand===false?3:limits.max;
   for(const e of results)for(const p of e.products||[])if(p.store_name){const name=types.store(p)+'|'+norm(p.store_name);if(!aliases.has(name))aliases.set(name,new Set());if(p.store_id)aliases.get(name).add(p.store_id);if(p.store_id)names.set(types.store(p)+'|id:'+p.store_id,p.store_name);else names.set('name:'+name,p.store_name);}
   function merchant(p){const prefix=types.store(p)+'|';if(p.store_id)return prefix+'id:'+p.store_id;const n=norm(p.store_name),ids=aliases.get(prefix+n);if(!n||ids?.size>1)return '';return ids?.size===1?prefix+'id:'+[...ids][0]:prefix+'name:'+n;}
   const feeCache=new Map();
@@ -85,13 +85,15 @@
    const options=[];
    for(const v of pricing.variants(c.picks,type,sensitive)){
     if(minimum!==undefined&&v.subtotal<minimum)continue;
-    const lines=v.picks.map(p=>p.line),matchedQuote=split?null:observations.filter(q=>checkout.reconcile(q,lines).verified).pop(),matched=matchedQuote?checkout.reconcile(matchedQuote,lines):null,amounts={...fields,...matchedQuote?.fields};for(const k of matchedQuote?.unknown_fields||[])delete amounts[k];
+    const lines=v.picks.map(p=>p.line),matchedQuote=split||installments?null:observations.filter(q=>!(q.fields.installment_fee?.value>0)&&checkout.reconcile(q,lines).verified).pop(),matched=matchedQuote?checkout.reconcile(matchedQuote,lines):null,amounts={...fields,...matchedQuote?.fields};for(const k of matchedQuote?.unknown_fields||[])delete amounts[k];
     let delivery=amounts.delivery_fee?.value??null;if(!matchedQuote?.fields.delivery_fee&&free!==undefined&&v.subtotal>=free)delivery=0;
     // A total for other charges replaces its components, not adds to them.
     // Never use a store-level aggregate in preference to exact cart evidence.
     const aggregate=matchedQuote?checkout.otherFee(matchedQuote):checkout.otherFee({fields:amounts});
     const service=aggregate?null:amounts.service_fee?.value??null,extra={};if(aggregate)extra.other_fee=aggregate.value;else for(const key of ['packaging_fee','processing_fee','tax_fee']){if(amounts[key])extra[key]=amounts[key].value;else if(unknownByMerchant.get(c.id)?.has(key)||matchedQuote?.unknown_fields?.includes(key))extra[key]=null;}
-    options.push({...c,...v,unit_score:score(v.picks),lines,extra_fees:extra,delivery_fee:delivery,service_fee:service,minimum_order:minimum??null,free_delivery_over:free??null,verified:!!matched,other_fee_derived:aggregate?.derived===true,unknown_fees:!matched&&(delivery===null||(!aggregate&&service===null)||Object.values(extra).some(v=>v===null)),price_unknown:v.price_unknown,known_total:matched?matched.total:v.subtotal+(delivery??0)+(service??0)+Object.values(extra).reduce((n,v)=>n+(v??0),0)});
+    const baseTotal=matched?matched.total:v.subtotal+(delivery??0)+(service??0)+Object.values(extra).reduce((n,v)=>n+(v??0),0),finance=installments?checkout.installmentFee(baseTotal):0;
+    if(installments)extra.installment_fee=finance;
+    options.push({...c,...v,unit_score:score(v.picks),lines,extra_fees:extra,delivery_fee:delivery,service_fee:service,minimum_order:minimum??null,free_delivery_over:free??null,verified:!!matched,other_fee_derived:aggregate?.derived===true,unknown_fees:!matched&&(delivery===null||(!aggregate&&service===null)||Object.values(extra).some(v=>v===null)),price_unknown:v.price_unknown,known_total:baseTotal+(finance??0)});
    }
    if(priceCache.size>=300)priceCache.clear();priceCache.set(cacheKey,options);return options;
   }
