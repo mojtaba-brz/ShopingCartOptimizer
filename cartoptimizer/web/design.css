@@ -701,4 +701,21 @@ html[data-theme][dir] .empty .empty-icon{background:transparent!important;backgr
 /* The two purchase modes share the catalogue, never a selected basket in unit-price view. */
 html[data-theme][dir] .proposal-limit{display:grid;gap:4px;margin-block:8px;max-width:320px}html[data-theme][dir] .proposal-limit select{width:100%;min-height:44px}
 
-.offer-inclusion{display:flex;align-items:center;gap:8px;align-self:stretch;padding:6px 8px;cursor:pointer;min-height:32px;}.offer-inclusion input{width:18px;height:18px;flex:none;accent-color:var(--accent);}
+/* Compact choice cards: checkbox is a sibling of the selection button, visually inside it.
+   A separate hit target prevents checking an offer from selecting or locking it. */
+#choice-list{gap:8px;padding:8px 12px}
+#choice-list .copyable-offer{position:relative;gap:2px;align-items:stretch}
+#choice-list .offer-option{grid-template-columns:64px minmax(0,1fr);padding:8px;gap:8px;line-height:1.55}
+#choice-list .offer-content{padding:0}
+#choice-list .offer-meta{padding-inline-end:30px;min-height:26px;justify-content:flex-start;gap:4px}
+#choice-list .offer-title{font-size:13px;line-height:1.6}
+#choice-list :is(.store-name,.pack-size){margin:2px 0}
+#choice-list .offer-prices{gap:1px;font-size:12px}
+#choice-list .offer-prices strong{font-size:14px}
+html[data-theme][dir] #choice-list .offer-option .unit-price{font-size:13px;padding:4px 7px;margin:3px 0!important;line-height:1.5}
+#choice-list .choice-action{margin-top:4px;padding:4px 6px;font-size:11px}
+#choice-list .review-badge{margin:3px 0}
+#choice-list .offer-inclusion{position:absolute;inset-block-start:5px;inset-inline-end:5px;z-index:2;display:grid;place-items:center;width:34px;height:34px;cursor:pointer;padding:0;margin:0}
+#choice-list .offer-inclusion input{appearance:auto;width:20px;height:20px;min-width:20px;min-height:20px;margin:0;padding:0;accent-color:var(--green);cursor:pointer}
+#choice-list .copy-product-name{min-height:26px;padding:3px 7px;font-size:10px}
+@media(min-width:760px){#choice-list .offer-option{grid-template-columns:60px minmax(0,1fr)}}
