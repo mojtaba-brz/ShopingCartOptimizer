@@ -217,8 +217,12 @@
    // Compare observed amounts, never claim an incomplete total is verified.
    // Prefer a complete cost estimate over one with explicitly missing charges.
    const known=!x.unknown_fees&&!x.price_unknown,priorKnown=!y.unknown_fees&&!y.price_unknown;
+   // For identical supplied quantities, do not discard a cheaper repeated-order
+   // estimate solely because fees are incomplete. Keep the uncertainty flags.
+   const repeatPreference=repeatTotalPreference(x,y);
+   if(!x.price_unknown&&!y.price_unknown&&repeatPreference!==null)return repeatPreference;
    if(known!==priorKnown)return known;
-   const repeatPreference=repeatTotalPreference(x,y);if(repeatPreference!==null)return repeatPreference;
+   if(repeatPreference!==null)return repeatPreference;
    return less(x.optimization_score,y.optimization_score)||same(x.optimization_score,y.optimization_score)&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&(x.total<y.total||x.total===y.total&&x.carts.length<y.carts.length))));
   }
   // Maintain the independent unit-price baseline and fee-adjusted winners.
@@ -283,7 +287,7 @@
   const aggregate=key=>combine(sections.map(s=>s[key]).filter(Boolean));
   // Allocate the global cap across departments. Merchant identities include their type,
   // so department counts are additive and each department keeps its existing solver.
-  const betterGlobal=(a,b)=>{if(!b)return true;const ak=!a.unknown_fees&&!a.price_unknown,bk=!b.unknown_fees&&!b.price_unknown;if(ak!==bk)return ak;const repeatPreference=repeatTotalPreference(a,b);if(repeatPreference!==null)return repeatPreference;return less(a.optimization_score,b.optimization_score)||same(a.optimization_score,b.optimization_score)&&(a.unknown_fees<b.unknown_fees||a.unknown_fees===b.unknown_fees&&(a.price_unknown<b.price_unknown||a.price_unknown===b.price_unknown&&(less(a.unit_score,b.unit_score)||same(a.unit_score,b.unit_score)&&(a.total<b.total||a.total===b.total&&a.order_count<b.order_count))));};
+  const betterGlobal=(a,b)=>{if(!b)return true;const ak=!a.unknown_fees&&!a.price_unknown,bk=!b.unknown_fees&&!b.price_unknown;const repeatPreference=repeatTotalPreference(a,b);if(!a.price_unknown&&!b.price_unknown&&repeatPreference!==null)return repeatPreference;if(ak!==bk)return ak;if(repeatPreference!==null)return repeatPreference;return less(a.optimization_score,b.optimization_score)||same(a.optimization_score,b.optimization_score)&&(a.unknown_fees<b.unknown_fees||a.unknown_fees===b.unknown_fees&&(a.price_unknown<b.price_unknown||a.price_unknown===b.price_unknown&&(less(a.unit_score,b.unit_score)||same(a.unit_score,b.unit_score)&&(a.total<b.total||a.total===b.total&&a.order_count<b.order_count))));};
   function capped(cap){
    let frontier=new Map([['0|true',[]]]);
    for(const section of sections){

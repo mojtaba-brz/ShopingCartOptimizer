@@ -122,6 +122,22 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const crowdedRows=[{id:soda.id,products:[...crowded,repeated]}];
  const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.equal(limited.best.total,2400000);assert.equal(limited.best.order_count,3);
  const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,1);
+
+ // A fully quoted ordinary merchant must not hide a lower estimated repeat-order
+ // combination of the same quantity just because the other merchant lacks service fees.
+ const uncertainSoda={...item('uncertain-soda',3),name:'نوشابه'};
+ const ordinaryA={...ordinary,store_id:'a',store_name:'فروشگاه الف',regular_price:1000000,post_amazing_price:1000000};
+ const repeatedB={...repeated,store_id:'b',store_name:'فروشگاه ب',regular_price:1200000,post_amazing_price:1200000};
+ const uncertainRows=[{id:uncertainSoda.id,products:[ordinaryA,repeatedB]}];
+ const qa={...feeQuote,store_id:'a',store_name:'فروشگاه الف'};
+ const qb={...feeQuote,store_id:'b',store_name:'فروشگاه ب',fields:{delivery_fee:{value:100000}},unknown_fields:['service_fee']};
+ const uncertainKey=cmp.options(uncertainSoda,uncertainRows[0].products).find(p=>p.product_id==='repeat').key;
+ const uncertainAuto=await basket.solve([uncertainSoda],uncertainRows,[qa,qb],{},{},settings),uncertainManual=await basket.solve([uncertainSoda],uncertainRows,[qa,qb],{[uncertainSoda.id]:uncertainKey},{},settings);
+ for(const mode of ['best','single','two','three']){
+  assert.equal(uncertainAuto[mode].total,2400000);assert.equal(uncertainAuto[mode].total,uncertainManual[mode].total);assert.equal(uncertainAuto[mode].order_count,3);assert.equal(uncertainAuto[mode].store_count,1);assert.equal(uncertainAuto[mode].unknown_fees,3);assert.equal(uncertainAuto[mode].price_unknown,0);
+  assert.ok(uncertainAuto[mode].carts.every(c=>c.service_fee===null&&!c.verified&&c.extra_fees.installment_fee===300000));
+ }
+ const expensiveUnknown=await basket.solve([uncertainSoda],uncertainRows,[qa,{...qb,fields:{delivery_fee:{value:600000}}}],{},{},settings);assert.equal(expensiveUnknown.best.order_count,1);assert.equal(expensiveUnknown.best.picks[0].product.store_id,'a');
  // Public stock/timer fields survive the actual catalogue/offer sanitizers.
  const ctx={CartwiseTypes:types,fetch:()=>Promise.resolve({}),location:{origin:'https://www.digikalajet.com'},URL,XMLHttpRequest:function(){}};ctx.XMLHttpRequest.prototype.send=function(){};vm.createContext(ctx);vm.runInContext(fs.readFileSync('cartoptimizer/web/jet-catalog.js','utf8'),ctx);
  const before=Date.now();ctx.CartwiseCatalog.ingest({shop:{id:'shop',title:'فروشگاه',business:'supermarket'},result:[{id:'a',title:'کالاa',price:{price:100,discount:90,vendor_discount:20,brand_discount:0,jet_discount:70,timer:30},stock:{has_stock:false},dynamic_amazing:{remaining_stock:0},badges:{is_amazing:true}}]});
