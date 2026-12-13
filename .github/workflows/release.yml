@@ -112,7 +112,7 @@ jobs:
           python3 release/verify-release.py "release-assets/Sabadchin-Android-$version.apk"
           (cd release-assets && sha256sum *.apk *.exe > SHA256SUMS.txt)
           cat > release-notes.md <<'NOTES'
-          سبدچین ۰٫۲۱٫۱ — دریافت از GitHub
+          سبدچین ۰٫۲۲٫۰ — دریافت از GitHub
 
           - حرکت لحظه‌ای نقشه و زوم دو انگشتی، کنترل‌های هماهنگ با تم و اصلاح جانمایی دکمه‌ها.
           - مدیریت تطبیقی صفحات جست‌وجو در اندروید، نمایش تایپی فهرست فعالیت‌ها و مهلت مستقل بررسی سبد.

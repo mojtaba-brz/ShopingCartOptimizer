@@ -1,4 +1,4 @@
-# سبدچین — Sabadchin 0.21.1
+# سبدچین — Sabadchin 0.22.0
 
 **Use `main` for the latest completed version.** Finished updates are merged here; working branches are temporary and fully merged inactive branches are removed automatically.
 
@@ -157,7 +157,7 @@ Dedicated retailer account connection and automatic account-basket reading are n
 
 A shopping line may now combine several matching products or brands, including distinct Amazing SKUs and an ordinary-discount remainder. Physical-piece requests are exact (including multipack contents), while measured demand rounds only to necessary whole packs. Merchant limits, shared promotion allocation, separately charged orders and fees still apply. The original line contributes one effective unit price. Manual whole-line choices stay locked until reset. Large searches retain bounded-solver disclosure.
 
-### 0.21.1 split-order Amazing discounts
+### 0.22.0 split-order Amazing discounts
 
 Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split.
 
