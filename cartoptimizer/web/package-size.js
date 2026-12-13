@@ -6,7 +6,7 @@
  const physical=/(\d+(?:\.\d+)?)\s*(کیلوگرم|کیلو|گرم|میلی\s*لیتر|لیتر|kg|ml|g|l)(?:ی)?(?![\p{L}])/gu;
  const unknown=()=>({unit:'unknown',value:null});
  const valid=n=>Number.isFinite(n)&&n>0&&n<=10000000;
- function contents(title){
+ function contents(title,preferredUnit=null){
   const s=text(title),weights=[...s.matchAll(physical)],tissue=/(?:دستمال|tissue)/u.test(s)&&!/(?:مرطوب|حوله|کاغذ توالت)/u.test(s);
   if(tissue){
    const sheets=[...s.matchAll(/(\d+)\s*(?:برگ(?:ی)?|دستمال)(?![\p{L}])/gu)].map(m=>Number(m[1]));
@@ -22,8 +22,11 @@
    return unknown(); // A box count alone is not a tissue-sheet count.
   }
   if(weights.length){
-   if(weights.length!==1)return unknown();
-   const m=weights[0],n=Number(m[1]),u=m[2].replace(/\s/g,''),unit=['کیلوگرم','کیلو','گرم','kg','g'].includes(u)?'g':'ml',scale=['کیلوگرم','کیلو','kg','لیتر','l'].includes(u)?1000:1;
+   const unitOf=m=>['کیلوگرم','کیلو','گرم','kg','g'].includes(m[2].replace(/\s/g,''))?'g':'ml';
+   let selected=weights;
+   if(weights.length===2&&preferredUnit&&new Set(weights.map(unitOf)).size===2)selected=weights.filter(m=>unitOf(m)===preferredUnit);
+   if(selected.length!==1)return unknown();
+   const m=selected[0],n=Number(m[1]),u=m[2].replace(/\s/g,''),unit=['کیلوگرم','کیلو','گرم','kg','g'].includes(u)?'g':'ml',scale=['کیلوگرم','کیلو','kg','لیتر','l'].includes(u)?1000:1;
    const before=s.slice(0,m.index),after=s.slice(m.index+m[0].length);
    const left=before.match(/(\d+)\s*[x×*]\s*$/),right=after.match(/^\s*[x×*]\s*(\d+)(?![\d.])/);
    const counts=[...s.matchAll(/(\d+)\s*(?:عددی|تایی|عدد|قوطی|بطری|ساشه|جعبه(?:ای)?|بسته(?:ای)?|پک)(?![\p{L}])/gu)].map(x=>Number(x[1]));
@@ -41,7 +44,7 @@
   if(counts.length)return valid(Number(counts[0][1]))?{unit:'count',value:Number(counts[0][1])}:unknown();
   return {unit:'count',value:1};
  }
- function measure(title){const p=contents(title);return {unit:p.unit,value:p.value};}
+ function measure(title,preferredUnit=null){const p=contents(title,preferredUnit);return {unit:p.unit,value:p.value};}
  function amount(title){const p=measure(title);return ['g','ml'].includes(p.unit)?{value:p.value,unit:p.unit}:null;}
  function explicit(title){const s=text(title);return /\d+\s*(?:برگ|عددی|تایی|عدد)/u.test(s)||[...s.matchAll(physical)].length>0;}
  function query(title){return text(title).replace(/\d+\s*[x×*]\s*(?=\d)/g,'').replace(physical,' ').replace(/(?:بسته(?: بندی)?|پک|مجموعه)?\s*\d+\s*(?:عددی|تایی|عدد|جعبه(?:ای)?|برگ(?:ی)?|لا(?:یه)?)(?![\p{L}])/gu,' ').replace(/\s+/g,' ').trim();}

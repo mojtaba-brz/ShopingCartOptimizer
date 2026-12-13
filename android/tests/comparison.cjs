@@ -43,3 +43,7 @@ assert.equal(c.options(request,[exactMilk,otherMilk,related]).length,1);
 assert.equal(c.plan(request,[exactMilk,otherMilk]).product.title,exactMilk.title);
 assert.equal(c.plan(request,[exactMilk,{...otherMilk,name_approved:true}]).product.title,otherMilk.title);
 assert.equal(c.options(request,[{...otherMilk,name_approved:true,has_stock:false}],'all').length,0);
+
+const oil={id:'oil',name:'روغن',quantity:1},litre=p('روغن مایع ۱ لیتر',1000000),weight=p('روغن سرخ کردنی بهار ۹۲۰ گرم',800000),unknownOil=p('روغن بهار',1000),dual=p('روغن مایع ۹۲۰ گرم ۱ لیتر',900000),solid=p('روغن جامد ۱ کیلوگرم',100000);
+const oils=c.options(oil,[litre,weight,unknownOil,dual,solid]);assert.equal(oils.find(x=>x.title===weight.title).size.value,1000);assert.equal(oils.find(x=>x.title===weight.title).size.approximate,true);assert.equal(oils.find(x=>x.title===dual.title).size.approximate,undefined);assert.equal(oils.find(x=>x.title===unknownOil.title).size.unit,'unknown');assert.equal(oils.find(x=>x.title===solid.title).size.unit,'g');assert.equal(c.plan(oil,[litre,weight,unknownOil,dual,solid]).product.title,weight.title);assert.equal(c.plan({...oil,name:'روغن ۱ لیتر'},[weight]).quantity,1);assert.equal(c.plan({...oil,name:'روغن ۹۲۰ گرم'},[litre]).quantity,1);
+assert.equal(c.plan({id:'rice',name:'برنج ۱ کیلوگرم',quantity:1},[p('برنج ۱ لیتر',1)]),null);

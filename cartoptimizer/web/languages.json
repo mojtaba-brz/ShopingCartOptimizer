@@ -4721,6 +4721,18 @@
       "ckb": "لە باشترکردندا لەبەرچاو بگیرێت",
       "ku": "Di optimîzekirinê de were hesibandin",
       "az-Arab": "اوپتیمال ائتمه‌ده حساب اولونسون"
+    },
+    "اندازه نامشخص یا غیرقابل تبدیل": {
+      "en": "Unknown or non-convertible size",
+      "ckb": "قەبارەی نادیار یان ناگۆڕدرێت",
+      "ku": "Mezinahiya nediyar an nayê veguhastin",
+      "az-Arab": "اولچوسو معلوم دئییل یا چئوریلمه‌ز"
+    },
+    "تقریبی": {
+      "en": "Approximate",
+      "ckb": "نزیکەیی",
+      "ku": "Nêzîkî",
+      "az-Arab": "تقریبی"
     }
   },
   "guide": {

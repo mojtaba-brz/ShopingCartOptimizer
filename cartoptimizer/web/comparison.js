@@ -1,5 +1,5 @@
 /* Offer comparison by displayed price per kg/litre/item, never by package subtotal.
- * Unlike units stay in separate groups. Missing or ambiguous sizes are explicit. */
+ * Convert supported liquid goods to a common unit; never invent an unknown density. */
 (function(root){
  'use strict';
  const a=root.CartwiseAuto||(typeof require!=='undefined'?require('./auto-planner.js'):null);
@@ -8,18 +8,36 @@
  const measure=packages.measure;
 
  function key(p){return encodeURIComponent([p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''].join('|'));}
- function unitPrice(p,regular=false){if(regular&&p.regular_verified===false)return null;const size=measure(p.title);if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
+ function unitPrice(p,regular=false,size=measure(p.title)){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
  function query(name){return a.searchTerm(name).replace(/(?:بسته|پک)?\s*[۰-۹٠-٩0-9]+\s*(?:عددی|تایی|عدد)/gu,' ').replace(/\s+/g,' ').trim();}
+ // kg/L is a product-dependent conversion, not universal equivalence.
+ // Approximate density for edible liquid oils; exclude solid and nonfood oils.
+ function oil(title){const t=' '+a.normalize(title)+' ';return / روغن /.test(t)&&!/(?:جامد|نیمه جامد|حیوانی|موتور|ماشین|صنعتی|گیربکس|هیدرولیک|ترمز|آرایشی|ماساژ|مو |پوست|اسانس|روغن گیری)/.test(t);}
+ function canonical(item,candidates){
+  const explicit=requiredUnit(item);if(explicit)return explicit;
+  if(oil(item.name)&&candidates.some(p=>oil(p.title)&&['g','ml'].includes(packages.measure(p.title,'ml').unit)))return 'ml';
+  return group(item,candidates.map(p=>({size:packages.measure(p.title,'ml')})));
+ }
+ function comparisonSize(item,p,target){
+  const original=packages.measure(p.title,target==='g'?'g':'ml');
+  if(original.unit==='count'&&original.value===1&&!packages.explicit(p.title)&&['g','ml','sheet'].includes(target))return {unit:'unknown',value:null};
+  if(['g','ml'].includes(target)&&['g','ml'].includes(original.unit)&&target!==original.unit&&oil(item.name)&&oil(p.title)){
+   return {unit:target,value:original.unit==='g'?original.value/.92:original.value*.92,approximate:true,original};
+  }
+  return original;
+ }
  function options(item,rows,review=false){
   const q={...item,name:query(item.name)||item.name};
   const approved=(Array.isArray(rows)?rows:[]).filter(p=>p.name_approved===true).map(a.product).filter(Boolean);
-  const candidates=review==='all'?(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean):review?a.suggestions(q,rows):[...a.rank(q,rows,1000),...approved],seen=new Map();
-  for(const raw of candidates){const p={...raw,key:key(raw),size:measure(raw.title)};p.unit_price=unitPrice(p);p.regular_unit_price=unitPrice(p,true);const old=seen.get(p.key);if(!old||(pricing.tiers(p).amazing??pricing.tiers(p).base)<(pricing.tiers(old).amazing??pricing.tiers(old).base))seen.set(p.key,p);}
+  const matched=[...a.rank(q,rows,1000),...approved],target=canonical(item,matched.length?matched:(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean));
+  const candidates=review==='all'?(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean):review?a.suggestions(q,rows):matched,seen=new Map();
+  for(const raw of candidates){const size=comparisonSize(item,raw,target),p={...raw,key:key(raw),size,comparison_unit:target};p.unit_price=unitPrice(p,false,size);p.regular_unit_price=unitPrice(p,true,size);const old=seen.get(p.key);if(!old||(pricing.tiers(p).amazing??pricing.tiers(p).base)<(pricing.tiers(old).amazing??pricing.tiers(old).base))seen.set(p.key,p);}
   const order={g:0,ml:1,count:2,sheet:3,unknown:4};
-  return [...seen.values()].sort((x,y)=>order[x.size.unit]-order[y.size.unit]||(x.unit_price??Infinity)-(y.unit_price??Infinity)||(x.promo_price??x.regular_price)-(y.promo_price??y.regular_price)||x.key.localeCompare(y.key));
+  return [...seen.values()].sort((x,y)=>Number(y.size.unit===target)-Number(x.size.unit===target)||order[x.size.unit]-order[y.size.unit]||(x.unit_price??Infinity)-(y.unit_price??Infinity)||(x.promo_price??x.regular_price)-(y.promo_price??y.regular_price)||x.key.localeCompare(y.key));
  }
  function requiredUnit(item){const m=measure(item.name);return packages.explicit(item.name)&&m.unit!=='unknown'?m.unit:null;}
  function group(item,rows){if(requiredUnit(item))return requiredUnit(item);
+  const canonical=rows.find(p=>p.comparison_unit&&p.comparison_unit!=='unknown')?.comparison_unit;if(canonical)return canonical;
   const counts=new Map();for(const p of rows)if(p.size.unit!=='unknown')counts.set(p.size.unit,(counts.get(p.size.unit)||0)+1);
   return [...counts].sort((x,y)=>y[1]-x[1]||({g:0,ml:1,count:2,sheet:3}[x[0]]-{g:0,ml:1,count:2,sheet:3}[y[0]]))[0]?.[0]||'unknown';
  }
@@ -33,7 +51,7 @@
   const requested=measure(item.name),explicit=requiredUnit(item);
   if(explicit&&explicit!==p.size.unit)return null;
   let quantity=item.quantity,target=null,consumerTarget=null,consumerTotal=null;
-  if(explicit&&['g','ml'].includes(requested.unit)){target=requested.value*item.quantity;quantity=Math.ceil(target/p.size.value);}
+  if(explicit&&['g','ml'].includes(requested.unit)){if(!p.size.value)return null;target=requested.value*item.quantity;quantity=Math.ceil(target/p.size.value-1e-10);}
   else {consumerTarget=packages.units(item.name)*item.quantity;const count=packages.units(p.title);if(!count||!consumerTarget)return null;quantity=Math.ceil(consumerTarget/count);consumerTotal=quantity*count;
    // Excess packs require a deliberate manual choice, never a unit-price shortcut.
    if(override===null&&!manual&&consumerTotal>consumerTarget)return null;
