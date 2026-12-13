@@ -1,4 +1,4 @@
-# سبدچین — Sabadchin 0.21.0
+# سبدچین — Sabadchin 0.21.1
 
 **Use `main` for the latest completed version.** Finished updates are merged here; working branches are temporary and fully merged inactive branches are removed automatically.
 
@@ -156,6 +156,10 @@ Verified public merchant IDs are queued during global discovery, so a carousel t
 Dedicated retailer account connection and automatic account-basket reading are not supported. Automatic searches use public catalogue and store-fee information. Existing manual checkout observations remain separate and do not place orders or modify baskets.
 
 A shopping line may now combine several matching products or brands, including distinct Amazing SKUs and an ordinary-discount remainder. Physical-piece requests are exact (including multipack contents), while measured demand rounds only to necessary whole packs. Merchant limits, shared promotion allocation, separately charged orders and fees still apply. The original line contributes one effective unit price. Manual whole-line choices stay locked until reset. Large searches retain bounded-solver disclosure.
+
+### 0.21.1 split-order Amazing discounts
+
+Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Eligibility for future orders still needs confirmation at checkout.
 
 ### 0.21.0 mobile experience and basket comparison
 

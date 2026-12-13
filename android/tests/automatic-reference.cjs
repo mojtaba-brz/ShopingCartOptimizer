@@ -17,8 +17,16 @@ function reference(items,rows,fee){
     return;
    }
    const {p,quantity}=chosen[i],base=p.amazing?p.post_amazing_price:p.promo_price??p.regular_price;
-   costs[i]=base*quantity;promos(i+1,slots,costs);
-   if(p.amazing)for(let k=0;k<bins.length;k++)if(bins[k].includes(i)&&slots[k]<2){slots[k]++;costs[i]=base*quantity-(base-p.promo_price);promos(i+1,slots,costs);slots[k]--;}
+   function allocate(order,discounts){
+    if(order===bins.length){costs[i]=base*quantity-discounts*(base-(p.promo_price??base));promos(i+1,slots,costs);return;}
+    allocate(order+1,discounts);
+    if(p.amazing&&bins[order].includes(i)&&slots[order]<2){
+     slots[order]++;
+     allocate(order+1,discounts+1);
+     slots[order]--;
+    }
+   }
+   allocate(0,0);
   }
   promos(0,bins.map(()=>0),[]);return best;
  }

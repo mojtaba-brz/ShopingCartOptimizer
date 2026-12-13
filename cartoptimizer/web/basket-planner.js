@@ -31,7 +31,7 @@
     const base=ps.reduce((n,x)=>n+x.quantity*pricing.tiers(x.product).base,0),qty=ps.reduce((n,x)=>n+x.quantity,0),type=ps[0].product.store_type,fields=rule(key),caps=new Map();let best=Infinity;
     for(const x of ps){const t=pricing.tiers(x.product);if(t.amazing===null)continue;const id=pricing.identity(x.product),old=caps.get(id)||{q:0,stock:Infinity,saving:0};old.q+=x.quantity;old.stock=Math.min(old.stock,x.product.amazing_remaining??Infinity);old.saving=Math.max(old.saving,t.base-t.amazing);caps.set(id,old);}
     for(let k=1;k<=Math.min(limits.max,qty);k++){
-     const saved=[...caps.values()].filter(x=>x.stock>0).map(x=>x.saving).sort((a,b)=>b-a).slice(0,k*pricing.limit(type)).reduce((n,x)=>n+x,0),goods=base-saved;
+     const saved=[...caps.values()].flatMap(x=>Array(Math.min(k,x.q,x.stock)).fill(x.saving)).sort((a,b)=>b-a).slice(0,k*pricing.limit(type)).reduce((n,x)=>n+x,0),goods=base-saved;
      if(!withFees){best=Math.min(best,goods);continue;}
      const avg=goods/k;if(fields.minimum_order&&avg<fields.minimum_order.value)continue;
      const delivery=fields.free_delivery_over&&avg>=fields.free_delivery_over.value?0:fields.delivery_fee?.value??0,service=fields.other_fee?.value??((fields.service_fee?.value??0)+(fields.packaging_fee?.value??0)+(fields.processing_fee?.value??0)+(fields.tax_fee?.value??0)),pay=goods+k*(delivery+service),finance=installments?k*(checkout.installmentFee(Math.round(pay/k))??0):0;
@@ -60,7 +60,7 @@
    // Ordinary-price seeds remain useful when another line uses Amazing slots.
    const groups=[seeds,...[...new Set(seeds.map(p=>p.store_key))].map(k=>seeds.filter(p=>p.store_key===k))];
    for(const rows of groups)for(const ordinary of renewal?[false,true,'renew']: [false,true]){
-    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n===0?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)));
+    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)));
    }
    async function visit(start,chosen,amount,count){
     if(cancelled())throw Error('cancelled');if(++mixedNodes>limits.states/3||Date.now()-started>limits.ms/3){mixedBounded=true;return;}if(mixedNodes%128===0)await new Promise(r=>setTimeout(r,0));
@@ -131,13 +131,14 @@
    let base=null;for(const v of cartOptions(c))if(cheaper(v,base))base=v;
    if(!base)return [];const plans=new Map([[1,summary([base])]]);
    const promo=c.picks.filter(p=>pricing.tiers(p.product).amazing!==null),savings=new Map(),remaining=new Map(),demand=new Map();
-   // Each order has its own slots, but a SKU's entitlement cannot be reused.
+   // Each order can discount a SKU once, within the observed stock across orders.
+   const skuLimit=resources.renew_amazing_per_order===false?1:maxOrders;
    for(const p of promo){
     const t=pricing.tiers(p.product),key=pricing.identity(p.product);
     savings.set(key,Math.max(savings.get(key)||0,t.base-t.amazing));
     demand.set(key,(demand.get(key)||0)+p.quantity);
     const stock=p.product.amazing_remaining??Infinity;
-    remaining.set(key,Math.min(remaining.get(key)??Infinity,stock,1));
+    remaining.set(key,Math.min(remaining.get(key)??Infinity,stock,skuLimit));
    }
    const potential=base.subtotal-c.picks.reduce((n,p)=>n+p.quantity*pricing.tiers(p.product).base,0)+[...savings].reduce((n,[k,v])=>n+v*Math.min(demand.get(k),remaining.get(k)),0);
    // A split is recommended only when its saving against the unsplit basket is known.

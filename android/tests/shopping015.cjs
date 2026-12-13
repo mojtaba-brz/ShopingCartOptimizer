@@ -54,18 +54,18 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  r=await run(longList,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'Independent carts must not exhaust the budget before the three-order seed');invariant(r.best,longList);
  const bulk=longList.map(i=>({...i,quantity:3}));r=await run(bulk,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'All order counts need feasible seeds before coupled enumeration');invariant(r.best,bulk);
 
- // Independent order slots do not renew an entitlement for the same SKU.
+ // Independent orders may each discount the same SKU within observed stock.
  const six=[item('a',3),item('b',3)],sixOffers=[offer('a',10),offer('b',10)];
  const renewal={renew_amazing_per_order:true,global_store_limit:true,max_carts:6};
  r=await run(six,sixOffers,[quote(10,{packaging_fee:{value:5}})],renewal);
- assert.equal(r.single.store_count,1);assert.equal(r.single.order_count,1);assert.equal(r.single.total,355);
- assert.equal(r.single.picks.reduce((n,p)=>n+p.quantity,0),6);assert.equal(r.single.picks.reduce((n,p)=>n+p.amazing_quantity,0),2);
- assert.ok(r.single.carts.every(c=>c.amazing_used===2&&!c.verified));
+ assert.equal(r.single.store_count,1);assert.equal(r.single.order_count,3);assert.equal(r.single.total,105);
+ assert.equal(r.single.picks.reduce((n,p)=>n+p.quantity,0),6);assert.equal(r.single.picks.reduce((n,p)=>n+p.amazing_quantity,0),6);
+ assert.ok(r.single.carts.every(c=>c.amazing_used===2&&c.known_total===35&&!c.verified));
  r=await run(six,sixOffers,[quote(160)],renewal);assert.equal(r.best.order_count,1);
  r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:1})),[quote(10)],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),2);
- r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:2})),[quote(10)],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),2);
+ r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:2})),[quote(10)],renewal);assert.equal(r.best.order_count,2);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),4);
  r=await run(six,sixOffers,[quote(10)],{...renewal,renew_amazing_per_order:false});assert.equal(r.best.order_count,1);assert.equal(r.best.total,350);
- r=await run([item('a',6)],[offer('a',10)],[quote(10)],renewal);assert.equal(r.single.order_count,1);assert.equal(r.single.total,420);assert.ok(r.single.carts.every(c=>c.amazing_used===1));
+ r=await run([item('a',6)],[offer('a',10)],[quote(10)],renewal);assert.equal(r.single.order_count,6);assert.equal(r.single.total,120);assert.ok(r.single.carts.every(c=>c.amazing_used===1));
  r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.total,340);assert.equal(r.best.unknown_fees,1);assert.ok(r.best.carts.every(c=>c.delivery_fee===null&&c.service_fee===null));
  r=await run(six,sixOffers,[quote(10,{minimum_order:{value:100}})],renewal);assert.ok(r.best.carts.every(c=>c.subtotal>=100));
  r=await run(six,sixOffers,[quote(100,{free_delivery_over:{value:200}})],renewal);assert.equal(r.best.order_count,1);
@@ -82,11 +82,11 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  }
  const abundant=distinct.map(row=>({...row,products:row.products.map(p=>({...p,amazing_remaining:null}))}));
  const cheapest=await basket.solve(drinks,abundant,[quote(10,{packaging_fee:{value:5}})],{},{},{...resources,global_store_limit:true,max_carts:6});
- assert.equal(cheapest.best.total,76);assert.equal(cheapest.best.order_count,2);
+ assert.equal(cheapest.best.total,74);assert.equal(cheapest.best.order_count,2);
  const distinctExpensive=await basket.solve(drinks,distinct,[quote(150)],{},{},{...resources,global_store_limit:true,max_carts:6});
  assert.equal(distinctExpensive.best.order_count,1);
  const defaultRepeat=await basket.solve([item('a',3)],[{id:'a',products:[offer('a')]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});
- assert.equal(defaultRepeat.single.order_count,1);assert.equal(defaultRepeat.single.total,180);
+ assert.equal(defaultRepeat.single.order_count,3);assert.equal(defaultRepeat.single.total,60);
 
  // Reproduce r23 with four distinct Amazing goods and actual rial-scale
  // prices, default installment payment, and incomplete live fee observations.
@@ -117,13 +117,13 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const soda={...item('soda',3),name:'نوشابه'};
  const repeated=offer('repeat',400000,'supermarket',{title:'نوشابه پپسی ۱ لیتر',regular_price:1000000,post_amazing_price:1000000});
  const ordinary=offer('normal',850000,'supermarket',{title:'نوشابه معمولی ۱ لیتر',regular_price:850000,post_amazing_price:850000,promo_price:null,amazing:false});
- const alternatives=[{id:soda.id,products:[ordinary,repeated]}],feeQuote=quote(100000),settings={...liveResources};
+ const alternatives=[{id:soda.id,products:[ordinary,repeated]}],feeQuote=quote(100000),settings={...liveResources,payment_mode:'cash'};
  const manualKey=cmp.options(soda,alternatives[0].products).find(p=>p.product_id==='repeat').key;
  const automatic=await basket.solve([soda],alternatives,[feeQuote],{},{},settings),manual=await basket.solve([soda],alternatives,[feeQuote],{[soda.id]:manualKey},{},settings);
- for(const mode of ['best','single','two','three']){assert.equal(automatic[mode].total,2500000);assert.ok(automatic[mode].total<=manual[mode].total);assert.equal(automatic[mode].order_count,1);assert.equal(automatic[mode].store_count,1);}
+ for(const mode of ['best','single','two','three']){assert.equal(automatic[mode].total,1500000);assert.ok(automatic[mode].total<=manual[mode].total);assert.equal(automatic[mode].order_count,3);assert.equal(automatic[mode].store_count,1);}
  const crowded=Array.from({length:60},(_,n)=>({...ordinary,product_id:'normal'+n,title:'نوشابه معمولی '+n+' ۱ لیتر',regular_price:850000+n*1000,promo_price:null,post_amazing_price:850000+n*1000}));
  const crowdedRows=[{id:soda.id,products:[...crowded,repeated]}];
- const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.ok(limited.best);assert.equal(limited.best.order_count,1);assert.ok(limited.bounded,'A limited search must disclose incomplete exploration');
+ const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.equal(limited.best.total,1500000);assert.equal(limited.best.order_count,3);assert.ok(limited.bounded,'A limited search must disclose incomplete exploration');
  const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,1);
 
  // A fully quoted merchant is preferred to an option with unknown service fees.
