@@ -183,7 +183,7 @@ final class JetSearchPool {
         JSONArray next=data.optJSONArray("store_tasks");if(next!=null)for(int i=0;i<next.length();i++){JSONObject child=next.getJSONObject(i);Uri url=Uri.parse(child.optString("url"));if(!DigikalaActivity.retailer(url)||!"/search/shop".equals(url.getPath())||!task.getString("query").equals(url.getQueryParameter("q")))continue;JSONObject copy=new JSONObject(task.toString());for(java.util.Iterator<String> it=child.keys();it.hasNext();){String key=it.next();copy.put(key,child.get(key));}queue.add(copy);pending.put(task.getString("id"),pending.get(task.getString("id"))+1);totals.put(task.getString("id"),totals.get(task.getString("id"))+1);}
         pending.put(task.getString("id"),pending.get(task.getString("id"))-1);previewDirty=true;
     }
-    private String identity(JSONObject p){return p.optString("store_type")+'|'+p.optString("title")+'|'+p.optString("store_name")+'|'+p.optString("store_id")+'|'+p.optLong("regular_price")+'|'+p.optLong("promo_price");}
+    private String identity(JSONObject p){return new JSONArray().put(p.optString("store_type")).put(p.optString("title")).put(p.optString("store_name")).put(p.optString("store_id")).put(p.optString("product_id")).put(p.optLong("regular_price")).put(p.optLong("promo_price")).toString();}
     private long workerSequence;
     private final class Worker {
         final long displayId=++workerSequence;

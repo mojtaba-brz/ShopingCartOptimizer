@@ -14,7 +14,7 @@ with zipfile.ZipFile(sys.argv[1]) as archive:
             continue
         actual = archive.read('assets/'+path.name)
         if path.suffix in {'.html','.css','.js'}:
-            expected = path.read_text()
+            expected = path.read_text(encoding='utf-8')
             for before,after in replacements:
                 expected = expected.replace(before,after)
             assert actual.decode().replace('\r\n','\n') == expected, path.name

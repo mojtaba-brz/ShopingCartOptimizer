@@ -8,7 +8,7 @@
  const pricing=root.CartwisePricing||(typeof require!=='undefined'?require('./offer-pricing.js'):null);
  const measure=packages.measure;
 
- function key(p){return encodeURIComponent([p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''].join('|'));}
+ function key(p){const fields=[p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''];if(p.product_id)fields.push(p.product_id);return encodeURIComponent(fields.join('|'));}
  function unitPrice(p,regular=false,size=p.size||packages.measure(p.title,'g')){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
  function query(name){return a.searchTerm(name).replace(/(?:بسته|پک)?\s*[۰-۹٠-٩0-9]+\s*(?:عددی|تایی|عدد)/gu,' ').replace(/\s+/g,' ').trim();}
  // Product policy: a mass label on liquid milk or edible oil may be a

@@ -36,13 +36,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.locator('#search-new').isVisible(),true);
  assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(requests.length,1);assert.equal(requests[0].items[0].name,'شیر کم چرب ۱ لیتر');assert.ok(!('offers' in requests[0]));
- assert.match(await page.locator('#results').innerText(),/فروشگاه ونک/);assert.match(await page.locator('#results').innerText(),/۳۵ نتیجه/);
+ assert.match(await page.locator('#results').innerText(),/فروشگاه ونک/);await page.locator('.result-observation summary').click();assert.match(await page.locator('#results').innerText(),/۳۵ نتیجه/);
  await page.locator('[data-change-item]').click();assert.equal(await page.locator('.offer-option').count(),35);
  assert.ok(!(await page.locator('body').innerText()).includes('ابتدا لیست و گزینه‌های تأییدشده'));
  await page.locator('[data-close-choice]').click();
  await page.evaluate(()=>{state.items.push({id:'bread',name:'نان ۱ کیلوگرم',quantity:1});save();});await page.locator('#optimize').click();
  await page.waitForFunction(()=>document.querySelectorAll('.store-basket').length===2);
- assert.match(await page.locator('.store-basket').first().innerText(),/نامعلوم/);
+ await page.locator('.store-basket .cart-fee-details summary').first().click();assert.match(await page.locator('.store-basket').first().innerText(),/نامعلوم/);
  await page.locator('#proposal-store-limit').selectOption('single');await page.waitForFunction(()=>document.querySelector('#proposal-store-limit')?.value==='single'&&document.querySelectorAll('.store-basket').length===0);await page.locator('#proposal-store-limit').selectOption('two');await page.waitForFunction(()=>document.querySelectorAll('.store-basket').length===2);
  await page.evaluate(()=>showTab('settings'));
  await page.evaluate(()=>window.CartwiseI18n.ready);

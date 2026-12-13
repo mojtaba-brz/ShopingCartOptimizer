@@ -7,15 +7,6 @@
  const pricing=root.CartwisePricing||(typeof require!=='undefined'?require('./offer-pricing.js'):null);
  const packages=root.CartwisePackages||(typeof require!=='undefined'?require('./package-size.js'):null);
  const parts=p=>p.parts||[p],storeKeys=p=>[...new Set(parts(p).map(x=>x.store_key))];
- function supplySignature(picks){
-  const amounts=new Map();for(const p of picks){const key=p.item_id+'|'+p.unit,old=amounts.get(key)||[0,0];old[0]+=p.total??0;old[1]+=p.consumer_total??0;amounts.set(key,old);}
-  return JSON.stringify([...amounts].sort((a,b)=>a[0].localeCompare(b[0])));
- }
- function repeatTotalPreference(x,y){
-  if(x.order_count<=x.store_count&&y.order_count<=y.store_count)return null;
-  if(supplySignature(x.picks)!==supplySignature(y.picks)||x.total===y.total)return null;
-  return x.total<y.total;
- }
  const norm=a.normalize,less=(x,y)=>x<y-1e-9,same=(x,y)=>Math.abs(x-y)<1e-9;
  function budget(value={}){return {base:3,max:Math.max(3,Math.min(6,Number(value.max_carts)||3)),states:Math.max(1000,Math.min(80000,Number(value.state_limit)||20000)),ms:Math.max(50,Math.min(800,Number(value.solve_ms)||200))};}
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
@@ -40,7 +31,7 @@
     const base=ps.reduce((n,x)=>n+x.quantity*pricing.tiers(x.product).base,0),qty=ps.reduce((n,x)=>n+x.quantity,0),type=ps[0].product.store_type,fields=rule(key),caps=new Map();let best=Infinity;
     for(const x of ps){const t=pricing.tiers(x.product);if(t.amazing===null)continue;const id=pricing.identity(x.product),old=caps.get(id)||{q:0,stock:Infinity,saving:0};old.q+=x.quantity;old.stock=Math.min(old.stock,x.product.amazing_remaining??Infinity);old.saving=Math.max(old.saving,t.base-t.amazing);caps.set(id,old);}
     for(let k=1;k<=Math.min(limits.max,qty);k++){
-     const saved=[...caps.values()].flatMap(x=>Array(Math.min(k,x.q,x.stock)).fill(x.saving)).sort((a,b)=>b-a).slice(0,k*pricing.limit(type)).reduce((n,x)=>n+x,0),goods=base-saved;
+     const saved=[...caps.values()].filter(x=>x.stock>0).map(x=>x.saving).sort((a,b)=>b-a).slice(0,k*pricing.limit(type)).reduce((n,x)=>n+x,0),goods=base-saved;
      if(!withFees){best=Math.min(best,goods);continue;}
      const avg=goods/k;if(fields.minimum_order&&avg<fields.minimum_order.value)continue;
      const delivery=fields.free_delivery_over&&avg>=fields.free_delivery_over.value?0:fields.delivery_fee?.value??0,service=fields.other_fee?.value??((fields.service_fee?.value??0)+(fields.packaging_fee?.value??0)+(fields.processing_fee?.value??0)+(fields.tax_fee?.value??0)),pay=goods+k*(delivery+service),finance=installments?k*(checkout.installmentFee(Math.round(pay/k))??0):0;
@@ -69,7 +60,7 @@
    // Ordinary-price seeds remain useful when another line uses Amazing slots.
    const groups=[seeds,...[...new Set(seeds.map(p=>p.store_key))].map(k=>seeds.filter(p=>p.store_key===k))];
    for(const rows of groups)for(const ordinary of renewal?[false,true,'renew']: [false,true]){
-    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)));
+    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n===0?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)));
    }
    async function visit(start,chosen,amount,count){
     if(cancelled())throw Error('cancelled');if(++mixedNodes>limits.states/3||Date.now()-started>limits.ms/3){mixedBounded=true;return;}if(mixedNodes%128===0)await new Promise(r=>setTimeout(r,0));
@@ -140,21 +131,18 @@
    let base=null;for(const v of cartOptions(c))if(cheaper(v,base))base=v;
    if(!base)return [];const plans=new Map([[1,summary([base])]]);
    const promo=c.picks.filter(p=>pricing.tiers(p.product).amazing!==null),savings=new Map(),remaining=new Map(),demand=new Map();
-   // Each order receives its own Amazing allowance. Observed remaining stock
-   // remains a ceiling across orders; an explicit false is retained for comparison tests.
-   const renew=resources.renew_amazing_per_order!==false;
+   // Each order has its own slots, but a SKU's entitlement cannot be reused.
    for(const p of promo){
     const t=pricing.tiers(p.product),key=pricing.identity(p.product);
     savings.set(key,Math.max(savings.get(key)||0,t.base-t.amazing));
     demand.set(key,(demand.get(key)||0)+p.quantity);
     const stock=p.product.amazing_remaining??Infinity;
-    remaining.set(key,Math.min(remaining.get(key)??Infinity,stock,renew?maxOrders:1));
+    remaining.set(key,Math.min(remaining.get(key)??Infinity,stock,1));
    }
    const potential=base.subtotal-c.picks.reduce((n,p)=>n+p.quantity*pricing.tiers(p.product).base,0)+[...savings].reduce((n,[k,v])=>n+v*Math.min(demand.get(k),remaining.get(k)),0);
-   // Missing fees/fallback prices are uncertainty, not a ban on splitting.
-// Compare the available amounts; retain null fees and per-line price flags.
-   if(resources.repeat_orders===false||maxOrders<2||!promo.length||(potential<=0&&!base.price_unknown))return [...plans.values()];
-   const improves=v=>v.known_total<base.known_total||v.known_total===base.known_total&&v.price_unknown<base.price_unknown;
+   // A split is recommended only when its saving against the unsplit basket is known.
+   if(resources.repeat_orders===false||maxOrders<2||base.unknown_fees||base.price_unknown||!promo.length||potential<=0)return [...plans.values()];
+   const improves=v=>!v.price_unknown&&v.carts.every(c=>!c.unknown_fees)&&v.known_total<base.known_total;
    let until=started+limits.ms;const stateCap=Math.max(128,Math.floor(limits.states/8));let steps=0,stopped=false;
    async function tick(){if(cancelled())throw Error('cancelled');if(++steps>stateCap||Date.now()>until){splitBounded=true;stopped=true;return false;}if(steps%64===0)await new Promise(r=>setTimeout(r,0));return true;}
    const visited=new Set();
@@ -217,12 +205,7 @@
    // Compare observed amounts, never claim an incomplete total is verified.
    // Prefer a complete cost estimate over one with explicitly missing charges.
    const known=!x.unknown_fees&&!x.price_unknown,priorKnown=!y.unknown_fees&&!y.price_unknown;
-   // For identical supplied quantities, do not discard a cheaper repeated-order
-   // estimate solely because fees are incomplete. Keep the uncertainty flags.
-   const repeatPreference=repeatTotalPreference(x,y);
-   if(!x.price_unknown&&!y.price_unknown&&repeatPreference!==null)return repeatPreference;
    if(known!==priorKnown)return known;
-   if(repeatPreference!==null)return repeatPreference;
    return less(x.optimization_score,y.optimization_score)||same(x.optimization_score,y.optimization_score)&&(x.unknown_fees<y.unknown_fees||x.unknown_fees===y.unknown_fees&&(x.price_unknown<y.price_unknown||x.price_unknown===y.price_unknown&&(less(x.unit_score,y.unit_score)||same(x.unit_score,y.unit_score)&&(x.total<y.total||x.total===y.total&&x.carts.length<y.carts.length))));
   }
   // Maintain the independent unit-price baseline and fee-adjusted winners.
@@ -287,7 +270,7 @@
   const aggregate=key=>combine(sections.map(s=>s[key]).filter(Boolean));
   // Allocate the global cap across departments. Merchant identities include their type,
   // so department counts are additive and each department keeps its existing solver.
-  const betterGlobal=(a,b)=>{if(!b)return true;const ak=!a.unknown_fees&&!a.price_unknown,bk=!b.unknown_fees&&!b.price_unknown;const repeatPreference=repeatTotalPreference(a,b);if(!a.price_unknown&&!b.price_unknown&&repeatPreference!==null)return repeatPreference;if(ak!==bk)return ak;if(repeatPreference!==null)return repeatPreference;return less(a.optimization_score,b.optimization_score)||same(a.optimization_score,b.optimization_score)&&(a.unknown_fees<b.unknown_fees||a.unknown_fees===b.unknown_fees&&(a.price_unknown<b.price_unknown||a.price_unknown===b.price_unknown&&(less(a.unit_score,b.unit_score)||same(a.unit_score,b.unit_score)&&(a.total<b.total||a.total===b.total&&a.order_count<b.order_count))));};
+  const betterGlobal=(a,b)=>{if(!b)return true;const ak=!a.unknown_fees&&!a.price_unknown,bk=!b.unknown_fees&&!b.price_unknown;if(ak!==bk)return ak;return less(a.optimization_score,b.optimization_score)||same(a.optimization_score,b.optimization_score)&&(a.unknown_fees<b.unknown_fees||a.unknown_fees===b.unknown_fees&&(a.price_unknown<b.price_unknown||a.price_unknown===b.price_unknown&&(less(a.unit_score,b.unit_score)||same(a.unit_score,b.unit_score)&&(a.total<b.total||a.total===b.total&&a.order_count<b.order_count))));};
   function capped(cap){
    let frontier=new Map([['0|true',[]]]);
    for(const section of sections){

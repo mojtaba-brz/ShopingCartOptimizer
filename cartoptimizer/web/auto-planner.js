@@ -56,7 +56,7 @@
     const best=new Map();
     for(const p of (Array.isArray(rows)?rows:[]).map(product)){
       if(!p||!matches(item.name,p.title)||conflicting(item.name,p.title)||!sameCategory(item.name,p.title))continue;
-      const key=(p.store_type||'supermarket')+'|'+normalize(p.title)+'|'+p.store_id+'|'+p.store_name+'|'+p.url, old=best.get(key);
+      const key=JSON.stringify([p.store_type||'supermarket',normalize(p.title),p.store_id,p.store_name,p.url,p.product_id]), old=best.get(key);
       if(!old||estimated(p,item.quantity)<estimated(old,item.quantity))best.set(key,p);
     }
     return [...best.values()].sort((a,b)=>estimated(a,item.quantity)-estimated(b,item.quantity)).slice(0,limit);
@@ -105,7 +105,7 @@
         if(i<0||++edits>1){valid=false;break;}remaining.splice(i,1);
       }
       if(!valid)continue;
-      const score=edits*2+(q.alias===t.alias?0:1),key=(p.store_type||'supermarket')+'|'+normalize(p.title)+'|'+p.store_id+'|'+p.store_name+'|'+p.url,old=best.get(key);
+      const score=edits*2+(q.alias===t.alias?0:1),key=JSON.stringify([p.store_type||'supermarket',normalize(p.title),p.store_id,p.store_name,p.url,p.product_id]),old=best.get(key);
       if(!old||estimated(p,item.quantity)<estimated(old.p,item.quantity))best.set(key,{p,score});
     }
     return [...best.values()].sort((a,b)=>a.score-b.score||estimated(a.p,item.quantity)-estimated(b.p,item.quantity)||a.p.title.localeCompare(b.p.title)).map(x=>x.p);

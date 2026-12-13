@@ -32,7 +32,7 @@
    verifyLocation();
    const d=a.reader({store_name:options.store_name||'',expected_shop_id:options.shop_id||'',store_type:options.store_type||options.department||'unknown',department:options.department});
    if(d.error&&/verify you are human|checking your browser|unusual traffic|captcha/i.test(document.body.innerText.slice(0,2000)))throw Error('challenge');
-   for(const p of d.products||[]){const key=JSON.stringify([p.title,p.store_name,p.store_id,p.regular_price,p.promo_price]);if(rows.size<1000||rows.has(key))rows.set(key,p);}
+   for(const p of d.products||[]){const key=JSON.stringify([p.store_type||'',p.title,p.store_name,p.store_id,p.product_id||'',p.regular_price,p.promo_price]);if(rows.size<1000||rows.has(key))rows.set(key,p);}
    for(const s of d.shops||[])if(s.name)shops.set(s.name,s);
    // Queue verified public merchant identities during discovery, even if this
    // carousel later exhausts its deadline. DOM expansion remains the fallback.
@@ -98,7 +98,7 @@
      const feeDeadline=Date.now()+Math.min(15000,Math.floor((deadline-Date.now())/2));
      const feeUrl=new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href;
      for(let attempt=0;attempt<3&&feeDeadline-Date.now()>500;attempt++){
-      try{const attemptDeadline=Math.min(feeDeadline,Date.now()+4500);if(attempt&&location.href===feeUrl)await navigate(new URL('/user/add-address',options.url).href,attemptDeadline);await navigate(feeUrl,attemptDeadline);if(quoteFees())break;}
+      try{const attemptDeadline=Math.min(feeDeadline,Date.now()+7500);if(attempt&&location.href===feeUrl)await navigate(new URL('/user/add-address',options.url).href,attemptDeadline);await navigate(feeUrl,attemptDeadline);if(quoteFees())break;}
       catch(e){if(['location','challenge','cancelled','budget'].includes(e.message))throw e;}
       if(attempt<2&&feeDeadline-Date.now()>900)await sleep(300*(attempt+1));
      }

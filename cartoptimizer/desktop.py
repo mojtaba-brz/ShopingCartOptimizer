@@ -294,11 +294,11 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             preview_dirty = False; next_preview = time.monotonic() + .5
             partial_rows = {}
             for key, entry in entries.items():
-                rows = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
+                rows = {json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
                 for item_id, preview in active_previews.values():
                     if item_id == key:
                         for p in preview.get('products', []):
-                            identity = json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
+                            identity = json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')])
                             if len(rows)<1000 or identity in rows: rows[identity]=p
                 # Evaluate only merged work, not products discovered by active workers.
                 partial_rows[key] = {**entry, 'products':list(rows.values()),
@@ -434,9 +434,9 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         products = data.get('products',[])
                         if task['kind']=='store' and products:
                             entry['products'] = [p for p in entry['products'] if p.get('store_name')!=task['store_name']]
-                        seen = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]) for p in entry['products']}
+                        seen = {json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')]) for p in entry['products']}
                         for p in products:
-                            key=json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
+                            key=json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')])
                             if key not in seen and len(entry['products'])<1000: entry['products'].append(p);seen.add(key)
                         if data.get('error'): entry['error']='؛ '.join(filter(None,[entry['error'],data['error']]))
                         result['fee_checks'].extend(data.get('fee_checks',[]))
