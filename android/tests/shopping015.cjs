@@ -108,6 +108,20 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const minimumLive=await basket.solve(liveItems,liveRows,[quote(100000,{minimum_order:{value:1500000}})],{},{},liveResources);assert.equal(minimumLive.best.order_count,1);
  const expiredLive=await basket.solve(liveItems,liveRows.map(r=>({...r,products:r.products.map(p=>({...p,amazing_expires_at:Date.now()-1}))})),[missingService],{},{},liveResources);assert.equal(expiredLive.best.order_count,1);assert.equal(expiredLive.best.carts[0].amazing_used,0);
  const repeatedUnknown=await basket.solve([item('a',3)],[{id:'a',products:[offer('a',10,'supermarket',{post_amazing_price:null,post_amazing_verified:false})]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});assert.equal(repeatedUnknown.best.order_count,3);assert.equal(repeatedUnknown.best.price_unknown,0);assert.equal(repeatedUnknown.best.total,60);
+
+ // Regression from r25: manually pinning a promotion could lower actual
+ // checkout cost despite its worse old unit-score-plus-fees rank.
+ const soda={...item('soda',3),name:'نوشابه'};
+ const repeated=offer('repeat',400000,'supermarket',{title:'نوشابه پپسی ۱ لیتر',regular_price:1000000,post_amazing_price:1000000});
+ const ordinary=offer('normal',850000,'supermarket',{title:'نوشابه معمولی ۱ لیتر',regular_price:850000,post_amazing_price:850000,promo_price:null,amazing:false});
+ const alternatives=[{id:soda.id,products:[ordinary,repeated]}],feeQuote=quote(100000),settings={...liveResources};
+ const manualKey=cmp.options(soda,alternatives[0].products).find(p=>p.product_id==='repeat').key;
+ const automatic=await basket.solve([soda],alternatives,[feeQuote],{},{},settings),manual=await basket.solve([soda],alternatives,[feeQuote],{[soda.id]:manualKey},{},settings);
+ for(const mode of ['best','single','two','three']){assert.equal(automatic[mode].total,2400000);assert.equal(automatic[mode].total,manual[mode].total);assert.equal(automatic[mode].order_count,3);assert.equal(automatic[mode].store_count,1);}
+ const crowded=Array.from({length:60},(_,n)=>({...ordinary,product_id:'normal'+n,title:'نوشابه معمولی '+n+' ۱ لیتر',regular_price:850000+n*1000,promo_price:null,post_amazing_price:850000+n*1000}));
+ const crowdedRows=[{id:soda.id,products:[...crowded,repeated]}];
+ const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.equal(limited.best.total,2400000);assert.equal(limited.best.order_count,3);
+ const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,1);
  // Public stock/timer fields survive the actual catalogue/offer sanitizers.
  const ctx={CartwiseTypes:types,fetch:()=>Promise.resolve({}),location:{origin:'https://www.digikalajet.com'},URL,XMLHttpRequest:function(){}};ctx.XMLHttpRequest.prototype.send=function(){};vm.createContext(ctx);vm.runInContext(fs.readFileSync('cartoptimizer/web/jet-catalog.js','utf8'),ctx);
  const before=Date.now();ctx.CartwiseCatalog.ingest({shop:{id:'shop',title:'فروشگاه',business:'supermarket'},result:[{id:'a',title:'کالاa',price:{price:100,discount:90,vendor_discount:20,brand_discount:0,jet_discount:70,timer:30},stock:{has_stock:false},dynamic_amazing:{remaining_stock:0},badges:{is_amazing:true}}]});
