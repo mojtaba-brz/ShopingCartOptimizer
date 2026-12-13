@@ -18,7 +18,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const selected=await run(items,products,[quote()],{selected_stores:['supermarket|id:shop']});assert.equal(selected.selected.store_count,1);assert.equal(selected.selected.order_count,2);
  r=await run(items,products,[quote(60)]);assert.equal(r.best.order_count,1);assert.equal(r.best.total,170,'Extra delivery exceeds savings');
  r=await run(items,products,[quote(0,{packaging_fee:{value:60}})]);assert.equal(r.best.order_count,1,'Packaging is charged again too');
- r=await run(items,products,[]);assert.equal(r.best.order_count,1);assert.ok(r.best.unknown_fees,'Unknown fees cannot establish a saving from extra orders');
+ r=await run(items,products,[]);assert.equal(r.best.order_count,2);assert.equal(r.best.total,60);assert.equal(r.best.unknown_fees,2,'Unknown fees remain unknown on each estimated order');assert.ok(r.best.carts.every(c=>c.delivery_fee===null&&!c.verified));
  r=await run(items,products,[quote(0,{minimum_order:{value:100}})]);assert.equal(r.best.order_count,1);assert.equal(r.best.total,110);assert.equal(r.best.picks.reduce((n,p)=>n+p.quantity,0),3,'Do not add goods to reach minimums');
  r=await run(items,products,[quote(40,{free_delivery_over:{value:100}})]);assert.equal(r.best.order_count,1);assert.equal(r.best.total,110,'Splitting loses free delivery');
  const pastries=items.map(i=>({...i,department:'pastry'}));r=await run(pastries,products.map(p=>({...p,store_type:'pastry'})),[quote(10,{},'pastry')]);assert.equal(r.single.order_count,3);assert.equal(r.single.total,90);invariant(r.single,pastries);
@@ -66,7 +66,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:2})),[quote(10)],renewal);assert.equal(r.best.order_count,2);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),4);
  r=await run(six,sixOffers,[quote(10)],{...renewal,renew_amazing_per_order:false});assert.equal(r.best.order_count,1);assert.equal(r.best.total,350);
  r=await run([item('a',6)],[offer('a',10)],[quote(10)],renewal);assert.equal(r.single.order_count,6);assert.equal(r.single.total,120);assert.ok(r.single.carts.every(c=>c.amazing_used===1));
- r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,1);assert.ok(r.best.unknown_fees);
+ r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,3);assert.equal(r.best.total,60);assert.equal(r.best.unknown_fees,3);assert.ok(r.best.carts.every(c=>c.delivery_fee===null&&c.service_fee===null));
  r=await run(six,sixOffers,[quote(10,{minimum_order:{value:100}})],renewal);assert.ok(r.best.carts.every(c=>c.subtotal>=100));
  r=await run(six,sixOffers,[quote(100,{free_delivery_over:{value:200}})],renewal);assert.equal(r.best.order_count,1);
 
@@ -87,6 +87,27 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  assert.equal(distinctExpensive.best.order_count,1);
  const defaultRepeat=await basket.solve([item('a',3)],[{id:'a',products:[offer('a')]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});
  assert.equal(defaultRepeat.single.order_count,3);assert.equal(defaultRepeat.single.total,60);
+
+ // Reproduce r23 with four distinct Amazing goods and actual rial-scale
+ // prices, default installment payment, and incomplete live fee observations.
+ const liveItems=['کوکاکولا زیرو','پپسی مکس','شیر کاله','شیر میهن'].map((name,i)=>({...item('live'+i),name}));
+ const liveRows=liveItems.map(i=>({id:i.id,products:[offer(i.id,400000,'supermarket',{title:i.name+' ۱ لیتر',regular_price:1000000,post_amazing_price:1000000})]}));
+ const liveResources={...resources,global_store_limit:true,max_carts:6,payment_mode:'installments',preferred_store_mode:'best'};
+ const knownQuote=quote(100000),missingService={...knownQuote,fields:{delivery_fee:{value:100000}}};
+ const missingFallback=liveRows.map(r=>({...r,products:r.products.map(p=>({...p,post_amazing_price:null,post_amazing_verified:false}))}));
+ for(const [rows,quotes,expected,unknown] of [[liveRows,[knownQuote],2400000,0],[liveRows,[missingService],2400000,2],[missingFallback,[knownQuote],2400000,0],[missingFallback,[missingService],2400000,2],[liveRows,[],2200000,2]]){
+  const result=await basket.solve(liveItems,rows,quotes,{},{},liveResources);
+  for(const mode of ['best','single','two','three']){
+   const plan=result[mode];assert.equal(plan.store_count,1);assert.equal(plan.order_count,2);assert.equal(plan.total,expected);assert.equal(plan.unknown_fees,unknown);assert.equal(plan.price_unknown,0);
+   assert.ok(plan.carts.every(c=>c.amazing_used===2&&c.extra_fees.installment_fee===300000&&!c.verified));
+   if(unknown)assert.ok(plan.carts.every(c=>c.service_fee===null));
+   assert.equal(plan.picks.reduce((n,p)=>n+p.quantity,0),4);
+  }
+ }
+ const expensiveLive=await basket.solve(liveItems,liveRows,[quote(1500000)],{},{},liveResources);assert.equal(expensiveLive.best.order_count,1);
+ const minimumLive=await basket.solve(liveItems,liveRows,[quote(100000,{minimum_order:{value:1500000}})],{},{},liveResources);assert.equal(minimumLive.best.order_count,1);
+ const expiredLive=await basket.solve(liveItems,liveRows.map(r=>({...r,products:r.products.map(p=>({...p,amazing_expires_at:Date.now()-1}))})),[missingService],{},{},liveResources);assert.equal(expiredLive.best.order_count,1);assert.equal(expiredLive.best.carts[0].amazing_used,0);
+ const repeatedUnknown=await basket.solve([item('a',3)],[{id:'a',products:[offer('a',10,'supermarket',{post_amazing_price:null,post_amazing_verified:false})]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});assert.equal(repeatedUnknown.best.order_count,3);assert.equal(repeatedUnknown.best.price_unknown,0);assert.equal(repeatedUnknown.best.total,60);
  // Public stock/timer fields survive the actual catalogue/offer sanitizers.
  const ctx={CartwiseTypes:types,fetch:()=>Promise.resolve({}),location:{origin:'https://www.digikalajet.com'},URL,XMLHttpRequest:function(){}};ctx.XMLHttpRequest.prototype.send=function(){};vm.createContext(ctx);vm.runInContext(fs.readFileSync('cartoptimizer/web/jet-catalog.js','utf8'),ctx);
  const before=Date.now();ctx.CartwiseCatalog.ingest({shop:{id:'shop',title:'فروشگاه',business:'supermarket'},result:[{id:'a',title:'کالاa',price:{price:100,discount:90,vendor_discount:20,brand_discount:0,jet_discount:70,timer:30},stock:{has_stock:false},dynamic_amazing:{remaining_stock:0},badges:{is_amazing:true}}]});

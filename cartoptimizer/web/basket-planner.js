@@ -118,7 +118,10 @@
     remaining.set(key,Math.min(remaining.get(key)??Infinity,stock,renew?maxOrders:1));
    }
    const potential=base.subtotal-c.picks.reduce((n,p)=>n+p.quantity*pricing.tiers(p.product).base,0)+[...savings].reduce((n,[k,v])=>n+v*Math.min(demand.get(k),remaining.get(k)),0);
-   if(resources.repeat_orders===false||maxOrders<2||base.unknown_fees||base.price_unknown||!promo.length||potential<=0)return [...plans.values()];
+   // Missing fees/fallback prices are uncertainty, not a ban on splitting.
+// Compare the available amounts; retain null fees and per-line price flags.
+   if(resources.repeat_orders===false||maxOrders<2||!promo.length||(potential<=0&&!base.price_unknown))return [...plans.values()];
+   const improves=v=>v.known_total<base.known_total||v.known_total===base.known_total&&v.price_unknown<base.price_unknown;
    let until=started+limits.ms;const stateCap=Math.max(128,Math.floor(limits.states/8));let steps=0,stopped=false;
    async function tick(){if(cancelled())throw Error('cancelled');if(++steps>stateCap||Date.now()>until){splitBounded=true;stopped=true;return false;}if(steps%64===0)await new Promise(r=>setTimeout(r,0));return true;}
    const visited=new Set();
@@ -130,14 +133,14 @@
     function take(v,used){const next=new Map(used);for(const p of v.picks)if(p.amazing_quantity){const key=pricing.identity(p.product),n=(next.get(key)||0)+p.amazing_quantity;if(n>(remaining.get(key)??Infinity))return null;next.set(key,n);}return next;}
     async function allocate(i,carts,used){
      if(!await tick())return;
-     if(i===choices.length){const v=summary(carts);if(!carts.some(c=>c.unknown_fees||c.price_unknown)&&v.known_total<base.known_total&&cheaper(v,best))best=v;return;}
+     if(i===choices.length){const v=summary(carts);if(improves(v)&&cheaper(v,best))best=v;return;}
      for(const v of choices[i]){const next=take(v,used);if(next)await allocate(i+1,[...carts,v],next);if(stopped)return;}
     }
     const seen=new Set();let coupled=false;
     for(const rows of choices)for(const key of new Set(rows[0].picks.map(p=>pricing.identity(p.product)))){if(seen.has(key))coupled=true;seen.add(key);}
     // Distinct SKUs in different carts cannot compete for the same entitlement.
-    if(seedOnly&&coupled){const carts=[];let used=new Map();for(const rows of choices){let choice=null,nextUsed=null;for(const v of rows){const next=take(v,used);if(next&&cheaper(v,choice)){choice=v;nextUsed=next;}}if(!choice)break;carts.push(choice);used=nextUsed;}const v=summary(carts);if(carts.length===choices.length&&!carts.some(c=>c.unknown_fees||c.price_unknown)&&v.known_total<base.known_total)best=v;}
-    else if(!coupled){const carts=choices.map(rows=>rows.reduce((best,v)=>cheaper(v,best)?v:best,null)),v=summary(carts);if(!carts.some(c=>c.unknown_fees||c.price_unknown)&&v.known_total<base.known_total)best=v;}
+    if(seedOnly&&coupled){const carts=[];let used=new Map();for(const rows of choices){let choice=null,nextUsed=null;for(const v of rows){const next=take(v,used);if(next&&cheaper(v,choice)){choice=v;nextUsed=next;}}if(!choice)break;carts.push(choice);used=nextUsed;}const v=summary(carts);if(carts.length===choices.length&&improves(v))best=v;}
+    else if(!coupled){const carts=choices.map(rows=>rows.reduce((best,v)=>cheaper(v,best)?v:best,null)),v=summary(carts);if(improves(v))best=v;}
     else await allocate(0,[],new Map());
     if(best&&cheaper(best,plans.get(bins.length)))plans.set(bins.length,best);
    }
@@ -166,7 +169,7 @@
     for(const prior of frontier.values())for(const v of variants){const n=prior.carts.length+v.carts.length;if(n>orderAllowance)continue;const joined=summary([...prior.carts,...v.carts]);if(cheaper(joined,next.get(n)))next.set(n,joined);}
     frontier=next;
    }
-   let chosen=null;for(const v of frontier.values())if(cheaper(v,chosen)||chosen&&same(v.unit_score,chosen.unit_score)&&v.known_total===chosen.known_total&&v.carts.length<chosen.carts.length)chosen=v;
+   let chosen=null;for(const v of frontier.values())if(cheaper(v,chosen)||chosen&&v.price_unknown===chosen.price_unknown&&same(v.unit_score,chosen.unit_score)&&v.known_total===chosen.known_total&&v.carts.length<chosen.carts.length)chosen=v;
    if(!chosen)return null;
    const counts=new Map(),orders=new Map();for(const c of chosen.carts)counts.set(c.id,(counts.get(c.id)||0)+1);
    const finalized=chosen.carts.map(c=>{const index=(orders.get(c.id)||0)+1;orders.set(c.id,index);return {...c,store_key:c.id,id:c.id+'|order:'+index,order_index:index,store_orders:counts.get(c.id)};});
