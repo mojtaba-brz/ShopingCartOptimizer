@@ -4763,6 +4763,18 @@
       "ckb": "کاڵای نامەربووت",
       "ku": "Berhema ne têkildar",
       "az-Arab": "علاقه‌سیز محصول"
+    },
+    "تمدید سهمیه شگفت‌انگیز در سفارش بعدی (فرضی)": {
+      "en": "Assume Amazing offer renews on the next order",
+      "ckb": "نوێبوونەوەی بەشی داشکاندن لە داواکاری داهاتوو (گریمانە)",
+      "ku": "Nûbûna para daxistinê di siparîşa din de (texmîn)",
+      "az-Arab": "سونراکی سیفاریشده شگفت‌انگیز پایینین یئنیلنمه‌سی (فرضی)"
+    },
+    "این مبلغ مشروط به تمدید سهمیه شگفت‌انگیز در سفارش‌های بعدی است.": {
+      "en": "This estimate depends on the Amazing allowance renewing on later orders.",
+      "ckb": "ئەم بڕە بە نوێبوونەوەی بەشی داشکاندن لە داواکارییەکانی دواتر بەستراوەتەوە.",
+      "ku": "Ev texmîn girêdayî nûbûna para daxistinê di siparîşên din de ye.",
+      "az-Arab": "بو مبلغ سونراکی سیفاریشلرده شگفت‌انگیز پایینین یئنیلنمه‌سی شرطی ایله‌دیر."
     }
   },
   "guide": {

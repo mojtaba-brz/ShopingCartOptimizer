@@ -53,6 +53,22 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const longList=Array.from({length:15},(_,n)=>item('long'+n)),longOffers=longList.map(i=>offer(i.id));
  r=await run(longList,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'Independent carts must not exhaust the budget before the three-order seed');invariant(r.best,longList);
  const bulk=longList.map(i=>({...i,quantity:3}));r=await run(bulk,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'All order counts need feasible seeds before coupled enumeration');invariant(r.best,bulk);
+
+ // Renewal is a conditional scenario, not a confirmed account entitlement.
+ const six=[item('a',3),item('b',3)],sixOffers=[offer('a',10),offer('b',10)];
+ const renewal={renew_amazing_per_order:true,global_store_limit:true,max_carts:6};
+ r=await run(six,sixOffers,[quote(10,{packaging_fee:{value:5}})],renewal);
+ assert.equal(r.single.store_count,1);assert.equal(r.single.order_count,3);assert.equal(r.single.total,105);assert.equal(r.single.renewal_assumed,true);
+ assert.equal(r.single.picks.reduce((n,p)=>n+p.quantity,0),6);assert.equal(r.single.picks.reduce((n,p)=>n+p.amazing_quantity,0),6);
+ assert.ok(r.single.carts.every(c=>c.amazing_used===2&&c.known_total===35&&!c.verified));
+ r=await run(six,sixOffers,[quote(160)],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.renewal_assumed,false);
+ r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:1})),[quote(10)],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),2);
+ r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:2})),[quote(10)],renewal);assert.equal(r.best.order_count,2);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),4);
+ r=await run(six,sixOffers,[quote(10)],{...renewal,renew_amazing_per_order:false});assert.equal(r.best.order_count,1);assert.equal(r.best.total,350);
+ r=await run([item('a',6)],[offer('a',10)],[quote(10)],renewal);assert.equal(r.single.order_count,6);assert.equal(r.single.total,120);assert.ok(r.single.carts.every(c=>c.amazing_used===1));
+ r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,1);assert.ok(r.best.unknown_fees);
+ r=await run(six,sixOffers,[quote(10,{minimum_order:{value:100}})],renewal);assert.ok(r.best.carts.every(c=>c.subtotal>=100));
+ r=await run(six,sixOffers,[quote(100,{free_delivery_over:{value:200}})],renewal);assert.equal(r.best.order_count,1);
  // Public stock/timer fields survive the actual catalogue/offer sanitizers.
  const ctx={CartwiseTypes:types,fetch:()=>Promise.resolve({}),location:{origin:'https://www.digikalajet.com'},URL,XMLHttpRequest:function(){}};ctx.XMLHttpRequest.prototype.send=function(){};vm.createContext(ctx);vm.runInContext(fs.readFileSync('cartoptimizer/web/jet-catalog.js','utf8'),ctx);
  const before=Date.now();ctx.CartwiseCatalog.ingest({shop:{id:'shop',title:'فروشگاه',business:'supermarket'},result:[{id:'a',title:'کالاa',price:{price:100,discount:90,vendor_discount:20,brand_discount:0,jet_discount:70,timer:30},stock:{has_stock:false},dynamic_amazing:{remaining_stock:0},badges:{is_amazing:true}}]});

@@ -106,14 +106,21 @@
    const cacheKey=JSON.stringify([c.id,maxOrders,c.picks.map(p=>[p.item_id,p.product.key,p.quantity,p.score_weight]).sort()]);if(splitCache.has(cacheKey))return splitCache.get(cacheKey);
    let base=null;for(const v of cartOptions(c))if(cheaper(v,base))base=v;
    if(!base)return [];const plans=new Map([[1,summary([base])]]);
-   const promo=c.picks.filter(p=>pricing.tiers(p.product).amazing!==null),savings=new Map();
-   for(const p of promo){const t=pricing.tiers(p.product),key=pricing.identity(p.product);savings.set(key,Math.max(savings.get(key)||0,t.base-t.amazing));}
-   const potential=base.subtotal-c.picks.reduce((n,p)=>n+p.quantity*pricing.tiers(p.product).base,0)+[...savings.values()].reduce((n,v)=>n+v,0);
+   const promo=c.picks.filter(p=>pricing.tiers(p.product).amazing!==null),savings=new Map(),remaining=new Map(),demand=new Map();
+   // Explicit public remaining_stock is a global stock ceiling, not evidence that
+   // the account's promotional entitlement renews. Model renewal only if enabled.
+   const renew=resources.renew_amazing_per_order===true;
+   for(const p of promo){
+    const t=pricing.tiers(p.product),key=pricing.identity(p.product);
+    savings.set(key,Math.max(savings.get(key)||0,t.base-t.amazing));
+    demand.set(key,(demand.get(key)||0)+p.quantity);
+    const stock=p.product.amazing_remaining??Infinity;
+    remaining.set(key,Math.min(remaining.get(key)??Infinity,stock,renew?maxOrders:1));
+   }
+   const potential=base.subtotal-c.picks.reduce((n,p)=>n+p.quantity*pricing.tiers(p.product).base,0)+[...savings].reduce((n,[k,v])=>n+v*Math.min(demand.get(k),remaining.get(k)),0);
    if(resources.repeat_orders===false||maxOrders<2||base.unknown_fees||base.price_unknown||!promo.length||potential<=0)return [...plans.values()];
    let until=started+limits.ms;const stateCap=Math.max(128,Math.floor(limits.states/8));let steps=0,stopped=false;
    async function tick(){if(cancelled())throw Error('cancelled');if(++steps>stateCap||Date.now()>until){splitBounded=true;stopped=true;return false;}if(steps%64===0)await new Promise(r=>setTimeout(r,0));return true;}
-   // No repeated-SKU amazing price across separate orders unless the retailer confirms a new entitlement.
-   const remaining=new Map();for(const p of c.picks){const key=pricing.identity(p.product);remaining.set(key,Math.min(remaining.get(key)??1,p.product.amazing_remaining??1));}
    const visited=new Set();
    async function consider(bins,seedOnly=false){
     if(bins.length<2||!await tick())return;
@@ -152,7 +159,7 @@
    if(!bundles.length)return null;const picks=bundles.flatMap(p=>parts(p).map(x=>({...x,score_weight:p.score_weight}))),stores=new Map();
    for(const p of picks){let c=stores.get(p.store_key);if(!c){c={id:p.store_key,name:names.get(p.store_key)||p.product.store_name||'فروشگاه',picks:[],lines:[]};stores.set(p.store_key,c);}c.picks.push(p);c.lines.push(p.line);}
    if(stores.size>limit||stores.size>allowed)return null;
-   const orderAllowance=globalLimit?Math.max(limits.max,stores.size):allowed;
+   const orderAllowance=globalLimit?(resources.renew_amazing_per_order===true?stores.size+limits.max-1:Math.max(limits.max,stores.size)):allowed;
    let frontier=new Map([[0,summary([])]]);
    for(const c of stores.values()){
     const variants=await merchantPlans(c,orderAllowance-stores.size+1),next=new Map();
@@ -165,8 +172,9 @@
    const finalized=chosen.carts.map(c=>{const index=(orders.get(c.id)||0)+1;orders.set(c.id,index);return {...c,store_key:c.id,id:c.id+'|order:'+index,order_index:index,store_orders:counts.get(c.id)};});
    // UI and checkout comparisons retain the requested total, not the last split.
    const combined=picks.map(p=>{const parts=finalized.flatMap(c=>c.picks).filter(x=>x.item_id===p.item_id&&x.store_key===p.store_key&&x.product.key===p.product.key),cost=parts.reduce((n,x)=>n+x.cost,0);return {...p,cost,amazing_quantity:parts.reduce((n,x)=>n+x.amazing_quantity,0),base_quantity:parts.reduce((n,x)=>n+x.base_quantity,0),post_amazing_price:parts[0].post_amazing_price,price_unknown:parts.some(x=>x.price_unknown),effective_unit_price:p.total?cost*(['g','ml'].includes(p.unit)?1000:1)/p.total:null,order_count:parts.length,line:{...p.line,subtotal:cost}};});
+   const usedPromos=new Set();let renewal_assumed=false;for(const c of finalized)for(const p of c.picks)if(p.amazing_quantity){const key=c.store_key+'|'+pricing.identity(p.product);if(usedPromos.has(key))renewal_assumed=true;usedPromos.add(key);}
    const knownFees=finalized.reduce((n,c)=>n+(c.delivery_fee??0)+(c.service_fee??0)+Object.values(c.extra_fees).reduce((sum,v)=>sum+(v??0),0),0);
-   return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,known_fees:knownFees,optimization_score:chosen.unit_score+knownFees,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,complete:unresolved.length===0};
+   return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,known_fees:knownFees,optimization_score:chosen.unit_score+knownFees,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,renewal_assumed,complete:unresolved.length===0};
   }
 
   function better(x,y){
@@ -234,7 +242,7 @@
    for(const key of ['best','single','two','three','unit','selected'])for(const c of run[key]?.carts||[]){c.department=department;c.store_type=c.picks[0]?.product.store_type||department;}
    sections.push({department,label:types.labels[department],item_count:groupItems.length,...run});
   }
-  const combine=values=>{if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),complete:values.length===sections.length&&values.every(v=>v.complete)};};
+  const combine=values=>{if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),renewal_assumed:values.some(v=>v.renewal_assumed),complete:values.length===sections.length&&values.every(v=>v.complete)};};
   const aggregate=key=>combine(sections.map(s=>s[key]).filter(Boolean));
   // Allocate the global cap across departments. Merchant identities include their type,
   // so department counts are additive and each department keeps its existing solver.
