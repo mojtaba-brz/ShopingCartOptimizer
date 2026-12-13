@@ -45,7 +45,7 @@ assert.equal(c.plan(request,[exactMilk,{...otherMilk,name_approved:true}]).produ
 assert.equal(c.options(request,[{...otherMilk,name_approved:true,has_stock:false}],'all').length,0);
 
 const oil={id:'oil',name:'روغن',quantity:1},litre=p('روغن مایع ۱ لیتر',1000000),weight=p('روغن سرخ کردنی بهار ۹۲۰ گرم',800000),unknownOil=p('روغن بهار',1000),dual=p('روغن مایع ۹۲۰ گرم ۱ لیتر',900000),solid=p('روغن جامد ۱ کیلوگرم',100000);
-const oils=c.options(oil,[litre,weight,unknownOil,dual,solid]);assert.equal(oils.find(x=>x.title===weight.title).size.value,920);assert.equal(oils.find(x=>x.title===litre.title).size.value,920);assert.equal(oils.find(x=>x.title===litre.title).size.assumed,true);assert.equal(oils.find(x=>x.title===dual.title).size.assumed,undefined);assert.equal(oils.find(x=>x.title===unknownOil.title).size.unit,'unknown');assert.equal(oils.find(x=>x.title===solid.title).size.unit,'g');assert.equal(c.plan(oil,[litre,weight,unknownOil,dual]).product.title,weight.title);assert.equal(c.plan({...oil,name:'روغن ۱ لیتر'},[weight]).quantity,1);assert.equal(c.plan({...oil,name:'روغن ۹۲۰ گرم'},[litre]).quantity,1);
+const oils=c.options(oil,[litre,weight,unknownOil,dual,solid]);assert.equal(oils.find(x=>x.title===weight.title).size.value,920);assert.equal(oils.find(x=>x.title===litre.title).size.value,920);assert.equal(oils.find(x=>x.title===litre.title).size.approximate,true);assert.equal(oils.find(x=>x.title===litre.title).size.assumed,undefined);assert.equal(oils.find(x=>x.title===dual.title).size.assumed,undefined);assert.equal(oils.find(x=>x.title===unknownOil.title).size.unit,'unknown');assert.equal(oils.find(x=>x.title===solid.title).size.unit,'g');assert.equal(c.plan(oil,[litre,weight,unknownOil,dual]).product.title,weight.title);assert.equal(c.plan({...oil,name:'روغن ۱ لیتر'},[weight]).quantity,1);assert.equal(c.plan({...oil,name:'روغن ۹۲۰ گرم'},[litre]).quantity,1);
 assert.equal(c.massSize('شیر ۱ لیتر').value,1030);assert.equal(c.massSize('عسل ۵۰۰ میلی لیتر').value,710);assert.equal(c.massSize('آبمیوه ۱ لیتر').value,1050);assert.equal(c.massSize('مایع ظرفشویی ۲ لیتر').value,2000);assert.equal(c.massSize('مایع ظرفشویی ۲ لیتر').density_source,'assumed');assert.equal(c.massSize('برنج ۱ کیلوگرم').assumed,undefined);
 assert.equal(c.plan({id:'rice',name:'برنج ۱ کیلوگرم',quantity:1},[p('برنج ۱ لیتر',1)]).total,1000);
 assert.equal(c.plan({id:'d',name:'مایع ظرفشویی ۱ لیتر',quantity:1},[p('مایع ظرفشویی ۵۰۰ گرم',1)]).quantity,2);
@@ -54,7 +54,7 @@ const volumeOffers=[litre,p('روغن مایع ۲ لیتر',2100000),weight,unkn
 const volumeOptions=c.options(oil,volumeOffers);
 assert.equal(c.group(oil,volumeOptions),'ml');
 assert.equal(volumeOptions.find(x=>x.title===weight.title).size.value,1000);
-assert.equal(volumeOptions.find(x=>x.title===weight.title).size.assumed,true);
+assert.equal(volumeOptions.find(x=>x.title===weight.title).size.approximate,true);assert.equal(volumeOptions.find(x=>x.title===weight.title).size.assumed,undefined);
 assert.equal(volumeOptions.find(x=>x.title===litre.title).size.assumed,undefined);
 assert.equal(volumeOptions.find(x=>x.title===dual.title).size.assumed,undefined);
 assert.equal(volumeOptions.find(x=>x.title===unknownOil.title).size.unit,'unknown');
@@ -67,3 +67,13 @@ const dish={id:'dish',name:'مایع ظرفشویی',quantity:1};
 const dishOptions=c.options(dish,[p('مایع ظرفشویی ۱ لیتر',100),p('مایع ظرفشویی ۲ لیتر',200),p('مایع ظرفشویی ۵۰۰ گرم',40)]);
 assert.equal(dishOptions[0].size.unit,'ml');assert.equal(dishOptions[0].size.density_source,'assumed');assert.equal(dishOptions[0].size.value,500);
 console.log('Majority basis, reverse density, dual labels, missing sizes, duplicates and converted demand passed');
+
+const converted=c.massSize('روغن مایع ۱ لیتر'),fallback=c.massSize('مایع ظرفشویی ۱ لیتر'),direct=c.massSize('برنج ۱ کیلوگرم'),water=c.massSize('آب معدنی ۱ لیتر');
+assert.equal(converted.density,.92);assert.equal(c.conversionLabel(converted),'تقریبی');
+assert.equal(fallback.density,1);assert.equal(fallback.assumed,true);assert.equal(c.conversionLabel(fallback),'فرضی');
+assert.equal(water.density,1);assert.equal(water.density_source,'category');assert.equal(c.conversionLabel(water),'تقریبی');
+assert.equal(c.conversionLabel(direct),'');assert.equal(c.conversionLabel(volumeOptions.find(x=>x.title===dual.title).size),'');
+assert.equal(c.conversionLabel(volumeOptions.find(x=>x.title===weight.title).size),'تقریبی');
+assert.equal(c.conversionLabel(dishOptions[0].size),'فرضی');
+assert.equal(c.conversionLabel(direct,converted),'تقریبی');assert.equal(c.conversionLabel(converted,fallback),'فرضی');
+console.log('Density provenance labels: category, unity fallback, direct measurement and mixed packages passed');

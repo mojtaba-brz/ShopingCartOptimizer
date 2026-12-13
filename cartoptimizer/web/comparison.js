@@ -28,8 +28,10 @@
   const original=packages.measure(title,target==='ml'?'ml':'g');
   if(!physical(target)||!physical(original.unit)||original.unit===target)return original;
   const d=density(title);
-  return {unit:target,value:Math.round((target==='g'?original.value*d.factor:original.value/d.factor)*1e6)/1e6,assumed:true,density:d.factor,density_source:d.source,original};
+  return {unit:target,value:Math.round((target==='g'?original.value*d.factor:original.value/d.factor)*1e6)/1e6,...(d.source==='assumed'?{assumed:true}:{approximate:true}),density:d.factor,density_source:d.source,original};
  }
+ // Category densities are estimates; only the unknown-density fallback is assumed.
+ function conversionLabel(...sizes){return sizes.some(s=>s?.assumed)?'فرضی':sizes.some(s=>s?.approximate)?'تقریبی':'';}
  function massSize(title){return normalizedSize(title,'g');}
  function requestedSize(item,target){return normalizedSize(item.name,target);}
  function canonical(item,candidates){
@@ -110,5 +112,5 @@
   }catch{}
   return null;
  }
- const api={combine,measure,requestedSize,density,massSize,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
+ const api={combine,measure,requestedSize,density,massSize,conversionLabel,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
