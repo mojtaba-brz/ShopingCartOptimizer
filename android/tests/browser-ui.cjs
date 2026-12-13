@@ -452,6 +452,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>document.querySelector('#proposal-store-limit')?.value==='best'&&document.querySelector('#results')?.textContent.includes('مبلغ سبد مطابق'));
  assert.equal(await page.locator('.purchase-checklist').count(),1);
  assert.equal(await page.locator('.purchase-checklist .purchase-actions').count(),await page.locator('[data-purchased-line]').count());
+ assert.equal(await page.locator('.store-basket .compact-cart-line').count(),await page.locator('[data-purchased-line]').count(),'No duplicate purchase list');
+ assert.equal(await page.locator('.store-basket .cart-fee-details[open]').count(),0,'Fee details start collapsed');
  assert.ok(await page.locator('[data-name]').first().getAttribute('aria-describedby'));
  const firstPurchase=page.locator('[data-purchased-line]').first();await firstPurchase.check();
  assert.equal(await firstPurchase.isChecked(),true);

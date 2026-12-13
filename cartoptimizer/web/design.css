@@ -721,3 +721,51 @@ html[data-theme][dir] #choice-list .offer-option .unit-price{font-size:13px;padd
 @media(min-width:760px){#choice-list .offer-option{grid-template-columns:60px minmax(0,1fr)}}
 
 .choice-section-heading{grid-column:1/-1;color:var(--muted);font-size:12px;margin:6px 0 0;padding:5px 0;border-top:1px solid var(--line)}
+
+/* Compact basket, shared across desktop/mobile and theme palettes. */
+html[data-theme][dir] #tab-results #results{gap:10px}
+html[data-theme][dir] #tab-results .basket-summary{padding:12px!important}
+html[data-theme][dir] #tab-results .basket-summary h3{font-size:16px!important;margin:0 0 4px}
+html[data-theme][dir] #tab-results .summary-price{margin:6px 0;padding:8px 10px}
+html[data-theme][dir] #tab-results .summary-price strong{font-size:26px!important}
+html[data-theme][dir] #tab-results .summary-stats{gap:4px}
+html[data-theme][dir] #tab-results .summary-stats span{padding:2px 6px;font-size:11px}
+html[data-theme][dir] #tab-results .basket-modes{padding:12px!important}
+html[data-theme][dir] #tab-results .basket-modes .choice-units{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html[data-theme][dir] #tab-results .basket-modes [data-proposal-mode]{padding:6px;min-height:44px;font-size:11px;line-height:1.55}
+html[data-theme][dir] #tab-results .proposal-limit{margin:5px 0;gap:2px;font-size:12px}
+html[data-theme][dir] #tab-results .proposal-limit select{min-height:40px}
+html[data-theme][dir] #tab-results .compact-merchant-baskets{gap:8px;margin:0;grid-column:1/-1}
+html[data-theme][dir] #tab-results .compact-merchant-baskets .store-basket{padding:10px!important;min-width:0}
+html[data-theme][dir] #tab-results .store-basket h3{font-size:14px!important;padding:7px 8px;margin:0 0 4px}
+.compact-purchase-progress{display:flex;justify-content:space-between;align-items:center;gap:8px;grid-column:1/-1;font-size:12px;font-weight:600}
+.compact-purchase-progress p,.compact-purchase-note{margin:0;grid-column:1/-1}
+html[data-theme][dir] #tab-results .store-basket .compact-cart-lines{list-style:none;padding:0;margin:0}
+.compact-cart-line{border-bottom:1px solid var(--line);padding:5px 0!important;line-height:1.65}
+.compact-cart-main{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+html[data-theme][dir] #tab-results .compact-cart-main .checkbox{min-height:36px;margin:0;flex:1 1 140px;gap:6px;line-height:1.6}
+.compact-cart-main .checkbox input{flex-shrink:0;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--green)}
+.compact-cart-price{white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-theme][dir] #tab-results .compact-cart-line .purchase-actions{margin:2px 0 0;gap:5px;align-items:center}
+html[data-theme][dir] #tab-results .compact-cart-line .purchase-actions a,
+html[data-theme][dir] #tab-results .compact-cart-line .copy-product-name{min-height:32px;padding:4px 7px;font-size:11px}
+html[data-theme][dir] #tab-results .cart-fee-details{padding:3px 0;margin:4px 0;border-top:0}
+html[data-theme][dir] #tab-results .cart-fee-details summary{min-height:32px;font-size:12px;cursor:pointer;align-content:center}
+.cart-fee-details .checkout-fields{font-size:12px;margin:4px 0;padding:6px 8px;border-block:1px solid var(--line)}
+.compact-cart-fee-extra p,.compact-cart-total p{font-size:11px;margin:3px 0}
+.compact-cart-total{display:flex;flex-direction:column;gap:2px;padding:5px 0 0}
+.compact-cart-total small{font-size:11px;color:var(--muted)}
+html[data-theme][dir] #tab-results .product-results-grid{gap:8px}
+html[data-theme][dir] #tab-results .product-results-grid .product-result,
+html[data-theme][dir] #tab-results .product-results-grid .unresolved{padding:10px!important}
+html[data-theme][dir] #tab-results .product-result .result-item-heading{gap:4px;padding-bottom:5px;margin-bottom:6px}
+html[data-theme][dir] #tab-results .product-result .result-item-heading h3{font-size:14px}
+html[data-theme][dir] #tab-results .product-result .product-main{grid-template-columns:60px minmax(0,1fr);gap:8px}
+html[data-theme][dir] #tab-results .product-result .product-main h4{font-size:13px;margin:2px 0}
+html[data-theme][dir] #tab-results .product-result .unit-price{font-size:13px;padding:4px 7px;margin:3px 0!important}
+html[data-theme][dir] #tab-results .product-result :is(.purchase-row,.product-footer){margin-top:5px;padding-top:5px;gap:5px}
+html[data-theme][dir] #tab-results .product-result .purchase-lines{margin:3px 0;font-size:11px}
+html[data-theme][dir] #tab-results .product-result .hint{margin:3px 0;font-size:11px}
+html[data-theme][dir] #tab-results .product-result .recommendation-reason{font-size:11px}
+html[data-theme][dir] #tab-results #purchase-responsibility-notice{padding:8px!important;margin:4px 0 8px;font-size:11px;line-height:1.6}
+@media(max-width:350px){.compact-cart-price{white-space:normal}}
