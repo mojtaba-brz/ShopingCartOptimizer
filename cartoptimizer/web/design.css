@@ -774,7 +774,10 @@ html[data-theme][dir] #tab-results #purchase-responsibility-notice{padding:8px!i
 html[data-theme][dir] .choice-select-all{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0}
 html[data-theme][dir] .choice-select-all button{min-height:40px;padding:5px 12px;font-size:12px}
 #choice-included-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-html[data-theme][dir] #choice-list .copyable-offer{border:1px solid var(--line);border-radius:var(--control-radius);background:var(--white);overflow:hidden}
+/* Implicit grid rows must retain intrinsic height even with many offers in a short WebView. */
+html[data-theme][dir] #choice-list{grid-auto-rows:max-content;align-content:start;min-height:0;overflow-y:auto}
+html[data-theme][dir] #choice-list .copyable-offer{border:1px solid var(--line);border-radius:var(--control-radius);background:var(--white);min-height:max-content;overflow:visible}
+html[data-theme][dir] #choice-list .copyable-offer>.offer-option{flex:none;min-height:max-content}
 html[data-theme][dir] #choice-list .offer-option{border:0!important;border-radius:0;padding:10px;grid-template-columns:68px minmax(0,1fr);gap:10px}
 html[data-theme][dir] #choice-list .offer-option.selected{background:var(--lime)!important;box-shadow:inset 3px 0 var(--readable-accent)}
 html[data-theme][dir] #choice-list .offer-excluded .offer-option:not(.selected){background:var(--paper)}

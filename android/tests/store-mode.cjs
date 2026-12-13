@@ -66,5 +66,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.waitForFunction(()=>document.querySelector('[data-proposal-mode=unit]')?.getAttribute('aria-pressed')==='true'&&document.querySelector('[data-selected-product]')?.textContent.includes('روغن سرخ کردنی بهار'));
  await page.locator('[data-change-item=oil]').click();assert.equal(await page.locator('#choice-units,[data-choice-unit]').count(),0);assert.equal(await page.locator('#choice-list .offer-option').count(),3);assert.match(await page.locator('#choice-list .offer-option').first().innerText(),/روغن سرخ کردنی بهار/);assert.match(await page.locator('#choice-list .offer-option').first().innerText(),/لیتر/);const convertedOil=page.locator('#choice-list .offer-option').filter({hasText:'روغن سرخ کردنی بهار ۹۲۰ گرم'});assert.match(await convertedOil.locator('.pack-size').innerText(),/تبدیل شده/);assert.match(await convertedOil.locator('.unit-price').innerText(),/تبدیل شده/);assert.doesNotMatch(await convertedOil.innerText(),/فرضی|تقریبی/);assert.doesNotMatch(await page.locator('#choice-list .offer-option').filter({hasText:'روغن مایع ۱ لیتر'}).locator('.unit-price').innerText(),/تبدیل شده|فرضی|تقریبی/);assert.equal(await page.locator('#choice-list .choice-section-heading').count(),1);
  const oilCheck=page.locator('#choice-list [data-exclude-product]').first();await oilCheck.uncheck();await page.waitForFunction(()=>!document.querySelector('#choice-list [data-exclude-product]').checked);await page.locator('#choice-select-all').click();await page.waitForFunction(()=>[...document.querySelectorAll('#choice-list [data-exclude-product]')].every(e=>e.checked));assert.equal(await page.locator('#choice-select-all').isDisabled(),true);
+ // A short mobile viewport and a large catalogue must never collapse card rows.
+ await page.locator('#choice-dialog [data-close-choice]').click();
+ await page.setViewportSize({width:393,height:873});
+ await page.evaluate(()=>{state.items=[{id:'cola',name:'پپسی',quantity:1}];save();});
+ await page.click('#optimize');
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',shipment_type:'on_demand',checkout_quotes:[],items:[{id:'cola',products:Array.from({length:50},(_,i)=>({title:'نوشابه پپسی '+(330+i)+' میلی لیتر',regular_price:500000+i*1000,promo_price:null,store_name:'فروشگاه الف',store_id:'a',store_type:'supermarket'}))}]}})));
+ await page.waitForFunction(()=>document.querySelector('[data-change-item=cola]'));
+ await page.locator('[data-change-item=cola]').click();
+ assert.equal(await page.locator('#choice-list .copyable-offer').count(),50);
+ for(const theme of ['ancient-iran','simple','modern','traditional','pastel-blue','pastel-green','pearl','pomegranate','rose','turquoise']){
+  await page.evaluate(theme=>CartwiseAppearance.setTheme(theme),theme);
+  for(const scheme of ['light','dark']){
+   await page.evaluate(scheme=>document.documentElement.dataset.colorScheme=scheme,scheme);
+   assert.ok(await page.evaluate(()=>{const list=document.querySelector('#choice-list'),cards=[...list.querySelectorAll('.copyable-offer')];return list.clientHeight>70&&list.scrollHeight>list.clientHeight&&cards.every(e=>e.getBoundingClientRect().height>=e.querySelector('.offer-option').getBoundingClientRect().height&&e.getBoundingClientRect().height>=90);}),theme+' '+scheme+' cards retain full height');
+   await page.locator('#choice-list .copyable-offer').last().scrollIntoViewIfNeeded();
+   assert.ok(await page.locator('#choice-list .copyable-offer').last().locator('.offer-title').isVisible());
+  }
+ }
+ await page.locator('#choice-dialog [data-close-choice]').click();
  assert.deepEqual(errors,[]);await browser.close();console.log('Global caps, unit-only sorting, unlimited mode and catalogue reuse passed');
 })().catch(e=>{console.error(e);process.exit(1)});
