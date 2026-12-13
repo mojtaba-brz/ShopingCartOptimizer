@@ -722,6 +722,16 @@ html[data-theme][dir] #choice-list .offer-option .unit-price{font-size:13px;padd
 
 .choice-section-heading{grid-column:1/-1;color:var(--muted);font-size:12px;margin:6px 0 0;padding:5px 0;border-top:1px solid var(--line)}
 
+/* The desktop workspace shows list and results together. */
+html[data-theme][dir] body.wide-workspace .sidebar .nav[data-tab=results]{display:none}
+html[data-theme][dir] body.wide-workspace #tab-list>.section-heading{flex-wrap:wrap}
+html[data-theme][dir] body.wide-workspace #tab-list>.section-heading>div{flex:1 1 calc(100% - 60px);min-width:0}
+html[data-theme][dir] body.wide-workspace #tab-list>.section-heading>button{margin-inline-start:0}
+html[data-theme][dir] .sidebar .brand>span:last-child{overflow-wrap:normal;word-break:keep-all}
+html[data-theme][dir] .sidebar .brand>span:last-child:not(.brand-icon){white-space:nowrap}
+html[data-theme][dir] .sidebar .brand small{white-space:normal}
+html[data-theme][dir] .sidebar .nav #list-count{background:var(--lime);color:var(--ink);opacity:1}
+
 /* Compact basket, shared across desktop/mobile and theme palettes. */
 html[data-theme][dir] #tab-results #results{gap:10px}
 html[data-theme][dir] #tab-results .basket-summary{padding:12px!important}

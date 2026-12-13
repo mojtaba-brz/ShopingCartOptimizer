@@ -54,6 +54,7 @@ jobs:
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
           node android/tests/repeat-order-policy.cjs
+          node android/tests/line-unit-policy.cjs
           node android/tests/automatic-reference.cjs
           node android/tests/amazing-cost.cjs
           node android/tests/mixed-products.cjs

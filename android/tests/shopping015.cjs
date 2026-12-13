@@ -28,9 +28,9 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const expired=offer('a',10,'supermarket',{amazing_expires_at:Date.now()-1000});assert.equal(pricing.estimated(expired,2),160);assert.equal(cmp.unitPrice(expired),80);
  const empty=offer('a',10,'supermarket',{amazing_remaining:0});assert.equal(pricing.estimated(empty,2),160);r=await run([item('a')],[empty]);assert.equal(r.best.picks[0].amazing_quantity,0);
  r=await run([item('a')],[offer('a',10,'supermarket',{has_stock:false})]);assert.equal(r.best,null);assert.deepEqual(r.unresolved,['a']);
- const unknown=offer('a',10,'supermarket',{post_amazing_price:null,post_amazing_verified:false});r=await run([item('a',3)],[unknown]);assert.equal(r.best.total,210);assert.equal(r.best.price_unknown,1);assert.equal(r.best.order_count,1);
+ const unknown=offer('a',10,'supermarket',{post_amazing_price:null,post_amazing_verified:false});r=await run([item('a',3)],[unknown]);assert.equal(r.best,null);
  const uncertainQuote={...quote(),page_kind:'cart',fields:{total:{value:150}},cart_items:[{title:'کالاa',quantity:3,store_id:'shop',store_name:'فروشگاه',store_type:'supermarket'}],reported_units:3,items_complete:true};
- r=await run([item('a',3)],[unknown],[quote(),uncertainQuote]);assert.equal(r.best.total,150);assert.equal(r.best.price_unknown,1,'A matched checkout total does not reveal missing per-product fallback prices');
+ r=await run([item('a',3)],[unknown],[quote(),uncertainQuote]);assert.equal(r.best,null,'A matched checkout total does not reveal missing per-product fallback prices');
  const observed={...quote(),page_kind:'cart',fields:{total:{value:100}},cart_items:items.map(i=>({title:'کالا'+i.id,quantity:1,store_id:'shop',store_name:'فروشگاه',store_type:'supermarket'})),reported_units:3,items_complete:true};
  r=await run(items,products,[quote(),observed]);assert.equal(r.best.total,60);assert.equal(r.best.order_count,2);assert.ok(r.best.carts.every(c=>!c.verified),'A single observed checkout cannot verify multiple future checkouts');
  // Brute force physical-package partitions and promo-to-order choices, independently
@@ -48,7 +48,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
   function partition(i,bins){if(i===units.length){const v=price(bins);if(v&&(bins.length===1||v.total<baseline.total)&&better(v,expected))expected=v;return;}for(let k=0;k<=Math.min(bins.length,2);k++){const fresh=k===bins.length;if(fresh)bins.push([]);bins[k].push(units[i]);partition(i+1,bins);bins[k].pop();if(fresh)bins.pop();}}
   partition(0,[]);
   const is=items.map((i,n)=>({...i,quantity:qs[n]})),ps=products.map((p,n)=>({...p,post_amazing_price:base[n],regular_price:base[n]+50,promo_price:special[n]}));
-  r=await run(is,ps,[quote(fees,{minimum_order:{value:min},free_delivery_over:{value:free}})]);assert.equal(r.best.total,expected.total,'Independent order/fee oracle '+seed);assert.ok(Math.abs(r.best.unit_score-expected.score)<1e-9);invariant(r.best,is);
+  r=await run(is,ps,[quote(fees,{minimum_order:{value:min},free_delivery_over:{value:free}})]);assert.equal(r.best.total,expected.total,'Independent order/fee oracle '+seed);invariant(r.best,is);
  }
  const longList=Array.from({length:15},(_,n)=>item('long'+n)),longOffers=longList.map(i=>offer(i.id));
  r=await run(longList,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'Independent carts must not exhaust the budget before the three-order seed');invariant(r.best,longList);
@@ -106,12 +106,12 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  }
  for(const [rows,quotes] of [[liveRows,[missingService]],[missingFallback,[knownQuote]],[missingFallback,[missingService]],[liveRows,[]]]){
   const result=await basket.solve(liveItems,rows,quotes,{},{},liveResources);
-  for(const mode of ['best','single','two','three']){const plan=result[mode];assert.equal(plan.order_count,1);assert.ok(plan.unknown_fees||plan.price_unknown,'Incomplete evidence must remain visible');}
+  for(const mode of ['best','single','two','three']){const plan=result[mode];if(rows===missingFallback)assert.equal(plan,null);else{assert.equal(plan.order_count,1);assert.ok(plan.unknown_fees,'Unknown fees remain visible');}}
  }
  const expensiveLive=await basket.solve(liveItems,liveRows,[quote(1500000)],{},{},liveResources);assert.equal(expensiveLive.best.order_count,1);
  const minimumLive=await basket.solve(liveItems,liveRows,[quote(100000,{minimum_order:{value:1500000}})],{},{},liveResources);assert.equal(minimumLive.best.order_count,1);
  const expiredLive=await basket.solve(liveItems,liveRows.map(r=>({...r,products:r.products.map(p=>({...p,amazing_expires_at:Date.now()-1}))})),[missingService],{},{},liveResources);assert.equal(expiredLive.best.order_count,1);assert.equal(expiredLive.best.carts[0].amazing_used,0);
- const repeatedUnknown=await basket.solve([item('a',3)],[{id:'a',products:[offer('a',10,'supermarket',{post_amazing_price:null,post_amazing_verified:false})]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});assert.equal(repeatedUnknown.best.order_count,1);assert.equal(repeatedUnknown.best.price_unknown,1);assert.equal(repeatedUnknown.best.total,220);
+ const repeatedUnknown=await basket.solve([item('a',3)],[{id:'a',products:[offer('a',10,'supermarket',{post_amazing_price:null,post_amazing_verified:false})]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});assert.equal(repeatedUnknown.best,null);
 
  // Compare automatic selection with a manually pinned promotional SKU.
  const soda={...item('soda',3),name:'نوشابه'};
@@ -124,7 +124,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const crowded=Array.from({length:60},(_,n)=>({...ordinary,product_id:'normal'+n,title:'نوشابه معمولی '+n+' ۱ لیتر',regular_price:850000+n*1000,promo_price:null,post_amazing_price:850000+n*1000}));
  const crowdedRows=[{id:soda.id,products:[...crowded,repeated]}];
  const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.equal(limited.best.total,1500000);assert.equal(limited.best.order_count,3);assert.ok(limited.bounded,'A limited search must disclose incomplete exploration');
- const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,1);
+ const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,3);
 
  // A fully quoted merchant is preferred to an option with unknown service fees.
  const uncertainSoda={...item('uncertain-soda',3),name:'نوشابه'};

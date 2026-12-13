@@ -25,7 +25,7 @@ const solve=(items,rows,quotes=[quote()],selection={})=>basket.solve(items,rows,
  assert.ok(result.best.unknown_fees);
  const missing=rows.map(r=>({...r,products:r.products.map(p=>({...p,post_amazing_price:null,post_amazing_verified:false}))}));
  result=await solve(items,missing,[quote(5)]);
- assert.equal(result.best.order_count,1,'An unknown unsplit price cannot establish a saving');
+ assert.equal(result.best,null,'Unknown product prices are excluded');
  const key=cmp.options(repeated,singleRows[0].products)[0].key;
  const pinned=await solve([repeated],singleRows,[quote()],{a:key});
  const automatic=await solve([repeated],singleRows);
@@ -65,6 +65,31 @@ const solve=(items,rows,quotes=[quote()],selection={})=>basket.solve(items,rows,
   assert.equal(cart.amazing_used,2);
   assert.deepEqual(cart.picks.map(p=>[p.item_id,p.quantity]).sort(),[['coke',1],['pepsi',1]]);
  }
- assert.equal(new Set(result.best.picks.map(p=>p.product.product_id)).size,6);
+ assert.ok(result.best.carts.every(c=>new Set(c.picks.filter(p=>p.amazing_quantity).map(p=>p.product.product_id)).size===2));
+
+ // Use the reported line prices and package sizes. The ordinary 1.5 L Coke
+ // price and the complete fee breakdown are fixture assumptions.
+ const screenshotRows=[
+  {id:'pepsi',products:[offer('pepsi-small',561000,{
+   title:'نوشابه کولا پپسی - 1.5 لیتر',regular_price:1500000,post_amazing_price:1221000
+  })]},
+  {id:'coke',products:[
+   offer('coke-small',561000,{title:'نوشابه کولا کوکاکولا - 1.5 لیتر',regular_price:1500000,post_amazing_price:1221000}),
+   offer('coke-large',null,{title:'نوشابه کوکا کوکاکولا 2.25 لیتر',regular_price:1650000,amazing:false})
+  ]}
+ ];
+ const installments={...settings,payment_mode:'installments'};
+ const fullQuote=quote(386000);
+ const partialQuote={...fullQuote,fields:{delivery_fee:fullQuote.fields.delivery_fee}};
+ result=await basket.solve(sodaItems,screenshotRows,[partialQuote],{},{},installments);
+ assert.equal(result.best.total,7550000);
+ assert.equal(result.best.order_count,1);
+ assert.equal(result.best.unknown_fees,1);
+
+ result=await basket.solve(sodaItems,screenshotRows,[fullQuote],{},{},installments);
+ assert.equal(result.best.total,5424000);
+ assert.equal(result.best.unknown_fees,0);
+ assert.equal(result.best.order_count,3);
+ assert.ok(result.best.carts.every(cart=>cart.known_total===1808000&&cart.extra_fees.installment_fee===300000));
  console.log('Repeated-order entitlement, known-fee and automatic/manual policy checks passed');
 })().catch(error=>{console.error(error);process.exit(1);});
