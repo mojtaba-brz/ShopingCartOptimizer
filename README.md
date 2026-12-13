@@ -159,7 +159,7 @@ A shopping line may now combine several matching products or brands, including d
 
 ### 0.21.1 split-order Amazing discounts
 
-Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Eligibility for future orders still needs confirmation at checkout.
+Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split.
 
 ### 0.21.0 mobile experience and basket comparison
 
