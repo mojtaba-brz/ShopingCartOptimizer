@@ -1,6 +1,6 @@
-/* Compare mass and volume in the dominant published unit; count/sheets stay distinct.
- * Density values are category estimates, not measured SKU data. Unknown density
- * uses the explicitly configured 1 g/mL assumption. */
+/* Compare mass and volume in a common unit; liquid milk and edible oil
+ * use litre-first catalogue normalization (1 g = 1 mL by product policy).
+ * Other categories keep their density factors and majority-unit comparison. */
 (function(root){
  'use strict';
  const a=root.CartwiseAuto||(typeof require!=='undefined'?require('./auto-planner.js'):null);
@@ -11,13 +11,22 @@
  function key(p){return encodeURIComponent([p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''].join('|'));}
  function unitPrice(p,regular=false,size=p.size||packages.measure(p.title,'g')){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
  function query(name){return a.searchTerm(name).replace(/(?:بسته|پک)?\s*[۰-۹٠-٩0-9]+\s*(?:عددی|تایی|عدد)/gu,' ').replace(/\s+/g,' ').trim();}
- // Representative food densities (kg/L), rounded from FAO/INFOODS and
- // USDA household-measure data; not a claim about a specific package.
- function density(title){
+ // Product policy: a mass label on liquid milk or edible oil may be a
+ // catalogue unit-entry error. Preserve its numeric amount at a 1:1 ratio.
+ function productForm(title){
   const t=' '+a.normalize(title)+' ';
-  if(/ روغن /.test(t)&&!/(?:جامد|نیمه جامد|حیوانی|موتور|ماشین|صنعتی|گیربکس|هیدرولیک|ترمز|آرایشی|ماساژ|مو |پوست|اسانس|روغن گیری)/.test(t))return {factor:.92,source:'category'};
+  if(/ روغن /.test(t)&&!/(?:موتور|ماشین|صنعتی|گیربکس|هیدرولیک|ترمز|آرایشی|ماساژ|مو |پوست|اسانس|روغن گیری)/.test(t)){
+   return /(?:جامد|نیمه جامد|حیوانی|پودر)/.test(t)?'solid-oil':'liquid-oil';
+  }
+  if(/ شیر /.test(t)&&!/(?:شیرینی|شیر آب|شیر ظرفشویی|شیر روشویی|شیر توالت|شیر گاز|شیر حمام|شیر اهرمی|شیر فشار|شامپو|صابون|کرم|بیسکویت|کیک|بستنی|مایع دستشویی|مایع ظرفشویی)/.test(t)){
+   return /(?:شیر خشک|پودر شیر|شیر پودری|شیر غلیظ|شیر عسلی)/.test(t)?'solid-milk':'liquid-milk';
+  }
+  return null;
+ }
+ function density(title){
+  const form=productForm(title),t=' '+a.normalize(title)+' ';
+  if(form==='liquid-oil'||form==='solid-oil'||form==='liquid-milk')return {factor:1,source:'category'};
   if(/ عسل /.test(t)&&!/(?:شامپو|صابون|کرم|بیسکویت|کیک|شیرینی|نوشیدنی|طعم|با عسل)/.test(t))return {factor:1.42,source:'category'};
-  if(/ شیر /.test(t)&&!/(?:شیر خشک|شیرینی|شیر کاکائو|شیر شکلات|شیر موز|شیر نارگیل|شیر بادام|شیر سویا|بستنی|مایع|شامپو|صابون)/.test(t))return {factor:1.03,source:'category'};
   if(/ ماست /.test(t)&&!/(?:نوشیدنی|دوغ|پودر)/.test(t))return {factor:1.04,source:'category'};
   if(/(?: آبمیوه | آب میوه | آب انگور | آب پرتقال | آب سیب )/.test(t))return {factor:1.05,source:'category'};
   if(/ آب (?:معدنی|آشامیدنی) /.test(t)&&!/(?:طعم|گازدار|شیرین)/.test(t))return {factor:1,source:'category'};
@@ -30,13 +39,22 @@
   const d=density(title);
   return {unit:target,value:Math.round((target==='g'?original.value*d.factor:original.value/d.factor)*1e6)/1e6,...(d.source==='assumed'?{assumed:true}:{approximate:true}),density:d.factor,density_source:d.source,original};
  }
- // Category densities are estimates; only the unknown-density fallback is assumed.
- function conversionLabel(...sizes){return sizes.some(s=>s?.assumed)?'فرضی':sizes.some(s=>s?.approximate)?'تقریبی':'';}
+ // Keep provenance internally, but show one concise conversion label.
+ function conversionLabel(...sizes){return sizes.some(s=>s?.original&&(s.assumed||s.approximate))?'تبدیل شده':'';}
  function massSize(title){return normalizedSize(title,'g');}
  function requestedSize(item,target){return normalizedSize(item.name,target);}
  function canonical(item,candidates){
   const explicit=requiredUnit(item);
   if(explicit&&!physical(explicit))return explicit;
+  const form=productForm(item.name);
+  if(form==='solid-oil'||form==='solid-milk')return 'g';
+  if(form==='liquid-oil'||form==='liquid-milk'){
+   const family=form==='liquid-oil'?['liquid-oil','solid-oil']:['liquid-milk','solid-milk'];
+   const forms=candidates.filter(p=>physical(packages.measure(p.title,'g').unit)||physical(packages.measure(p.title,'ml').unit)).map(p=>productForm(p.title)).filter(f=>family.includes(f));
+   // An unspecific oil/milk search containing only solid products stays weight-based.
+   if(forms.length&&forms.every(f=>f===family[1])&&!/(?:مایع|سرخ کردنی|پخت و پز|کم چرب|پرچرب|کم چرب|پر چرب|بدون چربی|پاستوریزه|استریلیزه|کاکائو)/.test(a.normalize(item.name)))return 'g';
+   return 'ml';
+  }
   // Each unique offer votes using its published units, before conversion.
   // Dual-labelled offers vote equally for both; ties retain the gram basis.
   const seen=new Set(),sizes=[];let grams=0,litres=0;
@@ -112,5 +130,5 @@
   }catch{}
   return null;
  }
- const api={combine,measure,requestedSize,density,massSize,conversionLabel,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
+ const api={combine,measure,requestedSize,density,massSize,productForm,conversionLabel,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
