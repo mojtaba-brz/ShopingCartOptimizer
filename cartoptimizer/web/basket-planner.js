@@ -107,9 +107,9 @@
    let base=null;for(const v of cartOptions(c))if(cheaper(v,base))base=v;
    if(!base)return [];const plans=new Map([[1,summary([base])]]);
    const promo=c.picks.filter(p=>pricing.tiers(p.product).amazing!==null),savings=new Map(),remaining=new Map(),demand=new Map();
-   // Explicit public remaining_stock is a global stock ceiling, not evidence that
-   // the account's promotional entitlement renews. Model renewal only if enabled.
-   const renew=resources.renew_amazing_per_order===true;
+   // Each order receives its own Amazing allowance. Observed remaining stock
+   // remains a ceiling across orders; an explicit false is retained for comparison tests.
+   const renew=resources.renew_amazing_per_order!==false;
    for(const p of promo){
     const t=pricing.tiers(p.product),key=pricing.identity(p.product);
     savings.set(key,Math.max(savings.get(key)||0,t.base-t.amazing));
@@ -159,7 +159,7 @@
    if(!bundles.length)return null;const picks=bundles.flatMap(p=>parts(p).map(x=>({...x,score_weight:p.score_weight}))),stores=new Map();
    for(const p of picks){let c=stores.get(p.store_key);if(!c){c={id:p.store_key,name:names.get(p.store_key)||p.product.store_name||'فروشگاه',picks:[],lines:[]};stores.set(p.store_key,c);}c.picks.push(p);c.lines.push(p.line);}
    if(stores.size>limit||stores.size>allowed)return null;
-   const orderAllowance=globalLimit?(resources.renew_amazing_per_order===true?stores.size+limits.max-1:Math.max(limits.max,stores.size)):allowed;
+   const orderAllowance=globalLimit?(resources.renew_amazing_per_order!==false?stores.size+limits.max-1:Math.max(limits.max,stores.size)):allowed;
    let frontier=new Map([[0,summary([])]]);
    for(const c of stores.values()){
     const variants=await merchantPlans(c,orderAllowance-stores.size+1),next=new Map();
@@ -172,9 +172,8 @@
    const finalized=chosen.carts.map(c=>{const index=(orders.get(c.id)||0)+1;orders.set(c.id,index);return {...c,store_key:c.id,id:c.id+'|order:'+index,order_index:index,store_orders:counts.get(c.id)};});
    // UI and checkout comparisons retain the requested total, not the last split.
    const combined=picks.map(p=>{const parts=finalized.flatMap(c=>c.picks).filter(x=>x.item_id===p.item_id&&x.store_key===p.store_key&&x.product.key===p.product.key),cost=parts.reduce((n,x)=>n+x.cost,0);return {...p,cost,amazing_quantity:parts.reduce((n,x)=>n+x.amazing_quantity,0),base_quantity:parts.reduce((n,x)=>n+x.base_quantity,0),post_amazing_price:parts[0].post_amazing_price,price_unknown:parts.some(x=>x.price_unknown),effective_unit_price:p.total?cost*(['g','ml'].includes(p.unit)?1000:1)/p.total:null,order_count:parts.length,line:{...p.line,subtotal:cost}};});
-   const usedPromos=new Set();let renewal_assumed=false;for(const c of finalized)for(const p of c.picks)if(p.amazing_quantity){const key=c.store_key+'|'+pricing.identity(p.product);if(usedPromos.has(key))renewal_assumed=true;usedPromos.add(key);}
    const knownFees=finalized.reduce((n,c)=>n+(c.delivery_fee??0)+(c.service_fee??0)+Object.values(c.extra_fees).reduce((sum,v)=>sum+(v??0),0),0);
-   return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,known_fees:knownFees,optimization_score:chosen.unit_score+knownFees,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,renewal_assumed,complete:unresolved.length===0};
+   return {picks:combined,carts:finalized,store_count:stores.size,order_count:finalized.length,total:chosen.known_total,unit_score:chosen.unit_score,known_fees:knownFees,optimization_score:chosen.unit_score+knownFees,unknown_fees:finalized.filter(c=>c.unknown_fees).length,price_unknown:chosen.price_unknown,complete:unresolved.length===0};
   }
 
   function better(x,y){
@@ -229,7 +228,7 @@
   }
   if(globalLimit){const max=Math.min(allowed,keys.size||1),preferred={single:1,two:2,three:3,best:max}[resources.preferred_store_mode]||max;for(const limit of new Set([Math.min(preferred,max),Math.min(2,max),Math.min(3,max),max])){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}}
   else for(let limit=Math.min(3,keys.size||1);limit<=Math.min(allowed,keys.size);limit++){exploredLimit=limit;await visit(0,[],new Set(),limit);if(bounded)break;}
-  return {best,single,two,three,unit,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:bounded||splitBounded||mixedBounded,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و سهمیهٔ تخفیف باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
+  return {best,single,two,three,unit,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:bounded||splitBounded||mixedBounded,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
  async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false){
   const groups=new Map();for(const i of items){const t=types.item(i);if(!groups.has(t))groups.set(t,[]);groups.get(t).push(i);}
@@ -242,7 +241,7 @@
    for(const key of ['best','single','two','three','unit','selected'])for(const c of run[key]?.carts||[]){c.department=department;c.store_type=c.picks[0]?.product.store_type||department;}
    sections.push({department,label:types.labels[department],item_count:groupItems.length,...run});
   }
-  const combine=values=>{if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),renewal_assumed:values.some(v=>v.renewal_assumed),complete:values.length===sections.length&&values.every(v=>v.complete)};};
+  const combine=values=>{if(!values.length)return null;return {picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),store_count:values.reduce((n,v)=>n+v.store_count,0),order_count:values.reduce((n,v)=>n+v.order_count,0),total:values.reduce((n,v)=>n+v.total,0),unit_score:values.reduce((n,v)=>n+v.unit_score,0),known_fees:values.reduce((n,v)=>n+v.known_fees,0),optimization_score:values.reduce((n,v)=>n+v.optimization_score,0),unknown_fees:values.reduce((n,v)=>n+v.unknown_fees,0),price_unknown:values.reduce((n,v)=>n+(v.price_unknown||0),0),complete:values.length===sections.length&&values.every(v=>v.complete)};};
   const aggregate=key=>combine(sections.map(s=>s[key]).filter(Boolean));
   // Allocate the global cap across departments. Merchant identities include their type,
   // so department counts are additive and each department keeps its existing solver.

@@ -5,7 +5,7 @@ const item=(id,q=1,type='supermarket')=>({id,name:'کالا'+id,quantity:q,depar
 const offer=(id,special=10,type='supermarket',extra={})=>({title:'کالا'+id,product_id:id,store_id:'shop',store_name:'فروشگاه',store_type:type,regular_price:100,promo_price:special,amazing:true,post_amazing_price:80,post_amazing_verified:true,...extra});
 const quote=(fee=0,fields={},type='supermarket')=>({source:'digikala-visible-checkout',page_kind:'store',page_url:'https://www.digikalajet.com/search/shop',captured_at:new Date().toISOString(),store_id:'shop',store_name:'فروشگاه',store_type:type,fields:{delivery_fee:{value:fee},service_fee:{value:0},...fields},notices:[]});
 const resources={state_limit:80000,solve_ms:800};
-const run=(items,products,quotes=[quote()],extra={})=>basket.solve(items,items.map((i,n)=>({id:i.id,products:[products[n]]})),quotes,{},{},{...resources,...extra});
+const run=(items,products,quotes=[quote()],extra={})=>basket.solve(items,items.map((i,n)=>({id:i.id,products:[products[n]]})),quotes,{},{},{...resources,renew_amazing_per_order:false,...extra});
 function invariant(plan,items){assert.ok(plan);for(const i of items){const parts=plan.carts.flatMap(c=>c.picks).filter(p=>p.item_id===i.id);assert.equal(parts.reduce((n,p)=>n+p.quantity,0),plan.picks.find(p=>p.item_id===i.id).quantity);}
  const used=new Set();for(const c of plan.carts){assert.ok(c.amazing_used<=pricing.limit(c.store_type));for(const p of c.picks)if(p.amazing_quantity){assert.equal(p.amazing_quantity,1);const key=p.store_key+'|'+pricing.identity(p.product);assert.ok(!used.has(key),'Same SKU cannot regain an amazing price through another order');used.add(key);}assert.equal(c.subtotal,c.picks.reduce((n,p)=>n+p.cost,0));}assert.equal(plan.total,plan.carts.reduce((n,c)=>n+c.known_total,0));assert.equal(plan.picks.reduce((n,p)=>n+p.cost,0),plan.carts.reduce((n,c)=>n+c.subtotal,0));}
 (async()=>{
@@ -54,14 +54,14 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  r=await run(longList,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'Independent carts must not exhaust the budget before the three-order seed');invariant(r.best,longList);
  const bulk=longList.map(i=>({...i,quantity:3}));r=await run(bulk,longOffers,[quote()],{solve_ms:200,state_limit:20000});assert.equal(r.best.order_count,3);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),6,'All order counts need feasible seeds before coupled enumeration');invariant(r.best,bulk);
 
- // Renewal is a conditional scenario, not a confirmed account entitlement.
+ // Independent order allowances are the normal shopping model.
  const six=[item('a',3),item('b',3)],sixOffers=[offer('a',10),offer('b',10)];
  const renewal={renew_amazing_per_order:true,global_store_limit:true,max_carts:6};
  r=await run(six,sixOffers,[quote(10,{packaging_fee:{value:5}})],renewal);
- assert.equal(r.single.store_count,1);assert.equal(r.single.order_count,3);assert.equal(r.single.total,105);assert.equal(r.single.renewal_assumed,true);
+ assert.equal(r.single.store_count,1);assert.equal(r.single.order_count,3);assert.equal(r.single.total,105);
  assert.equal(r.single.picks.reduce((n,p)=>n+p.quantity,0),6);assert.equal(r.single.picks.reduce((n,p)=>n+p.amazing_quantity,0),6);
  assert.ok(r.single.carts.every(c=>c.amazing_used===2&&c.known_total===35&&!c.verified));
- r=await run(six,sixOffers,[quote(160)],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.renewal_assumed,false);
+ r=await run(six,sixOffers,[quote(160)],renewal);assert.equal(r.best.order_count,1);
  r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:1})),[quote(10)],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),2);
  r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:2})),[quote(10)],renewal);assert.equal(r.best.order_count,2);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),4);
  r=await run(six,sixOffers,[quote(10)],{...renewal,renew_amazing_per_order:false});assert.equal(r.best.order_count,1);assert.equal(r.best.total,350);
@@ -69,6 +69,24 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,1);assert.ok(r.best.unknown_fees);
  r=await run(six,sixOffers,[quote(10,{minimum_order:{value:100}})],renewal);assert.ok(r.best.carts.every(c=>c.subtotal>=100));
  r=await run(six,sixOffers,[quote(100,{free_delivery_over:{value:200}})],renewal);assert.equal(r.best.order_count,1);
+
+ // Four distinct products: remaining stock of each discounted SKU is one.
+ const drinks=[{id:'cola',name:'نوشابه',quantity:2},{id:'milk',name:'شیر',quantity:2}];
+ const distinct=[{id:'cola',products:[offer('coke',10,'supermarket',{title:'نوشابه کوکاکولا ۱ لیتر',amazing_remaining:1}),offer('pepsi',11,'supermarket',{title:'نوشابه پپسی ۱ لیتر',amazing_remaining:1})]},{id:'milk',products:[offer('milk-a',12,'supermarket',{title:'شیر کم چرب ۱ لیتر',amazing_remaining:1}),offer('milk-b',13,'supermarket',{title:'شیر پرچرب ۱ لیتر',amazing_remaining:1})]}];
+ const fourDistinct=await basket.solve(drinks,distinct,[quote(10,{packaging_fee:{value:5}})],{},{},{...resources,global_store_limit:true,max_carts:6});
+ for(const mode of ['best','single','two','three']){
+  const plan=fourDistinct[mode];assert.ok(plan);assert.equal(plan.store_count,1);assert.equal(plan.order_count,2);assert.equal(plan.total,76);
+  assert.equal(new Set(plan.carts.flatMap(c=>c.picks.filter(p=>p.amazing_quantity).map(p=>p.product.product_id))).size,4);
+  assert.ok(plan.carts.every(c=>c.amazing_used===2&&c.delivery_fee===10&&c.extra_fees.packaging_fee===5));
+  for(const item of drinks)assert.equal(plan.picks.filter(p=>p.item_id===item.id).reduce((n,p)=>n+p.quantity,0),item.quantity);
+ }
+ const abundant=distinct.map(row=>({...row,products:row.products.map(p=>({...p,amazing_remaining:null}))}));
+ const cheapest=await basket.solve(drinks,abundant,[quote(10,{packaging_fee:{value:5}})],{},{},{...resources,global_store_limit:true,max_carts:6});
+ assert.equal(cheapest.best.total,74);assert.equal(cheapest.best.order_count,2);
+ const distinctExpensive=await basket.solve(drinks,distinct,[quote(150)],{},{},{...resources,global_store_limit:true,max_carts:6});
+ assert.equal(distinctExpensive.best.order_count,1);
+ const defaultRepeat=await basket.solve([item('a',3)],[{id:'a',products:[offer('a')]}],[quote(10)],{},{},{...resources,global_store_limit:true,max_carts:6});
+ assert.equal(defaultRepeat.single.order_count,3);assert.equal(defaultRepeat.single.total,60);
  // Public stock/timer fields survive the actual catalogue/offer sanitizers.
  const ctx={CartwiseTypes:types,fetch:()=>Promise.resolve({}),location:{origin:'https://www.digikalajet.com'},URL,XMLHttpRequest:function(){}};ctx.XMLHttpRequest.prototype.send=function(){};vm.createContext(ctx);vm.runInContext(fs.readFileSync('cartoptimizer/web/jet-catalog.js','utf8'),ctx);
  const before=Date.now();ctx.CartwiseCatalog.ingest({shop:{id:'shop',title:'فروشگاه',business:'supermarket'},result:[{id:'a',title:'کالاa',price:{price:100,discount:90,vendor_discount:20,brand_discount:0,jet_discount:70,timer:30},stock:{has_stock:false},dynamic_amazing:{remaining_stock:0},badges:{is_amazing:true}}]});
