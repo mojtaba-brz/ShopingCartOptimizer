@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  // Three distinct merchants across two departments, with a more expensive
  // common supermarket option. A one-store cap cannot cover both departments.
  await page.evaluate(()=>{window.__searchCount=1;CartwiseAndroid.findAutomatically=()=>{window.__searchCount++;};});
- await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',shipment_type:'on_demand',captured_at:new Date().toISOString(),items:[{id:'a',products:[{title:'چیپس ۶۵ گرم',store_name:'فروشگاه الف',store_id:'a',store_type:'supermarket',regular_price:10000,promo_price:null}]},{id:'b',products:[{title:'پپسی ۱ لیتر',store_name:'فروشگاه ب',store_id:'b',store_type:'supermarket',regular_price:20000,promo_price:null},{title:'پپسی ۱ لیتر',store_name:'فروشگاه الف',store_id:'a',store_type:'supermarket',regular_price:50000,promo_price:null}]},{id:'c',products:[{title:'شیرینی ۱ کیلوگرم',store_name:'قنادی',store_id:'c',store_type:'pastry',regular_price:30000,promo_price:null}]}],checkout_quotes:[]}})));
+ await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',shipment_type:'on_demand',captured_at:new Date().toISOString(),items:[{id:'a',products:[{title:'چیپس ۶۵ گرم',store_name:'فروشگاه الف',store_id:'a',store_type:'supermarket',regular_price:10000,promo_price:null}]},{id:'b',products:[{title:'پپسی ۱ لیتر',store_name:'فروشگاه ب',store_id:'b',store_type:'supermarket',regular_price:20000,promo_price:null},{title:'پپسی ۱ لیتر',store_name:'فروشگاه الف',store_id:'a',store_type:'supermarket',regular_price:50000,promo_price:null},{title:'نوشابه ۱ لیتر',store_name:'فروشگاه ب',store_id:'b',store_type:'supermarket',regular_price:10000,promo_price:null}]},{id:'c',products:[{title:'شیرینی ۱ کیلوگرم',store_name:'قنادی',store_id:'c',store_type:'pastry',regular_price:30000,promo_price:null}]}],checkout_quotes:[]}})));
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===3&&document.querySelectorAll('.store-basket').length===2);
  assert.equal(await page.locator('#proposal-store-limit').inputValue(),'two');
  assert.equal(await page.locator('#proposal-payment-mode').inputValue(),'cash');
@@ -31,8 +31,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.equal(await page.locator('.unit-ranked-offer,.unit-result-item,.store-basket,.basket-summary,.purchase-checklist,.checkout-summary').count(),0);
  assert.equal(await page.locator('#proposal-store-limit').count(),0);assert.equal(await page.locator('#proposal-payment-mode').count(),0);assert.equal(await page.locator('#read-payment-fees').count(),0);
  await second.locator('[data-change-item]').click();
- assert.equal(await page.locator('#choice-dialog .offer-option').count(),2);
- assert.match(await page.locator('#choice-dialog .offer-option').first().innerText(),/فروشگاه ب/);
+ assert.equal(await page.locator('#choice-dialog .offer-option').count(),3);
+ const alternative=page.locator('#choice-dialog .copyable-offer').filter({hasText:'نوشابه ۱ لیتر'});assert.equal(await alternative.locator('[data-exclude-product]').isChecked(),false);assert.equal(await alternative.locator('.offer-option').isDisabled(),true);
+ await alternative.locator('[data-exclude-product]').check();await page.waitForFunction(()=>document.querySelectorAll('.product-results-grid .product-result')[1]?.textContent.includes('نوشابه ۱ لیتر'));assert.equal(await alternative.locator('.offer-option').isDisabled(),false);
+ await alternative.locator('[data-exclude-product]').uncheck();await page.waitForFunction(()=>document.querySelectorAll('.product-results-grid .product-result')[1]?.textContent.includes('پپسی ۱ لیتر'));assert.equal(await alternative.locator('.offer-option').isDisabled(),true);
  await page.locator('#choice-dialog .offer-option').filter({hasText:'فروشگاه الف'}).click();
  await page.waitForFunction(()=>document.querySelectorAll('.product-results-grid .product-result')[1]?.textContent.includes('فروشگاه الف'));
  assert.equal(await second.locator('[data-manual-lock]').count(),1);

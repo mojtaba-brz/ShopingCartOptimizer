@@ -90,6 +90,6 @@
   // Ordinary discounts repeat; standalone amazing estimates use the typed quota.
   // The basket planner reallocates that quota jointly across merchant lines.
   function estimated(p,quantity){return pricing.estimated(p,quantity);}
-  const api={normalize,matches,rank,suggestions,estimated,amount,searchTerm};root.CartwiseAuto=api;
+  const api={normalize,matches,rank,suggestions,estimated,amount,searchTerm,product};root.CartwiseAuto=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

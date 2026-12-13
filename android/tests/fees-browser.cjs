@@ -34,6 +34,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // An unavailable optional fee page must not prevent the merchant product search.
  await page.evaluate(()=>{window.originalNavigation=CartwiseSearchAdapters.navigation;CartwiseSearchAdapters.navigation=url=>new URL(url).pathname==='/v4/shop'?false:window.originalNavigation(url);});
  const noFeePage=await repeat(null,['/search/shop']);assert.equal(noFeePage.result.error,null);assert.equal(noFeePage.result.fee_checks.length,0);assert.equal(noFeePage.result.products[0].store_id,'a');
+ await page.evaluate(()=>{window.feeAttempts=0;CartwiseSearchAdapters.navigation=url=>{if(new URL(url).pathname==='/v4/shop'&&++window.feeAttempts<3)return false;return window.originalNavigation(url);};});
+ const retried=await repeat(null,['/v4/shop','/search/shop']);assert.equal(await page.evaluate(()=>window.feeAttempts),3);assert.ok(retried.result.checkout_quotes.some(q=>q.fields.service_fee?.value===20000));
  await page.evaluate(()=>{CartwiseSearchAdapters.navigation=window.originalNavigation;});
  // A long global carousel must retain verified store tasks on timeout.
  await page.evaluate(()=>{history.replaceState({},'', '/user/add-address');document.body.style.minHeight='100000px';document.getElementById('root').innerHTML='<input placeholder=آدرس>';window.savedReader=CartwiseSearchAdapters.reader;CartwiseSearchAdapters.reader=()=>location.pathname==='/search/v2/result'?{products:[{title:'شیر یک لیتر',regular_price:100000,store_name:'فروشگاه الف',store_id:'a'}],shops:[{name:'فروشگاه الف'}]}:{products:[],shops:[]};CartwiseSearchTask.start({kind:'global',query:'milk',url:'https://www.digikalajet.com/search/v2/result?q=milk',coordinates:'35.75|51.4',seconds:2.5,max_stores:1});});

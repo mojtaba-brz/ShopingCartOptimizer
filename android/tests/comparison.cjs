@@ -36,3 +36,10 @@ assert.equal(c.plan({id:'t',name:'دستمال کاغذی 3 جعبه',quantity:1
  assert.deepEqual(c.purchaseLink({url:'https://www.digikala.com/product/dkp-123/example/?source=tracking#private'}),{url:'https://www.digikala.com/product/dkp-123/example/',label:'باز کردن صفحه کالا'});
  for(const url of ['http://www.digikalajet.com/search/shop?shopId=42','https://www.digikalajet.ir/search/shop?shopId=42','https://www.digikalajet.com.evil.example/search/shop?shopId=42','https://user@www.digikalajet.com/search/shop?shopId=42','https://www.digikalajet.com:444/search/shop?shopId=42','https://www.digikalajet.com/search/shop?shopId=43','https://www.digikalajet.com/search/shop?shopId=42&shopId=43','https://www.digikalajet.com/checkout?shopId=42','https://www.digikala.com/product/dkp-123%2Fcheckout','https://www.digikala.com/user/product/dkp-123'])assert.equal(c.purchaseLink({url,store_id:'42'}),null,url);
  assert.equal(c.purchaseLink({store_id:'42'}),null);
+
+const request={id:'milk',name:'شیر کم چرب',quantity:1},exactMilk=p('شیر کم چرب ۱ لیتر',10000),otherMilk=p('شیر پر چرب ۱ لیتر',5000),related=p('دوغ ۱ لیتر',1000);
+assert.equal(c.options(request,[exactMilk,otherMilk,related],'all').length,3);
+assert.equal(c.options(request,[exactMilk,otherMilk,related]).length,1);
+assert.equal(c.plan(request,[exactMilk,otherMilk]).product.title,exactMilk.title);
+assert.equal(c.plan(request,[exactMilk,{...otherMilk,name_approved:true}]).product.title,otherMilk.title);
+assert.equal(c.options(request,[{...otherMilk,name_approved:true,has_stock:false}],'all').length,0);

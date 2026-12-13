@@ -85,16 +85,23 @@
      state.fraction=.12;state.detail='بررسی هزینه‌های فروشگاه';
      const quoteFees=()=>{
       check();verifyLocation();if(/verify you are human|checking your browser|unusual traffic|captcha/i.test(document.body.innerText.slice(0,2000)))throw Error('challenge');
-      const url=new URL(location.href);if(url.searchParams.get('shopId')!==options.shop_id)return;
+      const url=new URL(location.href);if(url.pathname!=='/v4/shop'||url.searchParams.get('shopId')!==options.shop_id)return false;
       const meta=root.CartwiseCatalog?.find(options.shop_id,options.store_name)||{},fields={...(a.fees(document)||{}),...meta.fee_fields},unknown=meta.unknown_fee_fields||[];
       for(const key of unknown)delete fields[key];
-      feeChecks.push({store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed:Object.keys(fields).length>0});
+      const observed=!!(fields.delivery_fee&&(fields.other_fee||fields.service_fee||fields.processing_fee||fields.packaging_fee||fields.tax_fee));
+      const checkEntry={store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed};if(feeChecks.length)feeChecks[0]=checkEntry;else feeChecks.push(checkEntry);
       if(quotes.length<100&&(Object.keys(fields).length||unknown.length))quotes.push({quote:{source:meta.fee_fields?'digikala-public-store':'digikala-visible-checkout',page_kind:'store',page_url:url.origin+url.pathname,captured_at:new Date().toISOString(),store_name:options.store_name,store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,fields,unknown_fields:unknown,notices:[]}});
+      return observed;
      };
      // Fee discovery is optional: keep at least half the remaining search budget
      // for products. Navigation failures must not discard this merchant's catalogue.
-     const feeDeadline=Date.now()+Math.min(4000,Math.floor((deadline-Date.now())/2));
-     try{await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href,feeDeadline);quoteFees();}catch(e){if(['location','challenge','cancelled','budget'].includes(e.message))throw e;}
+     const feeDeadline=Date.now()+Math.min(15000,Math.floor((deadline-Date.now())/2));
+     const feeUrl=new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href;
+     for(let attempt=0;attempt<3&&feeDeadline-Date.now()>500;attempt++){
+      try{const attemptDeadline=Math.min(feeDeadline,Date.now()+4500);if(attempt&&location.href===feeUrl)await navigate(new URL('/user/add-address',options.url).href,attemptDeadline);await navigate(feeUrl,attemptDeadline);if(quoteFees())break;}
+      catch(e){if(['location','challenge','cancelled','budget'].includes(e.message))throw e;}
+      if(attempt<2&&feeDeadline-Date.now()>900)await sleep(300*(attempt+1));
+     }
      state.fraction=.25;
 
     }

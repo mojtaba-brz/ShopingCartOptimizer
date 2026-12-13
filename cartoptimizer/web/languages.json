@@ -4715,6 +4715,12 @@
       "ckb": "تێچووی جێگیر بە ناسنامەی فرۆشگا نەبەسترا؛ وردەکاری پارەدان و کاڵاکان بکەرەوە.",
       "ku": "Mesrefa sabît bi nasnameya firoşgehê re nehat girêdan; hûrguliyên dayînê û tiştan veke.",
       "az-Arab": "ثابت خرج ماقازا شناسه‌سی ایله اویغونلاشما‌دی؛ اؤده‌مه جزئیاتینی و ماللاری آچین."
+    },
+    "در بهینه‌سازی لحاظ شود": {
+      "en": "Include in optimisation",
+      "ckb": "لە باشترکردندا لەبەرچاو بگیرێت",
+      "ku": "Di optimîzekirinê de were hesibandin",
+      "az-Arab": "اوپتیمال ائتمه‌ده حساب اولونسون"
     }
   },
   "guide": {
