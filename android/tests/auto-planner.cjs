@@ -37,3 +37,7 @@ assert.equal(a.rank(item,[{title:'شیر کم چرب کاکائو',regular_price
 const ranked=a.rank(item,rows);assert.equal(ranked.length,2);assert.equal(a.estimated(ranked[0],3),1500);
 console.log('Automatic matching and estimated pricing tests passed');
 
+
+assert.deepEqual(a.amount('روغن سرخ کردنی غنچه 2700 لیتر'),{value:2700,unit:'ml'});
+assert.deepEqual(a.amount('ماست ۶×۲۰۰ کیلوگرم'),{value:1200,unit:'g'});
+assert.equal(a.amount('روغن ۶۰۰۰۰ لیتر'),null);

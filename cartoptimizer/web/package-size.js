@@ -2,11 +2,23 @@
 (function(root){
  'use strict';
  const words={'یک و نیم':'1.5','نیم':'0.5','یک':'1','دو':'2','سه':'3','چهار':'4','پنج':'5','شش':'6','هفت':'7','هشت':'8','نه':'9','ده':'10','دوازده':'12'};
- function text(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/٫/g,'.').replace(/[‌\s]+/g,' ').replace(/سی\s*سی|\bcc\b/gu,' میلی لیتر ').replace(/(^|\s)(یک و نیم|دوازده|چهار|پنج|هفت|هشت|شش|سه|دو|ده|نه|یک|نیم)(?=\s*(?:کیلو|گرم|لیتر|میلی|عدد|تایی|جعبه|بسته|برگ|لا))/g,(_,gap,w)=>gap+words[w]);}
+ function text(value){return String(value||'').normalize('NFKC').toLowerCase().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/(?<=\d)[,٬](?=\d{3}(?:[^\d]|$))/g,'').replace(/٫/g,'.').replace(/[‌\s]+/g,' ').replace(/سی\s*سی|\bcc\b/gu,' میلی لیتر ').replace(/(^|\s)(یک و نیم|دوازده|چهار|پنج|هفت|هشت|شش|سه|دو|ده|نه|یک|نیم)(?=\s*(?:کیلو|گرم|لیتر|میلی|عدد|تایی|جعبه|بسته|برگ|لا))/g,(_,gap,w)=>gap+words[w]);}
  const physical=/(\d+(?:\.\d+)?)\s*(کیلوگرم|کیلو|گرم|میلی\s*لیتر|لیتر|kg|ml|g|l)(?:ی)?(?![\p{L}])/gu;
  const unknown=()=>({unit:'unknown',value:null});
  const valid=n=>Number.isFinite(n)&&n>0&&n<=10000000;
- function contents(title,preferredUnit=null){
+ // Retail title prefix repair: inspect the individual package, not the
+ // multiplied carton total. Explicit bulk descriptions are never rescaled.
+ // Small packaged categories admit 100–999 g/mL mistakes; otherwise require
+ // at least 1000. Unreasonably large small-unit candidates remain unknown.
+ function retailScale(s,n,scale,catalogue){
+  if(!catalogue||scale!==1000)return {scale};
+  if(/(?:فله|عمده|بشکه|تانکر|مخزن|پالت|صنعتی|تناژ|کامیون|bulk|industrial|wholesale|tanker|drum|pallet)/u.test(s))return {scale};
+  const small=/(?:روغن\s+(?:مایع|سرخ|پخت|زیتون|کنجد)|روغن|شیر|ماست|دوغ|آبمیوه|آب میوه|نوشابه|آب معدنی|شامپو|مایع\s+(?:دستشویی|ظرفشویی)|سس|عسل|خمیردندان|کرم|پنیر|کره|خامه|بیسکویت|شکلات|قهوه|چای)/u.test(s);
+  if(n<(small?100:1000))return {scale};
+  // Keep the repair within a plausible retail single-package quantity.
+  return n<=50000?{scale:1,corrected:true}:{scale:null};
+ }
+ function contents(title,preferredUnit=null,catalogue=true){
   const s=text(title),weights=[...s.matchAll(physical)],tissue=/(?:دستمال|tissue)/u.test(s)&&!/(?:مرطوب|حوله|کاغذ توالت)/u.test(s);
   if(tissue){
    const sheets=[...s.matchAll(/(\d+)\s*(?:برگ(?:ی)?|دستمال)(?![\p{L}])/gu)].map(m=>Number(m[1]));
@@ -33,8 +45,10 @@
    if(left)counts.push(Number(left[1]));if(right)counts.push(Number(right[1]));
    if(new Set(counts).size>1)return unknown();
    const isTotal=/(?:وزن|حجم)\s*(?:خالص\s*)?(?:کل|مجموع|نهایی|بسته)|(?:مجموع|جمع|total)(?:\s|:|$)\s*(?:وزن|حجم)?|هر بسته\s*\d/.test(s);
-   const count=isTotal?1:counts[0]||1,value=n*scale*count;
-   return valid(value)&&Number.isInteger(count)&&count<=1000?{unit,value,items:count,each:n*scale,total_explicit:isTotal}:unknown();
+   const count=isTotal?1:counts[0]||1,repair=retailScale(s,n,scale,catalogue);
+   if(repair.scale===null)return unknown();
+   const value=n*repair.scale*count;
+   return valid(value)&&Number.isInteger(count)&&count<=1000?{unit,value,items:count,each:n*repair.scale,total_explicit:isTotal,...(repair.corrected?{corrected:true,original:{unit,value:n*scale*count}}:{})}:unknown();
   }
   if(/\d\s*(?:کیلو|گرم|لیتر|میلی\s*لیتر|kg\b|ml\b|g\b|l\b)/u.test(s))return unknown();
   const nested=s.match(/(\d+)\s*(?:بسته|جعبه)\s*(?:ی\s*)?(\d+)\s*(?:عددی|تایی|عدد)/u);
@@ -44,8 +58,8 @@
   if(counts.length)return valid(Number(counts[0][1]))?{unit:'count',value:Number(counts[0][1])}:unknown();
   return {unit:'count',value:1};
  }
- function measure(title,preferredUnit=null){const p=contents(title,preferredUnit);return {unit:p.unit,value:p.value};}
- function amount(title){const p=measure(title);return ['g','ml'].includes(p.unit)?{value:p.value,unit:p.unit}:null;}
+ function measure(title,preferredUnit=null,catalogue=true){const p=contents(title,preferredUnit,catalogue);return {unit:p.unit,value:p.value,...(p.corrected?{corrected:true,original:p.original}:{})};}
+ function amount(title,catalogue=true){const p=measure(title,null,catalogue);return ['g','ml'].includes(p.unit)?{value:p.value,unit:p.unit}:null;}
  function explicit(title){const s=text(title);return /\d+\s*(?:برگ|عددی|تایی|عدد)/u.test(s)||[...s.matchAll(physical)].length>0;}
  function query(title){return text(title).replace(/\d+\s*[x×*]\s*(?=\d)/g,'').replace(physical,' ').replace(/(?:بسته(?: بندی)?|پک|مجموعه)?\s*\d+\s*(?:عددی|تایی|عدد|جعبه(?:ای)?|برگ(?:ی)?|لا(?:یه)?)(?![\p{L}])/gu,' ').replace(/\s+/g,' ').trim();}
  // Consumer pieces are distinct from grams/sheets used to compare value.

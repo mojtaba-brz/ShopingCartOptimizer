@@ -100,3 +100,17 @@ for(const name of ['شیر','روغن','روغن جامد','شیر خشک']){
 assert.equal(c.options(milk,[p('شیر ۱ لیتر',100),p('شیر',50)]).find(x=>x.title==='شیر').size.unit,'unknown');
 assert.equal(c.group(milk,c.options(milk,[p('شیر ۹۰۰ گرم',100)])),'ml');
 console.log('Unsized liquid/solid catalogue fallback and explicit amount guards passed');
+
+const malformed=p('روغن سرخ کردنی غنچه 2700 لیتر',2700000),normalOil=p('روغن سرخ کردنی ۳ لیتر',2400000);
+const normalizedOil=c.options(oil,[malformed,normalOil]).find(x=>x.title===malformed.title);
+assert.equal(normalizedOil.size.value,2700);assert.equal(normalizedOil.size.unit,'ml');assert.equal(normalizedOil.unit_price,1000000);assert.equal(c.conversionLabel(normalizedOil.size),'تبدیل شده');
+assert.equal(c.plan(oil,[malformed,normalOil]).product.title,normalOil.title,'Bad prefix must not create a false bargain');
+for(const [title,unit,value] of [
+ ['شیر ۹۰۰ کیلوگرم','g',900],['ماست ۷۵۰ کیلوگرم','g',750],['برنج 5000 کیلوگرم','g',5000],['مایع ظرفشویی ۲٬۷۰۰ لیتر','ml',2700],['آب معدنی 1,500 لیتر','ml',1500],['روغن ۶×۲۷۰۰ لیتر','ml',16200],['روغن ۶×۲ لیتر','ml',12000],['روغن ۲۰ لیتر','ml',20000],['برنج ۵۰ کیلوگرم','g',50000],['روغن بشکه ۱۰۰۰ لیتر','ml',1000000],['برنج فله ۱۰۰۰ کیلوگرم','g',1000000],['روغن ۲.۷ لیتر','ml',2700],['روغن ۲۷۰۰ میلی لیتر','ml',2700]
+]){const size=c.measure(title);assert.equal(size.unit,unit,title);assert.equal(size.value,value,title);}
+assert.equal(c.measure('روغن ۶۰۰۰۰ لیتر').unit,'unknown');
+assert.equal(c.requestedSize({name:'روغن ۲۷۰۰ لیتر'}).value,2700000,'Never rewrite user-entered quantity');
+const correctedMilk=c.options(milk,[p('شیر ۹۰۰ کیلوگرم',900)])[0];assert.equal(correctedMilk.size.value,900);assert.equal(correctedMilk.size.unit,'ml');assert.equal(c.conversionLabel(correctedMilk.size),'تبدیل شده');
+assert.equal(c.conversionLabel(c.measure('روغن ۶×۲ لیتر')),'');
+assert.equal(c.plan({...oil,name:'روغن ۵ لیتر'},[malformed]).quantity,2);
+console.log('Retail prefix repair, ranking, explicit requests, multipacks and bulk guards passed');

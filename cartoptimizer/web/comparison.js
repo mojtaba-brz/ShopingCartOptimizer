@@ -33,16 +33,16 @@
   return {factor:1,source:'assumed'};
  }
  const physical=unit=>unit==='g'||unit==='ml';
- function normalizedSize(title,target){
-  const original=packages.measure(title,target==='ml'?'ml':'g');
+ function normalizedSize(title,target,catalogue=true){
+  const original=packages.measure(title,target==='ml'?'ml':'g',catalogue);
   if(!physical(target)||!physical(original.unit)||original.unit===target)return original;
   const d=density(title);
-  return {unit:target,value:Math.round((target==='g'?original.value*d.factor:original.value/d.factor)*1e6)/1e6,...(d.source==='assumed'?{assumed:true}:{approximate:true}),density:d.factor,density_source:d.source,original};
+  return {unit:target,value:Math.round((target==='g'?original.value*d.factor:original.value/d.factor)*1e6)/1e6,...(d.source==='assumed'?{assumed:true}:{approximate:true}),density:d.factor,density_source:d.source,...(original.corrected?{corrected:true}:{}),original:original.original||original};
  }
  // Keep provenance internally, but show one concise conversion label.
- function conversionLabel(...sizes){return sizes.some(s=>s?.original&&(s.assumed||s.approximate))?'تبدیل شده':'';}
+ function conversionLabel(...sizes){return sizes.some(s=>s?.original&&(s.assumed||s.approximate||s.corrected))?'تبدیل شده':'';}
  function massSize(title){return normalizedSize(title,'g');}
- function requestedSize(item,target){return normalizedSize(item.name,target);}
+ function requestedSize(item,target){return normalizedSize(item.name,target,false);}
  function canonical(item,candidates){
   const explicit=requiredUnit(item);
   if(explicit&&!physical(explicit))return explicit;

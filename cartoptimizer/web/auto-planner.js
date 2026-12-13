@@ -67,12 +67,12 @@
     return edits+(i<a.length||j<b.length?1:0)<=1;
   }
   function suggestions(item,rows){
-    const query=amount(item.name)?searchTerm(item.name):item.name,q=category(query);if(!q)return [];
+    const query=packages.amount(item.name,false)?searchTerm(item.name):item.name,q=category(query);if(!q)return [];
     const wanted=tokens(normalize(query).replace(q.alias,' ')),best=new Map();
     for(const p of (Array.isArray(rows)?rows:[]).map(product)){
       if(!p||matches(query,p.title)||conflicting(query,p.title))continue;
       const t=category(p.title);if(!t||t.id!==q.id)continue;
-      const size=amount(item.name),available=amount(p.title);if(size&&(!available||size.unit!==available.unit))continue;
+      const size=packages.amount(item.name,false),available=amount(p.title);if(size&&(!available||size.unit!==available.unit))continue;
       const remaining=tokens(normalize(p.title).replace(t.alias,' '));let edits=0,valid=true;
       // Exact tokens first, then at most one edit in a non-brand word of >=5 letters.
       const missing=[];for(const word of wanted){const i=remaining.indexOf(word);if(i>=0)remaining.splice(i,1);else missing.push(word);}
