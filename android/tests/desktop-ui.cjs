@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.body.classList.contains('automatic'));
  assert.equal(await page.evaluate(()=>Boolean(window.CartwiseAndroid)),false,'Desktop must use its own provider');
  await page.evaluate(()=>{state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1}];dirty.clear();save();});
- await page.evaluate(()=>localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two'})));await page.locator('#optimize').click();await page.getByRole('dialog',{name:'انتخاب موقعیت تحویل'}).waitFor();
+ await page.evaluate(()=>localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two',payment:'cash'})));await page.locator('#optimize').click();await page.getByRole('dialog',{name:'انتخاب موقعیت تحویل'}).waitFor();
  await page.getByRole('searchbox',{name:'جستجوی نشانی'}).fill('تهران ونک');await page.getByRole('button',{name:'جستجوی نشانی',exact:true}).click();
  await page.getByRole('button',{name:'ونک — تهران، ونک',exact:true}).click();await page.locator('#tab-results>.search-progress').waitFor();
  assert.equal(await page.locator('#results').isVisible(),true);

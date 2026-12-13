@@ -788,3 +788,18 @@ html[data-theme][dir] #choice-list .copy-product-name{align-self:flex-end;margin
 html[data-theme][dir] #choice-list .offer-inclusion{border-radius:8px;background:var(--white);border:1px solid var(--line)}
 html[data-theme][dir] #choice-list .offer-inclusion input:disabled{opacity:.5;cursor:default}
 html[data-theme][dir] #choice-list .choice-action{border-top:1px solid var(--line);border-radius:0;padding:5px 0;margin-top:5px}
+
+/* Keep optional basket tools below the products and compact in all themes. */
+html[data-theme][dir] #tab-results .proposal-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end}
+html[data-theme][dir] #tab-results .proposal-options .proposal-limit{min-width:0;max-width:none;margin:4px 0}
+html[data-theme][dir] #tab-results .proposal-options select{min-width:0;max-width:100%;font-size:12px;padding-inline:6px}
+html[data-theme][dir] #tab-results :is(.mode-comparison,.excluded-products-panel){padding:6px 10px!important;margin-block:0;grid-column:1/-1;min-width:0}
+html[data-theme][dir] #tab-results :is(.mode-comparison,.excluded-products-panel)>summary{min-height:36px;font-size:12px;line-height:1.55;align-content:center;cursor:pointer}
+html[data-theme][dir] #tab-results .mode-comparison-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+html[data-theme][dir] #tab-results .mode-comparison-grid article{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:5px 0;min-width:0}
+.mode-price-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+html[data-theme][dir] #tab-results .mode-price-row h4{margin:0;font-size:12px;line-height:1.6}
+html[data-theme][dir] #tab-results .mode-comparison p{margin:2px 0;font-size:11px;line-height:1.6}
+html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison{padding:5px 0!important;margin:5px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent}
+html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison h3{margin:0;font-size:12px}
+@media(max-width:300px){html[data-theme][dir] #tab-results .proposal-options{grid-template-columns:1fr}}
