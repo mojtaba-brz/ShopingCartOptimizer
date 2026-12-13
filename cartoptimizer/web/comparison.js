@@ -15,7 +15,7 @@
  function oil(title){const t=' '+a.normalize(title)+' ';return / روغن /.test(t)&&!/(?:جامد|نیمه جامد|حیوانی|موتور|ماشین|صنعتی|گیربکس|هیدرولیک|ترمز|آرایشی|ماساژ|مو |پوست|اسانس|روغن گیری)/.test(t);}
  function canonical(item,candidates){
   const explicit=requiredUnit(item);if(explicit)return explicit;
-  if(oil(item.name)&&candidates.some(p=>oil(p.title)&&['g','ml'].includes(packages.measure(p.title,'ml').unit)))return 'ml';
+  if(oil(item.name)&&candidates.some(p=>oil(p.title)))return 'ml';
   return group(item,candidates.map(p=>({size:packages.measure(p.title,'ml')})));
  }
  function comparisonSize(item,p,target){

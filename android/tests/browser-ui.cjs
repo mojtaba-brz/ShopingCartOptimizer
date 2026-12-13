@@ -353,7 +353,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
   ];save();
  });
  assert.equal(await page.locator('.item-row').count(),3,'Same-name rows must remain separate in the editable list');
- await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);
+ await page.evaluate(()=>localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two'})));await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);
  let submitted=await page.evaluate(()=>window.__autoSearchCalls[0]);assert.equal(submitted.length,3,'Every duplicate row keeps its own ID and quantity');assert.deepEqual(submitted.map(i=>i.id).sort(),['dup-pastry','dup-produce','rename-target']);
  const milkProducts=[
   {title:'شیر کم چرب ۱ لیتر',store_type:'produce',store_id:'produce-a',store_name:'میوه',regular_price:700000,promo_price:null},

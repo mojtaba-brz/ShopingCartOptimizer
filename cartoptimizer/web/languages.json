@@ -4733,6 +4733,12 @@
       "ckb": "نزیکەیی",
       "ku": "Nêzîkî",
       "az-Arab": "تقریبی"
+    },
+    "ضریب تبدیل به واحد مقایسه نامشخص": {
+      "en": "Conversion to comparison unit unknown",
+      "ckb": "ڕێژەی گۆڕین بۆ یەکەی بەراورد نادیارە",
+      "ku": "Rêjeya veguhastinê bo yekeya berawirdê nediyar e",
+      "az-Arab": "مقایسه واحدینه چئویرمه ضریبی معلوم دئییل"
     }
   },
   "guide": {

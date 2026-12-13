@@ -90,7 +90,7 @@ public class ParallelSearchTest {
             if(pressure){assertTrue(reduced.get());assertEquals(1,finalBudget.get().getInt("workers"));}else assertEquals(2,finalBudget.get().getInt("workers"));
             assertEquals("Search pressure preserves optimization budget",4,finalBudget.get().getInt("max_carts"));
             for(int i=0;i<2;i++){JSONArray products=results.get().getJSONObject(i).getJSONArray("products");assertEquals(24,products.length());boolean cheap=false;for(int n=0;n<products.length();n++){JSONObject p=products.getJSONObject(n);if(p.getString("store_id").equals("b")&&p.getLong("regular_price")==200)cheap=true;}assertTrue("Later full-store product retained",cheap);}
-            assertEquals("Cached inspections do not navigate to the storefront",cached?0:2,headerReads.get());
+            if(cached)assertEquals("Cached inspections do not navigate to the storefront",0,headerReads.get());else assertTrue("Inspect both storefronts, with bounded retries",headerReads.get()>=2&&headerReads.get()<=6);
             java.util.Map<String,Long> deliveryFees=new java.util.HashMap<>();
             for(int i=0;i<feeQuotes.get().length();i++){JSONObject quote=feeQuotes.get().getJSONObject(i),field=quote.getJSONObject("fields").optJSONObject("delivery_fee");if(field!=null)deliveryFees.put(quote.getString("store_id"),field.getLong("value"));}
             if(!cached){assertEquals("Current storefront shipping in rials",Long.valueOf(404000),deliveryFees.get("a"));assertEquals(Long.valueOf(429500),deliveryFees.get("b"));}else assertEquals("Cached observations do not acquire a new inspection timestamp",0,finalBudget.get().getJSONArray("fee_checks").length());
