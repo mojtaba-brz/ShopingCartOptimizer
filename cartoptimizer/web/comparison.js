@@ -1,5 +1,6 @@
-/* Offer comparison by displayed price per kg/litre/item, never by package subtotal.
- * Convert supported liquid goods to a common unit; never invent an unknown density. */
+/* Compare mass and volume on a common gram basis; count/sheets stay distinct.
+ * Density values are category estimates, not measured SKU data. Unknown density
+ * uses the explicitly configured 1 g/mL assumption. */
 (function(root){
  'use strict';
  const a=root.CartwiseAuto||(typeof require!=='undefined'?require('./auto-planner.js'):null);
@@ -8,23 +9,38 @@
  const measure=packages.measure;
 
  function key(p){return encodeURIComponent([p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''].join('|'));}
- function unitPrice(p,regular=false,size=measure(p.title)){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
+ function unitPrice(p,regular=false,size=massSize(p.title)){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
  function query(name){return a.searchTerm(name).replace(/(?:بسته|پک)?\s*[۰-۹٠-٩0-9]+\s*(?:عددی|تایی|عدد)/gu,' ').replace(/\s+/g,' ').trim();}
- // kg/L is a product-dependent conversion, not universal equivalence.
- // Approximate density for edible liquid oils; exclude solid and nonfood oils.
- function oil(title){const t=' '+a.normalize(title)+' ';return / روغن /.test(t)&&!/(?:جامد|نیمه جامد|حیوانی|موتور|ماشین|صنعتی|گیربکس|هیدرولیک|ترمز|آرایشی|ماساژ|مو |پوست|اسانس|روغن گیری)/.test(t);}
+ // Representative food densities (kg/L), rounded from FAO/INFOODS and
+ // USDA household-measure data; not a claim about a specific package.
+ function density(title){
+  const t=' '+a.normalize(title)+' ';
+  if(/ روغن /.test(t)&&!/(?:جامد|نیمه جامد|حیوانی|موتور|ماشین|صنعتی|گیربکس|هیدرولیک|ترمز|آرایشی|ماساژ|مو |پوست|اسانس|روغن گیری)/.test(t))return {factor:.92,source:'category'};
+  if(/ عسل /.test(t)&&!/(?:شامپو|صابون|کرم|بیسکویت|کیک|شیرینی|نوشیدنی|طعم|با عسل)/.test(t))return {factor:1.42,source:'category'};
+  if(/ شیر /.test(t)&&!/(?:شیر خشک|شیرینی|شیر کاکائو|شیر شکلات|شیر موز|شیر نارگیل|شیر بادام|شیر سویا|بستنی|مایع|شامپو|صابون)/.test(t))return {factor:1.03,source:'category'};
+  if(/ ماست /.test(t)&&!/(?:نوشیدنی|دوغ|پودر)/.test(t))return {factor:1.04,source:'category'};
+  if(/(?: آبمیوه | آب میوه | آب انگور | آب پرتقال | آب سیب )/.test(t))return {factor:1.05,source:'category'};
+  if(/ آب (?:معدنی|آشامیدنی) /.test(t)&&!/(?:طعم|گازدار|شیرین)/.test(t))return {factor:1,source:'category'};
+  return {factor:1,source:'assumed'};
+ }
+ function massSize(title){
+  // When both weight and volume are published, prefer the published weight.
+  const original=packages.measure(title,'g');
+  if(original.unit!=='ml')return original;
+  const d=density(title);
+  return {unit:'g',value:Math.round(original.value*d.factor*1000)/1000,assumed:true,density:d.factor,density_source:d.source,original};
+ }
+ function requestedSize(item){return massSize(item.name);}
  function canonical(item,candidates){
   const explicit=requiredUnit(item);if(explicit)return explicit;
-  if(oil(item.name)&&candidates.some(p=>oil(p.title)))return 'ml';
-  return group(item,candidates.map(p=>({size:packages.measure(p.title,'ml')})));
+  const sizes=candidates.map(p=>({size:massSize(p.title)}));
+  if(sizes.some(p=>p.size.unit==='g'))return 'g';
+  return group(item,sizes);
  }
  function comparisonSize(item,p,target){
-  const original=packages.measure(p.title,target==='g'?'g':'ml');
-  if(original.unit==='count'&&original.value===1&&!packages.explicit(p.title)&&['g','ml','sheet'].includes(target))return {unit:'unknown',value:null};
-  if(['g','ml'].includes(target)&&['g','ml'].includes(original.unit)&&target!==original.unit&&oil(item.name)&&oil(p.title)){
-   return {unit:target,value:original.unit==='g'?original.value/.92:original.value*.92,approximate:true,original};
-  }
-  return original;
+  const size=massSize(p.title);
+  if(size.unit==='count'&&size.value===1&&!packages.explicit(p.title)&&['g','sheet'].includes(target))return {unit:'unknown',value:null};
+  return size;
  }
  function options(item,rows,review=false){
   const q={...item,name:query(item.name)||item.name};
@@ -35,7 +51,7 @@
   const order={g:0,ml:1,count:2,sheet:3,unknown:4};
   return [...seen.values()].sort((x,y)=>Number(y.size.unit===target)-Number(x.size.unit===target)||order[x.size.unit]-order[y.size.unit]||(x.unit_price??Infinity)-(y.unit_price??Infinity)||(x.promo_price??x.regular_price)-(y.promo_price??y.regular_price)||x.key.localeCompare(y.key));
  }
- function requiredUnit(item){const m=measure(item.name);return packages.explicit(item.name)&&m.unit!=='unknown'?m.unit:null;}
+ function requiredUnit(item){const m=requestedSize(item);return packages.explicit(item.name)&&m.unit!=='unknown'?m.unit:null;}
  function group(item,rows){if(requiredUnit(item))return requiredUnit(item);
   const canonical=rows.find(p=>p.comparison_unit&&p.comparison_unit!=='unknown')?.comparison_unit;if(canonical)return canonical;
   const counts=new Map();for(const p of rows)if(p.size.unit!=='unknown')counts.set(p.size.unit,(counts.get(p.size.unit)||0)+1);
@@ -48,7 +64,7 @@
  }
  function purchase(item,p,override=null,manual=false){
   if(!p)return null;
-  const requested=measure(item.name),explicit=requiredUnit(item);
+  const requested=requestedSize(item),explicit=requiredUnit(item);
   if(explicit&&explicit!==p.size.unit)return null;
   let quantity=item.quantity,target=null,consumerTarget=null,consumerTotal=null;
   if(explicit&&['g','ml'].includes(requested.unit)){if(!p.size.value)return null;target=requested.value*item.quantity;quantity=Math.ceil(target/p.size.value-1e-10);}
@@ -83,5 +99,5 @@
   }catch{}
   return null;
  }
- const api={combine,measure,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
+ const api={combine,measure,requestedSize,density,massSize,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

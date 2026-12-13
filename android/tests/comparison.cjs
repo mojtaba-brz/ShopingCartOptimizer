@@ -12,7 +12,7 @@ assert.equal(c.unitPrice(p('برنج ۵۰۰ گرم',1000000,{promo_price:600000}
 assert.equal(c.unitPrice(p('برنج ۵۰۰ گرم',1000000,{regular_verified:false}),true),null);
 rows=[p('برنج ۱ کیلوگرم',1000000,{store_name:'الف',store_id:'a'}),p('برنج ۱ کیلوگرم',1000000,{store_name:'ب',store_id:'b'})];assert.equal(c.options(item,rows).length,2);
 assert.notEqual(c.options(item,rows)[0].key,c.options(item,rows)[1].key);
-assert.equal(c.plan(item,[p('برنج ۱ لیتر',10000)]),null);
+assert.equal(c.plan(item,[p('برنج ۱ لیتر',10000)]).product.size.density_source,'assumed');
 assert.equal(c.plan(item,[p('برنج ۶ عددی 200 گرم',10000)]).quantity,1);
 assert.equal(c.plan(item,[p('برنج ۱ کیلوگرم',1000000)],'',false,2).cost,2000000);
 rows=Array.from({length:20},(_,i)=>p('برنج '+(i+1)+' کیلوگرم',2000000+i*10000));assert.equal(c.options({name:'برنج',quantity:1},rows)[0].title,'برنج 20 کیلوگرم');
@@ -45,5 +45,7 @@ assert.equal(c.plan(request,[exactMilk,{...otherMilk,name_approved:true}]).produ
 assert.equal(c.options(request,[{...otherMilk,name_approved:true,has_stock:false}],'all').length,0);
 
 const oil={id:'oil',name:'روغن',quantity:1},litre=p('روغن مایع ۱ لیتر',1000000),weight=p('روغن سرخ کردنی بهار ۹۲۰ گرم',800000),unknownOil=p('روغن بهار',1000),dual=p('روغن مایع ۹۲۰ گرم ۱ لیتر',900000),solid=p('روغن جامد ۱ کیلوگرم',100000);
-const oils=c.options(oil,[litre,weight,unknownOil,dual,solid]);assert.equal(oils.find(x=>x.title===weight.title).size.value,1000);assert.equal(oils.find(x=>x.title===weight.title).size.approximate,true);assert.equal(oils.find(x=>x.title===dual.title).size.approximate,undefined);assert.equal(oils.find(x=>x.title===unknownOil.title).size.unit,'unknown');assert.equal(oils.find(x=>x.title===solid.title).size.unit,'g');assert.equal(c.plan(oil,[litre,weight,unknownOil,dual,solid]).product.title,weight.title);assert.equal(c.plan({...oil,name:'روغن ۱ لیتر'},[weight]).quantity,1);assert.equal(c.plan({...oil,name:'روغن ۹۲۰ گرم'},[litre]).quantity,1);
-assert.equal(c.plan({id:'rice',name:'برنج ۱ کیلوگرم',quantity:1},[p('برنج ۱ لیتر',1)]),null);
+const oils=c.options(oil,[litre,weight,unknownOil,dual,solid]);assert.equal(oils.find(x=>x.title===weight.title).size.value,920);assert.equal(oils.find(x=>x.title===litre.title).size.value,920);assert.equal(oils.find(x=>x.title===litre.title).size.assumed,true);assert.equal(oils.find(x=>x.title===dual.title).size.assumed,undefined);assert.equal(oils.find(x=>x.title===unknownOil.title).size.unit,'unknown');assert.equal(oils.find(x=>x.title===solid.title).size.unit,'g');assert.equal(c.plan(oil,[litre,weight,unknownOil,dual]).product.title,weight.title);assert.equal(c.plan({...oil,name:'روغن ۱ لیتر'},[weight]).quantity,1);assert.equal(c.plan({...oil,name:'روغن ۹۲۰ گرم'},[litre]).quantity,1);
+assert.equal(c.massSize('شیر ۱ لیتر').value,1030);assert.equal(c.massSize('عسل ۵۰۰ میلی لیتر').value,710);assert.equal(c.massSize('آبمیوه ۱ لیتر').value,1050);assert.equal(c.massSize('مایع ظرفشویی ۲ لیتر').value,2000);assert.equal(c.massSize('مایع ظرفشویی ۲ لیتر').density_source,'assumed');assert.equal(c.massSize('برنج ۱ کیلوگرم').assumed,undefined);
+assert.equal(c.plan({id:'rice',name:'برنج ۱ کیلوگرم',quantity:1},[p('برنج ۱ لیتر',1)]).total,1000);
+assert.equal(c.plan({id:'d',name:'مایع ظرفشویی ۱ لیتر',quantity:1},[p('مایع ظرفشویی ۵۰۰ گرم',1)]).quantity,2);
