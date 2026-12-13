@@ -4751,6 +4751,18 @@
       "ckb": "گریمانەیی",
       "ku": "Texmînî",
       "az-Arab": "فرضی"
+    },
+    "انتخاب همه": {
+      "en": "Select all",
+      "ckb": "هەمووی هەڵبژێرە",
+      "ku": "Hemûyan hilbijêre",
+      "az-Arab": "هامی‌سینی سئچ"
+    },
+    "کالای نامرتبط": {
+      "en": "Unrelated product",
+      "ckb": "کاڵای نامەربووت",
+      "ku": "Berhema ne têkildar",
+      "az-Arab": "علاقه‌سیز محصول"
     }
   },
   "guide": {

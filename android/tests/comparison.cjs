@@ -114,3 +114,12 @@ const correctedMilk=c.options(milk,[p('شیر ۹۰۰ کیلوگرم',900)])[0];a
 assert.equal(c.conversionLabel(c.measure('روغن ۶×۲ لیتر')),'');
 assert.equal(c.plan({...oil,name:'روغن ۵ لیتر'},[malformed]).quantity,2);
 console.log('Retail prefix repair, ranking, explicit requests, multipacks and bulk guards passed');
+
+const eggRequest={id:'egg',name:'تخم مرغ',quantity:1};
+const eggOffers=[p('تخم مرغ ۶ عددی',600),p('تخم مرغ شانسی',1,{name_approved:true})];
+assert.equal(c.options(eggRequest,eggOffers).length,1);
+assert.equal(c.options(eggRequest,eggOffers,'all').length,2);
+const sodaRequest={id:'cola',name:'کوکاکولا زیرو',quantity:1};
+const sodaOffers=[p('نوشابه کوکا کولا بدون قند ۱ لیتر',100),p('Coca-Cola Zero Sugar 500 ml',80),p('کوکاکولا معمولی ۲ لیتر',1)];
+assert.equal(c.options(sodaRequest,sodaOffers).length,2);
+assert.equal(c.plan(sodaRequest,sodaOffers).product.title,sodaOffers[0].title);

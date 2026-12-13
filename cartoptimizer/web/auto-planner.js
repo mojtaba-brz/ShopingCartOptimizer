@@ -15,8 +15,30 @@
   // Return the amount per package in grams or millilitres when the label is clear.
   function amount(title){return packages.amount(title);}
 
+  // Match known spelling/brand aliases and explicit sugar-free variants.
+  // Never infer sugar-free from a brand alone or collapse different brands.
+  function colaName(value){
+    let t=' '+normalize(value)+' ';
+    t=t.replace(/(?:^|\s)(?:کوکا\s*کولا|coca\s*cola|coke)(?=\s|$)/g,' کوکاکولا ').replace(/(?:^|\s)(?:پپسی|پپسی\s*کولا|pepsi(?:\s*cola)?)(?=\s|$)/g,' پپسی ');
+    const brand=/(?:^|\s)کوکاکولا(?:\s|$)/.test(t)?'coke':/(?:^|\s)پپسی(?:\s|$)/.test(t)?'pepsi':null;
+    if(!brand)return {brand:null,text:normalize(value)};
+    t=t.replace(/(?:^|\s)(?:زیرو|زرو|zero(?:\s*sugar)?|بدون\s*(?:قند|شکر|کالری)|فاقد\s*(?:قند|شکر)|صفر\s*(?:قند|شکر|کالری)|sugar\s*free|no\s*sugar)(?=\s|$)/g,' sugarfree ');
+    if(brand==='pepsi')t=t.replace(/(?:^|\s)(?:مکس|ماکس|max)(?=\s|$)/g,' sugarfree ');
+    t=t.replace(/(?:^|\s)(?:نوشابه|گازدار|cola|drink|soft\s*drink)(?=\s|$)/g,' ');
+    return {brand,text:t.trim().replace(/\s+/g,' ')};
+  }
+  function hardMismatch(query,title){
+    const q=normalize(query),t=normalize(title),egg=/(?:^| )تخم\s*مرغ(?: |$)/;
+    const novelty=/(?:شانسی|اسباب بازی|اسباببازی|فیگور|کینڈر|کیندر|کپسول جایزه|تزیینی|تزئینی|پلاستیکی|شکلاتی|شکلات|سورپرایز|surprise|toy)/;
+    if(egg.test(q)&&!novelty.test(q)&&egg.test(t)&&novelty.test(t))return true;
+    if(colaName(q).brand&&!/(?:اسباب بازی|ماگ|لیوان|پوستر|تی شرت|جاکلیدی|دکوری)/.test(q)&&/(?:اسباب بازی|ماگ|لیوان|پوستر|تی شرت|جاکلیدی|دکوری|toy|poster|mug)/.test(t))return true;
+    return false;
+  }
   function matches(query,title){
-    const terms=tokens(query), product=new Set(tokens(title));
+    if(hardMismatch(query,title))return false;
+    const q=colaName(query),t=colaName(title);
+    if(q.brand&&q.brand!==t.brand)return false;
+    const terms=tokens(q.text), product=new Set(tokens(q.brand?t.text:title));
     return terms.length>0 && terms.every(t=>product.has(t));
   }
   function product(p){
@@ -40,6 +62,7 @@
     return [...best.values()].sort((a,b)=>estimated(a,item.quantity)-estimated(b,item.quantity)).slice(0,limit);
   }
   function conflicting(query,title){
+    if(hardMismatch(query,title))return true;
     const q=normalize(query),t=normalize(title),flavours=['کاکائو','شکلات','شکلاتی','موزی','وانیلی','توت فرنگی'];
     if(tokens(query).includes('شیر'))for(const f of flavours)if(t.includes(f)&&!q.includes(f))return true;
     if(q.includes('کم چرب') && t.includes('پر چرب'))return true;
@@ -57,7 +80,7 @@
     categories.forEach((aliases,id)=>aliases.forEach(alias=>{const at=t.indexOf(' '+alias+' ');if(at>=0&&(!found||at<found.at))found={id,alias,at};}));
     return found;
   }
-  function sameCategory(query,title){const q=category(query),t=category(title);return !q||(t&&q.id===t.id);}
+  function sameCategory(query,title){const brand=colaName(query).brand;if(brand)return colaName(title).brand===brand;const q=category(query),t=category(title);return !q||(t&&q.id===t.id);}
   function oneEdit(a,b){
     if(Math.abs(a.length-b.length)>1)return false;
     let i=0,j=0,edits=0;
@@ -90,6 +113,6 @@
   // Ordinary discounts repeat; standalone amazing estimates use the typed quota.
   // The basket planner reallocates that quota jointly across merchant lines.
   function estimated(p,quantity){return pricing.estimated(p,quantity);}
-  const api={normalize,matches,rank,suggestions,estimated,amount,searchTerm,product};root.CartwiseAuto=api;
+  const api={normalize,matches,hardMismatch,rank,suggestions,estimated,amount,searchTerm,product};root.CartwiseAuto=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

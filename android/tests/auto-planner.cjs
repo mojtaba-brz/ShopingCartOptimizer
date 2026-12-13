@@ -41,3 +41,14 @@ console.log('Automatic matching and estimated pricing tests passed');
 assert.deepEqual(a.amount('روغن سرخ کردنی غنچه 2700 لیتر'),{value:2700,unit:'ml'});
 assert.deepEqual(a.amount('ماست ۶×۲۰۰ کیلوگرم'),{value:1200,unit:'g'});
 assert.equal(a.amount('روغن ۶۰۰۰۰ لیتر'),null);
+
+const coke={name:'کوکاکولا زیرو',quantity:1},pepsi={name:'پپسی مکس',quantity:1};
+const sodas=[p('نوشابه کوکا کولا بدون قند ۱.۵ لیتر'),p('Coca-Cola Zero Sugar 330 ml'),p('نوشابه کوکاکولا زیرو ۳۰۰ میلی لیتر'),p('کوکاکولا معمولی ۱ لیتر'),p('نوشابه پپسی بدون شکر ۱ لیتر'),p('Pepsi MAX 330 ml'),p('پپسی ماکس ۵۰۰ میلی لیتر'),p('پپسی معمولی'),p('ماگ کوکا کولا زیرو')];
+assert.equal(a.rank(coke,sodas,100).length,3);
+assert.equal(a.rank(pepsi,sodas,100).length,3);
+assert.equal(a.matches('نوشابه کوکاکولا زیرو','Coke Zero 330 ml'),true);
+assert.equal(a.matches('پپسی مکس','کوکاکولا زیرو'),false);
+const eggs=[p('تخم مرغ ۶ عددی'),p('تخم‌مرغ تازه ۱۲ عددی'),p('تخم مرغ شانسی'),p('تخم مرغ شکلاتی کیندر'),p('تخم مرغ پلاستیکی')];
+assert.equal(a.rank({name:'تخم مرغ',quantity:1},eggs,100).length,2);
+assert.equal(a.suggestions({name:'تخم مرغ',quantity:1},eggs).length,0);
+assert.equal(a.matches('تخم مرغ شانسی','تخم مرغ شانسی مدل ۱'),true);

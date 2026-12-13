@@ -769,3 +769,19 @@ html[data-theme][dir] #tab-results .product-result .hint{margin:3px 0;font-size:
 html[data-theme][dir] #tab-results .product-result .recommendation-reason{font-size:11px}
 html[data-theme][dir] #tab-results #purchase-responsibility-notice{padding:8px!important;margin:4px 0 8px;font-size:11px;line-height:1.6}
 @media(max-width:350px){.compact-cart-price{white-space:normal}}
+
+/* Catalogue review cards: distinct inclusion control and selected offer. */
+html[data-theme][dir] .choice-select-all{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0}
+html[data-theme][dir] .choice-select-all button{min-height:40px;padding:5px 12px;font-size:12px}
+#choice-included-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+html[data-theme][dir] #choice-list .copyable-offer{border:1px solid var(--line);border-radius:var(--control-radius);background:var(--white);overflow:hidden}
+html[data-theme][dir] #choice-list .offer-option{border:0!important;border-radius:0;padding:10px;grid-template-columns:68px minmax(0,1fr);gap:10px}
+html[data-theme][dir] #choice-list .offer-option.selected{background:var(--lime)!important;box-shadow:inset 3px 0 var(--readable-accent)}
+html[data-theme][dir] #choice-list .offer-excluded .offer-option:not(.selected){background:var(--paper)}
+html[data-theme][dir] #choice-list .offer-meta{margin:0 0 3px}
+html[data-theme][dir] #choice-list .offer-title{font-size:13px;font-weight:650;line-height:1.75}
+html[data-theme][dir] #choice-list .product-photo{border-radius:8px}
+html[data-theme][dir] #choice-list .copy-product-name{align-self:flex-end;margin:0 8px 5px}
+html[data-theme][dir] #choice-list .offer-inclusion{border-radius:8px;background:var(--white);border:1px solid var(--line)}
+html[data-theme][dir] #choice-list .offer-inclusion input:disabled{opacity:.5;cursor:default}
+html[data-theme][dir] #choice-list .choice-action{border-top:1px solid var(--line);border-radius:0;padding:5px 0;margin-top:5px}
