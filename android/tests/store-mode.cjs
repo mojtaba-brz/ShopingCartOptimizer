@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===3&&document.querySelectorAll('.store-basket').length===2);
  assert.equal(await page.locator('#proposal-store-limit').inputValue(),'two');
  assert.equal(await page.locator('#proposal-payment-mode').inputValue(),'cash');
- await page.locator('#read-payment-fees').click();assert.equal(await page.evaluate(()=>window.__checkoutReads),1,'Open the explicit native checkout reader only on user action');
+ assert.equal(await page.locator('#read-payment-fees').count(),0,'No manual payment-fee reader in basket controls');assert.equal(await page.evaluate(()=>window.__checkoutReads||0),0,'Opening the basket does not invoke checkout reader');
  await page.locator('#proposal-payment-mode').selectOption('installments');await page.waitForFunction(()=>document.querySelector('#proposal-payment-mode')?.value==='installments'&&[...document.querySelectorAll('.store-basket')].every(e=>e.textContent.includes('کارمزد پرداخت چهارقسطی')));
  await page.locator('#proposal-payment-mode').selectOption('cash');await page.waitForFunction(()=>document.querySelector('#proposal-payment-mode')?.value==='cash'&&![...document.querySelectorAll('.store-basket')].some(e=>e.textContent.includes('کارمزد پرداخت چهارقسطی')));
  await page.locator('#proposal-store-limit').selectOption('three');
