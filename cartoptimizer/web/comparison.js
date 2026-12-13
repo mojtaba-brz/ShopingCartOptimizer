@@ -1,4 +1,4 @@
-/* Compare mass and volume on a common gram basis; count/sheets stay distinct.
+/* Compare mass and volume in the dominant published unit; count/sheets stay distinct.
  * Density values are category estimates, not measured SKU data. Unknown density
  * uses the explicitly configured 1 g/mL assumption. */
 (function(root){
@@ -9,7 +9,7 @@
  const measure=packages.measure;
 
  function key(p){return encodeURIComponent([p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''].join('|'));}
- function unitPrice(p,regular=false,size=massSize(p.title)){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
+ function unitPrice(p,regular=false,size=p.size||packages.measure(p.title,'g')){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
  function query(name){return a.searchTerm(name).replace(/(?:بسته|پک)?\s*[۰-۹٠-٩0-9]+\s*(?:عددی|تایی|عدد)/gu,' ').replace(/\s+/g,' ').trim();}
  // Representative food densities (kg/L), rounded from FAO/INFOODS and
  // USDA household-measure data; not a claim about a specific package.
@@ -23,23 +23,33 @@
   if(/ آب (?:معدنی|آشامیدنی) /.test(t)&&!/(?:طعم|گازدار|شیرین)/.test(t))return {factor:1,source:'category'};
   return {factor:1,source:'assumed'};
  }
- function massSize(title){
-  // When both weight and volume are published, prefer the published weight.
-  const original=packages.measure(title,'g');
-  if(original.unit!=='ml')return original;
+ const physical=unit=>unit==='g'||unit==='ml';
+ function normalizedSize(title,target){
+  const original=packages.measure(title,target==='ml'?'ml':'g');
+  if(!physical(target)||!physical(original.unit)||original.unit===target)return original;
   const d=density(title);
-  return {unit:'g',value:Math.round(original.value*d.factor*1000)/1000,assumed:true,density:d.factor,density_source:d.source,original};
+  return {unit:target,value:Math.round((target==='g'?original.value*d.factor:original.value/d.factor)*1e6)/1e6,assumed:true,density:d.factor,density_source:d.source,original};
  }
- function requestedSize(item){return massSize(item.name);}
+ function massSize(title){return normalizedSize(title,'g');}
+ function requestedSize(item,target){return normalizedSize(item.name,target);}
  function canonical(item,candidates){
-  const explicit=requiredUnit(item);if(explicit)return explicit;
-  const sizes=candidates.map(p=>({size:massSize(p.title)}));
-  if(sizes.some(p=>p.size.unit==='g'))return 'g';
-  return group(item,sizes);
+  const explicit=requiredUnit(item);
+  if(explicit&&!physical(explicit))return explicit;
+  // Each unique offer votes using its published units, before conversion.
+  // Dual-labelled offers vote equally for both; ties retain the gram basis.
+  const seen=new Set(),sizes=[];let grams=0,litres=0;
+  for(const p of candidates){
+   const k=key(p);if(seen.has(k))continue;seen.add(k);
+   const g=packages.measure(p.title,'g'),v=packages.measure(p.title,'ml');
+   if(g.unit==='g')grams++;if(v.unit==='ml')litres++;
+   sizes.push({size:g});
+  }
+  if(grams||litres)return litres>grams?'ml':'g';
+  return explicit||group(item,sizes);
  }
  function comparisonSize(item,p,target){
-  const size=massSize(p.title);
-  if(size.unit==='count'&&size.value===1&&!packages.explicit(p.title)&&['g','sheet'].includes(target))return {unit:'unknown',value:null};
+  const size=normalizedSize(p.title,target);
+  if(size.unit==='count'&&size.value===1&&!packages.explicit(p.title)&&['g','ml','sheet'].includes(target))return {unit:'unknown',value:null};
   return size;
  }
  function options(item,rows,review=false){
@@ -52,8 +62,9 @@
   return [...seen.values()].sort((x,y)=>Number(y.size.unit===target)-Number(x.size.unit===target)||order[x.size.unit]-order[y.size.unit]||(x.unit_price??Infinity)-(y.unit_price??Infinity)||(x.promo_price??x.regular_price)-(y.promo_price??y.regular_price)||x.key.localeCompare(y.key));
  }
  function requiredUnit(item){const m=requestedSize(item);return packages.explicit(item.name)&&m.unit!=='unknown'?m.unit:null;}
- function group(item,rows){if(requiredUnit(item))return requiredUnit(item);
+ function group(item,rows){
   const canonical=rows.find(p=>p.comparison_unit&&p.comparison_unit!=='unknown')?.comparison_unit;if(canonical)return canonical;
+  if(requiredUnit(item))return requiredUnit(item);
   const counts=new Map();for(const p of rows)if(p.size.unit!=='unknown')counts.set(p.size.unit,(counts.get(p.size.unit)||0)+1);
   return [...counts].sort((x,y)=>y[1]-x[1]||({g:0,ml:1,count:2,sheet:3}[x[0]]-{g:0,ml:1,count:2,sheet:3}[y[0]]))[0]?.[0]||'unknown';
  }
@@ -64,8 +75,8 @@
  }
  function purchase(item,p,override=null,manual=false){
   if(!p)return null;
-  const requested=requestedSize(item),explicit=requiredUnit(item);
-  if(explicit&&explicit!==p.size.unit)return null;
+  const explicit=requiredUnit(item),requested=requestedSize(item,physical(explicit)?p.comparison_unit:undefined);
+  if(explicit&&requested.unit!==p.size.unit)return null;
   let quantity=item.quantity,target=null,consumerTarget=null,consumerTotal=null;
   if(explicit&&['g','ml'].includes(requested.unit)){if(!p.size.value)return null;target=requested.value*item.quantity;quantity=Math.ceil(target/p.size.value-1e-10);}
   else {consumerTarget=packages.units(item.name)*item.quantity;const count=packages.units(p.title);if(!count||!consumerTarget)return null;quantity=Math.ceil(consumerTarget/count);consumerTotal=quantity*count;

@@ -22,7 +22,7 @@
   // A line is one demand/score, even when several SKUs supply it. Enumerate
   // whole-package allocations; count requests may never exceed their pieces.
   async function mixtures(item,candidates,options){
-   const explicit=cmp.requiredUnit(item),weighted=['g','ml'].includes(explicit),target=weighted?cmp.requestedSize(item).value*item.quantity:packages.units(item.name)*item.quantity;
+   const explicit=cmp.requiredUnit(item),weighted=['g','ml'].includes(explicit),target=weighted?cmp.requestedSize(item,candidates[0]?.comparison_unit).value*item.quantity:packages.units(item.name)*item.quantity;
    if(!target||!candidates.length)return;
    const seeds=candidates.map(p=>{const pick=cmp.purchase(item,p,1,true),amount=weighted?p.size.value:packages.units(p.title);return pick&&amount>0&&(!weighted?amount<=target:true)?{...pick,item_id:item.id,store_key:merchant(p),amount}:null;}).filter(p=>p&&p.store_key&&p.total!==null);
    if(seeds.length<2||seeds.every(p=>p.amount>=target))return;
