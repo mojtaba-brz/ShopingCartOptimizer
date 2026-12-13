@@ -54,12 +54,12 @@
    return d;
   };
   const fingerprint=()=>JSON.stringify((a.reader({}).products||[]).map(p=>[p.title,p.regular_price,p.promo_price]));
-  const navigate=async url=>{
+  const navigate=async (url,optionalDeadline=Infinity)=>{
    check();const oldURL=location.href,prior=fingerprint(),completed=network.completed;
    if(!a.navigation(url))throw Error('navigation');
    let previous='',stable=0;
    for(let n=0;n<60;n++){
-    await sleep(250);check();const current=fingerprint();
+    await sleep(250);check();if(Date.now()>optionalDeadline)throw Error('fee-navigation-timeout');const current=fingerprint();
     stable=network.pending?0:current===previous?stable+1:0;previous=current;
     const changed=oldURL===new URL(url).href||prior==='[]'||current!==prior||network.completed>completed;
     if(network.pending===0&&stable>=2&&changed)return;
@@ -91,7 +91,11 @@
       feeChecks.push({store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed:Object.keys(fields).length>0});
       if(quotes.length<100&&(Object.keys(fields).length||unknown.length))quotes.push({quote:{source:meta.fee_fields?'digikala-public-store':'digikala-visible-checkout',page_kind:'store',page_url:url.origin+url.pathname,captured_at:new Date().toISOString(),store_name:options.store_name,store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,fields,unknown_fields:unknown,notices:[]}});
      };
-     await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href);quoteFees();state.fraction=.25;
+     // Fee discovery is optional: keep at least half the remaining search budget
+     // for products. Navigation failures must not discard this merchant's catalogue.
+     const feeDeadline=Date.now()+Math.min(4000,Math.floor((deadline-Date.now())/2));
+     try{await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href,feeDeadline);quoteFees();}catch(e){if(['location','challenge','cancelled','budget'].includes(e.message))throw e;}
+     state.fraction=.25;
 
     }
 

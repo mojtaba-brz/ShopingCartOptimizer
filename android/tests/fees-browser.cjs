@@ -31,6 +31,10 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await repeat({...cache,shipment_type:'scheduled'},['/v4/shop','/search/shop']);
  await repeat({...cache,checks:checks.map(c=>({...c,store_type:'produce'}))},['/v4/shop','/search/shop']);
  const bounded=await repeat(null,['/v4/shop','/search/shop'],2.5);assert.equal(bounded.result.fee_checks.length,1);assert.ok(bounded.result.checkout_quotes.some(q=>q.fields.service_fee?.value===20000),'A product scan timeout must not erase observed fees');
+ // An unavailable optional fee page must not prevent the merchant product search.
+ await page.evaluate(()=>{window.originalNavigation=CartwiseSearchAdapters.navigation;CartwiseSearchAdapters.navigation=url=>new URL(url).pathname==='/v4/shop'?false:window.originalNavigation(url);});
+ const noFeePage=await repeat(null,['/search/shop']);assert.equal(noFeePage.result.error,null);assert.equal(noFeePage.result.fee_checks.length,0);assert.equal(noFeePage.result.products[0].store_id,'a');
+ await page.evaluate(()=>{CartwiseSearchAdapters.navigation=window.originalNavigation;});
  // A long global carousel must retain verified store tasks on timeout.
  await page.evaluate(()=>{history.replaceState({},'', '/user/add-address');document.body.style.minHeight='100000px';document.getElementById('root').innerHTML='<input placeholder=آدرس>';window.savedReader=CartwiseSearchAdapters.reader;CartwiseSearchAdapters.reader=()=>location.pathname==='/search/v2/result'?{products:[{title:'شیر یک لیتر',regular_price:100000,store_name:'فروشگاه الف',store_id:'a'}],shops:[{name:'فروشگاه الف'}]}:{products:[],shops:[]};CartwiseSearchTask.start({kind:'global',query:'milk',url:'https://www.digikalajet.com/search/v2/result?q=milk',coordinates:'35.75|51.4',seconds:2.5,max_stores:1});});
  await page.waitForFunction(()=>cartwiseTask.done,{},{timeout:10000});
