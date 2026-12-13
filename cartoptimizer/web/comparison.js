@@ -47,8 +47,12 @@
   const explicit=requiredUnit(item);
   if(explicit&&!physical(explicit))return explicit;
   const form=productForm(item.name);
-  if(form==='solid-oil'||form==='solid-milk')return 'g';
-  if(form==='liquid-oil'||form==='liquid-milk'){
+  // An entirely unmeasured catalogue still supports per-package comparison,
+  // unless the shopping request specifies a physical amount. Only force a
+  // physical basis when a quantity exists to normalize.
+  const hasPhysical=physical(explicit)||candidates.some(p=>physical(packages.measure(p.title,'g').unit)||physical(packages.measure(p.title,'ml').unit));
+  if(hasPhysical&&(form==='solid-oil'||form==='solid-milk'))return 'g';
+  if(hasPhysical&&(form==='liquid-oil'||form==='liquid-milk')){
    const family=form==='liquid-oil'?['liquid-oil','solid-oil']:['liquid-milk','solid-milk'];
    const forms=candidates.filter(p=>physical(packages.measure(p.title,'g').unit)||physical(packages.measure(p.title,'ml').unit)).map(p=>productForm(p.title)).filter(f=>family.includes(f));
    // An unspecific oil/milk search containing only solid products stays weight-based.

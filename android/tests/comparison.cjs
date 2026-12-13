@@ -90,3 +90,13 @@ assert.equal(c.productForm('شیر آب ۱ کیلوگرم'),null);assert.equal(c
 assert.equal(c.density('روغن جامد ۱ کیلوگرم').factor,1);assert.equal(c.density('عسل ۱ لیتر').factor,1.42);
 assert.equal(c.group(dish,c.options(dish,[p('مایع ظرفشویی ۵۰۰ گرم',40),p('مایع ظرفشویی ۱ لیتر',100),p('مایع ظرفشویی ۱ لیتر',100)])),'g');
 console.log('Liquid oil and milk litre-first, solid forms, nonfood exclusions and unchanged majority logic passed');
+
+for(const name of ['شیر','روغن','روغن جامد','شیر خشک']){
+ const req={id:'unsized',name,quantity:1},offers=[p(name,100),p(name,200,{store_id:'b'})];
+ assert.equal(c.group(req,c.options(req,offers)),'count');
+ assert.equal(c.plan(req,offers).cost,100);
+ assert.equal(c.plan({...req,name:name+' ۱ کیلوگرم'},offers),null);
+}
+assert.equal(c.options(milk,[p('شیر ۱ لیتر',100),p('شیر',50)]).find(x=>x.title==='شیر').size.unit,'unknown');
+assert.equal(c.group(milk,c.options(milk,[p('شیر ۹۰۰ گرم',100)])),'ml');
+console.log('Unsized liquid/solid catalogue fallback and explicit amount guards passed');
