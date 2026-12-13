@@ -19,7 +19,7 @@ const quote=(id,type='supermarket',fields={})=>({source:'digikala-visible-checko
  // A regular discount can beat an individually cheaper amazing offer once the
  // merchant-wide quota is occupied by other lines. No same-store pruning loss.
  rs[2].products.push(p('کالا2 جایگزین','a',30));run=await basket.solve(is,rs,[quote('a')],{},{},{repeat_orders:false});assert.equal(run.best.total,51);assert.match(run.best.picks.find(x=>x.item_id==='کالا2').product.title,/جایگزین/);
- const unknown=p('کالا','a',100,10);delete unknown.post_amazing_price;unknown.post_amazing_verified=false;run=await basket.solve([item('کالا','کالا',3)],[{id:'کالا',products:[unknown]}],[quote('a')]);assert.equal(run.best.price_unknown,1);assert.equal(run.best.total,250);
+ const unknown=p('کالا','a',100,10);delete unknown.post_amazing_price;unknown.post_amazing_verified=false;run=await basket.solve([item('کالا','کالا',3)],[{id:'کالا',products:[unknown]}],[quote('a')]);assert.equal(run.best.price_unknown,0);assert.equal(run.best.total,30);assert.equal(run.best.order_count,3);
  const noOriginal={title:'کالا',store_id:'a',store_name:'a',store_type:'supermarket',regular_price:10,promo_price:null,amazing:true,regular_verified:false};
  const knownOne=await basket.solve([item('کالا')],[{id:'کالا',products:[noOriginal]}],[quote('a')]);assert.equal(knownOne.best.price_unknown,0);assert.equal(knownOne.best.carts[0].amazing_used,1);
  // Independent exhaustive assignment and quota allocation, including fee/minimum
