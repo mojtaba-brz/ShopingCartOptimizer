@@ -230,6 +230,14 @@ public final class MainActivity extends BackNavigationActivity {
         catch (android.content.pm.PackageManager.NameNotFoundException e) { return null; }
     }
 
+    // Report export feedback goes to the live planner, never into the report.
+    private void diagnosticExportStatus(String phase){
+        runOnUiThread(()->{
+            if(webView!=null&&!rendererLost&&!isDestroyed())
+                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:diagnostic-export',{detail:{phase:"+JSONObject.quote(phase)+"}}));",null);
+        });
+    }
+
     // Called by JavaScript, not by Java; names are part of the web/native contract.
     @SuppressWarnings("unused")
     private final class Bridge {
@@ -327,21 +335,22 @@ public final class MainActivity extends BackNavigationActivity {
                 catch (ActivityNotFoundException error) { toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
             });
         }
-        @JavascriptInterface public void saveJSON(String name, String content) {
+        @JavascriptInterface public boolean saveJSON(String name, String content) {
             final boolean diagnostic = OPTIMIZATION_REPORT.equals(name);
             final int limit = diagnostic ? MAX_DIAGNOSTIC_BYTES : MAX_BYTES;
             if (content == null || content.length() > limit || content.getBytes(StandardCharsets.UTF_8).length > limit) {
-                toast(AppLanguage.text(MainActivity.this,diagnostic?"حجم گزارش بهینه‌سازی بیش از ده مگابایت است.":"حجم پشتیبان بیش از یک مگابایت است.")); return;
+                toast(AppLanguage.text(MainActivity.this,diagnostic?"حجم گزارش بهینه‌سازی بیش از ده مگابایت است.":"حجم پشتیبان بیش از یک مگابایت است.")); if(diagnostic)diagnosticExportStatus("too_large");return false;
             }
             final String filename = diagnostic || "cartoptimizer-plan.json".equals(name) ? name : "cartoptimizer-snapshot.json";
             runOnUiThread(() -> {
-                if(pendingExport!=null){toast(AppLanguage.text(MainActivity.this,"ابتدا ذخیره فایل قبلی را تکمیل کنید."));return;}
+                if(pendingExport!=null){toast(AppLanguage.text(MainActivity.this,"ابتدا ذخیره فایل قبلی را تکمیل کنید."));if(diagnostic)diagnosticExportStatus("busy");return;}
                 pendingExport = content;pendingDiagnosticExport=diagnostic;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, filename);
-                try { launchForResult(intent, EXPORT_JSON); }
-                catch (ActivityNotFoundException error) { pendingExport = null; pendingDiagnosticExport=false; toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
+                try { launchForResult(intent, EXPORT_JSON);if(diagnostic)diagnosticExportStatus("picker"); }
+                catch (RuntimeException error) { pendingExport = null; pendingDiagnosticExport=false; toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست."));if(diagnostic)diagnosticExportStatus("failed"); }
             });
+            return true;
         }
     }
 
@@ -469,20 +478,20 @@ public final class MainActivity extends BackNavigationActivity {
             }
             return;
         }
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) { if(requestCode==EXPORT_JSON){pendingExport = null;pendingDiagnosticExport=false;} return; }
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) { if(requestCode==EXPORT_JSON){if(pendingDiagnosticExport)diagnosticExportStatus("cancelled");pendingExport = null;pendingDiagnosticExport=false;} return; }
         Uri uri = data.getData();
         if (requestCode == EXPORT_JSON) {
             String content = pendingExport; pendingExport = null;
             final boolean diagnostic=pendingDiagnosticExport;pendingDiagnosticExport=false;
-            if (content == null) { toast(AppLanguage.text(MainActivity.this,"لطفاً دوباره فایل را ذخیره کنید.")); return; }
+            if (content == null) { toast(AppLanguage.text(MainActivity.this,"لطفاً دوباره فایل را ذخیره کنید."));diagnosticExportStatus("failed");return; }
             files.execute(() -> {
                 try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                     if (out == null) throw new IllegalStateException();
                     out.write(content.getBytes(StandardCharsets.UTF_8));
                 } catch (Exception error) {
-                    toast(AppLanguage.text(MainActivity.this,diagnostic?"ذخیره گزارش انجام نشد؛ پوشه دیگری را انتخاب کنید.":"ذخیره پشتیبان انجام نشد؛ پوشه دیگری را انتخاب کنید."));return;
+                    toast(AppLanguage.text(MainActivity.this,diagnostic?"ذخیره گزارش انجام نشد؛ پوشه دیگری را انتخاب کنید.":"ذخیره پشتیبان انجام نشد؛ پوشه دیگری را انتخاب کنید."));if(diagnostic)diagnosticExportStatus("failed");return;
                 }
-                toast(AppLanguage.text(MainActivity.this,diagnostic?"گزارش بهینه‌سازی ذخیره شد.":"فایل پشتیبان ذخیره شد."));
+                toast(AppLanguage.text(MainActivity.this,diagnostic?"گزارش بهینه‌سازی ذخیره شد.":"فایل پشتیبان ذخیره شد."));if(diagnostic)diagnosticExportStatus("saved");
             });
         } else if (requestCode == IMPORT_JSON) {
             files.execute(() -> {
