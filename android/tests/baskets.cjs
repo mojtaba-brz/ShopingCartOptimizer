@@ -57,6 +57,21 @@ const quote=(store,delivery=200,extra={})=>({source:'digikala-visible-checkout',
  }
  assert.equal(sized.larger,null);
 
+ // An explicit physical target must not be increased by unit-price ranking.
+ const explicit=[item('r','rice 1 kg')],explicitPlan=await basket.solve(explicit,sizeRows,[quote('a',20)]);
+ for(const mode of ['best','single','two','three']){
+  assert.equal(explicitPlan[mode].picks[0].total,1000,mode);
+  assert.equal(explicitPlan[mode].total,120,mode);
+ }
+ assert.equal(explicitPlan.larger.picks[0].total,2000);
+ assert.equal(explicitPlan.larger.total,170);
+ const explicitFree=await basket.solve(explicit,sizeRows,[quote('a',90,{free_delivery_over:{value:150}})]);
+ assert.equal(explicitFree.best.total,150,'A larger whole package may still be cheaper after fees');
+ const litres=[item('m','milk 1 L')],litreRows=[{id:'m',products:[product('milk 1 L','a',100),product('milk 2 L','a',150)]}];
+ const litrePlan=await basket.solve(litres,litreRows,[quote('a',20)]);
+ assert.equal(litrePlan.best.picks[0].total,1000);
+ assert.equal(litrePlan.best.total,120);
+
  const equalUnit=[{id:'r',products:[sizeRows[0].products[0],product('rice 2 kg','a',200)]}];
  assert.equal((await basket.solve(sizes,equalUnit,[quote('a',20)])).larger,null,'A larger package at the same unit price is not an upgrade');
  const expensive=[{id:'r',products:[sizeRows[0].products[0],product('rice 2 kg','a',250)]}];
