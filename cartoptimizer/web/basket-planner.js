@@ -264,12 +264,13 @@
   // payable total or store count. Exclude threshold/promotion/quote cases,
   // multi-merchant bundles and uncertain fees from this proof.
   const originalKeys=new Set(required.flatMap(line=>line.options.flatMap(storeKeys)));
+  const activePromotionMerchants=new Set(required.flatMap(line=>line.options.flatMap(parts).filter(p=>p.product.amazing).map(p=>p.store_key)));
   if(!hasQuotedCart&&required.every(line=>line.options.every(p=>!p.parts))){
    const profiles=new Map();
    for(const key of originalKeys){
     const f=rule(key),other=checkout.otherFee({fields:f}),unknown=unknownByMerchant.get(key);
     const fee=(f.delivery_fee?.value??0)+(other?.value??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(f[k]?.value??0),0));
-    if(promotionalMerchants.has(key)||f.minimum_order?.value>0||f.free_delivery_over?.value>0||
+    if(activePromotionMerchants.has(key)||f.minimum_order?.value>0||f.free_delivery_over?.value>0||
       !f.delivery_fee||(!other&&(!f.service_fee||['packaging_fee','processing_fee','tax_fee'].some(k=>!f[k]&&unknown?.has(k))))||
       !Number.isSafeInteger(fee)||(installments&&fee===0))continue;
     profiles.set(key,{fee,costs:new Map()});
@@ -684,7 +685,7 @@
       branches.reduce((log,rows)=>log+Math.log(rows.length),0)<Math.log(1000000))return false;
    const size=1<<n,full=size-1,profiles=[];
    for(const key of keys){
-    if(promotionalMerchants.has(key))return false;
+    if(activePromotionMerchants.has(key))return false;
     const f=rule(key),aggregate=checkout.otherFee({fields:f}),minimum=f.minimum_order?.value??0,free=f.free_delivery_over?.value,
      delivery=f.delivery_fee?.value??null,service=aggregate?null:f.service_fee?.value??null,
      other=aggregate?.value??['packaging_fee','processing_fee','tax_fee'].reduce((a,k)=>a+(f[k]?.value??0),0),
