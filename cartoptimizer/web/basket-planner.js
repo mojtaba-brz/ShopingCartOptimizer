@@ -125,7 +125,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
  const finalDominates=(a,b)=>covers(a,b)&&(a.c<b.c||a.c===b.c&&a.stores<=b.stores);
  try{
   const refs=[];
-  for(const line of lines){const ref=reference(line);if(!ref)return null;refs.push(ref);await checkpoint();}
+  for(const line of lines){const ref=reference(line);if(!ref)return null;refs.push(ref);if(work-lastTick>=2048)await checkpoint();}
   const floors=refs.map(r=>r.v);
   // Pad to two dimensions; the empty line contributes no goods.
   const ls=lines.length===1?[...lines,{target:0,skus:[]}]:lines;
@@ -162,6 +162,28 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // but preserve exact remaining piece counts and reward physical volume.
   // Integer rounding is always in the optimistic direction.
   const denominator=1000000,suffix=Array(keys.length+1),suffixSizes=Array(keys.length+1),suffixFee=Array(keys.length+1).fill(Infinity);
+  // A second relaxation preserves the actual per-store promotion quota,
+  // order charge and exact piece counts, relaxing only physical size and
+  // thresholds. It is an inexpensive count-grid convolution.
+  const width=ls[1].target+1,span=(ls[0].target+1)*width;
+  const countSuffix=Array(keys.length+1);countSuffix[keys.length]=new Float64Array(span).fill(Infinity);countSuffix[keys.length][0]=0;
+  function relaxedLine(line,key){
+   const w=settings.quota+1;let dp=new Float64Array((line.target+1)*w).fill(Infinity);dp[0]=0;
+   for(const sku of line.skus.filter(s=>s.store===key)){
+    const next=dp.slice();
+    for(let n=0;n<=line.target;n++)for(let p=0;p<=settings.quota;p++){
+     const old=dp[n*w+p];if(!Number.isFinite(old))continue;
+     for(let q=1;n+q*sku.amount<=line.target;q++){
+      const at=(n+q*sku.amount)*w+p,cost=old+q*sku.base;
+      next[at]=Math.min(next[at],cost);
+      if(sku.special!==null&&p<settings.quota)next[at+1]=Math.min(next[at+1],cost-sku.base+sku.special);
+      step();
+     }
+    }
+    dp=next;
+   }
+   return dp;
+  }
   suffixSizes[keys.length]=[0,0];
   const lambdas=ls.map((l,i)=>{
    if(!l.target)return [0];
@@ -175,10 +197,24 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    suffixSizes[i]=ls.map((l,j)=>l.skus.filter(s=>s.store===key).reduce((n,s)=>Math.max(n,Math.ceil(s.size/s.amount)),suffixSizes[i+1][j]));
    suffixFee[i]=Math.min(suffixFee[i+1],rule.other+(rule.free===null?rule.delivery:0)+settings.charge(0));
    for(const [j,l] of ls.entries())for(const sku of l.skus.filter(s=>s.store===key))for(const [k,lambda] of lambdas[j].entries()){
-    const t=tables[j][k],adjusted=(sku.special??sku.base)-Math.ceil(lambda*sku.size/denominator);
+    const t=tables[j][k],adjusted=(sku.special??sku.base)-Math.ceil(lambda*sku.size/denominator)-1;
     for(let n=sku.amount;n<=l.target;n++){t[n]=Math.min(t[n],t[n-sku.amount]+adjusted);step();}
    }
-   suffix[i]=tables.map(group=>group.map(t=>t.slice()));await checkpoint();
+   suffix[i]=tables.map(group=>group.map(t=>t.slice()));
+   const one=relaxedLine(ls[0],key),two=relaxedLine(ls[1],key),local=new Float64Array(span).fill(Infinity),w=settings.quota+1;
+   local[0]=0;
+   for(let a=0;a<=ls[0].target;a++)for(let b=0;b<=ls[1].target;b++){
+    if(!a&&!b)continue;let goods=Infinity;
+    for(let p=0;p<w;p++)for(let q=0;p+q<w;q++)goods=Math.min(goods,one[a*w+p]+two[b*w+q]);
+    if(Number.isFinite(goods))local[a*width+b]=settings.charge(goods+rule.other+(rule.free===null?rule.delivery:0));
+   }
+   const prior=countSuffix[i+1],next=new Float64Array(span).fill(Infinity);
+   for(let a=0;a<=ls[0].target;a++)for(let b=0;b<=ls[1].target;b++){
+    let best=Infinity;
+    for(let x=0;x<=a;x++)for(let y=0;y<=b;y++){best=Math.min(best,local[x*width+y]+prior[(a-x)*width+b-y]);step();}
+    next[a*width+b]=best;
+   }
+   countSuffix[i]=next;if(work-lastTick>=2048)await checkpoint();
   }
   function remainingBound(state,i){
    let total=0,needed=false;
@@ -187,10 +223,10 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(v>n*suffixSizes[i][j])return Infinity;
     if(!n)continue;needed=true;
     let bound=0;
-    for(const [k,lambda] of lambdas[j].entries())bound=Math.max(bound,suffix[i][j][k][n]+Math.floor(lambda*v/denominator));
+    for(const [k,lambda] of lambdas[j].entries())bound=Math.max(bound,suffix[i][j][k][n]+Math.floor(lambda*v/denominator)-1);
     total+=bound;
    }
-   return total+(needed?suffixFee[i]:0);
+   return Math.max(total+(needed?suffixFee[i]:0),countSuffix[i][(ls[0].target-state.n[0])*width+ls[1].target-state.n[1]]);
   }
   async function localLine(line,index,key,rule){
    let table=makeTable();
@@ -206,7 +242,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
       for(let special=0;special<=(sku.special!==null&&old.p<settings.quota?1:0);special++){
        const p=old.p+special,c=old.c+q*sku.base-special*(sku.base-(sku.special??sku.base));
        insert(next,n+'|'+p,{n,p,v,c,picks:[...old.picks,{sku,q}]},dominates);
-       await checkpoint();
+       if(work-lastTick>=2048)await checkpoint();
       }
      }
     }
@@ -228,7 +264,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(!Number.isSafeInteger(c)||c<0)return null;
     insert(local,n.join('|'),{n,v,c,stores:1,picks:[x.picks,y.picks]},finalDominates);
     if(settings.bestOnly&&n.every((q,i)=>q===ls[i].target)&&v.every((q,i)=>q>=floors[i]))incumbent=Math.min(incumbent,c);
-    await checkpoint();
+    if(work-lastTick>=2048)await checkpoint();
    }
    const next=makeTable(),localValues=values(local);
    // At the last merchant retain only complete states; before that,
@@ -250,9 +286,9 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
      const v=old.v.map((v,i)=>Math.min(floors[i],v+opt.v[i]));
      if(!possible(n,v))continue;
      add({n,v,c:old.c+opt.c,stores:old.stores+1,choices:[...old.choices,opt]});
-     await checkpoint();
+     if(work-lastTick>=2048)await checkpoint();
     }
-    await checkpoint();
+    if(work-lastTick>=2048)await checkpoint();
    }
    table=next;
    if(!table.size)return null;
