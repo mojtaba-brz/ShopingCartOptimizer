@@ -1,4 +1,4 @@
-# سبدچین — Sabadchin 0.22.0
+# سبدچین — Sabadchin 0.22.5
 
 **Use `main` for the latest completed version.** Finished updates are merged here; working branches are temporary and fully merged inactive branches are removed automatically.
 
@@ -43,6 +43,8 @@ Desktop reads fees/notices visible on scanned store pages. Android additionally 
 The **گزینه‌های کالا** form remains available for manual snapshots. Export JSON before deleting app data, uninstalling, changing port or clearing browser data. Desktop delivery data is held in the current user's local `Sabadchin/delivery.json`, separate from browser list storage; the app's clear-data action removes both.
 
 ## Android
+
+For optimisation diagnostics, use **کپی گزارش بهینه‌سازی** to copy JSON. On Android large reports use numbered parts; save-to-file remains optional. Reports omit delivery coordinates, credentials and original retailer URLs.
 
 See [Android instructions](android/README.md). Requires Android 8+ and an up-to-date System WebView. APK and desktop artifacts are generated from the same commit and the version in `cartoptimizer/release.json`. Debug APKs are test builds; store candidates require owner signing and publisher details. See [release preparation](release/README-fa.md).
 
@@ -159,7 +161,7 @@ A shopping line may now combine several matching products or brands, including d
 
 ### 0.22.0 per-line unit comparison and split-order Amazing discounts
 
-Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.0-r35.exe` and `Sabadchin-Android-0.22.0-r35-test.apk`.
+Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.5-r40.exe` and `Sabadchin-Android-0.22.5-r40-test.apk`.
 
 ### 0.21.0 mobile experience and basket comparison
 

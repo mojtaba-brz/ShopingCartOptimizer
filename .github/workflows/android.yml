@@ -1,9 +1,9 @@
 name: Android APK
 on:
   push:
-    branches: ['main', 'integration/combined-fixes']
+    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   pull_request:
-    branches: ['main', 'integration/combined-fixes']
+    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,6 +51,9 @@ jobs:
           node android/tests/comparison.cjs
           node android/tests/baskets.cjs
           node android/tests/global-minimum-speed.cjs
+          node android/tests/optimizer-memory.cjs
+          node android/tests/bulk-known-dp.cjs
+          node android/tests/repeat-order-matching.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
@@ -76,7 +79,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > desktop-package/SOURCE_COMMIT.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Sabadchin-Desktop-0.22.0
+          name: Sabadchin-Desktop-0.22.5
           path: desktop-package/**
           retention-days: 90
       - name: Install Android platform
@@ -90,7 +93,7 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
           mkdir -p apk-download
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-download/Cartwise-Android-0.22.0-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-download/Cartwise-Android-0.22.5-debug.apk
           printf '%s\n' "$GITHUB_SHA" > apk-download/SOURCE_COMMIT.txt
           (cd apk-download && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
@@ -265,6 +268,6 @@ jobs:
         run: python3 release/prepare-publication-kit.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Sabadchin-0.22.0-Publication-Kit
+          name: Sabadchin-0.22.5-Publication-Kit
           path: publication-kit/**
           retention-days: 90

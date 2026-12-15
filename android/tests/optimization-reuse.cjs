@@ -36,6 +36,32 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await open();await page.evaluate(key=>[...document.querySelectorAll('[data-choice-id]')].find(b=>b.dataset.choiceId===key).click(),keys[2]);await page.waitForTimeout(250);assert.equal(await calls(),4,'Choosing the same already locked offer does not restart the proof');
   await page.click('[data-unlock-item="water"]');await page.waitForTimeout(250);await settled();assert.equal(await calls(),4,'Returning to automatic selection reuses the original completed basket');assert.equal(await page.locator('.basket-summary .summary-price strong').innerText(),original);
   await page.click('#optimize');await page.evaluate(()=>{__payload.items[0].products[0].regular_price=900000;window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:__payload}));});await complete(5);assert.notEqual(await page.locator('.basket-summary .summary-price strong').innerText(),original,'Price changes require a fresh exact solve');
+  // Exercise the report button with a provisional capacity-limited result.
+  // This isolates the export contract from the expensive stress fixture.
+  await page.evaluate(()=>{const solve=CartwiseBasket.solveInWorker;CartwiseBasket.solveInWorker=async(...args)=>({...await solve(...args),bounded:true,memory_limited:true});});
+  await page.click('#optimize');await page.evaluate(()=>{__payload.items[0].products[0].regular_price=800000;window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:__payload}));});
+  await complete(6);await page.waitForSelector('#proof-memory-limit [data-export-proof]');
+  await page.evaluate(()=>{CartwiseAndroid.saveJSON=(name,raw)=>window.__diagnosticExport={name,raw};});
+  await page.click('#proof-memory-limit [data-export-proof]');
+  const exported=await page.evaluate(()=>__diagnosticExport);
+  assert.equal(exported.name,'sabadchin-optimization-case.json');
+  const diagnostic=JSON.parse(exported.raw);
+  assert.equal(diagnostic.schema,1);assert.equal(diagnostic.args[0][0].id,'water');assert.equal(diagnostic.args[1][0].products[0].regular_price,800000);
+  assert.ok(!exported.raw.includes('ارسال به ونک'),'Delivery address must not be exported');
+  // Primary clipboard action, with actual success and failure feedback.
+  await page.evaluate(()=>{CartwiseAndroid.copyOptimizationReport=raw=>{window.__copiedReport=raw;return true;};});
+  await page.click('#proof-memory-limit [data-copy-proof]');
+  await page.waitForFunction(()=>document.getElementById('diagnostic-export-status')?.textContent.includes('کپی شد'));
+  assert.deepEqual(JSON.parse(await page.evaluate(()=>__copiedReport)).args,diagnostic.args);
+  await page.evaluate(()=>{CartwiseAndroid.copyOptimizationReport=()=>false;});
+  await page.click('#proof-memory-limit [data-copy-proof]');
+  await page.waitForFunction(()=>document.getElementById('diagnostic-export-status')?.getAttribute('role')==='alert');
+  // The desktop/browser fallback must still download the same JSON.
+  await page.evaluate(()=>delete CartwiseAndroid.saveJSON);
+  const downloading=page.waitForEvent('download');await page.click('#proof-memory-limit [data-export-proof]');
+  const download=await downloading;assert.equal(download.suggestedFilename(),exported.name);
+  const stream=await download.createReadStream(),chunks=[];for await(const chunk of stream)chunks.push(chunk);
+  const desktop=JSON.parse(Buffer.concat(chunks).toString());assert.deepEqual(desktop.args,diagnostic.args);
   assert.deepEqual(errors,[]);console.log('PASS: batched choices, no-op controls, completed input reuse and changed-price invalidation');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exit(1)});

@@ -1,7 +1,7 @@
 name: Tests
 on:
   push:
-    branches: ['main', 'integration/combined-fixes']
+    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   pull_request:
   workflow_dispatch:
 concurrency:

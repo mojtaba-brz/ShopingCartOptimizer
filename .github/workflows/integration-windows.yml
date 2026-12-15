@@ -1,9 +1,9 @@
 name: Integration Windows distribution
 on:
   push:
-    branches: ['integration/combined-fixes']
+    branches: ['integration/combined-fixes', 'integration/optimizer-recovery']
   pull_request:
-    branches: ['integration/combined-fixes']
+    branches: ['integration/combined-fixes', 'integration/optimizer-recovery']
   workflow_dispatch:
 permissions:
   contents: read

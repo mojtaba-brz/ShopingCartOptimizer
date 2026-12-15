@@ -79,6 +79,7 @@
  function nativeStatus(s){if(!s||!s.running)return;const entering=!retrieving||progress.hidden||completionTimer!==null;if(entering){bar.value=0;setProgress(true);}renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));if(typeof s.search_job_id==='string')window.dispatchEvent(new CustomEvent('cartwise:auto-job',{detail:{search_job_id:s.search_job_id}}));if(s.partial)window.dispatchEvent(new CustomEvent('cartwise:auto-preview',{detail:s.partial}));}
  function renderOptimization(s){
   lastOptimizationStatus=s;
+  if(['memory-limited','repeat-orders-provisional'].includes(s?.phase))completionPending=false;
   if(retrieving){if(s&&optimizing)showParallelOptimization();else optimizationCount.hidden=true;return;}
   optimizationCount.hidden=true;
   if(!s){if(optimizing)setStage('مقایسه قیمت‌ها');return;}
@@ -86,7 +87,7 @@
   // percentage, so only a completed operation is shown as 100%.
   if(s.phase==='complete')bar.value=100;
   else if(s.phase!=='paused')bar.removeAttribute('value');
-  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
+  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده','memory-limited':'بررسی کامل نشده؛ محدودیت حافظه','repeat-orders-provisional':'مقایسهٔ سفارش‌های تکراری',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
   if(s.department)texts.push(s.department);
   if(s.phase==='options'&&Number.isFinite(s.completed)&&s.total>0)texts.push(number(s.completed)+' از '+number(s.total)+' قلم بررسی‌شده');
   if(s.proof_method==='certified')texts.push('کمترین مبلغ محاسبه‌شده اثبات شد');
