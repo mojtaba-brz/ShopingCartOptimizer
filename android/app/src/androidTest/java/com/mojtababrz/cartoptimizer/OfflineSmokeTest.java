@@ -205,6 +205,23 @@ public class OfflineSmokeTest {
             waitFor(scenario,"Boolean(document.documentElement.dataset.uiReady==='true' && document.querySelector('#renderer-recovery [data-retry-recovered]'))");
             assertTrue("Recovered price must match the saved incumbent",total.equals(eval(scenario,"document.querySelector('.summary-price strong').textContent")));
             assertTrue("Renderer recovery must not automatically restart the proof","true".equals(eval(scenario,"document.getElementById('results').getAttribute('aria-busy')==='false'")));
+            // The real native clipboard bridge must receive the reconstructed
+            // report, without requiring the failed worker's in-memory input.
+            eval(scenario,"document.querySelector('#renderer-recovery [data-copy-proof]').click();true");
+            waitFor(scenario,"Boolean(document.getElementById('diagnostic-export-status')?.textContent.includes('کپی شد'))");
+            scenario.onActivity(a->{
+                android.content.ClipboardManager clipboard=a.getSystemService(android.content.ClipboardManager.class);
+                android.content.ClipData clip=clipboard.getPrimaryClip();
+                assertTrue("Report must exist in the actual Android clipboard",clip!=null&&clip.getItemCount()==1);
+                try{
+                    String raw=clip.getItemAt(0).getText().toString();
+                    org.json.JSONObject report=new org.json.JSONObject(raw);
+                    assertTrue(report.getInt("schema")==1&&report.getBoolean("reconstructed"));
+                    assertTrue(report.getJSONArray("args").getJSONArray(0).getJSONObject(0).getInt("quantity")==11);
+                    assertTrue("No delivery address in the diagnostic",!raw.contains("ارسال به ونک")&&!raw.contains("35.75|51.4"));
+                }catch(org.json.JSONException error){throw new AssertionError(error);}
+            });
+
             eval(scenario,"document.querySelector('[data-retry-recovered]').click();true");
             waitFor(scenario,"Boolean(!document.getElementById('renderer-recovery') && document.querySelector('.store-basket') && document.getElementById('results').getAttribute('aria-busy')==='false')");
             scenario.onActivity(a->assertTrue("No native search needed for a fresh catalogue",!DigikalaActivity.inlineSearchActive()&&!SearchForegroundService.isActive()));
