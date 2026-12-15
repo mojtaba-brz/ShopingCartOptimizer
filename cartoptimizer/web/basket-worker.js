@@ -25,7 +25,7 @@ function coordinator(resources={},items=[],results=[]){
  function remoteSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
   const args=[department,items,results,quotes,selection,quantities,resources,cancelled,publish,status];
   if(index>=Math.min(cap-1,groupCount-1)||typeof self.Worker!=='function')return local(args);
-  let worker;try{worker=new self.Worker('/basket-worker.js');}catch{return local(args);}
+  let worker;try{worker=new self.Worker(self.location?.pathname?.startsWith('/assets/')?'/assets/basket-worker.js':'/basket-worker.js');}catch{return local(args);}
   workers.add(worker);
   return new Promise((resolve,reject)=>{
    let started=false,finished=false,failure=null,pending=null;
