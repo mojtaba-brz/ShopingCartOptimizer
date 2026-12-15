@@ -62,6 +62,7 @@
    const other=checkout.otherFee({fields})?.value??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(fields[k]?.value??0),0),delivery=fields.free_delivery_over?0:fields.delivery_fee?.value??0;
    return Math.max(0,base-discounts)+orders*(delivery+other+(installments?checkout.installmentFee(0):0));
   }
+  const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
   let sliceStarted=performance.now();
   async function yieldToBrowser(phase){
@@ -146,7 +147,7 @@
    await visit(0,[],0,0);
   }
   for(const item of items){
-   const rows=results.find(x=>x.id===item.id)?.products||[],exact=cmp.options(item,rows),review=selection[item.id]?cmp.options(item,rows,true):[];
+   const rows=results.find(x=>x.id===item.id)?.products||[],exact=cmp.preparedOptions(item,rows),review=selection[item.id]?cmp.preparedOptions(item,rows,true):[];
    const base=cmp.planFromOptions(item,exact,review,selection[item.id]||'',quantities[item.id]??null);
    const dimension=base?.unit||cmp.group(item,exact);
    const matching=[...new Map([...exact,...review].map(p=>[p.key,p])).values()]
@@ -438,7 +439,8 @@
    return larger;
   }
   report('baskets',true);
-  return {best,single,two,three,frontiers,largerThan,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:false,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
+  const prepAfter=cmp.preparationStats();
+  return {best,single,two,three,frontiers,largerThan,preparation_hits:prepAfter.hits-prepBefore.hits,preparation_misses:prepAfter.misses-prepBefore.misses,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:false,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
  // A department search is independent; keep its complete store-count
  // frontier and larger-package evaluator for the global combination stage.
@@ -524,15 +526,17 @@
  }
  // Desktop uses a dedicated worker to keep expensive search off the UI
  // thread. Other hosts (including Android WebView) retain the same solver.
+ let idleWorker=null;
  function solveInWorker(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{}){
   const args=[items,results,quotes,selection,quantities,resources];
   const local=()=>solve(...args,cancelled,onProgress,onStatus);
   if(cancelled())return Promise.reject(Error('cancelled'));
   if(!['localhost','127.0.0.1'].includes(root.location?.hostname)||typeof root.Worker!=='function')return local();
-  let worker;try{worker=new root.Worker('/basket-worker.js');}catch{return local();}
+  const reuse=resources.optimizer_reuse_worker===true;
+  let worker;try{worker=reuse&&idleWorker?idleWorker:new root.Worker('/basket-worker.js');if(worker===idleWorker)idleWorker=null;}catch{return local();}
   return new Promise((resolve,reject)=>{
    let settled=false,started=false,timer=null;
-   function close(){if(settled)return false;settled=true;clearInterval(timer);worker.terminate();return true;}
+   function close(keep=false){if(settled)return false;settled=true;clearInterval(timer);if(keep&&reuse&&!idleWorker){idleWorker=worker;worker.onmessage=null;worker.onmessageerror=null;worker.onerror=event=>{event.preventDefault();if(idleWorker===worker)idleWorker=null;worker.terminate();};}else worker.terminate();return true;}
    function fail(error){if(close())reject(error);}
    function fallback(){if(!close())return;if(cancelled())reject(Error('cancelled'));else local().then(resolve,reject);}
    timer=setInterval(()=>{if(cancelled())fail(Error('cancelled'));},50);
@@ -544,7 +548,7 @@
     try{
      if(type==='progress')onProgress(value);
      else if(type==='status')onStatus(value);
-     else if(type==='result'){if(close())resolve(value);}
+     else if(type==='result'){if(close(true))resolve(value);}
      else if(type==='error')fail(Error(value));
      else fail(Error('Unexpected optimizer worker message'));
     }catch(error){fail(error);}
