@@ -23,6 +23,10 @@
   return {mobile,...(Number.isFinite(device)&&device>0?{deviceGiB:device}:{}),
    ...(Number.isFinite(limit)&&limit>0&&Number.isFinite(used)&&used>=0&&used<=limit?{heapLimit:limit,heapUsed:used}:{})};
  }
+ // Multiple DP frontiers and their reconstruction paths coexist. Allow a
+ // conservative 4 KiB per state of the largest individual frontier; this
+ // is an estimate, not a measured JS heap size.
+ function bulkStateLimit(capacity){return Math.max(0,Math.floor(capacity/4096));}
  function mixedBudget(resources={},env=root,retained=0){
   // Explicit limits remain deterministic for reproducible diagnostics/tests.
   const explicit=Number(resources.optimizer_mixed_memory_budget);
@@ -450,12 +454,12 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   if(!winners)return null;
   await tick({work,pruned,peak});
   return {floors:floors.slice(0,lines.length),winners,work,pruned,peak};
- }catch(e){if(e.message===STOP){await tick({work,pruned,peak,limited:true});return null;}throw e;}
+ }catch(e){if(e.message===STOP){await tick({work,pruned,peak,limited:true,reason:work>workLimit?'work-limit':'state-limit'});return null;}throw e;}
 }
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},seedOnly=false){
   const focus=['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
   const focusCap={single:1,two:2,three:3}[focus]??Infinity;
-  let proofLower=null,proofOrders=null,proofUpper=null,proofStates=0,proofMethod=null,maskPruned=0;
+  let proofLower=null,proofOrders=null,proofUpper=null,proofStates=0,proofMethod=null,maskPruned=0,proofStateLimit=0,proofStatePeak=0,proofStopReason=null;
   const limits=budget(resources),globalLimit=resources.global_store_limit===true,started=Date.now(),observations=checkout.clean([...quotes,...checkout.fixedFeeQuotes(quotes)]),installments=resources.payment_mode==='installments',aliases=new Map(),names=new Map();let allowed=resources.auto_expand===false?3:limits.max;
   for(const e of results)for(const p of e.products||[])if(p.store_name){const name=types.store(p)+'|'+norm(p.store_name);if(!aliases.has(name))aliases.set(name,new Set());if(p.store_id)aliases.get(name).add(p.store_id);if(p.store_id)names.set(types.store(p)+'|id:'+p.store_id,p.store_name);else names.set('name:'+name,p.store_name);}
   function merchant(p){const prefix=types.store(p)+'|';if(p.store_id)return prefix+'id:'+p.store_id;const n=norm(p.store_name),ids=aliases.get(prefix+n);if(!n||ids?.size>1)return '';return ids?.size===1?prefix+'id:'+[...ids][0]:prefix+'name:'+n;}
@@ -583,7 +587,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
-  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,mixture_count:retainedMixtures,mixture_memory_estimate:retainedMixtureBytes,mixture_memory_limit:mixtureCapacity,proof_states:proofStates,merchant_mask_pruned:maskPruned,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
+  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,mixture_count:retainedMixtures,mixture_memory_estimate:retainedMixtureBytes,mixture_memory_limit:mixtureCapacity,proof_states:proofStates,proof_state_limit:proofStateLimit,proof_state_peak:proofStatePeak,...(proofStopReason?{proof_stop_reason:proofStopReason}:{}),merchant_mask_pruned:maskPruned,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
   report('options',true);
   const renewal=resources.repeat_orders!==false&&resources.renew_amazing_per_order!==false&&hasAmazing;
   // Optimistic, renewal-aware ranking only; every chosen seed is repriced using
@@ -754,9 +758,9 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(n.length===1){n.push(0);v.push(0);}seeds.push({n,v,c:p.total});
    }
    let counted=0;
-   proofMethod='bulk-count-dp';report('proof',true);
-   const dp=await bulkKnownDP(lines,{maxOrders:limits.max,quota:2,bestOnly:focus==='best',stateLimit:Math.max(32,Math.min(12000,Math.floor(mixtureCapacity/1024))),workLimit:50000000,rules,seeds,finance:installments,charge:n=>n+(installments?checkout.installmentFee(n):0)},async stats=>{
-    proofStates=stats.work;pruned+=stats.pruned-counted;counted=stats.pruned;
+   proofMethod='bulk-count-dp';proofStateLimit=bulkStateLimit(mixtureCapacity);report('proof',true);
+   const dp=await bulkKnownDP(lines,{maxOrders:limits.max,quota:2,bestOnly:focus==='best',stateLimit:proofStateLimit,workLimit:50000000,rules,seeds,finance:installments,charge:n=>n+(installments?checkout.installmentFee(n):0)},async stats=>{
+    proofStates=stats.work;proofStatePeak=stats.peak;if(stats.limited)proofStopReason=stats.reason;pruned+=stats.pruned-counted;counted=stats.pruned;
     if(cancelled())throw Error('cancelled');if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
    });
    if(!dp){proofMethod=null;report('options',true);return null;}
@@ -2203,7 +2207,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:modes.memory_limited?'memory-limited':modes.repeat_unproven?'repeat-orders-provisional':'complete',...(modes.repeat_unproven?{proof_method:'repeat-orders-provisional'}:{}),...(modes.known_amount_proven?{known_amount_proven:true,proof_method:'known-amount-dp'}:{}),mixture_count:[...statuses.values()].reduce((n,s)=>n+(s.mixture_count||0),0),mixture_memory_estimate:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_estimate||0),0),mixture_memory_limit:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_limit||0),0),checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
+  onStatus({phase:modes.memory_limited?'memory-limited':modes.repeat_unproven?'repeat-orders-provisional':'complete',...(modes.repeat_unproven?{proof_method:'repeat-orders-provisional'}:{}),...(modes.known_amount_proven?{known_amount_proven:true,proof_method:'known-amount-dp'}:{}),mixture_count:[...statuses.values()].reduce((n,s)=>n+(s.mixture_count||0),0),mixture_memory_estimate:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_estimate||0),0),mixture_memory_limit:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_limit||0),0),checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),proof_state_limit:[...statuses.values()].reduce((n,s)=>n+(s.proof_state_limit||0),0),proof_state_peak:[...statuses.values()].reduce((n,s)=>n+(s.proof_state_peak||0),0),proof_stop_reason:[...statuses.values()].map(s=>s.proof_stop_reason).filter(Boolean).join(',')||null,merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
   if(focus){
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
@@ -2256,5 +2260,5 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   promise.resumeProof=()=>{if(resume)resume();else try{worker.postMessage({kind:'resume-proof'});}catch{}};
   return promise;
  }
- const api={solve,solveSection,solveInWorker,budget,merchantMaskBound,bulkKnownDP,memoryProfile,mixedBudget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
+ const api={solve,solveSection,solveInWorker,budget,merchantMaskBound,bulkKnownDP,memoryProfile,mixedBudget,bulkStateLimit};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

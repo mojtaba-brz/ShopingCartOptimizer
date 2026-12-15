@@ -26,6 +26,9 @@ function checkQuantity(result){
  env.performance.memory.usedJSHeapSize=990*MiB;assert.equal(basket.mixedBudget({},env,32*MiB),0);
  const snapshot=basket.memoryProfile({...desktop(8),performance:{memory:{jsHeapSizeLimit:1024*MiB,usedJSHeapSize:256*MiB}}});
  assert.equal(basket.mixedBudget({optimizer_memory_profile:snapshot},{}),available);
+ assert.ok(basket.bulkStateLimit(high)>12000,'Desktop proof frontier must not hit legacy fixed ceiling');
+ assert.equal(basket.bulkStateLimit(12*MiB),3072);
+ assert.equal(basket.bulkStateLimit(0),0);
  console.log('PASS: adaptive RAM, heap headroom, worker partitions and explicit budget');
  // Under uniform ordinary prices every mixed allocation is dominated.
  // An extremely small retained-mixture budget must not prevent exact proof.
