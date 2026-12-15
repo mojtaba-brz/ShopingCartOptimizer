@@ -25,6 +25,9 @@
  function cheapest(frontier){return frontier.reduce((best,p)=>better(p,best)?p:best,null);}
  function budget(value={}){return {base:3,max:Math.max(3,Math.min(6,Number(value.max_carts)||3))};}
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},seedOnly=false){
+  const focus=['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
+  const focusCap={single:1,two:2,three:3}[focus]??Infinity;
+  let proofLower=null,proofOrders=null,proofUpper=null;
   const limits=budget(resources),globalLimit=resources.global_store_limit===true,started=Date.now(),observations=checkout.clean([...quotes,...checkout.fixedFeeQuotes(quotes)]),installments=resources.payment_mode==='installments',aliases=new Map(),names=new Map();let allowed=resources.auto_expand===false?3:limits.max;
   for(const e of results)for(const p of e.products||[])if(p.store_name){const name=types.store(p)+'|'+norm(p.store_name);if(!aliases.has(name))aliases.set(name,new Set());if(p.store_id)aliases.get(name).add(p.store_id);if(p.store_id)names.set(types.store(p)+'|id:'+p.store_id,p.store_name);else names.set('name:'+name,p.store_name);}
   function merchant(p){const prefix=types.store(p)+'|';if(p.store_id)return prefix+'id:'+p.store_id;const n=norm(p.store_name),ids=aliases.get(prefix+n);if(!n||ids?.size>1)return '';return ids?.size===1?prefix+'id:'+[...ids][0]:prefix+'name:'+n;}
@@ -95,7 +98,7 @@
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
-  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
+  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
   report('options',true);
   const renewal=resources.repeat_orders!==false&&resources.renew_amazing_per_order!==false&&hasAmazing;
   // Optimistic, renewal-aware ranking only; every chosen seed is repriced using
@@ -650,8 +653,8 @@
    // never merchant-cap feasibility.
    if(hasQuotedCart&&!installments)return false;
    const minimum=Math.max(1,stores.size);
-   const lower=Math.max(goods+remaining+fees,relaxed+suffixRelaxed[index],dual?dual.total+dualExtra+dualFees:0);
-   const targets=[[1,single],[2,two],[3,three],[limit,best]].filter(([cap])=>cap>=minimum);
+   const lower=Math.max(goods+remaining+fees,relaxed+suffixRelaxed[index],dual?dual.total+dualExtra+dualFees:0,proofLower??0);
+   const targets=[[1,single,'single'],[2,two,'two'],[3,three,'three'],[limit,best,'best']].filter(([cap,_,mode])=>cap>=minimum&&(!focus||mode===focus));
    function dominated(bound,incumbent){
     if(bound===Infinity)return true;
     if(!incumbent)return false;
@@ -690,7 +693,7 @@
   // fall back to the general exhaustive solver.
   async function ordinaryPartition(){
    const n=ordered.length;
-   if(!globalLimit||hasQuotedCart||n<8||n>15||keys.size<6||
+   if(!globalLimit||hasQuotedCart||focus&&focus!=='best'||n<8||n>15||keys.size<6||
       branches.reduce((log,rows)=>log+Math.log(rows.length),0)<Math.log(1000000))return false;
    const size=1<<n,full=size-1,profiles=[];
    for(const key of keys){
@@ -853,7 +856,7 @@
    nodes+=work-reported;covered=1;
    return true;
   }
-  exploredLimit=Math.min(allowed,keys.size||1);
+  exploredLimit=Math.min(allowed,keys.size||1,focusCap);
   if(!seedOnly){
    const partitioned=await ordinaryPartition();
    if(!partitioned){covered=0;await visit(0,[],new Set(),exploredLimit);}
@@ -927,6 +930,10 @@
  }
  async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},sectionRunner=null){
   const groups=new Map();for(const i of items){const t=types.item(i);if(!groups.has(t))groups.set(t,[]);groups.get(t).push(i);}
+  // A single department can prove just the requested mode. For multiple
+  // departments a global cap requires the relevant full local frontiers.
+  const focus=groups.size===1&&resources.global_store_limit===true&&['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
+  resources={...resources,optimizer_focus_mode:focus};
   const sections=[],plansByBasket=new WeakMap(),global=resources.global_store_limit===true,statuses=new Map();
   function status(department,s){statuses.set(department,s);onStatus({...s,department:types.labels[department],checked:[...statuses.values()].reduce((n,v)=>n+v.checked,0),pruned:[...statuses.values()].reduce((n,v)=>n+v.pruned,0)});}
   function annotate(section){const plans=new Set(['best','single','two','three','selected'].map(key=>section[key]));for(const rows of Object.values(section.frontiers))for(const p of rows)plans.add(p);for(const plan of plans)for(const c of plan?.carts||[]){c.department=section.department;c.store_type=c.picks[0]?.product.store_type||section.department;}return section;}
@@ -988,7 +995,11 @@
    }
   }
   onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),completed:1,total:1});
-  return {...modes,larger};
+  if(focus){
+   // Never present a heuristic incumbent for another mode as a proven result.
+   for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
+  }
+  return {...modes,larger, ...(focus?{proven_modes:[focus]}:{})};
  }
  // Desktop uses a dedicated worker to keep expensive search off the UI
  // thread. Other hosts (including Android WebView) retain the same solver.
