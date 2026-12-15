@@ -1,4 +1,4 @@
-# سبدچین — Sabadchin 0.22.4
+# سبدچین — Sabadchin 0.22.5
 
 **Use `main` for the latest completed version.** Finished updates are merged here; working branches are temporary and fully merged inactive branches are removed automatically.
 
@@ -161,7 +161,7 @@ A shopping line may now combine several matching products or brands, including d
 
 ### 0.22.0 per-line unit comparison and split-order Amazing discounts
 
-Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.4-r39.exe` and `Sabadchin-Android-0.22.4-r39-test.apk`.
+Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.5-r40.exe` and `Sabadchin-Android-0.22.5-r40-test.apk`.
 
 ### 0.21.0 mobile experience and basket comparison
 
