@@ -13,7 +13,12 @@ function coordinator(resources={},items=[],results=[]){
  // 150–450-offer Chromium fixtures. Stay on one dedicated worker unless
  // the workload is plausibly expensive or the benchmark explicitly opts in.
  const offers=results.reduce((n,r)=>n+(r.products?.length||0),0),bulk=items.filter(i=>i.quantity>1).length;
- const automatic=offers>=800||items.length>=12&&bulk>=4?Math.min(2,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1))):1;
+ const ordinaryLarge=items.length>=8&&items.length<=15&&bulk===0&&
+  items.every(i=>self.CartwiseTypes.item(i)==='supermarket')&&
+  !results.some(r=>(r.products||[]).some(p=>p.amazing===true));
+ // The subset solver already works across all store sets; duplicating its
+ // preparation and proof in multiple shards wastes time and memory.
+ const automatic=!ordinaryLarge&&(offers>=800||items.length>=12&&bulk>=4)?Math.min(2,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1))):1;
  const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):automatic);
  const workers=new Set();let localTail=Promise.resolve();
  function local(args){const task=localTail.then(()=>self.CartwiseBasket.solveSection(...args));localTail=task;return task;}
