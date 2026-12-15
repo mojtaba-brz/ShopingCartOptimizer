@@ -477,6 +477,8 @@
    if(cacheKey&&cacheKey.length<=250000&&run.nodes<=5000&&cacheKey===keyFor()&&!cancelled()){
     if(sectionCache.size>=8)sectionCache.clear();
     sectionCache.set(cacheKey,run);
+    // Later larger-package queries must not report through an old run.
+    status=()=>{};
    }
    return run;
  }
