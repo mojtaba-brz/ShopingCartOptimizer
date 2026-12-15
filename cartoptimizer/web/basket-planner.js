@@ -268,6 +268,29 @@
   // higher fixed charges, replacing that merchant cannot increase the
   // payable total or store count. Exclude threshold/promotion/quote cases,
   // multi-merchant bundles and uncertain fees from this proof.
+  // Many different SKU combinations have exactly the same economic effects.
+  // Canonicalize ordinary package prices and multiplicities per merchant;
+  // retain SKU identity, tiers and stock wherever an Amazing slot can be
+  // shared. The quantity floor has already been established. Keep the
+  // original options in unitOptions for manual/larger-package comparison.
+  let equivalentBundles=0;
+  if(!hasQuotedCart)for(const line of required){
+   const seen=new Set(),distinct=[];
+   for(const option of line.options){
+    const profile=new Map();
+    for(const p of parts(option)){
+     const t=pricing.tiers(p.product),coupled=p.product.amazing||promotionalIdentities.has(identityKey(p.product,p.store_key));
+     const key=JSON.stringify([p.store_key,coupled?pricing.identity(p.product):null,t.base,t.amazing,t.base_verified,
+      coupled?p.product.amazing_remaining??null:null,coupled?p.product.amazing_expires_at??null:null]);
+     profile.set(key,(profile.get(key)||0)+p.quantity);
+    }
+    const signature=JSON.stringify([...profile].sort((a,b)=>a[0].localeCompare(b[0])));
+    if(seen.has(signature)){equivalentBundles++;continue;}
+    seen.add(signature);distinct.push(option);
+   }
+   line.options=distinct;
+  }
+  pruned+=equivalentBundles;
   const originalKeys=new Set(required.flatMap(line=>line.options.flatMap(storeKeys)));
   const activePromotionMerchants=new Set(required.flatMap(line=>line.options.flatMap(parts).filter(p=>p.product.amazing).map(p=>p.store_key)));
   if(!hasQuotedCart&&required.every(line=>line.options.every(p=>!p.parts))){
@@ -675,13 +698,21 @@
    let promotionLower=remaining;for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));promotionLower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
    return possible.every(([bound,incumbent])=>dominated(Math.max(bound,promotionLower),incumbent));
   }
+  // Sort once by the cheapest unconditional line cost. A whole suffix
+  // of siblings can then be rejected without entering each recursive node.
+  for(const rows of branches)rows.sort((a,b)=>a.floor-b.floor||a.relaxed-b.relaxed);
   async function visit(index,picks,stores,limit,share=1,goods=0,relaxed=0,fees=0,dualExtra=0,dualFees=0){
    if(cancelled())throw Error('cancelled');
    if(++nodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');
    if(cannotImprove(index,picks,stores,limit,goods,relaxed,fees,dualExtra,dualFees)){pruned++;covered+=share;return;}
    if(index===ordered.length){remember(await evaluate(picks,limit));covered+=share;return;}
    const sharePerBranch=share/branches[index].length;
-   for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed,dualExtra:branchDual}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0),dualExtra+branchDual,dualFees+(dual?fresh.reduce((n,k)=>n+dual.residual.get(k),0):0));picks.pop();fresh.forEach(k=>stores.delete(k));}
+   for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed,dualExtra:branchDual}] of branches[index].entries()){
+    const incumbent=focus==='best'?best:focus==='single'?single:focus==='two'?two:focus==='three'?three:null;
+    if(incumbent&&!(hasQuotedCart&&!installments)&&goods+floor+suffixFloor[index+1]+fees>incumbent.total+1e-8){
+     const skipped=branches[index].length-branchIndex;pruned+=skipped;covered+=skipped*sharePerBranch;break;
+    }
+    if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0),dualExtra+branchDual,dualFees+(dual?fresh.reduce((n,k)=>n+dual.residual.get(k),0):0));picks.pop();fresh.forEach(k=>stores.delete(k));}
   }
   // Exact store-partition DP for large ordinary catalogues. With <=15
   // shopping lines it enumerates line subsets, not the Cartesian product
