@@ -440,7 +440,24 @@
   report('baskets',true);
   return {best,single,two,three,frontiers,largerThan,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:false,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
- async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{}){
+ // A department search is independent; keep its complete store-count
+ // frontier and larger-package evaluator for the global combination stage.
+ async function solveSection(department,groupItems,results,quotes,selection,quantities,resources,cancelled,publish,status){
+   const scoped=groupItems.map(i=>{const entry=results.find(r=>r.id===i.id);return {...entry,id:i.id,products:(entry?.products||[]).filter(p=>types.eligible(i,p)).map(p=>({...p,store_type:types.store(p,department)}))};});
+   const qs=quotes.filter(q=>!q.store_type||types.department(types.store(q))===department).map(q=>({...q,store_type:types.store(q,department)}));
+   // Publish a valid starting basket before enumerating mixed-SKU allocations.
+   // This is a provisional pass only: the complete search below still includes
+   // every mixture and recomputes its own quantity floors and incumbents.
+   let seedChecked=0,seedPruned=0;
+   if(groupItems.some(i=>!selection[i.id]&&quantities[i.id]==null&&(i.quantity>1||cmp.requiredUnit(i))&&scoped.find(r=>r.id===i.id)?.products.length>1)){
+    await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;status(s);},true);
+    if(cancelled())throw Error('cancelled');
+   }
+   const run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>status({...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned}));
+   if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}
+   return run;
+ }
+ async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},sectionRunner=null){
   const groups=new Map();for(const i of items){const t=types.item(i);if(!groups.has(t))groups.set(t,[]);groups.get(t).push(i);}
   const sections=[],plansByBasket=new WeakMap(),global=resources.global_store_limit===true,statuses=new Map();
   function status(department,s){statuses.set(department,s);onStatus({...s,department:types.labels[department],checked:[...statuses.values()].reduce((n,v)=>n+v.checked,0),pruned:[...statuses.values()].reduce((n,v)=>n+v.pruned,0)});}
@@ -449,23 +466,24 @@
    const modes={best:aggregate('best'),single:global?capped(1):aggregate('single'),two:global?capped(2):aggregate('two'),three:global?capped(3):aggregate('three'),selected:aggregate('selected')};
    return {groups:sections.map(({largerThan,frontiers,...section})=>section),...modes,larger,searching,unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:false,hardware_limit:global?null:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
   }
-  for(const [department,groupItems] of groups){
-   const section={department,label:types.labels[department],item_count:groupItems.length,frontiers:{},unresolved:groupItems.map(i=>i.id),nodes:0};sections.push(section);
-   const scoped=groupItems.map(i=>{const entry=results.find(r=>r.id===i.id);return {...entry,id:i.id,products:(entry?.products||[]).filter(p=>types.eligible(i,p)).map(p=>({...p,store_type:types.store(p,department)}))};});
-   const qs=quotes.filter(q=>!q.store_type||types.department(types.store(q))===department).map(q=>({...q,store_type:types.store(q,department)}));
-   const publish=update=>{Object.assign(section,update);annotate(section);onProgress(snapshot(true));};
-   // Publish a valid starting basket before enumerating mixed-SKU allocations.
-   // This is a provisional pass only: the complete search below still includes
-   // every mixture and recomputes its own quantity floors and incumbents.
-   let seedChecked=0,seedPruned=0;
-   if(groupItems.some(i=>!selection[i.id]&&quantities[i.id]==null&&(i.quantity>1||cmp.requiredUnit(i))&&scoped.find(r=>r.id===i.id)?.products.length>1)){
-    await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;status(department,s);},true);
-    if(cancelled())throw Error('cancelled');
-   }
-   const run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>status(department,{...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned}));
-   if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}
-   Object.assign(section,run);annotate(section);onProgress(snapshot(true));
+  function createSection(department,groupItems){
+   const section={department,label:types.labels[department],item_count:groupItems.length,frontiers:{},unresolved:groupItems.map(i=>i.id),nodes:0};
+   sections.push(section);return section;
   }
+  async function processSection(section,groupItems,index){
+   const department=section.department;
+   const publish=update=>{Object.assign(section,update);annotate(section);onProgress(snapshot(true));};
+   const args=[department,groupItems,results,quotes,selection,quantities,resources];
+   const runner=sectionRunner&&groups.size>1?sectionRunner:solveSection;
+   const run=await runner(...args,cancelled,publish,s=>status(department,s),index);
+   publish(run);
+  }
+  if(sectionRunner&&groups.size>1){
+   // Preserve section order and combine all exact frontiers only after the
+   // independent workers finish. Intermediate snapshots remain provisional.
+   const tasks=[...groups].map(([department,groupItems])=>[createSection(department,groupItems),groupItems]);
+   await Promise.all(tasks.map(([section,groupItems],index)=>processSection(section,groupItems,index)));
+  }else for(const [department,groupItems] of groups)await processSection(createSection(department,groupItems),groupItems,0);
   function combine(values){
    if(!values.length)return null;
    const plan={picks:values.flatMap(v=>v.picks),carts:values.flatMap(v=>v.carts),complete:values.length===groups.size&&values.every(v=>v.complete)};
@@ -534,5 +552,5 @@
    try{worker.postMessage(args);}catch{fallback();}
   });
  }
- const api={solve,solveInWorker,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
+ const api={solve,solveSection,solveInWorker,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
