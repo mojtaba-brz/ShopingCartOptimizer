@@ -45,15 +45,18 @@
    if(!identityLines.has(identity))identityLines.set(identity,row.id);
    else if(identityLines.get(identity)!==row.id)identityLines.set(identity,null);
   }
-  function ordinaryDominates(key,cheap,dear){
+  function ordinaryDominates(key,cheap,dear,packages=1){
    if(!(cheap<dear))return false;
    const f=rule(key),minimum=f.minimum_order?.value??0,free=f.free_delivery_over?.value??0;
    if(!minimum&&!free)return true;
    // Thresholds can make a more expensive offer necessary. Only drop it
    // if the replacement alone meets the minimum, and either retains free
    // shipping or saves strictly more than any lost delivery discount.
-   if(promotionalMerchants.has(key)||cheap<minimum)return false;
-   return !free||cheap>=free||!!f.delivery_fee&&dear-cheap>f.delivery_fee.value;
+   // Replacements at promotional merchants preserve package count and
+   // must satisfy thresholds independently in each affected order.
+   const perPackage=cheap/packages,saving=(dear-cheap)/packages;
+   if(perPackage<minimum)return false;
+   return !free||perPackage>=free||!!f.delivery_fee&&saving>f.delivery_fee.value;
   }
   function removeDearerEquivalentOffers(candidates){
    // With no basket thresholds or exact cart quote, lowering an ordinary
@@ -203,8 +206,7 @@
    function ordinaryKey(p){
     if(hasQuotedCart||p.parts||p.product.amazing||!Number.isSafeInteger(p.cost)||
       promotionalMerchants.has(p.store_key)&&promotionalIdentities.has(identityKey(p.product,p.store_key)))return null;
-    const promotional=promotionalMerchants.has(p.store_key),f=rule(p.store_key);
-    if(promotional&&(f.minimum_order?.value>0||f.free_delivery_over?.value>0))return null;
+    const promotional=promotionalMerchants.has(p.store_key);
     // At a promotional merchant keep the same package count: every
     // feasible partition can substitute packages in the identical bins.
     return JSON.stringify([p.store_key,promotional?p.quantity:null]);
@@ -222,7 +224,7 @@
      // or SKU promotion interaction can distinguish the alternatives.
      const f=rule(p.store_key);return !!(f.minimum_order?.value||f.free_delivery_over?.value);
     }
-    return !ordinaryDominates(p.store_key,cheap.cost,p.cost);
+    return !ordinaryDominates(p.store_key,cheap.cost,p.cost,promotionalMerchants.has(p.store_key)?p.quantity:1);
    });
    // A promotion belongs to a SKU, not a product name. Distinct SKUs can
    // compete for a shared per-order quota; keep them unless their identity
@@ -232,14 +234,14 @@
    if(!hasQuotedCart)for(const p of reduced){
     if(p.parts||!p.product.amazing||identityLines.get(identityKey(p.product,p.store_key))!==item.id)continue;
     const f=rule(p.store_key),t=pricing.tiers(p.product),stock=p.product.amazing_remaining;
-    if(f.minimum_order?.value>0||f.free_delivery_over?.value>0)continue;
+    const threshold=Math.max(f.minimum_order?.value??0,f.free_delivery_over?.value??0);
     const ordinary=cheapestByMerchant.get(JSON.stringify([p.store_key,p.quantity]));
     // An ordinary alternative that costs no more than even the best
     // possible promotional bill also frees the scarce Amazing slot.
-    if(ordinary&&ordinary.cost<=p.quantity*Math.min(t.amazing??t.base,t.base)){
+    if(ordinary&&ordinary.cost/p.quantity>=threshold&&ordinary.cost<=p.quantity*Math.min(t.amazing??t.base,t.base)){
      promoDominated.add(p);continue;
     }
-    if(!t.base_verified||t.amazing===null||
+    if(!t.base_verified||t.amazing===null||Math.min(t.amazing,t.base)<threshold||
      !Number.isSafeInteger(stock)||stock<1||!Number.isSafeInteger(t.base)||!Number.isSafeInteger(t.amazing))continue;
     const expiry=Number.isFinite(p.product.amazing_expires_at)?p.product.amazing_expires_at:null;
     const key=JSON.stringify([p.store_key,p.quantity,expiry]);
