@@ -57,7 +57,7 @@ const quote=(store,delivery)=>({source:'digikala-visible-checkout',page_kind:'st
  }
  const split=await repeated([4,4,3],[100,110,120],[10,20,30],[2,2,2],15,100,170,4);
  assert.equal(split.total,660);assert.equal(split.orders,3);
- assert.ok(split.checked<=65000,'Expected repeated-order pruning, got '+split.checked+' states (previously 116578)');
+ assert.ok(split.checked<=11000,'Expected cross-partition incumbent pruning, got '+split.checked+' states (originally 116578)');
  // Independent enumeration of labelled physical packages and promotion subsets.
  function orderOracle(qs,base,special,stock,fee,min,free,max){
   const units=qs.flatMap((q,i)=>Array(q).fill(i));
