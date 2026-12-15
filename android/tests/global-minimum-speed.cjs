@@ -1,11 +1,20 @@
-const assert=require('node:assert/strict'),basket=require('../../cartoptimizer/web/basket-planner.js');
+// The same deterministic regressions run in Node and real desktop Chromium.
+const node=typeof module!=='undefined'&&typeof require==='function';
+const assert=node?require('node:assert/strict'):{
+ equal(a,b,message){if(a!==b)throw Error((message||'Equality')+': '+a+' !== '+b);},
+ ok(value,message){if(!value)throw Error(message||'Assertion failed');}
+};
+const basket=node?require('../../cartoptimizer/web/basket-planner.js'):globalThis.CartwiseBasket;
 const product=(title,store,price)=>({title,store_name:store,store_id:store,regular_price:price,promo_price:null,url:'https://www.digikalajet.com/search/shop?shopId='+store});
 const quote=(store,delivery)=>({source:'digikala-visible-checkout',page_kind:'store',store_name:store,store_id:store,page_url:'https://www.digikalajet.com/search/shop',captured_at:new Date().toISOString(),fields:{delivery_fee:{value:delivery},service_fee:{value:0}},notices:[]});
-(async()=>{
+const runOptimizationRegression=async()=>{
+ const timings={};
  const items=[{id:'milk',name:'milk',quantity:1},{id:'rice',name:'rice',quantity:1}],stores=Array.from({length:24},(_,i)=>'store'+i);
  const rows=items.map((item,n)=>({id:item.id,products:stores.map((s,k)=>product(item.name+' 1 '+(n?'kg':'L'),s,k===n?100:k===1-n?150:1000+10*k))}));
  const resources={global_store_limit:true,preferred_store_mode:'best'};
+ let started=performance.now();
  const result=await basket.solve(items,rows,stores.map(s=>quote(s,20)),{},{},resources);
+ timings.stores={ms:performance.now()-started,nodes:result.nodes};
  assert.equal(result.best.total,240);assert.equal(result.single.total,270);assert.equal(result.two.total,240);assert.equal(result.best.unknown_fees,0);
  // Deterministic work budget: the old solver visited 601 basket nodes.
  assert.ok(result.nodes<=100,'Expected cardinality pruning, got '+result.nodes+' basket nodes');
@@ -23,14 +32,16 @@ const quote=(store,delivery)=>({source:'digikala-visible-checkout',page_kind:'st
  }
  // Exact count reachability: 14 two-packs plus one three-pack, with a
  // minimum order to keep differently priced candidates in the search.
- const packages=require('../../cartoptimizer/web/package-size.js'),tuna={id:'t',name:'تن ماهی',quantity:9};
+ const packages=node?require('../../cartoptimizer/web/package-size.js'):globalThis.CartwisePackages,tuna={id:'t',name:'تن ماهی',quantity:9};
  const pack=(i,size,price)=>({...product('تن ماهی برند'+i+' 180 گرم بسته '+size+' عددی','a',price),product_id:'p'+i,store_type:'supermarket'});
  const packFee={...quote('a',0),fields:{delivery_fee:{value:0},service_fee:{value:0},minimum_order:{value:1}}};
  async function packRun(item,products){
   let status;const res=await basket.solve([item],[{id:item.id,products}],[packFee],{},{},{repeat_orders:false},()=>false,()=>{},s=>status=s);
   return {total:res.best?.total??null,pieces:res.best?.picks.reduce((n,p)=>n+packages.units(p.product.title)*p.quantity,0)??null,checked:status.checked};
  }
+ started=performance.now();
  const mixed=await packRun(tuna,Array.from({length:14},(_,i)=>pack(i,2,100+i)).concat(pack(14,3,140)));
+ timings.mixed={ms:performance.now()-started,checked:mixed.checked};
  assert.equal(mixed.total,420);assert.equal(mixed.pieces,9);
  assert.ok(mixed.checked<=1500,'Expected suffix reachability pruning, got '+mixed.checked+' states (previously 4318)');
  for(let seed=1;seed<=24;seed++){
@@ -55,7 +66,9 @@ const quote=(store,delivery)=>({source:'digikala-visible-checkout',page_kind:'st
   let status;const res=await basket.solve(items,rows,[fees],{},{},{global_store_limit:true,max_carts:max,renew_amazing_per_order:true},()=>false,()=>{},s=>status=s);
   return {total:res.best?.total??null,orders:res.best?.order_count??null,checked:status.checked};
  }
+ started=performance.now();
  const split=await repeated([4,4,3],[100,110,120],[10,20,30],[2,2,2],15,100,170,4);
+ timings.orders={ms:performance.now()-started,checked:split.checked};
  assert.equal(split.total,660);assert.equal(split.orders,3);
  assert.ok(split.checked<=11000,'Expected cross-partition incumbent pruning, got '+split.checked+' states (originally 116578)');
  // Independent enumeration of labelled physical packages and promotion subsets.
@@ -96,4 +109,7 @@ const quote=(store,delivery)=>({source:'digikala-visible-checkout',page_kind:'st
   assert.equal(actual.orders,expected?.orders??null,'order count oracle '+seed);
  }
  console.log('Exact basket pruning: three benchmarks and 128 oracle comparisons passed');
-})().catch(e=>{console.error(e);process.exit(1)});
+ return timings;
+};
+if(node)runOptimizationRegression().then(timings=>console.log(JSON.stringify(timings))).catch(e=>{console.error(e);process.exit(1)});
+else globalThis.runOptimizationRegression=runOptimizationRegression;
