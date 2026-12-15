@@ -107,7 +107,7 @@ def main():
                         Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]])):value);
                     let parallel=0,progress=0;
                     const args=[items,rows,quotes,{},{},{
-                        global_store_limit:true,preferred_store_mode:'three',
+                        global_store_limit:true,preferred_store_mode:'three',optimizer_workers:2,
                         selected_stores:['supermarket|id:a','produce|id:c']
                     }];
                     const serial=await CartwiseBasket.solve(...args);
@@ -132,10 +132,10 @@ def main():
                         const modes=['serial',1,2,4], results=[];
                         for(const mode of modes){
                             const row=await CartwiseLargeBenchmark.measure(CartwiseBasket,scenario,mode,3);
-                            if(mode!== 'serial' && mode>1 && !single &&
+                            if(mode!== 'serial' && mode>1 &&
                                 navigator.hardwareConcurrency>1 && !row.parallel_events)
                                 throw Error('Parallel worker execution not observed');
-                            if((mode===1||single)&&row.parallel_events)
+                            if(mode===1&&row.parallel_events)
                                 throw Error('Unexpected nested worker execution');
                             results.push(row);
                         }
