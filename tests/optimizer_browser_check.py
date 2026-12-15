@@ -208,6 +208,8 @@ def main():
                 page.evaluate('() => {' + scale + '\n}')
                 result = page.evaluate('() => CartwiseCatalogueScale.run(CartwiseBasket)')
                 print('CATALOGUE_SCALE_BENCHMARK ' + json.dumps(result), flush=True)
+                focused = page.evaluate('() => CartwiseCatalogueScale.focusedPromotionProof(CartwiseBasket)')
+                print('FOCUSED_PROMOTION_PROOF ' + json.dumps(focused), flush=True)
             finally:
                 browser.close()
     finally:
