@@ -501,7 +501,7 @@
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
   if(resumeView&&resumeView.plan.reused.some(e=>Date.now()-e.time>=900000&&lastResult.items.some(r=>r.id===e.id&&r.products.length))){calculate(reveal);return;}
-  if(!baskets.memory_limited&&promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
+  if(promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
   run.done=true;run.latest=baskets;rememberCalculation(cacheKey,baskets,run.mode);
   paintBaskets(baskets,run.reveal,generation);
   if(baskets.memory_limited)window.CartwiseSearchProgress?.optimizationStatus({phase:'memory-limited'});
