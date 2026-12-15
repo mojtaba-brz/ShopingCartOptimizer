@@ -384,14 +384,14 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                 if not ready_workers:
                     progress('در انتظار آماده شدن صفحات جست‌وجو…')
                 target = min(budget['workers'], max(1, queue.qsize()+active_tasks))
-                if not ready_workers and all(startup_failures.get(n,0)>=max_startup_attempts for n in range(target)):
+                if not ready_workers and not any(not task.done() for task in worker_tasks.values()) and all(startup_failures.get(n,0)>=max_startup_attempts for n in range(target)):
                     raise ValidationError('هیچ صفحهٔ جست‌وجویی آماده نشد؛ '+next(iter(startup_errors.values()),'دوباره تلاش کنید.'))
 
         # Warm independent pages in parallel, bounded by the initial
         # hardware budget. A slow auxiliary page must not block all others.
         startup = asyncio.Semaphore(min(8, worker_ceiling))
         async def run_worker(number):
-            nonlocal active_tasks, preparation, preview_dirty, worker_ceiling
+            nonlocal active_tasks, preparation, preview_dirty
             page = None
             try:
                 async with startup:
