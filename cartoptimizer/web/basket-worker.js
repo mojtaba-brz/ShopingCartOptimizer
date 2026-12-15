@@ -61,7 +61,7 @@ function coordinator(resources={},items=[],results=[]){
  }
  // Each shard retains a winner for every exact store count. Merge by the
  // same payable-cost/tie-break comparison used by the serial engine.
- function better(a,b){return a&&(!b||(a.total-b.total||a.unknown_fees-b.unknown_fees||a.price_unknown-b.price_unknown||a.order_count-b.order_count)<0);}
+ function better(a,b){return a&&(!b||(Number(!!(a.unknown_fees||a.price_unknown))-Number(!!(b.unknown_fees||b.price_unknown))||a.total-b.total||a.unknown_fees-b.unknown_fees||a.price_unknown-b.price_unknown||a.order_count-b.order_count)<0);}
  async function runSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
   // Small lists and single-merchant catalogues are cheaper on one worker.
   const merchants=new Set(results.flatMap(r=>(r.products||[]).map(p=>p.store_id||p.store_name)).filter(Boolean));
