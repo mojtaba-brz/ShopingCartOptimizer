@@ -2,7 +2,12 @@
 (function(root){
   'use strict';
   const packages=root.CartwisePackages||(typeof require!=='undefined'?require('./package-size.js'):null),pricing=root.CartwisePricing||(typeof require!=='undefined'?require('./offer-pricing.js'):null);
-  function normalize(text){
+  // Catalogue titles and queries recur across ranking, conflict checks and
+  // quantity preparation. Bound pure-text caches; never cache live prices.
+  const textCache=new Map(),colaCache=new Map(),categoryCache=new Map(),tokenCache=new Map();
+  function memo(cache,key,make){if(cache.has(key))return cache.get(key);const value=make();if(cache.size>=4096)cache.clear();cache.set(key,value);return value;}
+  function normalize(text){const key=String(text||'');return memo(textCache,key,()=>normalizeRaw(key));}
+  function normalizeRaw(text){
     return String(text||'').normalize('NFKC').toLowerCase()
       .replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c))
       .replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[\u064b-\u065f\u0670\u200c]/g,' ')
@@ -10,14 +15,16 @@
       .replace(/لیتری/g,'لیتر').replace(/کیلویی/g,'کیلوگرم').replace(/گرمی/g,'گرم')
       .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   }
-  function tokens(s){return normalize(s).split(/\s+/).filter(Boolean);}
+  function tokenList(s){const key=normalize(s);return memo(tokenCache,key,()=>key.split(/\s+/).filter(Boolean));}
+  function tokens(s){return tokenList(s).slice();}
   function searchTerm(text){return packages.query(text);}
   // Return the amount per package in grams or millilitres when the label is clear.
   function amount(title){return packages.amount(title);}
 
   // Match known spelling/brand aliases and explicit sugar-free variants.
   // Never infer sugar-free from a brand alone or collapse different brands.
-  function colaName(value){
+  function colaName(value){const key=normalize(value);return memo(colaCache,key,()=>colaNameRaw(key));}
+  function colaNameRaw(value){
     let t=' '+normalize(value)+' ';
     t=t.replace(/(?:^|\s)(?:کوکا\s*کولا|coca\s*cola|coke)(?=\s|$)/g,' کوکاکولا ').replace(/(?:^|\s)(?:پپسی|پپسی\s*کولا|pepsi(?:\s*cola)?)(?=\s|$)/g,' پپسی ');
     const brand=/(?:^|\s)کوکاکولا(?:\s|$)/.test(t)?'coke':/(?:^|\s)پپسی(?:\s|$)/.test(t)?'pepsi':null;
@@ -38,7 +45,7 @@
     if(hardMismatch(query,title))return false;
     const q=colaName(query),t=colaName(title);
     if(q.brand&&q.brand!==t.brand)return false;
-    const terms=tokens(q.text), product=new Set(tokens(q.brand?t.text:title));
+    const terms=tokenList(q.text), product=new Set(tokenList(q.brand?t.text:title));
     return terms.length>0 && terms.every(t=>product.has(t));
   }
   function product(p){
@@ -57,9 +64,10 @@
     for(const p of (Array.isArray(rows)?rows:[]).map(product)){
       if(!p||!matches(item.name,p.title)||conflicting(item.name,p.title)||!sameCategory(item.name,p.title))continue;
       const key=JSON.stringify([p.store_type||'supermarket',normalize(p.title),p.store_id,p.store_name,p.url,p.product_id]), old=best.get(key);
-      if(!old||estimated(p,item.quantity)<estimated(old,item.quantity))best.set(key,p);
+      const cost=estimated(p,item.quantity);
+      if(!old||cost<old.cost)best.set(key,{p,cost});
     }
-    return [...best.values()].sort((a,b)=>estimated(a,item.quantity)-estimated(b,item.quantity)).slice(0,limit);
+    return [...best.values()].sort((a,b)=>a.cost-b.cost).slice(0,limit).map(x=>x.p);
   }
   function conflicting(query,title){
     if(hardMismatch(query,title))return true;
@@ -75,7 +83,8 @@
     ['عدس'],['لوبیا'],['نخود'],['چای'],['قهوه'],['کره'],['خامه'],['دوغ'],['آبمیوه'],
     ['مایع ظرفشویی'],['مایع دستشویی'],['پودر لباسشویی']];
   const brands=new Set(tokens('کاله میهن پگاه هراز دومینو رامک پاک صباح دامداران چوپان'));
-  function category(text){
+  function category(text){const key=normalize(text);return memo(categoryCache,key,()=>categoryRaw(key));}
+  function categoryRaw(text){
     const t=' '+normalize(text)+' ';let found=null;
     categories.forEach((aliases,id)=>aliases.forEach(alias=>{const at=t.indexOf(' '+alias+' ');if(at>=0&&(!found||at<found.at))found={id,alias,at};}));
     return found;

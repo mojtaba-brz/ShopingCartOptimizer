@@ -344,8 +344,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
 
  await page.click('[data-tab=list]');
  await page.evaluate(()=>{
-  window.__autoSearchCalls=[];window.__solveCalls=0;window.__originalBasketSolve=CartwiseBasket.solve;
-  CartwiseBasket.solve=async(...args)=>{window.__solveCalls++;return window.__originalBasketSolve(...args);};
+  window.__autoSearchCalls=[];window.__solveCalls=0;window.__originalBasketSolve=CartwiseBasket.solveInWorker||CartwiseBasket.solve;
+  CartwiseBasket.solveInWorker=(...args)=>{window.__solveCalls++;return window.__originalBasketSolve(...args);};
   state=initialState();state.items=[
    {id:'dup-produce',name:'شیر کم چرب ۱ لیتر',quantity:1,department:'produce'},
    {id:'dup-pastry',name:'شیر کم چرب ۱ لیتر',quantity:2,department:'pastry'},
@@ -377,7 +377,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.evaluate(()=>window.dispatchEvent(new Event('cartwise:auto-cancelled')));
  await page.click('#optimize');await page.waitForFunction(()=>window.__autoSearchCalls.length===3);
  submitted=await page.evaluate(()=>window.__autoSearchCalls[2]);assert.equal(submitted.length,3,'The explicit full-list search can refresh duplicate names when requested');
- await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));CartwiseBasket.solve=window.__originalBasketSolve;window.__autoSearchCalls=[];state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
+ await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));CartwiseBasket.solveInWorker=window.__originalBasketSolve;window.__autoSearchCalls=[];state=initialState();state.items=[{id:'milk',name:'شیر کم چرب ۱ لیتر',quantity:1},{id:'rice',name:'برنج ایرانی ۱ کیلوگرم',quantity:1}];save();});
  // Actionable failure preserves the original message and does not auto-retry.
  await page.click('#optimize');
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
@@ -435,9 +435,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>!busy&&document.querySelectorAll('.product-result').length===2);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.search-results.v1')||'{"entries":[]}').entries.length),0);
  assert.equal(await page.locator('#resume-search').count(),0);
- // A new explicit full-list search clears the interrupted preview and accepts only its final response.
+ // A new explicit full-list search preserves the previous result with one warning until fresh results arrive.
  await page.click('#optimize');
- await page.waitForFunction(()=>busy&&document.querySelectorAll('.product-result').length===0);
+ await page.waitForFunction(()=>busy&&document.querySelectorAll('.previous-search-note').length===1&&document.querySelectorAll('.product-result').length===2);
  // The fixture bridge has no cancel method and does not emit progress automatically.
  // Simulate the new native job's running status before its final response.
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
@@ -496,7 +496,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.locator('[data-unlock-item="milk"]').isVisible(),true);
  assert.equal(await page.locator('[data-unlock-item="rice"]').count(),0,'Automatic selections must not be presented as locked');
  // Exclusions filter solver inputs, not the catalogue, and are reversible.
- await page.evaluate(()=>{const solve=CartwiseBasket.solve;window.__exclusionCalls=[];CartwiseBasket.solve=(...args)=>{window.__exclusionCalls.push({rows:args[1].map(r=>({id:r.id,keys:r.products.map(CartwiseComparison.key)})),selected:{...args[3]}});return solve(...args);};});
+ await page.evaluate(()=>{const solve=CartwiseBasket.solveInWorker||CartwiseBasket.solve;window.__exclusionCalls=[];CartwiseBasket.solveInWorker=(...args)=>{window.__exclusionCalls.push({rows:args[1].map(r=>({id:r.id,keys:r.products.map(CartwiseComparison.key)})),selected:{...args[3]}});return solve(...args);};});
  await page.locator('[data-change-item="milk"]').click();
  const excludedKey=await page.locator('.offer-option.selected').getAttribute('data-choice-id');
  assert.ok(excludedKey);

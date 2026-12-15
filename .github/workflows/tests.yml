@@ -28,6 +28,9 @@ jobs:
       - name: Prepare Windows test browser
         if: matrix.os == 'windows-latest' && matrix.python == '3.10'
         run: python -m playwright install chromium
+      - name: Verify exact optimizer and report browser timings
+        if: matrix.os == 'windows-latest' && matrix.python == '3.10'
+        run: python -m tests.optimizer_browser_check
       - name: Verify actual desktop collector on Windows
         if: matrix.os == 'windows-latest' && matrix.python == '3.10'
         run: python -m tests.desktop_browser_check
