@@ -124,6 +124,26 @@ def main():
                         best:remote.best.total,three:remote.three.total,two:remote.two.total};
                 }""")
                 print('Desktop parallel department frontier parity:', json.dumps(multi))
+                benchmark = (root / 'tests/large_optimizer_benchmark.js').read_text(encoding='utf-8')
+                page.evaluate('() => {' + benchmark + '\n}')
+                for n, single in ((10, False), (20, False), (30, False), (10, True)):
+                    result = page.evaluate("""async ({n,single}) => {
+                        const scenario=CartwiseLargeBenchmark.fixture(n,single);
+                        const modes=['serial',1,2,4], results=[];
+                        for(const mode of modes){
+                            const row=await CartwiseLargeBenchmark.measure(CartwiseBasket,scenario,mode,3);
+                            if(mode!== 'serial' && mode>1 && !single &&
+                                navigator.hardwareConcurrency>1 && !row.parallel_events)
+                                throw Error('Parallel worker execution not observed');
+                            if((mode===1||single)&&row.parallel_events)
+                                throw Error('Unexpected nested worker execution');
+                            results.push(row);
+                        }
+                        return {scenario:scenario.name,items:n,offers:scenario.offers,
+                            departments:scenario.departments,hardware:navigator.hardwareConcurrency,
+                            expected:scenario.expected,results};
+                    }""", {'n': n, 'single': single})
+                    print('LARGE_BENCHMARK ' + json.dumps(result), flush=True)
             finally:
                 browser.close()
     finally:
