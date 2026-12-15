@@ -271,14 +271,21 @@
    const profiles=new Map();
    for(const key of originalKeys){
     const f=rule(key),other=checkout.otherFee({fields:f}),unknown=unknownByMerchant.get(key);
-    const fee=(f.delivery_fee?.value??0)+(other?.value??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(f[k]?.value??0),0));
-    if(activePromotionMerchants.has(key)||f.minimum_order?.value>0||f.free_delivery_over?.value>0||
-      !f.delivery_fee||(!other&&(!f.service_fee||['packaging_fee','processing_fee','tax_fee'].some(k=>!f[k]&&unknown?.has(k))))||
-      !Number.isSafeInteger(fee)||(installments&&fee===0))continue;
-    profiles.set(key,{fee,costs:new Map()});
+    const fixed=other?.value??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(f[k]?.value??0),0);
+    if(activePromotionMerchants.has(key)||(!other&&(!f.service_fee||['packaging_fee','processing_fee','tax_fee'].some(k=>!f[k]&&unknown?.has(k))))||
+      !Number.isSafeInteger(fixed))continue;
+    profiles.set(key,{fixed,fields:f,costs:new Map()});
    }
    for(const [i,line] of required.entries())for(const p of line.options){
     const profile=profiles.get(p.store_key);if(profile)profile.costs.set(i,Math.min(profile.costs.get(i)??Infinity,p.cost));
+   }
+   // A threshold is also harmless if the cheapest eligible line alone
+   // satisfies it: every nonempty basket at this merchant has the same fee.
+   for(const [key,p] of profiles){
+    const lowest=Math.min(...p.costs.values()),f=p.fields,free=f.free_delivery_over?.value;
+    if(lowest<(f.minimum_order?.value??0)||free!==undefined&&lowest<free||free===undefined&&!f.delivery_fee){profiles.delete(key);continue;}
+    p.fee=p.fixed+(free===undefined?f.delivery_fee.value:0);
+    if(!Number.isSafeInteger(p.fee)||installments&&p.fee===0)profiles.delete(key);
    }
    const dominated=new Set();
    for(const [b,bp] of profiles)for(const [a,ap] of profiles){
