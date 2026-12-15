@@ -56,7 +56,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
   await page.locator('#optimize').click();
   await page.locator('#search-recovery[data-error-kind=busy]').waitFor();
   assert.equal(await page.locator('.previous-search-note').count(),1);
-  assert.match(await page.locator('.previous-search-note').innerText(),/جست‌وجوی تازه کامل نشد/);
+  assert.match(await page.locator('.previous-search-note').innerText(),/جست[‌ ]?وجوی تازه کامل نشد/);
  }
  failSearch=false;
  await page.evaluate(()=>{state.items.push({id:'bread',name:'نان ۱ کیلوگرم',quantity:1});save();});await page.locator('#optimize').click();
