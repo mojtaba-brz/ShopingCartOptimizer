@@ -265,7 +265,15 @@
    async function visit(i,unit,bins,startBin=0){
     const pause=tick();if(pause)await pause;if(i===c.picks.length){await consider(bins);return;}
     if(Array.from({length:cap-Math.max(2,bins.length)+1},(_,n)=>n+Math.max(2,bins.length)).every(proven)){pruned++;return;}
-    for(let j=startBin;j<=Math.min(bins.length,cap-1);j++){const fresh=j===bins.length;if(fresh)bins.push(c.picks.map(()=>0));bins[j][i]++;
+    // Orders have no identity until finalisation. At a fixed recursion
+    // state, assigning the next identical package to either of two
+    // identical eligible bins differs only by a permutation of orders.
+    // Keep the first representative (smallest index respects startBin).
+    const equivalent=new Set();
+    for(let j=startBin;j<=Math.min(bins.length,cap-1);j++){
+     const fresh=j===bins.length;
+     if(!fresh){const key=bins[j].join(',');if(equivalent.has(key)){pruned++;continue;}equivalent.add(key);}
+     if(fresh)bins.push(c.picks.map(()=>0));bins[j][i]++;
      if(unit+1===c.picks[i].quantity)await visit(i+1,0,bins,0);else await visit(i,unit+1,bins,j);
      bins[j][i]--;if(fresh)bins.pop();
     }
