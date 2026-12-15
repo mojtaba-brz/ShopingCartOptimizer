@@ -27,6 +27,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate publisher setup script syntax
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path 'release/setup-signing.ps1').Path, [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) { $errors | Write-Error; exit 1 }
       - name: Install packaging dependencies
         run: python -m pip install ".[live]" pyinstaller==6.22.3 Pillow==13.0.0
       - name: Ensure the test browser is available
@@ -86,8 +93,14 @@ jobs:
           SABADCHIN_SIGNING_CERT_SHA256: ${{ vars.SABADCHIN_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          test -n "$KEY_BASE64"
-          test -n "$SABADCHIN_SIGNING_CERT_SHA256"
+          if [ -z "$KEY_BASE64" ]; then
+            echo "::error::Missing CARTWISE_KEYSTORE_BASE64. Restore the original publisher key with release/setup-signing.ps1."
+            exit 1
+          fi
+          if [[ ! "$SABADCHIN_SIGNING_CERT_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+            echo "::error::Missing or invalid SABADCHIN_SIGNING_CERT_SHA256. Restore the original publisher certificate fingerprint."
+            exit 1
+          fi
           umask 077
           printf '%s' "$KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/sabadchin.jks"
       - name: Build signed release
