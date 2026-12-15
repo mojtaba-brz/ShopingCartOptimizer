@@ -521,7 +521,7 @@
    const candidate={best,single,two,three}[focus];
    if(!seedOnly&&!pauseUsed&&pauseDeadline===Infinity&&candidate?.complete&&
      Number.isFinite(resources.optimizer_proof_pause_ms)&&resources.optimizer_proof_pause_ms>0&&typeof resources.optimizer_pause==='function')
-    pauseDeadline=Date.now()+resources.optimizer_proof_pause_ms;
+    pauseDeadline=Number.isFinite(resources.optimizer_proof_deadline)?resources.optimizer_proof_deadline:Date.now()+resources.optimizer_proof_pause_ms;
   }
   // Seed across the full candidate list before exhaustive enumeration, including
   // combinations requiring >3 stores when the hardware budget permits them.
@@ -1515,9 +1515,10 @@
    promise.resumeProof=()=>resume?.();return promise;
   }
   if(cancelled())return Promise.reject(Error('cancelled'));
-  if(!['localhost','127.0.0.1'].includes(root.location?.hostname)||typeof root.Worker!=='function')return local();
+  const host=root.location?.hostname,android=host==='appassets.androidplatform.net'&&root.location?.protocol==='https:';
+  if(!android&&!['localhost','127.0.0.1'].includes(host)||typeof root.Worker!=='function')return local();
   const reuse=resources.optimizer_reuse_worker===true;
-  let worker;try{worker=reuse&&idleWorker?idleWorker:new root.Worker('/basket-worker.js');if(worker===idleWorker)idleWorker=null;}catch{return local();}
+  let worker;try{worker=reuse&&idleWorker?idleWorker:new root.Worker(android?'/assets/basket-worker.js':'/basket-worker.js');if(worker===idleWorker)idleWorker=null;}catch{return local();}
   const promise=new Promise((resolve,reject)=>{
    let settled=false,started=false,timer=null;
    function close(keep=false){if(settled)return false;settled=true;clearInterval(timer);if(keep&&reuse&&!idleWorker){idleWorker=worker;worker.onmessage=null;worker.onmessageerror=null;worker.onerror=event=>{event.preventDefault();if(idleWorker===worker)idleWorker=null;worker.terminate();};}else worker.terminate();return true;}
