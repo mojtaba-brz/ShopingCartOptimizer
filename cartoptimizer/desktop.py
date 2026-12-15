@@ -258,8 +258,56 @@ def browse(items, location, report, *, channel=None, page_setup=None, browser_op
         item_seconds=item_seconds, workers=workers, fee_cache=fee_cache))
 
 
+class _BrowserUnavailable(ValidationError):
+    pass
+
+
+class _RetailerNetworkDenied(ValidationError):
+    pass
+
+
+def _network_access_denied(message):
+    return 'net::ERR_NETWORK_ACCESS_DENIED' in message
+
+
 async def _browse(items, location, report, *, channel, page_setup, browser_options,
                   max_stores, page_seconds, item_seconds, workers, fee_cache):
+    # A browser that launches successfully can still fail to reach the retailer.
+    # Preserve explicitly selected executables and every caller-supplied option.
+    candidates = [channel] if channel else ([None] if (browser_options or {}).get('executable_path') else ['chrome', 'msedge', None])
+    last_denial = None
+    last_unavailable = None
+    revision = 0
+
+    def emit(**fields):
+        nonlocal revision
+        if 'partial' in fields:
+            revision += 1
+            fields['partial'] = {**fields['partial'], 'revision': revision}
+        report(**fields)
+
+    for index, candidate in enumerate(candidates):
+        if index:
+            emit(detail='در حال تلاش با مرورگر دیگر برای اتصال به سوپرمارکت دیجی‌کالا…')
+        try:
+            return await _browse_channel(items, location, emit, channel=candidate,
+                page_setup=page_setup, browser_options=browser_options, max_stores=max_stores,
+                page_seconds=page_seconds, item_seconds=item_seconds, workers=workers, fee_cache=fee_cache)
+        except _BrowserUnavailable as exc:
+            last_unavailable = exc
+        except _RetailerNetworkDenied as exc:
+            last_denial = exc
+    if last_denial is not None:
+        raise ValidationError(
+            'اتصال مرورگر جست‌وجو به سوپرمارکت دیجی‌کالا مجاز نیست (ERR_NETWORK_ACCESS_DENIED). '
+            'دسترسی به www.digikalajet.com را در مرورگر عادی بررسی کنید و در صورت نیاز تنظیمات '
+            'فایروال، پروکسی یا VPN را با مدیر شبکه بررسی کنید؛ سپس دوباره تلاش کنید.'
+        ) from last_denial
+    raise last_unavailable
+
+
+async def _browse_channel(items, location, report, *, channel, page_setup, browser_options,
+                          max_stores, page_seconds, item_seconds, workers, fee_cache):
     import asyncio
     import inspect
     from contextlib import AsyncExitStack, suppress
@@ -287,6 +335,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; task_states = {}; ready_workers = set()
     startup_failures, retry_at, startup_errors = {}, {}, {}
     max_startup_attempts = 3
+    ever_ready = False
     for item in items:
         query_key=(item['query'],item.get('department','supermarket'))
         if query_key in queries:
@@ -347,14 +396,12 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         raise ValidationError('آماده‌سازی جست‌وجو ظرف ۲۰ ثانیه کامل نشد؛ دوباره تلاش کنید.') from exc
     async with AsyncExitStack() as cleanup:
         cleanup.push_async_callback(engine.stop)
-        browser = None
         preparation=3; progress('در حال آماده‌سازی جست‌وجوی لیست خرید…')
-        for candidate in ([channel] if channel else ['chrome', 'msedge', None]):
-            try:
-                browser = await engine.chromium.launch(headless=True, timeout=15000, **({'channel':candidate} if candidate else {}), **(browser_options or {})); break
-            except Exception:continue
-        if browser is None:
-            raise ValidationError('مرورگر جست‌وجو در دسترس نیست. Chrome یا Edge نصب کنید، یا اجرا کنید: py -m playwright install chromium')
+        try:
+            browser = await engine.chromium.launch(headless=True, timeout=15000,
+                **({'channel':channel} if channel else {}), **(browser_options or {}))
+        except Exception as exc:
+            raise _BrowserUnavailable('مرورگر جست‌وجو در دسترس نیست. Chrome یا Edge نصب کنید، یا اجرا کنید: py -m playwright install chromium') from exc
         cleanup.push_async_callback(browser.close)
         context = await asyncio.wait_for(browser.new_context(geolocation={k:location[k] for k in ('latitude','longitude')}), timeout=15)
         preparation=5; progress('در حال بررسی موقعیت تحویل و فروشگاه‌ها…')
@@ -385,13 +432,17 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                     progress('در انتظار آماده شدن صفحات جست‌وجو…')
                 target = min(budget['workers'], max(1, queue.qsize()+active_tasks))
                 if not ready_workers and not any(not task.done() for task in worker_tasks.values()) and all(startup_failures.get(n,0)>=max_startup_attempts for n in range(target)):
+                    # Only restart the browser before any worker has been ready;
+                    # never discard completed searches or retry unrelated errors.
+                    if not ever_ready and all(_network_access_denied(startup_errors.get(n, '')) for n in range(target)):
+                        raise _RetailerNetworkDenied(next(iter(startup_errors.values())))
                     raise ValidationError('هیچ صفحهٔ جست‌وجویی آماده نشد؛ '+next(iter(startup_errors.values()),'دوباره تلاش کنید.'))
 
         # Warm independent pages in parallel, bounded by the initial
         # hardware budget. A slow auxiliary page must not block all others.
         startup = asyncio.Semaphore(min(8, worker_ceiling))
         async def run_worker(number):
-            nonlocal active_tasks, preparation, preview_dirty
+            nonlocal active_tasks, preparation, preview_dirty, ever_ready
             page = None
             try:
                 async with startup:
@@ -431,6 +482,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                     startup_errors.pop(number,None)
                 task_states.pop(f'boot-{number}', None)
                 ready_workers.add(number)
+                ever_ready = True
                 preparation=8; progress('صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.')
                 while number < budget['workers']:
                     try:
