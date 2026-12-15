@@ -243,6 +243,10 @@
     if(proven(bins.length)){pruned++;return;}
     const signature=bins.map(b=>b.join(',')).sort().join('|');if(!seedOnly&&visited.has(signature))return;if(!seedOnly)visited.add(signature);
     const choices=bins.map(b=>cartOptions({...c,picks:c.picks.flatMap((p,i)=>b[i]?[portion(p,b[i])]:[])},true));if(choices.some(v=>!v.length))return;
+    // The best allocation of an earlier partition with this order count
+    // is also a valid incumbent for the current partition. Never prune
+    // equality, since subtotal/price certainty may break a cost tie.
+    const incumbent=plans.get(bins.length);
     let best=null;
     function take(v,used){const next=new Map(used);for(const p of v.picks)if(p.amazing_quantity){const key=pricing.identity(p.product),n=(next.get(key)||0)+p.amazing_quantity;if(n>(remaining.get(key)??Infinity))return null;next.set(key,n);}return next;}
     // For coupled promotion allowances, relax stock constraints for the
@@ -250,10 +254,11 @@
     // Equal stock usage at the same depth has exactly the same continuations.
     const suffix=Array(choices.length+1).fill(0),allocationMemo=new Map();
     for(let i=choices.length-1;i>=0;i--)suffix[i]=suffix[i+1]+choices[i].reduce((n,v)=>Math.min(n,v.known_total),Infinity);
+    if(incumbent&&suffix[0]>incumbent.known_total||suffix[0]>=base.known_total){pruned++;return;}
     async function allocate(i,carts,used,total=0,subtotal=0,unknown=0){
      const pause=tick();if(pause)await pause;
      const lower=total+suffix[i];
-     if(lower>=base.known_total||best&&lower>best.known_total){pruned++;return;}
+     if(lower>=base.known_total||best&&lower>best.known_total||incumbent&&lower>incumbent.known_total){pruned++;return;}
      if(i===choices.length){const v=summary(carts);if(improves(v)&&cheaper(v,best))best=v;return;}
      const key=JSON.stringify([i,[...used].filter(([,n])=>n>0).sort()]),state={known_total:total,price_unknown:unknown,subtotal},prior=allocationMemo.get(key);
      if(prior&&!cheaper(state,prior)){pruned++;return;}
