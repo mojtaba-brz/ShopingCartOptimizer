@@ -48,6 +48,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   const diagnostic=JSON.parse(exported.raw);
   assert.equal(diagnostic.schema,1);assert.equal(diagnostic.args[0][0].id,'water');assert.equal(diagnostic.args[1][0].products[0].regular_price,800000);
   assert.ok(!exported.raw.includes('ارسال به ونک'),'Delivery address must not be exported');
+  // Primary clipboard action, with actual success and failure feedback.
+  await page.evaluate(()=>{CartwiseAndroid.copyOptimizationReport=raw=>{window.__copiedReport=raw;return true;};});
+  await page.click('#proof-memory-limit [data-copy-proof]');
+  await page.waitForFunction(()=>document.getElementById('diagnostic-export-status')?.textContent.includes('کپی شد'));
+  assert.deepEqual(JSON.parse(await page.evaluate(()=>__copiedReport)).args,diagnostic.args);
+  await page.evaluate(()=>{CartwiseAndroid.copyOptimizationReport=()=>false;});
+  await page.click('#proof-memory-limit [data-copy-proof]');
+  await page.waitForFunction(()=>document.getElementById('diagnostic-export-status')?.getAttribute('role')==='alert');
   // The desktop/browser fallback must still download the same JSON.
   await page.evaluate(()=>delete CartwiseAndroid.saveJSON);
   const downloading=page.waitForEvent('download');await page.click('#proof-memory-limit [data-export-proof]');
