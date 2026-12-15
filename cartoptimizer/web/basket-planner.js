@@ -495,6 +495,52 @@
    }
    if(valid&&Number.isSafeInteger(total)&&(!dual||total>dual.total))dual={total,values,residual};
   }
+  // Raise all unconstrained dual line values together. This avoids
+  // consuming a merchant's entire fee on an arbitrary first line.
+  if(branches.length){
+   const values=lineCosts.map(costs=>Math.min(...costs.values())),active=new Set(sequence);
+   if(values.every(Number.isSafeInteger)){
+    const residual=new Map(feeFloor);
+    while(active.size){
+     let high=Infinity;
+     for(const i of active)for(const [k,c] of lineCosts[i])high=Math.min(high,c+residual.get(k)-values[i]);
+     if(!Number.isSafeInteger(high)||high<0)break;
+     function feasible(step){
+      const spent=new Map();
+      for(const i of active)for(const [k,c] of lineCosts[i]){
+       const extra=Math.max(0,values[i]+step-c)-Math.max(0,values[i]-c);
+       const total=(spent.get(k)||0)+extra;if(total>residual.get(k))return false;
+       if(extra)spent.set(k,total);
+      }
+      return true;
+     }
+     let lo=0;while(lo<high){const mid=lo+Math.ceil((high-lo)/2);if(feasible(mid))lo=mid;else high=mid-1;}
+     if(lo)for(const i of active){
+      for(const [k,c] of lineCosts[i]){
+       const extra=Math.max(0,values[i]+lo-c)-Math.max(0,values[i]-c);
+       if(extra)residual.set(k,residual.get(k)-extra);
+      }
+      values[i]+=lo;
+     }
+     const before=active.size;
+     for(const i of active)if([...lineCosts[i]].some(([k,c])=>residual.get(k)===0&&values[i]>=c))active.delete(i);
+     // Integer residue can prevent a common increment without saturating
+     // any constraint. Finish that line with its maximum safe increment.
+     if(active.size===before){
+      const i=active.values().next().value;let increment=Infinity;
+      for(const [k,c] of lineCosts[i])increment=Math.min(increment,Math.max(0,c-values[i])+residual.get(k));
+      if(!Number.isSafeInteger(increment)||increment<0)break;
+      for(const [k,c] of lineCosts[i]){
+       const extra=Math.max(0,values[i]+increment-c)-Math.max(0,values[i]-c);
+       if(extra)residual.set(k,residual.get(k)-extra);
+      }
+      values[i]+=increment;active.delete(i);
+     }
+    }
+    const total=values.reduce((a,b)=>a+b,0);
+    if(Number.isSafeInteger(total)&&[...residual.values()].every(v=>Number.isSafeInteger(v)&&v>=0)&&(!dual||total>dual.total))dual={total,values,residual};
+   }
+  }
   for(const [i,rows] of branches.entries())for(const b of rows)b.dualExtra=dual?Math.max(0,b.floor-dual.values[i]):0;
   const suffixRelaxed=Array(ordered.length+1).fill(0);
   const suffixFloor=Array(ordered.length+1).fill(0);
@@ -626,7 +672,63 @@
     // rounding error of combining two proportional fees is at most 1.
     // Otherwise only accept the flat minimum-finance regime.
     if(installments&&fixed+(free===undefined?(delivery??0):0)<1&&maxBase>12000000)return false;
-    profiles.push({key,choices,mask,minimum,free,delivery,fixed,unknownOther});
+    profiles.push({key,choices,mask,minimum,free,delivery,fixed,unknownOther,maxGoods,maxBase});
+   }
+   // If every line at a store has an additive known bill, caps 1/2/3
+   // can be proved by enumerating store sets rather than item partitions.
+   // This is much cheaper than 3^n and often also certifies the unrestricted
+   // solution using the dual lower bound above.
+   const additive=profiles.length<=80&&profiles.every(p=>{
+    const costs=p.choices.filter(Boolean).map(q=>q.cost),lowest=Math.min(...costs);
+    return lowest>=p.minimum&&(p.free===undefined||lowest>=p.free||p.maxGoods<p.free)&&(!installments||p.maxBase<=12000000);
+   });
+   let direct=null;
+   if(additive){
+    const fixed=profiles.map(p=>{
+     const delivery=p.free!==undefined&&Math.min(...p.choices.filter(Boolean).map(q=>q.cost))>=p.free?0:p.delivery;
+     return {fee:p.fixed+(delivery??0)+(installments?checkout.installmentFee(0):0),unknown:Number(delivery===null||p.unknownOther)};
+    });
+    const winners=[null,null,null,null],selected=[];
+    function candidate(){
+     const chosen=Array(n);let total=0;const used=new Set();
+     for(let i=0;i<n;i++){
+      let pick=null,owner=-1;
+      for(const j of selected){const p=profiles[j].choices[i];if(p&&(!pick||p.cost<pick.cost)){pick=p;owner=j;}}
+      if(!pick)return;
+      chosen[i]=pick;total+=pick.cost;used.add(owner);
+     }
+     let unknown=0;for(const j of used){total+=fixed[j].fee;unknown+=fixed[j].unknown;}
+     const orders=used.size;
+     for(let cap=orders;cap<=3;cap++){
+      const prior=winners[cap];
+      if(!prior||total<prior.total||total===prior.total&&(unknown<prior.unknown||unknown===prior.unknown&&orders<prior.orders))
+       winners[cap]={chosen:chosen.slice(),total,unknown,orders};
+     }
+    }
+    for(let a=0;a<profiles.length;a++){
+     selected.push(a);candidate();nodes++;
+     for(let b=a+1;b<profiles.length;b++){
+      selected.push(b);candidate();nodes++;
+      for(let c=b+1;c<profiles.length;c++){
+       selected.push(c);candidate();nodes++;selected.pop();
+      }
+      selected.pop();
+     }
+     selected.pop();
+     if(cancelled())throw Error('cancelled');
+     if(performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');
+    }
+    direct=[];
+    for(let cap=1;cap<=3;cap++)if(winners[cap]){
+     const w=winners[cap],plan=await evaluate(w.chosen,cap);
+     if(!plan||plan.total!==w.total||plan.unknown_fees!==w.unknown||plan.order_count!==w.orders)return false;
+     direct.push(plan);
+    }
+    for(const plan of direct)remember(plan);
+    const certified=direct.reduce((prior,p)=>better(p,prior)?p:prior,null);
+    if(certified&&dual&&certified.total===dual.total&&fullyPriced(certified)){
+     covered=1;return true;
+    }
    }
    const subsetCost=new Float64Array(size).fill(Infinity),subsetUnknown=new Uint8Array(size),
     subsetOwner=new Int32Array(size).fill(-1),goods=new Float64Array(size);
@@ -676,8 +778,10 @@
      const sub=part|bit,rest=tail^part,cost=subsetCost[sub];
      if(Number.isFinite(cost)){
       const unknown=subsetUnknown[sub];
-      improve(twoTable,mask,sub,rest,one,cost,unknown);
-      improve(threeTable,mask,sub,rest,twoTable,cost,unknown);
+      if(!direct){
+       improve(twoTable,mask,sub,rest,one,cost,unknown);
+       if(mask===full)improve(threeTable,mask,sub,rest,twoTable,cost,unknown);
+      }
       improve(unlimited,mask,sub,rest,unlimited,cost,unknown);
      }
      if(part===0)break;
@@ -685,7 +789,8 @@
     if((mask&127)===0)await pause(.2+.8*mask/full);
    }
    const candidates=[];
-   for(const [target,cap] of [[one,1],[twoTable,2],[threeTable,3],[unlimited,exploredLimit]]){
+   const tables=direct?[[unlimited,exploredLimit]]:[[one,1],[twoTable,2],[threeTable,3],[unlimited,exploredLimit]];
+   for(const [target,cap] of tables){
     if(!Number.isFinite(target.cost[full]))continue;
     let mask=full,t=target;const chosen=Array(n);
     while(mask){
