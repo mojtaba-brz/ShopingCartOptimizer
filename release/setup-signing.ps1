@@ -14,8 +14,7 @@ try {
     }
     $certificateInfo = & keytool '-J-Duser.language=en' '-J-Duser.country=US' -list -v -keystore $Keystore -alias $Alias -storepass:env CARTWISE_SETUP_PASSWORD
     if ($LASTEXITCODE -ne 0) { throw 'Existing key/password did not validate; nothing uploaded.' }
-    $match = [regex]::Match(($certificateInfo -join "`n"), '(?im)^\s*SHA256:\s*([0-9A-F:]+)\s*
-    # Send values through stdin, never through command arguments or log output.
+    $match = [regex]::Match(($certificateInfo -join [Environment]::NewLine), '(?im)^\s*SHA256:\s*([0-9A-F:]+)\s*, never through command arguments or log output.
     $secrets = @{
         CARTWISE_KEYSTORE_BASE64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($Keystore))
         CARTWISE_KEYSTORE_PASSWORD = $env:CARTWISE_SETUP_PASSWORD
@@ -38,8 +37,7 @@ try {
 )
     if (!$match.Success) { throw 'Could not read the public SHA-256 certificate fingerprint.' }
     $fingerprint = $match.Groups[1].Value.Replace(':','').ToLowerInvariant()
-    if ($fingerprint -notmatch '^[0-9a-f]{64}
-    # Send values through stdin, never through command arguments or log output.
+    if ($fingerprint -notmatch '^[0-9a-f]{64}, never through command arguments or log output.
     $secrets = @{
         CARTWISE_KEYSTORE_BASE64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($Keystore))
         CARTWISE_KEYSTORE_PASSWORD = $env:CARTWISE_SETUP_PASSWORD
