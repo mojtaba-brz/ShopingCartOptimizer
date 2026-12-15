@@ -75,6 +75,47 @@ class DesktopTests(unittest.TestCase):
             self.assertEqual(service.status(job)['state'], 'cancelled')
             self.assertNotIn('result', service.status(job))
 
+    def test_retry_after_cancel_waits_for_cleanup_without_overlapping_jobs(self):
+        entered, release = threading.Event(), threading.Event()
+        calls = []
+        def runner(items, location, report):
+            calls.append(items)
+            if len(calls) == 1:
+                entered.set()
+                release.wait(2)
+            return {'items': items}
+        with tempfile.TemporaryDirectory() as folder:
+            service = DesktopService(folder, runner)
+            service.location = POINT
+            first = service.start(ITEMS)['id']
+            self.assertTrue(entered.wait(2))
+            service.cancel(first)
+            # Finish cancellation shortly after the second request arrives.
+            timer = threading.Timer(.05, release.set)
+            timer.start()
+            try:
+                second = service.start(ITEMS)['id']
+                self.assertNotEqual(first, second)
+            finally:
+                release.set()
+                timer.join()
+            for _ in range(100):
+                if service.status(second)['state'] != 'running':
+                    break
+                time.sleep(.01)
+            self.assertEqual(service.status(second)['state'], 'done')
+            self.assertEqual(len(calls), 2)
+
+    def test_failed_thread_start_does_not_leave_phantom_running_job(self):
+        with tempfile.TemporaryDirectory() as folder:
+            service = DesktopService(folder, runner=lambda *args: {})
+            service.location = POINT
+            with patch('cartoptimizer.desktop.threading.Thread.start', side_effect=RuntimeError('fixture')):
+                with self.assertRaises(RuntimeError):
+                    service.start(ITEMS)
+            self.assertEqual(service.jobs, {})
+            service._ensure_idle()
+
     def test_live_snapshot_revision_and_final_delivery(self):
         entered, release = threading.Event(), threading.Event()
         def runner(items, location, report):
