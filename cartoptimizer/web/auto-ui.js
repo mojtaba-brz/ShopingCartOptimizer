@@ -353,6 +353,33 @@
   const heading=document.createElement('h3');heading.textContent='بهینه‌سازی کامل نشد';const detail=document.createElement('p');detail.setAttribute('role','alert');detail.textContent=String(error?.message||error||'خطای نامشخص');const hint=document.createElement('p');hint.textContent='آخرین نتیجهٔ قابل استفاده نمایش داده شده است.';const action=document.createElement('button');action.type='button';action.className='secondary';action.textContent='تلاش دوباره برای بهینه‌سازی';action.onclick=()=>{panel.remove();calculate(false);};panel.append(heading,detail,hint,action);$('results').before(panel);message('بهینه‌سازی کامل نشد.',true);
  }
  window.addEventListener('cartwise:stop-processing',()=>{stopCalculation();message('جست‌وجو متوقف شد.');});
+ // Explicit local export for difficult optimization cases. Keep product
+ // economics, quantities and fee observations, not the delivery address,
+ // coordinates, cookies, original URLs or free-form checkout evidence.
+ function exportProofCase(run){
+  const source=run?.proofInput;if(!source)return;
+  const [items,rows,quotes,locks,overrides,resources]=source;
+  const urls=new Map(),evidence=new Map();
+  function opaque(map,value){if(!map.has(value))map.set(value,map.size+1);return map.get(value);}
+  const safeLocks={};
+  const safeRows=rows.map(row=>({id:row.id,products:row.products.flatMap(raw=>{
+   const p=CartwiseAuto.product(raw);if(!p)return [];
+   const before=cmp.key(p);
+   const safe={...p,url:p.url?'https://www.digikalajet.com/product/diagnostic/'+opaque(urls,p.url):'',image_url:'',
+    name_approved:raw.name_approved===true,type_source:''};
+   if(locks[row.id]===before)safeLocks[row.id]=cmp.key(safe);
+   return [safe];
+  })}));
+  const safeQuotes=quotes.map(q=>({...q,page_url:'https://www.digikalajet.com/diagnostic/'+opaque(urls,q.page_url),
+   fields:Object.fromEntries(Object.entries(q.fields).map(([k,f])=>[k,{value:f.value,evidence:f.evidence?'e'+opaque(evidence,f.evidence):''}])),
+   notices:q.notices.map(n=>'n'+opaque(evidence,n))}));
+  const safeResources=Object.fromEntries(['auto_expand','global_store_limit','preferred_store_mode','optimizer_focus_mode',
+   'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
+  const data={schema:1,snapshot_time:Date.now(),args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
+   safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run.status};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),link=document.createElement('a');
+  link.href=url;link.download='sabadchin-optimization-case.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ }
  async function calculate(reveal=true,includeLarger=false){
   clearTimeout(expiryTimer);if(expireInterrupted()||!lastResult||invalidateContext()){updateListStatus();return;}
   if(resumeView){const refreshed=session.resumeResult(resumeView.plan,requested,delivery(),resumeView.payload,forceSearchIds);lastResult={...lastResult,items:refreshed.items,captured_at:refreshed.captured_at};}
@@ -382,7 +409,9 @@
   }}
   await new Promise(resolve=>setTimeout(resolve,0));
   if(run.stopped||generation!==calculation)return;
-  let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(requested,inputRows,quotes,selected,quantities,{...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:focusMode&&!includeLarger?5000:0,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true},()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
+  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:focusMode&&!includeLarger?5000:0,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true};
+  run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
+  let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
   if(resumeView&&resumeView.plan.reused.some(e=>Date.now()-e.time>=900000&&lastResult.items.some(r=>r.id===e.id&&r.products.length))){calculate(reveal);return;}
   run.done=true;run.latest=baskets;
@@ -411,7 +440,7 @@
   const storeFilterOpen=$('results').querySelector('.store-filter')?.open;
   const modes=`<section class="card basket-modes"><h3>حالت مقایسه</h3>${modeControls()}${baskets.proven_modes?.length===1?'<p class="hint">برای سرعت بیشتر، فقط حالت انتخاب‌شده به‌طور کامل بررسی شده است؛ با تغییر حالت، محاسبهٔ دقیق آن انجام می‌شود.</p>':''}<details class="store-filter" ${storeFilterOpen?'open':''}><summary>فروشگاه‌ها</summary><div class="store-checklist">${[...new Map(requested.flatMap(i=>rows(i,true,true)).filter(p=>p.store_name).map(p=>[CartwiseTypes.key(p),p])).entries()].map(([key,p])=>`<label><input type="checkbox" data-store-choice="${escapeHTML(key)}" ${!pendingExcluded.has(key)?'checked':''}><bdi data-no-translate>${escapeHTML(p.store_name)}</bdi><small>${CartwiseTypes.labels[CartwiseTypes.store(p)]}</small></label>`).join('')}</div><button type="button" class="secondary" data-update-optimization>به‌روزرسانی بهینه‌سازی</button></details>${!proposal?'<p class="hint">سبد کامل با این انتخاب‌ها پیدا نشد.</p>':''}</section>`;
   const paused=!!optimizationRun?.paused&&!provisional&&!!proposal;
-  const proofPanel=paused?'<section class="card" id="proof-paused"><h3>بهترین سبد یافت‌شده</h3><p>نتیجه قابل استفاده است، اما کمترین مبلغ هنوز اثبات نشده است. برای جلوگیری از پردازش طولانی، بررسی متوقف شده است.</p><button class="secondary" type="button" data-resume-proof>ادامه بررسی برای اثبات کامل</button></section>':'';
+  const proofPanel=paused?'<section class="card" id="proof-paused"><h3>بهترین سبد یافت‌شده</h3><p>نتیجه قابل استفاده است، اما کمترین مبلغ هنوز اثبات نشده است. برای جلوگیری از پردازش طولانی، بررسی متوقف شده است.</p><button class="secondary" type="button" data-resume-proof>ادامه بررسی برای اثبات کامل</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button><small>شامل نام کالاها، فروشگاه‌ها، قیمت‌ها و هزینه‌ها؛ بدون نشانی تحویل یا اطلاعات ورود.</small></section>':'';
   const tracking=purchaseTracking(proposal,partial);
   const openFees=new Set([...$('results').querySelectorAll('.cart-fee-details[open]')].map(e=>e.dataset.cart));
   const cartGroups=proposal?.carts.map((cart,index)=>`<article class="card store-basket"><h3>سبد ${fa(index+1)} · ${CartwiseTypes.labels[cart.department]||CartwiseTypes.labels[cart.store_type]} · <bdi data-no-translate>${escapeHTML(cart.name)}</bdi></h3>${cart.store_orders>1?'<p class="repeat-order-note">سفارش '+fa(cart.order_index)+' از '+fa(cart.store_orders)+' از همین فروشگاه · ارسال و هزینه‌ها جداگانه</p>':''}<ul class="compact-cart-lines">${cart.picks.map((p,pi)=>merchantLine(p,index,pi,tracking)).join('')}</ul><details class="cart-fee-details" data-cart="${escapeHTML(cart.id||String(index))}" ${openFees.has(cart.id||String(index))?'open':''}><summary>قیمت‌ها و هزینه‌ها</summary><dl class="checkout-fields"><dt>جمع کالاها</dt><dd>${money(cart.subtotal)} تومان</dd><dt>ارسال</dt><dd>${cart.delivery_fee===null?'نامعلوم':money(cart.delivery_fee)+' تومان'}</dd>${cart.extra_fees?.other_fee!=null?'<dt>سایر هزینه‌ها</dt><dd>'+money(cart.extra_fees.other_fee)+' تومان</dd>':cart.service_fee===null?'<dt>سایر هزینه‌ها</dt><dd>تأیید نشده</dd>':'<dt>خدمات</dt><dd>'+money(cart.service_fee)+' تومان</dd>'}${cart.minimum_order!==null?'<dt>حداقل سفارش</dt><dd>'+money(cart.minimum_order)+' تومان</dd>':''}${cart.free_delivery_over!==null?'<dt>حد ارسال رایگان</dt><dd>'+money(cart.free_delivery_over)+' تومان</dd>':''}</dl><div class="compact-cart-fee-extra">${Object.entries(cart.extra_fees||{}).filter(([key])=>key!=='other_fee').map(([key,value])=>`<p>${({packaging_fee:'بسته‌بندی',processing_fee:'پردازش',tax_fee:'مالیات',installment_fee:'کارمزد پرداخت چهارقسطی'})[key]}: ${value===null?'نامعلوم':money(value)+' تومان'}</p>`).join('')}</div></details><div class="compact-cart-total">${cart.picks.some(p=>p.product.amazing)?`<p>شگفت‌انگیز: ${fa(cart.amazing_used)} از ${fa(cart.amazing_limit)} بسته</p>`:''}${cart.price_unknown?'<p>قیمت پس از سهمیه برای بعضی اقلام برآوردی است</p>':''}<strong>${money(cart.known_total)} تومان</strong><small>${cart.verified&&!provisional?'مبلغ سبد مطابق فروشگاه':cart.unknown_fees?'مبلغ معلوم؛ هزینهٔ نامعلوم اضافه نشده':'برآورد با هزینه‌های خوانده‌شده'}</small></div></article>`).join('')||'';
@@ -424,6 +453,7 @@
    $('results').querySelector('.summary-price').append(row);
   }
   appendResumeButton();
+  $('results').querySelector('[data-export-proof]')?.addEventListener('click',()=>exportProofCase(optimizationRun));
   $('results').querySelector('[data-resume-proof]')?.addEventListener('click',()=>{const run=optimizationRun;if(!run?.paused||run.stopped)return;run.paused=false;$('proof-paused')?.remove();$('results').setAttribute('aria-busy','true');window.CartwiseSearchProgress?.optimizing(true);run.resumeProof?.();});
   $('results').querySelector('[data-calculate-larger]')?.addEventListener('click',()=>calculate(false,true));
   $('retry-missing')?.addEventListener('click',()=>start(false,true));
