@@ -82,7 +82,9 @@ const solve=(items,rows,quotes=[quote()],selection={})=>basket.solve(items,rows,
  const fullQuote=quote(386000);
  const partialQuote={...fullQuote,fields:{delivery_fee:fullQuote.fields.delivery_fee}};
  result=await basket.solve(sodaItems,screenshotRows,[partialQuote],{},{},installments);
- assert.equal(result.best.total,7550000);
+ // Two discounted packages + four ordinary packages + observed delivery
+ // and minimum finance; missing service charge is not treated as known zero.
+ assert.equal(result.best.total,2*561000+4*1221000+386000+300000);
  assert.equal(result.best.order_count,1);
  assert.equal(result.best.unknown_fees,1);
 

@@ -61,6 +61,35 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.request('GET', '/../models.py')[0], 404)
         self.assertEqual(self.request('POST', '/api/optimize', '{}', {'Content-Type':'text/plain'})[0], 415)
 
+    def test_live_routes_preserve_validation_errors_and_distinguish_transport_errors(self):
+        from unittest.mock import Mock, patch
+        from cartoptimizer.models import ValidationError
+        cases = [
+            ('search', 'ابتدا موقعیت تحویل را انتخاب کنید.'),
+            ('search', 'ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.'),
+            ('search', 'لیست باید بین ۱ تا ۱۵ قلم داشته باشد.'),
+            ('location', 'نشانی معتبر نیست.'),
+            ('cancel', 'شناسهٔ جست‌وجو معتبر نیست.'),
+        ]
+        for route, detail in cases:
+            service = Mock()
+            method = {'search': 'start', 'location': 'select', 'cancel': 'cancel'}[route]
+            getattr(service, method).side_effect = ValidationError(detail)
+            with self.subTest(route=route, detail=detail), patch('cartoptimizer.server.desktop', return_value=service):
+                status, body, _ = self.request('POST', '/api/live/' + route, '{}', {'Content-Type': 'application/json'})
+                self.assertEqual(status, 400)
+                self.assertEqual(json.loads(body)['error'], detail)
+        for route, method, detail in [
+            ('addresses', 'addresses', 'ارتباط با سرویس نشانی کامل نشد؛ دوباره تلاش کنید.'),
+            ('search', 'start', 'ارتباط با سرویس جست‌وجو کامل نشد؛ دوباره تلاش کنید.'),
+        ]:
+            service = Mock()
+            getattr(service, method).side_effect = OSError('fixture connection error')
+            with self.subTest(route=route), patch('cartoptimizer.server.desktop', return_value=service):
+                status, body, _ = self.request('POST', '/api/live/' + route, '{}', {'Content-Type': 'application/json'})
+                self.assertEqual(status, 400)
+                self.assertEqual(json.loads(body)['error'], detail)
+
     def test_desktop_search_accepts_list_without_reviewed_offers(self):
         import tempfile
         import time

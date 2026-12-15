@@ -2,13 +2,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
 (async()=>{
  const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',args:['--no-sandbox']});
  const page=await browser.newPage(),errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));
- let location={},holdSearch=true;
+ let location={},holdSearch=true,failSearch=false;
  const products=Array.from({length:35},(_,i)=>({title:`شیر کم چرب ۱ لیتر شماره ${i}`,regular_price:100000+i*10000,promo_price:null,store_name:'فروشگاه ونک',store_id:'1',image_url:'',amazing:false,regular_verified:true,url:'https://www.digikalajet.com/search/shop?shopId=1',stock:1,promo_limit:0}));
  await page.route('**/api/live/**',route=>{const req=route.request(),path=new URL(req.url()).pathname,body=req.postDataJSON();let data;
   if(path.endsWith('/location')&&req.method()==='GET')data={...location,app_version:release.version};
   else if(path.endsWith('/addresses'))data=[{title:'ونک',address:'تهران، ونک',latitude:35.75,longitude:51.4}];
   else if(path.endsWith('/location'))data=location={location:'ارسال به تهران، ونک',shipment_type:'on_demand'};
-  else if(path.endsWith('/search')){requests.push(body);data={id:'fixture-'+requests.length};}
+  else if(path.endsWith('/search')){requests.push(body);if(failSearch)return route.fulfill({status:400,json:{error:'ابتدا عملیات جاری را متوقف کنید یا منتظر پایان آن بمانید.'}});data={id:'fixture-'+requests.length};}
   else if(path.endsWith('/status')&&holdSearch){data={state:'running',completed:0,total:1,percent:24,products:1,stores:1,tasks:[]};if(new URL(req.url()).searchParams.get('revision')!=='1')data.partial={search_job_id:'fixture-'+requests.length,source:'digikala-automatic',...location,revision:1,captured_at:new Date().toISOString(),requested_items:requests.at(-1).items,items:requests.at(-1).items.map(i=>({id:i.id,products:[products[0]]})),checkout_quotes:[]};}
   else if(path.endsWith('/status'))data={state:'done',completed:1,total:1,detail:'آماده',products:35,stores:1,result:{search_job_id:'fixture-'+requests.length,source:'digikala-automatic',...location,items:requests[requests.length-1].items.map(i=>({id:i.id,products:i.id==='bread'?products.map(p=>({...p,title:p.title.replace('شیر کم چرب ۱ لیتر','نان ۱ کیلوگرم'),store_name:'فروشگاه دوم',store_id:'2'})):products})),checkout_quotes:[]}};
   else data={};return route.fulfill({json:data});
@@ -28,6 +28,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
  assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),24);
  assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
+ // Preview updates must not replace the status text or show unreliable counters.
+ const stable=await page.evaluate(()=>{
+  const el=document.querySelector('[data-optimization-count]'),bar=document.querySelector('[data-optimization-progress]');
+  const progress=CartwiseSearchProgress;
+  progress.optimizationStatus({revision:101,phase:'baskets',checked:500,pruned:200,completed:.8,total:1});
+  const first=el.firstChild,text=el.textContent;
+  progress.optimizationStatus({revision:102,phase:'orders',checked:10,pruned:1});
+  return {text,unchanged:el.firstChild===first&&el.textContent===text,hidden:bar.hidden};
+ });
+ assert.equal(stable.text,'بهینه سازی در حال انجام است (موازی با جستجو...)');
+ assert.ok(stable.unchanged&&stable.hidden);
  holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
  assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),100);
  await page.locator('#tab-results>.search-progress').waitFor({state:'hidden'});
@@ -40,6 +51,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.locator('[data-change-item]').click();assert.equal(await page.locator('.offer-option').count(),35);
  assert.ok(!(await page.locator('body').innerText()).includes('ابتدا لیست و گزینه‌های تأییدشده'));
  await page.locator('[data-close-choice]').click();
+ failSearch=true;
+ for(let i=0;i<3;i++){
+  await page.locator('#optimize').click();
+  await page.locator('#search-recovery[data-error-kind=busy]').waitFor();
+  assert.equal(await page.locator('.previous-search-note').count(),1);
+  assert.match(await page.locator('.previous-search-note').innerText(),/جست(?:‌?و)?جوی تازه کامل نشد/);
+ }
+ failSearch=false;
  await page.evaluate(()=>{state.items.push({id:'bread',name:'نان ۱ کیلوگرم',quantity:1});save();});await page.locator('#optimize').click();
  await page.waitForFunction(()=>document.querySelectorAll('.store-basket').length===2);
  await page.locator('.store-basket .cart-fee-details summary').first().click();assert.match(await page.locator('.store-basket').first().innerText(),/نامعلوم/);

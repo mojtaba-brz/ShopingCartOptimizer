@@ -59,7 +59,7 @@ def main():
     initial = {'workers':4, 'base_carts':3, 'max_carts':6, 'state_limit':80000, 'solve_ms':800}
     pressure_gate = asyncio.Event()
     def resources():
-        # Cold pages start in pairs; a slow host may take over two seconds to
+        # Cold pages start concurrently; a slow host may take over two seconds to
         # start all four. Inject pressure only after four active searches have
         # actually been reported, not on the monitor's first timer tick.
         if any(p.get('active_workers') == 4 for p in adaptive_progress):
@@ -106,21 +106,34 @@ def main():
     assert growing['resources']['max_carts'] == 6
     assert all(len(item['products']) == 24 and not item['error'] for item in growing['items'])
     print('Python desktop collector: one initial worker grows to four ready pages after resource recovery')
-    # One failed auxiliary startup must not cancel a healthy worker or its queue.
+    # A transient auxiliary startup failure must not permanently clamp
+    # parallelism. Keep healthy searches busy until the failed slot recovers.
+    retry_progress = []
+    retry_gate = asyncio.Event()
+    attempts = {}
     async def flaky_setup(page):
-        await setup(page)
-        if asyncio.current_task().get_name() == 'jet-search-1':
+        name = asyncio.current_task().get_name()
+        attempts[name] = attempts.get(name, 0) + 1
+        await setup(page, retry_gate)
+        if name == 'jet-search-1' and attempts[name] == 1:
             await page.route('**/*', lambda route: route.abort('failed'))
+    def retry_report(**data):
+        retry_progress.append(data)
+        if data.get('ready_workers', 0) >= 4:
+            retry_gate.set()
     with patch('cartoptimizer.desktop.resource_budget', return_value={**initial,'workers':4}):
-        recovered = browse([{'id':'milk','name':'شیر','query':'شیر','quantity':1}],
+        recovered = browse([{'id':str(n),'name':name,'query':name,'quantity':1} for n,name in enumerate(['شیر','ماست','پنیر','نان'])],
             {'latitude':35.75,'longitude':51.4,'address':'تهران، ونک'},
-            lambda **data: None, page_setup=flaky_setup,
+            retry_report, page_setup=flaky_setup,
             browser_options=({'executable_path':os.environ['CHROMIUM_PATH'],'args':['--no-sandbox']}
                              if os.environ.get('CHROMIUM_PATH') else {}))
-    assert recovered['resources']['workers'] == 1
-    assert len(recovered['items'][0]['products']) == 24
-    assert recovered['items'][0]['error'] is None
-    print('Python desktop collector: auxiliary page startup failure preserves the remaining shop queue/results')
+    assert attempts['jet-search-1'] >= 2, attempts
+    assert retry_gate.is_set()
+    assert max(p['ready_workers'] for p in retry_progress) == 4
+    assert max(p['starting_workers'] for p in retry_progress) >= 3
+    assert recovered['resources']['workers'] == 4
+    assert all(len(item['products']) == 24 and not item['error'] for item in recovered['items'])
+    print('Python desktop collector: transient auxiliary startup failure recovers all four parallel pages')
 
 
 

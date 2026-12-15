@@ -24,7 +24,7 @@ import java.io.ByteArrayInputStream;
 
 /** Read-only independent pages. No JS bridge, shared mutable navigation or cart actions. */
 final class JetSearchPool {
-    interface Listener {void progress(int completed,int products,int stores,int active,String detail);void complete(JSONArray items,JSONArray quotes,JSONObject resources);void failed(String error);default void tasks(JSONArray tasks){}default void estimate(int percent){}default void preview(JSONArray items,JSONArray quotes,JSONObject resources){}}
+    interface Listener {void progress(int completed,int products,int stores,int active,String detail);void complete(JSONArray items,JSONArray quotes,JSONObject resources);void failed(String error);default void tasks(JSONArray tasks){}default void pages(int ready,int starting,int limit,int unavailable){}default void estimate(int percent){}default void preview(JSONArray items,JSONArray quotes,JSONObject resources){}}
     interface Factory {WebView create(Activity activity);}
     private final Activity activity;private final ViewGroup parent;private final Listener listener;private final Factory factory;
     private final Handler handler=new Handler(Looper.getMainLooper());
@@ -35,7 +35,7 @@ final class JetSearchPool {
     private final JSONArray quotes=new JSONArray();private final HashSet<String> quoteKeys=new HashSet<>();
     private final JSONArray requested;private final LinkedHashMap<String,String> queries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> weights=new LinkedHashMap<>();private final LinkedHashMap<String,Long> deadlines=new LinkedHashMap<>();
     private final JSONObject resources;private final java.util.function.IntUnaryOperator availableWorkers;private final String coordinates,init,adapters,script;private JSONObject feeCache;private final JSONArray feeChecks=new JSONArray();
-    void useCachedFees(String raw){try{if(raw!=null&&raw.length()<=64000)feeCache=new JSONObject(raw);}catch(Exception ignored){}}private boolean stopped,documentStart,foreground=true;private int active,delayed,healthy;private String userDetail="آماده‌سازی جست‌وجوی کالاها…";private long nextCheck,growAfter;
+    void useCachedFees(String raw){try{if(raw!=null&&raw.length()<=64000)feeCache=new JSONObject(raw);}catch(Exception ignored){}}private boolean stopped,documentStart,foreground=true;private int active,delayed,healthy,startupFailures;private long retryStartupAt;private static final int MAX_STARTUP_FAILURES=3;private String userDetail="آماده‌سازی جست‌وجوی کالاها…";private long nextCheck,growAfter;
     private boolean monitorRuntime;
     private long loadSampleAt,loadCpuAt,lagExpected,worstDelay;
     private int lateSamples;
@@ -63,9 +63,10 @@ final class JetSearchPool {
     void start(){
         if(stopped)return;
         documentStart=WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT);
-        // Initial estimate is not a permanent ceiling. Ramp up from at most two pages.
-        setLimit(Math.min(2,workerLimit()));
-        ensureWorkers();if(stopped)return;
+        // Warm several independent pages on capable phones, retaining the
+        // adaptive memory/CPU/thermal limits. Test fixtures use their budget.
+        setLimit(Math.min(monitorRuntime?4:2,workerLimit()));
+        ensureWorkers();if(stopped)return;report(userDetail);
         long now=android.os.SystemClock.uptimeMillis();
         loadSampleAt=now;loadCpuAt=android.os.Process.getElapsedCpuTime();lagExpected=now+250;
         if(monitorRuntime)handler.postDelayed(lagProbe,250);
@@ -91,12 +92,21 @@ final class JetSearchPool {
     }
     private void ensureWorkers(){
         int needed=Math.min(workerLimit(),active+queue.size());
+        if(startupFailures>=MAX_STARTUP_FAILURES||android.os.SystemClock.uptimeMillis()<retryStartupAt)return;
         while(!stopped&&workers.size()<needed){
-            Worker w=null;try{w=new Worker();workers.add(w);w.open();}catch(RuntimeException e){if(w!=null){w.close();workers.remove(w);}if(workers.isEmpty()){fail("آماده‌سازی صفحهٔ فروشگاه ناموفق بود.");return;}reduceWorkers(workers.size());return;}
+            Worker w=null;
+            try{w=new Worker();workers.add(w);w.open();}
+            catch(RuntimeException e){if(w!=null){w.close();workers.remove(w);}recordStartupFailure("آماده‌سازی صفحهٔ فروشگاه ناموفق بود.");return;}
         }
     }
+    private void recordStartupFailure(String error){
+        startupFailures++;
+        if(startupFailures>=MAX_STARTUP_FAILURES&&workers.isEmpty()){fail(error);return;}
+        retryStartupAt=android.os.SystemClock.uptimeMillis()+Math.min(8000,1000L*(1L<<Math.min(startupFailures,3)));
+        report("راه‌اندازی یک صفحه کامل نشد؛ سایر صفحات به جست‌وجو ادامه می‌دهند.");
+    }
     private boolean hasBacklog(){
-        int idle=0;for(Worker w:workers){if(!w.ready)return false;if(w.task==null)idle++;}
+        int idle=0;for(Worker w:workers)if(w.task==null)idle++;
         return queue.size()>idle;
     }
     private void sampleLag(){
@@ -133,6 +143,8 @@ final class JetSearchPool {
             }
         }else healthy=0;
         if(stopped)return;
+        // Retry failed warmups even if every surviving page is busy.
+        dispatch();if(stopped)return;
         nextCheck=now+2000;handler.postDelayed(this::checkResources,2000);
     }
     private void fail(String message){if(stopped)return;stop();listener.failed(message);}
@@ -170,6 +182,8 @@ final class JetSearchPool {
             work+=weights.get(id)*(n==0?1:total==1?.4*Math.min(1,fraction):.4+.6*(total-1-n+fraction)/(total-1));
         }
         percent=Math.max(percent,Math.min(99,8+(int)(91*work/requested.length())));
+        int ready=0;for(Worker w:workers)if(w.ready&&!w.closed)ready++;
+        listener.pages(ready,workers.size()-ready,workerLimit(),startupFailures>=MAX_STARTUP_FAILURES?Math.max(0,Math.min(workerLimit(),active+queue.size())-workers.size()):0);
         listener.estimate(percent);publishPreview();userDetail=detail;int completed=0,products=0;HashSet<String> stores=new HashSet<>();for(String id:pending.keySet())if(pending.get(id)==0)completed+=weights.get(id);for(JSONObject e:entries.values()){JSONArray rows=e.optJSONArray("products");products+=rows.length();for(int i=0;i<rows.length();i++){String name=rows.optJSONObject(i).optString("store_name");if(!name.isEmpty())stores.add(name);}}JSONArray tasks=new JSONArray();for(int i=0;i<workers.size();i++){Worker w=workers.get(i);if(w.task!=null)try{tasks.put(new JSONObject().put("id",w.displayId).put("name",w.task.optString("name")).put("store",w.task.optString("store_name")).put("kind",w.task.optString("kind")).put("products",w.products).put("detail",w.detail));}catch(Exception ignored){}}listener.tasks(tasks);listener.progress(completed,Math.max(products,previewProducts),Math.max(stores.size(),previewStores),active,detail);}
     private void dispatch(){if(stopped)return;retireIdle();ensureWorkers();if(stopped)return;for(Worker w:new ArrayList<>(workers))if(active<resources.optInt("workers",1)&&w.ready&&!w.closed&&w.task==null){while(!queue.isEmpty()){JSONObject task=queue.remove();String id=task.optString("id");if(!deadlines.containsKey(id))deadlines.put(id,System.currentTimeMillis()+120000);if(deadlines.get(id)-System.currentTimeMillis()<1000){try{entries.get(id).put("error","بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.");}catch(Exception ignored){}pending.put(id,pending.get(id)-1);report("بررسی این کالا کامل نشد؛ ادامهٔ بررسی لیست خرید…");if(stopped)return;continue;}w.run(task);if(stopped)return;break;}}if(queue.isEmpty()&&active==0&&pending.values().stream().allMatch(n->n==0)){JSONArray all=new JSONArray();try{for(int i=0;i<requested.length();i++){JSONObject item=requested.getJSONObject(i);String query=item.optString("query",item.getString("name")),queryKey=queryKey(query);all.put(new JSONObject(entries.get(queries.get(queryKey)).toString()).put("id",item.getString("id")));}}catch(Exception e){fail("نتیجهٔ جست‌وجو کامل نشد.");return;}stop();try{resources.put("fee_checks",feeChecks);}catch(Exception ignored){}listener.complete(all,quotes,resources);}}
     private void merge(JSONObject task,JSONObject data)throws Exception{
@@ -221,7 +235,7 @@ final class JetSearchPool {
                         v.evaluateJavascript(script+";Boolean(window.CartwiseSearchTask)",installed->{
                             if(stopped||closed)return;
                             if(!"true".equals(installed)){startupFailed("بارگیری موتور جست‌وجو در مرورگر کامل نشد.");return;}
-                            ready=true;dispatch();
+                            ready=true;startupFailures=0;retryStartupAt=0;report(userDetail);dispatch();
                         });
                     });
                 }
@@ -233,8 +247,7 @@ final class JetSearchPool {
         }
         void startupFailed(String error){
             if(stopped||closed)return;
-            if(workers.size()<=1){fail(error);return;}
-            close();workers.remove(this);reduceWorkers(Math.max(1,workers.size()));dispatch();
+            close();workers.remove(this);recordStartupFailure(error);if(!stopped)dispatch();
         }
         void run(JSONObject value){task=value;active++;products=0;fraction=.05;preview=null;previewVersion=0;detail="";started=System.currentTimeMillis();try{JSONObject options=new JSONObject(value.toString()).put("coordinates",coordinates).put("seconds",Math.min((deadlines.get(value.optString("id"))-System.currentTimeMillis())/1000.0,value.optString("kind").equals("store")?20:30)).put("max_stores",40).put("fee_cache",feeCache);web.evaluateJavascript("CartwiseSearchTask.start("+options+")",ignored->{if(!stopped&&!closed)handler.postDelayed(this::poll,350);});}catch(Exception e){fail("شروع جست‌وجو ناموفق بود.");}}
         void poll(){if(stopped||closed||task==null)return;if(System.currentTimeMillis()-started>75000){fail("صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.");return;}web.evaluateJavascript("CartwiseSearchTask.read("+previewVersion+")",raw->{if(stopped||closed||task==null)return;try{JSONObject state=new JSONObject(raw);if(state.has("fatal")){fail(state.getString("fatal"));return;}fraction=Math.min(.99,state.optDouble("fraction",0));JSONObject snapshot=state.optJSONObject("preview");int version=state.optInt("preview_revision");if(snapshot!=null&&version!=previewVersion){preview=snapshot;previewDirty=true;}previewVersion=version;int found=state.optInt("products");String phase=state.optString("detail");boolean changed=found!=products||!phase.equals(detail);products=found;detail=phase;report(changed?AppLanguage.text(activity,"در حال بررسی کالا")+" · "+task.getString("name")+" · "+AppLanguage.text(activity,phase)+(found>0?" · "+AppLanguage.number(activity,found)+AppLanguage.text(activity," گزینه پیدا شد"):""):userDetail);if(stopped||closed)return;if(state.optBoolean("done")){merge(task,state.getJSONObject("result"));task=null;preview=null;active--;report(userDetail);if(!stopped)dispatch();}else handler.postDelayed(this::poll,350);}catch(Exception e){fail("خواندن نتیجهٔ جست‌وجوی کالاها ناموفق بود.");}});}

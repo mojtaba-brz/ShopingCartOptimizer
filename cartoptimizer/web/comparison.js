@@ -9,7 +9,7 @@
  const measure=packages.measure;
 
  function key(p){const fields=[p.store_type||'supermarket',a.normalize(p.title),p.store_id||a.normalize(p.store_name||''),p.url||''];if(p.product_id)fields.push(p.product_id);return encodeURIComponent(fields.join('|'));}
- function unitPrice(p,regular=false,size=p.size||packages.measure(p.title,'g')){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;return (regular?p.regular_price:(pricing.tiers(p).amazing??pricing.tiers(p).base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
+ function unitPrice(p,regular=false,size=p.size||packages.measure(p.title,'g')){if(regular&&p.regular_verified===false)return null;if(!size.value)return null;const t=regular?null:pricing.tiers(p);return (regular?p.regular_price:(t.amazing??t.base))*(['g','ml'].includes(size.unit)?1000:1)/size.value;}
  function query(name){return a.searchTerm(name).replace(/(?:بسته|پک)?\s*[۰-۹٠-٩0-9]+\s*(?:عددی|تایی|عدد)/gu,' ').replace(/\s+/g,' ').trim();}
  // Product policy: a mass label on liquid milk or edible oil may be a
  // catalogue unit-entry error. Preserve its numeric amount at a 1:1 ratio.
@@ -79,12 +79,29 @@
  function options(item,rows,review=false){
   const q={...item,name:query(item.name)||item.name};
   const approved=(Array.isArray(rows)?rows:[]).filter(p=>p.name_approved===true&&!a.hardMismatch(item.name,p.title)).map(a.product).filter(Boolean);
-  const matched=[...a.rank(q,rows,1000),...approved],target=canonical(item,matched.length?matched:(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean));
+  const matched=[...a.rank(q,rows,Infinity),...approved],target=canonical(item,matched.length?matched:(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean));
   const candidates=review==='all'?(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean):review?a.suggestions(q,rows):matched,seen=new Map();
   for(const raw of candidates){const size=comparisonSize(item,raw,target),p={...raw,key:key(raw),size,comparison_unit:target};p.unit_price=unitPrice(p,false,size);p.regular_unit_price=unitPrice(p,true,size);const old=seen.get(p.key);if(!old||(pricing.tiers(p).amazing??pricing.tiers(p).base)<(pricing.tiers(old).amazing??pricing.tiers(old).base))seen.set(p.key,p);}
   const order={g:0,ml:1,count:2,sheet:3,unknown:4};
   return [...seen.values()].sort((x,y)=>Number(y.size.unit===target)-Number(x.size.unit===target)||order[x.size.unit]-order[y.size.unit]||(x.unit_price??Infinity)-(y.unit_price??Infinity)||(x.promo_price??x.regular_price)-(y.promo_price??y.regular_price)||x.key.localeCompare(y.key));
  }
+ // Reuse unchanged line preparation across quantity/selection edits on other
+ // lines. Include full raw inputs and live expiry state; never cache a basket.
+ const prepared=new Map();let preparedBytes=0,preparationHits=0,preparationMisses=0;
+ function preparedOptions(item,rows,review=false){
+  const expiry=()=>rows.map(p=>Number.isFinite(p?.amazing_expires_at)&&p.amazing_expires_at<=Date.now());
+  let key;try{key=JSON.stringify([item,rows,review,expiry()]);}catch{return options(item,rows,review);}
+  if(prepared.has(key)){preparationHits++;return cloneOptions(prepared.get(key));}
+  preparationMisses++;
+  const result=options(item,rows,review);
+  if(key.length<=128000&&key===JSON.stringify([item,rows,review,expiry()])){
+   if(prepared.size>=96||preparedBytes+key.length>1000000){prepared.clear();preparedBytes=0;}
+   prepared.set(key,cloneOptions(result));preparedBytes+=key.length;
+  }
+  return result;
+ }
+ function cloneOptions(rows){return rows.map(p=>({...p,size:{...p.size,...(p.size.original?{original:{...p.size.original}}:{})}}));}
+ function preparationStats(){return {hits:preparationHits,misses:preparationMisses};}
  function requiredUnit(item){const m=requestedSize(item);return packages.explicit(item.name)&&m.unit!=='unknown'?m.unit:null;}
  function group(item,rows){
   const canonical=rows.find(p=>p.comparison_unit&&p.comparison_unit!=='unknown')?.comparison_unit;if(canonical)return canonical;
@@ -93,9 +110,17 @@
   return [...counts].sort((x,y)=>y[1]-x[1]||({g:0,ml:1,count:2,sheet:3}[x[0]]-{g:0,ml:1,count:2,sheet:3}[y[0]]))[0]?.[0]||'unknown';
  }
  function plan(item,rows,selected='',allowReview=false,override=null){
-  const choices=options(item,rows),reviews=allowReview?options(item,rows,true):[];
-  const dimension=group(item,choices),p=selected?[...choices,...reviews].find(p=>p.key===selected):choices.find(p=>p.size.unit===dimension&&p.unit_price!==null&&purchase(item,p));
-  return purchase(item,p,override,!!selected);
+  const choices=options(item,rows),reviews=selected&&allowReview?options(item,rows,true):[];
+  return planFromOptions(item,choices,reviews,selected,override);
+ }
+ function planFromOptions(item,choices,reviews=[],selected='',override=null){
+  const dimension=group(item,choices);
+  if(selected)return purchase(item,[...choices,...reviews].find(p=>p.key===selected),override,true);
+  for(const p of choices)if(p.size.unit===dimension&&p.unit_price!==null){
+   const initial=purchase(item,p);
+   if(initial)return override===null?initial:purchase(item,p,override,false);
+  }
+  return null;
  }
  function purchase(item,p,override=null,manual=false){
   if(!p)return null;
@@ -134,5 +159,5 @@
   }catch{}
   return null;
  }
- const api={combine,measure,requestedSize,density,massSize,productForm,conversionLabel,unitPrice,key,query,options,requiredUnit,group,plan,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
+ const api={combine,measure,requestedSize,density,massSize,productForm,conversionLabel,unitPrice,key,query,options,preparedOptions,preparationStats,requiredUnit,group,plan,planFromOptions,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

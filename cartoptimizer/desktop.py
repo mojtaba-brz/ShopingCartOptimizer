@@ -85,6 +85,7 @@ class DesktopService:
         self.jobs = {}
         self.closing = False
         self.lock = threading.RLock()
+        self.cleanup = threading.Condition(self.lock)
         self.runner = runner or browse
         try:
             self.location = point(json.loads(self.location_file.read_text(encoding='utf-8')))
@@ -140,6 +141,10 @@ class DesktopService:
         with self.lock:
             if not self.location:
                 raise ValidationError('ابتدا موقعیت تحویل را انتخاب کنید.')
+            # A cancelled browser may still be closing its pages. Allow a
+            # short bounded cleanup window, but never start two active jobs.
+            if self.closing:
+                self.cleanup.wait_for(lambda: not self.closing, timeout=3)
             self._ensure_idle()
             if self.runner is browse and importlib.util.find_spec('playwright') is None:
                 raise ValidationError('اتصال دسکتاپ نصب نیست. در پوشهٔ پروژه اجرا کنید: py -m pip install -e ".[live]"')
@@ -149,7 +154,11 @@ class DesktopService:
                    'detail': 'آماده‌سازی جست‌وجوی سوپرمارکت دیجی‌کالا…', 'products': 0, 'stores': 0}
             self.jobs[key] = job
             location = dict(self.location)
-            threading.Thread(target=self._run, args=(key, items, location, fee_cache), daemon=True).start()
+            try:
+                threading.Thread(target=self._run, args=(key, items, location, fee_cache), daemon=True).start()
+            except Exception:
+                self.jobs.pop(key, None)
+                raise
             return {'id': key}
 
     def _run(self, key, items, location, fee_cache=None):
@@ -178,7 +187,11 @@ class DesktopService:
                     self.jobs[key].pop('partial', None)
 
         finally:
-            with self.lock:self.closing=False
+            with self.cleanup:
+                # A completed older job must not clear a newer job's closing flag.
+                if key in self.jobs:
+                    self.closing = False
+                    self.cleanup.notify_all()
 
     def status(self, key, revision=None):
         with self.lock:
@@ -272,6 +285,8 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     preview_revision, preview_signature, last_percent, preparation = 0, None, 0, 2
     preview_dirty, next_preview, preview_products, preview_stores = True, 0, 0, 0
     queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; task_states = {}; ready_workers = set()
+    startup_failures, retry_at, startup_errors = {}, {}, {}
+    max_startup_attempts = 3
     for item in items:
         query_key=(item['query'],item.get('department','supermarket'))
         if query_key in queries:
@@ -318,7 +333,10 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             preview_products = sum(len(e['products']) for e in partial_rows.values())
             preview_stores = len({p.get('store_name') for e in partial_rows.values() for p in e['products'] if p.get('store_name')})
         report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=preview_products, stores=preview_stores,
-            active_workers=active_tasks,ready_workers=len(ready_workers),worker_limit=budget['workers'],starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
+            active_workers=active_tasks,ready_workers=len(ready_workers),worker_limit=budget['workers'],
+            starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),
+            unavailable_workers=sum(startup_failures.get(n,0)>=max_startup_attempts for n in range(budget['workers'])),
+            tasks=list(task_states.values()), detail=detail)
     progress('آماده‌سازی جست‌وجوی کالاها…')
     driver = async_playwright()
     try:
@@ -360,45 +378,57 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                 if limit != budget['workers']:
                     budget['workers'] = min(limit, budget['workers'] + 1)
                     progress(f'در حال ادامهٔ بررسی کالاهای لیست خرید…')
-                for number in range(budget['workers']):
-                    if number not in worker_tasks or worker_tasks[number].done():
-                        spawn_worker(number)
+                fill_workers()
+                # Emit a heartbeat even when a retailer page is waiting for
+                # its search input; the service can also observe cancellation.
+                if not ready_workers:
+                    progress('در انتظار آماده شدن صفحات جست‌وجو…')
+                target = min(budget['workers'], max(1, queue.qsize()+active_tasks))
+                if not ready_workers and not any(not task.done() for task in worker_tasks.values()) and all(startup_failures.get(n,0)>=max_startup_attempts for n in range(target)):
+                    raise ValidationError('هیچ صفحهٔ جست‌وجویی آماده نشد؛ '+next(iter(startup_errors.values()),'دوباره تلاش کنید.'))
 
-        # Cold retailer pages are expensive. Warm at most two at once; warmed
-        # pages still search independently up to the configured limit.
-        startup = asyncio.Semaphore(2)
+        # Warm independent pages in parallel, bounded by the initial
+        # hardware budget. A slow auxiliary page must not block all others.
+        startup = asyncio.Semaphore(min(8, worker_ceiling))
         async def run_worker(number):
-            nonlocal active_tasks, preparation, preview_dirty, worker_ceiling
+            nonlocal active_tasks, preparation, preview_dirty
             page = None
             try:
                 async with startup:
                     if number >= budget['workers']: return
-                    for attempt in range(2 if number == 0 else 1):
-                        try:
-                            boot = f'boot-{number}'
-                            task_states[boot] = {'id':boot,'name':f'مرورگر {number+1}','kind':'startup','products':0,'detail':'بارگیری صفحهٔ سوپرمارکت دیجی‌کالا' if not attempt else 'تلاش دوباره برای راه‌اندازی'}
-                            progress(task_states[boot]['detail'])
-                            page = await asyncio.wait_for(context.new_page(), timeout=15); page.set_default_timeout(10000)
-                            if page_setup:
-                                value = page_setup(page)
-                                if inspect.isawaitable(value): await value
-                            response = await page.goto(HOME+'user/add-address', wait_until='domcontentloaded', timeout=120000)
-                            if response and response.status >= 400:
-                                raise ValidationError(f'صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP {response.status} داد؛ دسترسی به سرویس برقرار نشد.')
-                            task_states[boot]['detail'] = 'در انتظار آماده شدن صفحهٔ سوپرمارکت دیجی‌کالا'
-                            progress(task_states[boot]['detail'])
-                            await page.locator('#root input[placeholder]').first.wait_for(state='attached', timeout=120000)
-                            await page.evaluate(adapters + worker_script)
-                            break
-                        except BrowserError as exc:
-                            if page: await page.close(); page = None
-                            if number > 0:
-                                worker_ceiling = min(worker_ceiling, number)
-                                budget['workers'] = min(budget['workers'], number)
-                                progress('بررسی بعضی فروشگاه‌ها به تأخیر افتاد؛ جست‌وجو ادامه دارد.')
-                                return
-                            if attempt:
-                                raise ValidationError('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '+str(exc).splitlines()[0][:400]) from exc
+                    boot = f'boot-{number}'
+                    attempt = startup_failures.get(number, 0)
+                    task_states[boot] = {'id':boot,'name':f'مرورگر {number+1}','kind':'startup','products':0,
+                        'detail':'بارگیری صفحهٔ سوپرمارکت دیجی‌کالا' if not attempt else 'تلاش دوباره برای راه‌اندازی'}
+                    progress(task_states[boot]['detail'])
+                    try:
+                        # Give each attempt one bounded startup window,
+                        # rather than two independent 120-second waits.
+                        deadline = time.monotonic() + (60 if number==0 and not ready_workers else 30)
+                        def remaining():
+                            return max(1, int((deadline-time.monotonic())*1000))
+                        page = await asyncio.wait_for(context.new_page(), timeout=15)
+                        page.set_default_timeout(10000)
+                        if page_setup:
+                            value = page_setup(page)
+                            if inspect.isawaitable(value): await value
+                        response = await page.goto(HOME+'user/add-address', wait_until='domcontentloaded', timeout=remaining())
+                        if response and response.status >= 400:
+                            raise ValidationError(f'پاسخ HTTP {response.status} از سوپرمارکت دیجی‌کالا')
+                        task_states[boot]['detail'] = 'در انتظار آماده شدن صفحهٔ سوپرمارکت دیجی‌کالا'
+                        progress(task_states[boot]['detail'])
+                        await page.locator('#root input[placeholder]').first.wait_for(state='attached', timeout=remaining())
+                        await asyncio.wait_for(page.evaluate(adapters + worker_script), timeout=max(.001,remaining()/1000))
+                    except (BrowserError, asyncio.TimeoutError, ValidationError) as exc:
+                        startup_failures[number] = attempt + 1
+                        startup_errors[number] = (str(exc).splitlines()[0] if str(exc) else type(exc).__name__)[:300]
+                        retry_at[number] = time.monotonic() + min(8, 2 ** (attempt+1))
+                        task_states.pop(boot,None)
+                        progress('راه‌اندازی یک صفحه کامل نشد؛ سایر صفحات به جست‌وجو ادامه می‌دهند.')
+                        return
+                    startup_failures.pop(number,None)
+                    retry_at.pop(number,None)
+                    startup_errors.pop(number,None)
                 task_states.pop(f'boot-{number}', None)
                 ready_workers.add(number)
                 preparation=8; progress('صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.')
@@ -443,6 +473,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             if u.scheme!='https' or u.hostname!='www.digikalajet.com' or u.path!='/search/shop' or params.get('q')!=[task['query']]: continue
                             pending[task['id']]+=1; totals[task['id']]+=1
                             await queue.put({**task,**child})
+                        fill_workers()
                         pending[task['id']]-=1
                         active_previews.pop(slot,None); task_states[slot]['fraction']=0; preview_dirty=True
                         progress('بررسی قیمت‌ها انجام شد · '+task['name'])
@@ -465,7 +496,17 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
         def spawn_worker(number):
             task=asyncio.create_task(run_worker(number), name=f'jet-search-{number}')
             worker_tasks[number]=task; running.append(task); task.add_done_callback(worker_done)
-        for number in range(budget['workers']): spawn_worker(number)
+        def fill_workers():
+            # Do not open thirty expensive pages for one initial query.
+            # Store-specific jobs expand the queue and trigger further growth.
+            target=min(budget['workers'], max(1, queue.qsize()+active_tasks))
+            now=time.monotonic()
+            for number in range(target):
+                if startup_failures.get(number,0)>=max_startup_attempts or now<retry_at.get(number,0):
+                    continue
+                if number not in worker_tasks or worker_tasks[number].done():
+                    spawn_worker(number)
+        fill_workers()
         watcher=asyncio.create_task(monitor())
         join=asyncio.create_task(queue.join())
         try:
