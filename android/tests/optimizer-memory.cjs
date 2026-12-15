@@ -11,6 +11,22 @@ function checkQuantity(result){
  assert.equal(result.best.picks.filter(p=>p.item_id==='pasta').reduce((n,p)=>n+p.quantity,0),1);
 }
 (async()=>{
+ const MiB=1024*1024,desktop=ram=>({navigator:{deviceMemory:ram,userAgent:'Desktop'}}),mobile=ram=>({navigator:{deviceMemory:ram,userAgent:'Android'}});
+ const low=basket.mixedBudget({},desktop(2)),high=basket.mixedBudget({},desktop(8));
+ assert.ok(low>48*MiB&&high>low&&high>512*MiB,'Desktop budget must scale above the old cap');
+ assert.ok(basket.mixedBudget({},mobile(4))>basket.mixedBudget({},mobile(1)));
+ assert.ok(basket.mixedBudget({},mobile(4))<high);
+ assert.equal(basket.mixedBudget({},{}),256*MiB);
+ assert.equal(basket.mixedBudget({optimizer_memory_profile:{mobile:true}},{}),12*MiB);
+ assert.equal(basket.mixedBudget({optimizer_mixed_memory_budget:512*MiB},mobile(1)),512*MiB);
+ assert.equal(basket.mixedBudget({optimizer_memory_partitions:2,optimizer_shard:{count:2}},desktop(8)),Math.floor(high/4));
+ const env={...desktop(8),performance:{memory:{jsHeapSizeLimit:1024*MiB,usedJSHeapSize:256*MiB}}};
+ const available=basket.mixedBudget({},env);env.performance.memory.usedJSHeapSize=750*MiB;
+ assert.ok(basket.mixedBudget({},env,32*MiB)<available);
+ env.performance.memory.usedJSHeapSize=990*MiB;assert.equal(basket.mixedBudget({},env,32*MiB),0);
+ const snapshot=basket.memoryProfile({...desktop(8),performance:{memory:{jsHeapSizeLimit:1024*MiB,usedJSHeapSize:256*MiB}}});
+ assert.equal(basket.mixedBudget({optimizer_memory_profile:snapshot},{}),available);
+ console.log('PASS: adaptive RAM, heap headroom, worker partitions and explicit budget');
  // Under uniform ordinary prices every mixed allocation is dominated.
  // An extremely small retained-mixture budget must not prevent exact proof.
  for(const payment_mode of ['cash','installments']){

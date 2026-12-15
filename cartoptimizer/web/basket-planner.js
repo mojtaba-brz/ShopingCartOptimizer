@@ -12,7 +12,39 @@
  // This is a conservative retained-object budget, not a measured heap size.
  // A capacity stop is explicitly incomplete; it must never certify a minimum.
  const memoryError='OPTIMIZER_MIXTURE_CAPACITY';
- function mixedBudget(resources){const n=Number(resources.optimizer_mixed_memory_budget);return Number.isSafeInteger(n)&&n>=1024?Math.min(n,64*1024*1024):48*1024*1024;}
+ const MiB=1024*1024;
+ // Browser RAM and heap telemetry are optional and approximate. A worker
+ // may not expose performance.memory: the page snapshot is a fallback,
+ // not a measurement of the worker's own heap.
+ function memoryProfile(env=root){
+  const n=env.navigator||{},m=env.performance?.memory;
+  const mobile=env.location?.hostname==='appassets.androidplatform.net'||/Android|iPhone|iPad|Mobile/i.test(n.userAgent||'');
+  const device=Number(n.deviceMemory),limit=Number(m?.jsHeapSizeLimit),used=Number(m?.usedJSHeapSize);
+  return {mobile,...(Number.isFinite(device)&&device>0?{deviceGiB:device}:{}),
+   ...(Number.isFinite(limit)&&limit>0&&Number.isFinite(used)&&used>=0&&used<=limit?{heapLimit:limit,heapUsed:used}:{})};
+ }
+ function mixedBudget(resources={},env=root,retained=0){
+  // Explicit limits remain deterministic for reproducible diagnostics/tests.
+  const explicit=Number(resources.optimizer_mixed_memory_budget);
+  if(Number.isSafeInteger(explicit)&&explicit>=1024)return explicit;
+  const initial=resources.optimizer_memory_profile||{},live=memoryProfile(env);
+  const mobile=initial.mobile===true||live.mobile;
+  const device=live.deviceGiB??initial.deviceGiB;
+  const partitions=Math.max(1,Number(resources.optimizer_memory_partitions)||1)*Math.max(1,Number(resources.optimizer_shard?.count)||1);
+  const caps=[];
+  if(Number.isFinite(device)&&device>0)caps.push(device*1024*MiB*(mobile?0.02:0.12)/partitions);
+  const limit=live.heapLimit??initial.heapLimit,used=live.heapUsed??initial.heapUsed;
+  if(Number.isFinite(limit)&&limit>0&&Number.isFinite(used)&&used>=0&&used<=limit){
+   const reserve=Math.max((mobile?32:64)*MiB,limit*0.15);
+   const free=limit-used-reserve;
+   if(free<=0)return 0;
+   // A live heap sample already includes allocations made so far. The
+   // page snapshot does not reliably include worker allocations.
+   caps.push((live.heapLimit!==undefined?retained:0)+free*(mobile?0.20:0.30)/partitions);
+  }
+  const capacity=caps.length?Math.min(...caps):(mobile?12:256)*MiB/partitions;
+  return Math.max(0,Math.floor(Math.min(Number.MAX_SAFE_INTEGER,capacity)));
+ }
  function better(plan,prior){
   if(!plan)return false;
   if(!prior)return true;
@@ -538,7 +570,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   }
   const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
-  let retainedMixtureBytes=0,retainedMixtures=0;const mixtureCapacity=mixedBudget(resources);
+  let retainedMixtureBytes=0,retainedMixtures=0,mixtureCapacity=mixedBudget(resources);
   let sliceStarted=performance.now(),pauseDeadline=!seedOnly&&resources.optimizer_bulk_seed?.some(p=>p?.complete)&&Number.isFinite(resources.optimizer_proof_pause_ms)&&resources.optimizer_proof_pause_ms>0&&typeof resources.optimizer_pause==='function'?(Number.isFinite(resources.optimizer_proof_deadline)?resources.optimizer_proof_deadline:Date.now()+resources.optimizer_proof_pause_ms):Infinity,pauseUsed=false;
   async function yieldToBrowser(phase){
    if(!seedOnly&&!pauseUsed&&Date.now()>=pauseDeadline&&typeof resources.optimizer_pause==='function'){
@@ -630,6 +662,8 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     const signature=JSON.stringify(chosen.map(p=>[p.product.key,p.quantity]).sort());
     if(seeded.has(signature))return;
     const estimate=768+chosen.length*640+signature.length*2;
+    // Reassess as the heap changes, including before refusing an allocation.
+    if(retainedMixtures%128===0||retainedMixtureBytes+estimate>mixtureCapacity)mixtureCapacity=mixedBudget(resources,root,retainedMixtureBytes);
     if(retainedMixtureBytes+estimate>mixtureCapacity){if(seedOnly)return;report('options',true);throw Error(memoryError);}
     retainedMixtureBytes+=estimate;retainedMixtures++;
     if(seed)seeded.add(signature);
@@ -2104,7 +2138,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // A single department can prove just the requested mode. For multiple
   // departments a global cap requires the relevant full local frontiers.
   const focus=groups.size===1&&resources.global_store_limit===true&&!(Array.isArray(resources.selected_stores)&&resources.selected_stores.length)&&['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
-  resources={...resources,optimizer_focus_mode:focus};
+  resources={...resources,optimizer_focus_mode:focus,optimizer_memory_partitions:Math.max(1,groups.size)};
   const sections=[],plansByBasket=new WeakMap(),global=resources.global_store_limit===true,statuses=new Map();
   function status(department,s){statuses.set(department,s);onStatus({...s,department:types.labels[department],checked:[...statuses.values()].reduce((n,v)=>n+v.checked,0),pruned:[...statuses.values()].reduce((n,v)=>n+v.pruned,0)});}
   function annotate(section){const plans=new Set(['best','single','two','three','selected'].map(key=>section[key]));for(const rows of Object.values(section.frontiers))for(const p of rows)plans.add(p);for(const plan of plans)for(const c of plan?.carts||[]){c.department=section.department;c.store_type=c.picks[0]?.product.store_type||section.department;}return section;}
@@ -2178,6 +2212,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
  // thread. Other hosts (including Android WebView) retain the same solver.
  let idleWorker=null;
  function solveInWorker(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{}){
+  resources={...resources,optimizer_memory_profile:resources.optimizer_memory_profile||memoryProfile()};
   const args=[items,results,quotes,selection,quantities,resources];
   // Resume is an explicit user action on the same live computation, never
   // a restart or an approximate completion. Local fallback uses the same gate.
@@ -2219,5 +2254,5 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   promise.resumeProof=()=>{if(resume)resume();else try{worker.postMessage({kind:'resume-proof'});}catch{}};
   return promise;
  }
- const api={solve,solveSection,solveInWorker,budget,merchantMaskBound,bulkKnownDP};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
+ const api={solve,solveSection,solveInWorker,budget,merchantMaskBound,bulkKnownDP,memoryProfile,mixedBudget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

@@ -506,7 +506,7 @@
    fields:Object.fromEntries(Object.entries(q.fields).map(([k,f])=>[k,{value:f.value,evidence:f.evidence?'e'+opaque(evidence,f.evidence):''}])),
    notices:q.notices.map(n=>'n'+opaque(evidence,n))}));
   const safeResources=Object.fromEntries(['auto_expand','global_store_limit','preferred_store_mode','optimizer_focus_mode',
-   'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores','optimizer_mixed_memory_budget','optimizer_workers'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
+   'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores','optimizer_mixed_memory_budget','optimizer_memory_profile','optimizer_workers'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
   const data={schema:1,snapshot_time:Date.now(),reconstructed,args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
    safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run?.status};
   const filename='sabadchin-optimization-case.json',raw=JSON.stringify(data);
@@ -534,7 +534,7 @@
   const bulkRisk=requested.some((i,index)=>i.quantity>1&&inputRows[index].products.length>=50);
   const focusMode=requested.length>0&&new Set(requested.map(i=>CartwiseTypes.item(i))).size===1&&(bulkRisk||inputRows.reduce((n,r)=>n+r.products.length,0)>=1000)?proposalMode:null;
   const proofPause=!!focusMode&&!includeLarger&&!busy&&!provisional;
-  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?proofStartedAt+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:!androidOptimizer,...(androidOptimizer?{optimizer_workers:1,optimizer_mixed_memory_budget:12*1024*1024}:{})};
+  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?proofStartedAt+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:!androidOptimizer,optimizer_memory_profile:CartwiseBasket.memoryProfile(),...(androidOptimizer?{optimizer_workers:1}:{})};
   // Separate completed economic identity from the active proof's deadline.
   const economicResources=Object.fromEntries(['repeat_orders','selected_stores','optimizer_shard'].map(k=>[k,resources[k]]));
   const promotionState=now=>inputRows.flatMap(r=>r.products.map(p=>Number.isFinite(p.amazing_expires_at)&&p.amazing_expires_at<=now));
