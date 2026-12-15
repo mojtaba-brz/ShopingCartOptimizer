@@ -940,6 +940,28 @@
       branches.reduce((log,rows)=>log+Math.log(rows.length),0)<Math.log(100000))return false;
    const size=1<<n,full=size-1;
    const profiles=new Map(),maxOrders=resources.repeat_orders===false?1:limits.max,mixed={key:null,slots:0,lines:Array(n).fill(null),mask:0};
+   // Mixed bundles may contribute toward another group's thresholds and
+   // fees. Bound that contribution separately for each merchant and line.
+   const mixedPotential=new Map(),mixedShare=new Map();
+   for(const [i,rows] of branches.entries())for(const b of rows)if(b.keys.length>1){
+    const costs=new Map();
+    for(const p of parts(b.option)){
+     const max=p.product.regular_price*p.quantity;
+     if(!Number.isSafeInteger(max)||max<0)return false;
+     costs.set(p.store_key,(costs.get(p.store_key)||0)+max);
+    }
+    for(const [key,cost] of costs){
+     if(!mixedPotential.has(key))mixedPotential.set(key,Array(n).fill(0));
+     const values=mixedPotential.get(key);values[i]=Math.max(values[i],cost);
+    }
+   }
+   for(const [key,values] of mixedPotential){
+    const count=values.filter(v=>v>0).length;
+    // A zero-price mixed line can also use a store. Divide by every
+    // potentially relevant line, including zero-price contributions.
+    const possible=branches.filter(rows=>rows.some(b=>b.keys.length>1&&b.keys.includes(key))).length;
+    mixedShare.set(key,Math.floor((feeFloor.get(key)||0)/Math.max(count,possible,1)));
+   }
    let maxGoods=0;
    for(const [i,rows] of branches.entries()){
     let maxLine=0;
@@ -948,7 +970,7 @@
      // A mixed-store line is assigned to a virtual group with no opening
      // fee or quota coupling. This is a relaxation, never a discarded choice.
      if(b.keys.length!==1){
-      const cost=ps.reduce((a,p)=>a+p.quantity*priceFloor(p.product),0);
+      const cost=b.floor+b.keys.reduce((sum,key)=>sum+(mixedShare.get(key)||0),0);
       if(!Number.isSafeInteger(cost)||cost<0||cost>1e11)return false;
       maxLine=Math.max(maxLine,cost);mixed.mask|=1<<i;
       if(!mixed.lines[i]||cost<mixed.lines[i][0].cost)mixed.lines[i]=[{cost,option:b.option}];
@@ -997,31 +1019,31 @@
    const groupCost=new Float64Array(size).fill(Infinity),groupOrders=new Uint8Array(size),
     owner=new Int32Array(size).fill(-1),discountCount=new Uint8Array(size),all=[...profiles.values()];
    groupCost[0]=0;
-   function bill(goods,k,f){
+   function bill(goods,k,f,externalGoods=0,externalShares=0){
     const minimum=f.minimum_order?.value??0,free=f.free_delivery_over?.value,
      delivery=f.delivery_fee?.value??0,other=checkout.otherFee({fields:f})?.value??
        ['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((a,k)=>a+(f[k]?.value??0),0);
     if([minimum,delivery,other,free??0].some(v=>!Number.isSafeInteger(v)||v<0||v>1e11))return null;
     let base=Infinity;
-    // Mixed-store pieces are charged separately in the virtual group.
-    // They could also satisfy the real merchant's minimum/free threshold,
-    // so do not charge a second goods uplift to its single-store lines.
-    if(mixed.mask)base=goods+k*(other+(free===undefined?delivery:0));
-    else if(free===undefined)base=Math.max(goods,k*minimum)+k*(delivery+other);
+    // Other lines can cover part of the threshold. Only charge the
+    // remaining necessary goods to this group's own lines.
+    if(free===undefined)base=Math.max(goods,k*minimum-externalGoods)+k*(delivery+other);
     else for(let j=0;j<=k;j++){
-     const subtotal=Math.max(goods,j*Math.max(minimum,free)+(k-j)*minimum);
+     const subtotal=Math.max(goods,j*Math.max(minimum,free)+(k-j)*minimum-externalGoods);
      base=Math.min(base,subtotal+k*other+(k-j)*delivery);
     }
     if(!Number.isSafeInteger(base)||base>1e13)return null;
     // A lower bound for the sum of rounded proportional charges; the
     // sum of k independent minimum installment fees is also a bound.
     const finance=installments?Math.max(k*checkout.installmentFee(0),Math.ceil((base-19*k)/40)):0;
-    return base+finance;
+    return Math.max(goods,base+finance-externalShares);
    }
    let work=0;
    for(const [j,p] of all.entries()){
     const width=p.slots+1,dp=new Float64Array(size*width).fill(Infinity);dp[0]=0;
     const f=p.key===null?null:rule(p.key),slotsPerOrder=p.slots/maxOrders;
+    const external=mixedPotential.get(p.key)||null,share=mixedShare.get(p.key)||0;
+    const possible=share?branches.map(rows=>rows.some(b=>b.keys.length>1&&b.keys.includes(p.key))):null;
     if(distinct){p.cost=new Float64Array(size).fill(Infinity);p.orders=new Uint8Array(size);p.discounts=new Uint8Array(size);p.cost[0]=0;}
     for(let mask=1;mask<=full;mask++){
      if((mask&p.mask)!==mask)continue;
@@ -1030,12 +1052,14 @@
       const value=dp[prior+prev]+line[d].cost,idx=start+prev+d;
       if(value<dp[idx])dp[idx]=value;
      }
+     let externalGoods=0,externalShares=0;
+     if(external||possible)for(let i=0;i<n;i++)if(!(mask&(1<<i))){externalGoods+=external?.[i]??0;if(possible?.[i])externalShares+=share;}
      let bestGoods=Infinity,used=0,lowest=Infinity,bestK=0,bestD=0;
      if(p.key===null){lowest=dp[start];}
      else for(let d=0;d<width;d++){
       if(dp[start+d]<bestGoods){bestGoods=dp[start+d];used=d;}
       if(d===0||d%slotsPerOrder!==0||!Number.isFinite(bestGoods))continue;
-      const k=d/slotsPerOrder,value=bill(bestGoods,k,f);
+      const k=d/slotsPerOrder,value=bill(bestGoods,k,f,externalGoods,externalShares);
       if(value===null)return false;
       if(value<lowest||value===lowest&&k<bestK){lowest=value;bestK=k;bestD=used;}
      }
