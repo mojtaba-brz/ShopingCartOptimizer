@@ -210,6 +210,11 @@ def main():
                 print('CATALOGUE_SCALE_BENCHMARK ' + json.dumps(result), flush=True)
                 focused = page.evaluate('() => CartwiseCatalogueScale.focusedPromotionProof(CartwiseBasket)')
                 print('FOCUSED_PROMOTION_PROOF ' + json.dumps(focused), flush=True)
+                convergence = (root / 'tests/convergence_regression.js').read_text(encoding='utf-8')
+                page.evaluate('() => {' + convergence + '\n}')
+                for name in ('threshold', 'mixed', 'pause'):
+                    result = page.evaluate('(name) => CartwiseConvergenceRegression[name](CartwiseBasket)', name)
+                    print('CONVERGENCE_' + name.upper() + ' ' + json.dumps(result), flush=True)
             finally:
                 browser.close()
     finally:
