@@ -21,5 +21,31 @@ const quote=(store,delivery)=>({source:'digikala-visible-checkout',page_kind:'st
   const got=await basket.solve(its,rs,qs,{},{},resources);
   for(const [mode,cap] of [['single',1],['two',2],['three',3],['best',3]])assert.equal(got[mode]?.total??Infinity,expected[cap],seed+' '+mode);
  }
- console.log('Exact basket cardinality pruning: benchmark and 80 oracle comparisons passed');
+ // Exact count reachability: 14 two-packs plus one three-pack, with a
+ // minimum order to keep differently priced candidates in the search.
+ const packages=require('../../cartoptimizer/web/package-size.js'),tuna={id:'t',name:'تن ماهی',quantity:9};
+ const pack=(i,size,price)=>({...product('تن ماهی برند'+i+' 180 گرم بسته '+size+' عددی','a',price),product_id:'p'+i,store_type:'supermarket'});
+ const packFee={...quote('a',0),fields:{delivery_fee:{value:0},service_fee:{value:0},minimum_order:{value:1}}};
+ async function packRun(item,products){
+  let status;const res=await basket.solve([item],[{id:item.id,products}],[packFee],{},{},{repeat_orders:false},()=>false,()=>{},s=>status=s);
+  return {total:res.best?.total??null,pieces:res.best?.picks.reduce((n,p)=>n+packages.units(p.product.title)*p.quantity,0)??null,checked:status.checked};
+ }
+ const mixed=await packRun(tuna,Array.from({length:14},(_,i)=>pack(i,2,100+i)).concat(pack(14,3,140)));
+ assert.equal(mixed.total,420);assert.equal(mixed.pieces,9);
+ assert.ok(mixed.checked<=1500,'Expected suffix reachability pruning, got '+mixed.checked+' states (previously 4318)');
+ for(let seed=1;seed<=24;seed++){
+  const q=3+seed%9,ps=Array.from({length:5},(_,k)=>pack(k,2+(seed+k*3)%5,50+(seed*13+k*17)%90));
+  let expected=Infinity;
+  function enumerate(i,remaining,cost){
+   if(remaining===0){expected=Math.min(expected,cost);return;}
+   if(i===ps.length)return;
+   const size=packages.units(ps[i].title);
+   for(let n=0;n*size<=remaining;n++)enumerate(i+1,remaining-n*size,cost+n*ps[i].regular_price);
+  }
+  enumerate(0,q,0);
+  const actual=await packRun({...tuna,quantity:q},ps);
+  assert.equal(actual.total,Number.isFinite(expected)?expected:null,'mixed pack oracle '+seed);
+  if(actual.total!==null)assert.equal(actual.pieces,q);
+ }
+ console.log('Exact basket pruning: both benchmarks and 104 oracle comparisons passed');
 })().catch(e=>{console.error(e);process.exit(1)});
