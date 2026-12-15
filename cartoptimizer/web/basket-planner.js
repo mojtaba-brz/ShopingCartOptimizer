@@ -147,7 +147,7 @@
   }
   for(const item of items){
    const rows=results.find(x=>x.id===item.id)?.products||[],exact=cmp.options(item,rows),review=selection[item.id]?cmp.options(item,rows,true):[];
-   const base=cmp.plan(item,rows,selection[item.id]||'',true,quantities[item.id]??null);
+   const base=cmp.planFromOptions(item,exact,review,selection[item.id]||'',quantities[item.id]??null);
    const dimension=base?.unit||cmp.group(item,exact);
    const matching=[...new Map([...exact,...review].map(p=>[p.key,p])).values()]
     .filter(p=>p.size.unit===dimension&&(!selection[item.id]||p.key===selection[item.id]));
