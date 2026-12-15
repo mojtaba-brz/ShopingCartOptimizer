@@ -475,7 +475,7 @@
    const publish=update=>{Object.assign(section,update);annotate(section);onProgress(snapshot(true));};
    const args=[department,groupItems,results,quotes,selection,quantities,resources];
    const runner=sectionRunner&&groups.size>1?sectionRunner:solveSection;
-   const run=await runner(...args,cancelled,publish,s=>status(department,s),index);
+   const run=await runner(...args,cancelled,publish,s=>status(department,s),index,groups.size);
    publish(run);
   }
   if(sectionRunner&&groups.size>1){
