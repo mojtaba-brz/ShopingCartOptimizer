@@ -76,6 +76,54 @@ def main():
                     return {created,terminated,progress,status,total:remote.best.total};
                 }""")
                 print('Desktop worker parity, progress, cancellation and fallback:', json.dumps(result))
+                # A global cap must use each department's entire frontier,
+                # not just its unconstrained winner. Both modes are compared
+                # with the serial solver, including larger-package requests.
+                multi = page.evaluate("""async () => {
+                    const departments = [
+                        ['supermarket','a','b','milk','rice',500,400],
+                        ['produce','c','d','apple','banana',250,180]
+                    ];
+                    const items=[], rows=[], quotes=[];
+                    for(const [dept,a,b,x,y,extraX,extraY] of departments){
+                        for(const [name,prices] of [[x,[100,extraX]],[y,[extraY,100]]]){
+                            items.push({id:name,name,quantity:1,department:dept});
+                            rows.push({id:name,products:[a,b].map((store,k)=>({
+                                title:name+(name==='milk'?' 1 L':' 1 kg'),store_name:store,
+                                store_id:store,store_type:dept,regular_price:prices[k],promo_price:null
+                            }))});
+                        }
+                        for(const store of [a,b])quotes.push({
+                            source:'digikala-visible-checkout',page_kind:'store',store_id:store,
+                            store_name:store,store_type:dept,
+                            page_url:'https://www.digikalajet.com/search/shop',
+                            captured_at:new Date().toISOString(),
+                            fields:{delivery_fee:{value:20},service_fee:{value:0}},notices:[]
+                        });
+                    }
+                    const normalize=result=>JSON.stringify(result,(key,value)=>
+                        key==='elapsed_ms'?undefined:
+                        value&&typeof value==='object'&&!Array.isArray(value)?
+                        Object.fromEntries(Object.keys(value).sort().map(k=>[k,value[k]])):value);
+                    let parallel=0,progress=0;
+                    const args=[items,rows,quotes,{},{},{
+                        global_store_limit:true,preferred_store_mode:'three',
+                        selected_stores:['supermarket|id:a','produce|id:c']
+                    }];
+                    const serial=await CartwiseBasket.solve(...args);
+                    const remote=await CartwiseBasket.solveInWorker(...args,()=>false,
+                        ()=>progress++,s=>{if(s.parallel_group)parallel++});
+                    if(normalize(serial)!==normalize(remote) ||
+                        remote.best?.total!==480 || remote.three?.total!==540 ||
+                        remote.two?.total!==820 || remote.single!==null ||
+                        remote.selected?.total!==820 || !progress)
+                        throw Error('Parallel department frontier or selected-store result mismatch');
+                    if(navigator.hardwareConcurrency>1&&!parallel)
+                        throw Error('Expected actual nested department worker progress');
+                    return {cores:navigator.hardwareConcurrency,parallel,progress,
+                        best:remote.best.total,three:remote.three.total,two:remote.two.total};
+                }""")
+                print('Desktop parallel department frontier parity:', json.dumps(multi))
             finally:
                 browser.close()
     finally:
