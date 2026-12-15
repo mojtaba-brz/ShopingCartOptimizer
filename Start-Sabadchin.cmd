@@ -3,6 +3,8 @@ setlocal
 cd /d "%~dp0"
 py -m pip install -e ".[live]"
 if errorlevel 1 goto error
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0release\stop-desktop-servers.ps1"
+if errorlevel 1 goto error
 py -m cartoptimizer
 if errorlevel 1 goto error
 exit /b 0
