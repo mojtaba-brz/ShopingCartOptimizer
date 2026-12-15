@@ -1152,14 +1152,14 @@
      promoOwners.set(id,i);
      if(identityLines.get(id)!==ordered[i].item.id)return false;
     }
-    if(!profiles.has(key))profiles.set(key,{key,type:p.product.store_type,lines:Array(n).fill(null),mask:0});
+    if(!profiles.has(key))profiles.set(key,{key,type:p.product.store_type,lines:Array(n).fill(null),mask:0,maxSaving:0});
     const profile=profiles.get(key);
     if(profile.type!==p.product.store_type)return false;
     if(!profile.lines[i])profile.lines[i]=[new Map(),new Map()];
     profile.mask|=1<<i;
     const line=profile.lines[i];
     if(!line[0].has(t.base))line[0].set(t.base,p);
-    if(t.amazing!==null&&!line[1].has(t.amazing))line[1].set(t.amazing,p);
+    if(t.amazing!==null){profile.maxSaving=Math.max(profile.maxSaving,t.base-t.amazing);if(!line[1].has(t.amazing))line[1].set(t.amazing,p);}
    }
    let estimate=0,maxLocalOrders=1;
    for(const p of profiles.values()){
@@ -1175,18 +1175,15 @@
     // At most the extra promotion slots can be saved by splitting; when
     // fixed charges exceed that saving, splitting never improves. Finance
     // contributes its minimum fee only in the provably flat regime.
-    let maxSaving=0;
-    for(const line of present)for(const option of line[1].values()){
-     const t=pricing.tiers(option.product);maxSaving=Math.max(maxSaving,t.base-t.amazing);
-    }
+    const maxSaving=p.maxSaving;
     const flat=installments&&maxGoods+other+delivery<=12000000;
     const unavoidable=other+(free===null?delivery:0)+(flat?checkout.installmentFee(0):0);
     // Strict inequality protects financing rounding and ties.
     p.maxOrders=maxExtra&&maxSaving*p.slots>=unavoidable?Math.min(limits.max,present.length):1;
     maxLocalOrders=Math.max(maxLocalOrders,p.maxOrders);
-    estimate+=Math.pow(3,present.length)*Math.pow(2,n-present.length)*(maxExtra+1)*p.maxOrders;
+    estimate+=Math.pow(3,present.length)*Math.pow(2,n-present.length)*p.maxOrders;
    }
-   if(estimate>90000000||profiles.size*size*maxLocalOrders>1500000)return false;
+   if(estimate*(maxLocalOrders===1?1:maxExtra+1)>90000000||profiles.size*size*maxLocalOrders>1500000)return false;
    // Actual sparse-state work is capped. If this path would itself be
    // expensive, resume the general exact proof with every candidate.
    const all=[...profiles.values()];let transitions=0,entries=0;
