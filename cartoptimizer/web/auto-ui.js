@@ -444,8 +444,10 @@
    'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
   const data={schema:1,snapshot_time:Date.now(),args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
    safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run.status};
-  const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),link=document.createElement('a');
-  link.href=url;link.download='sabadchin-optimization-case.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const filename='sabadchin-optimization-case.json',raw=JSON.stringify(data);
+  if(typeof window.CartwiseAndroid?.saveJSON==='function'){window.CartwiseAndroid.saveJSON(filename,raw);return;}
+  const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');
+  link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  async function calculate(reveal=true,includeLarger=false){
   const proofStartedAt=Date.now();
