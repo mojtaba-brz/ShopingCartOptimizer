@@ -108,6 +108,7 @@ self.onmessage=async event=>{
    send('larger-result',await section.largerThan(base,args.limit));return;
   }
   if(!Array.isArray(args)||args.length!==6)throw Error('Invalid optimizer worker request');
+  args[5]={...args[5],optimizer_reuse_sections:args[5].optimizer_reuse_worker===true};
   const pool=coordinator(args[5],args[0],args[1]);
   let result;
   try{
