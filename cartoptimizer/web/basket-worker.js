@@ -78,11 +78,11 @@ function coordinator(resources={},items=[],results=[]){
     const row=frontiers[mode],i=row.findIndex(v=>v.store_count===p.store_count);
     if(i<0){row.push(p);owners.set(p,run);}else if(better(p,row[i])){row[i]=p;owners.set(p,run);}
    }
-   const result={...first,frontiers,nodes:runs.reduce((n,r)=>n+(r.nodes||0),0)};
+   const result={...first,frontiers,bounded:runs.some(r=>r.bounded),memory_limited:runs.some(r=>r.memory_limited),nodes:runs.reduce((n,r)=>n+(r.nodes||0),0)};
    for(const mode of Object.keys(frontiers))result[mode]=frontiers[mode].reduce((best,p)=>better(p,best)?p:best,null);
    result.selected=runs.reduce((best,r)=>better(r.selected,best)?r.selected:best,null);
    result.cannot_cover=!result.best&&first.unresolved.length<items.length;
-   if(complete)result.largerThan=(base,limit)=>owners.get(base).largerThan(base,limit);
+   if(complete&&!result.bounded)result.largerThan=(base,limit)=>owners.get(base).largerThan(base,limit);
    return result;
   }
   const tasks=Array.from({length:cap},(_,shard)=>remoteSection(department,items,results,quotes,selection,quantities,
