@@ -7,7 +7,6 @@ $password = Read-Host 'Keystore password (keep it with your private backup)' -As
 $pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($password)
 try {
     $env:CARTWISE_SETUP_PASSWORD = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($pointer)
-    if (!(Test-Path -LiteralPath $Keystore)) {
     if (!(Test-Path -LiteralPath $Keystore -PathType Leaf)) { throw 'Original publisher keystore not found. Restore its private backup before publishing an update.' }
     $certificateInfo = & keytool '-J-Duser.language=en' '-J-Duser.country=US' -list -v -keystore $Keystore -alias $Alias -storepass:env CARTWISE_SETUP_PASSWORD
     if ($LASTEXITCODE -ne 0) { throw 'Existing key/password did not validate; nothing uploaded.' }
