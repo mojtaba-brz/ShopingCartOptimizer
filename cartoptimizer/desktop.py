@@ -238,7 +238,7 @@ def resource_budget():
 
 
 def browse(items, location, report, *, channel=None, page_setup=None, browser_options=None,
-           max_stores=40, page_seconds=20, item_seconds=30, workers=None, fee_cache=None):
+           max_stores=40, page_seconds=180, item_seconds=180, workers=None, fee_cache=None):
     import asyncio
     return asyncio.run(_browse(items, location, report, channel=channel, page_setup=page_setup,
         browser_options=browser_options, max_stores=max_stores, page_seconds=page_seconds,
@@ -253,6 +253,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     from playwright.async_api import async_playwright, Error as BrowserError
     from urllib.parse import parse_qs
     budget = resource_budget()
+    worker_ceiling = max(1, min(30, int(workers))) if workers is not None else 30
     if workers is not None:
         budget['workers'] = max(1, min(30, budget['workers'], int(workers)))
     sources = {key: (WEB / file).read_text(encoding='utf-8') for key, file in {
@@ -270,7 +271,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
     search_started_at_ms = int(time.time() * 1000)
     preview_revision, preview_signature, last_percent, preparation = 0, None, 0, 2
     preview_dirty, next_preview, preview_products, preview_stores = True, 0, 0, 0
-    queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; deadlines = {}; task_states = {}
+    queue = asyncio.Queue(); quote_keys = set(); active_tasks = 0; task_states = {}; ready_workers = set()
     for item in items:
         query_key=(item['query'],item.get('department','supermarket'))
         if query_key in queries:
@@ -294,11 +295,11 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             preview_dirty = False; next_preview = time.monotonic() + .5
             partial_rows = {}
             for key, entry in entries.items():
-                rows = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
+                rows = {json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')]):p for p in entry['products']}
                 for item_id, preview in active_previews.values():
                     if item_id == key:
                         for p in preview.get('products', []):
-                            identity = json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
+                            identity = json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')])
                             if len(rows)<1000 or identity in rows: rows[identity]=p
                 # Evaluate only merged work, not products discovered by active workers.
                 partial_rows[key] = {**entry, 'products':list(rows.values()),
@@ -317,7 +318,7 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
             preview_products = sum(len(e['products']) for e in partial_rows.values())
             preview_stores = len({p.get('store_name') for e in partial_rows.values() for p in e['products'] if p.get('store_name')})
         report(percent=last_percent, **extra, completed=sum(len(aliases[k]) for k,n in pending.items() if n==0), products=preview_products, stores=preview_stores,
-            active_workers=active_tasks,starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
+            active_workers=active_tasks,ready_workers=len(ready_workers),worker_limit=budget['workers'],starting_workers=sum(t.get('kind')=='startup' for t in task_states.values()),tasks=list(task_states.values()), detail=detail)
     progress('آماده‌سازی جست‌وجوی کالاها…')
     driver = async_playwright()
     try:
@@ -353,18 +354,21 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                 start = time.monotonic()
                 await asyncio.sleep(2)
                 delayed = delayed + 1 if time.monotonic() - start > 3.5 else 0
-                limit = min(budget['workers'], resource_budget()['workers'])
+                limit = min(worker_ceiling, resource_budget()['workers'])
                 if delayed >= 2:
                     limit = max(1, limit // 2); delayed = 0
-                if limit < budget['workers']:
-                    budget['workers'] = limit
+                if limit != budget['workers']:
+                    budget['workers'] = min(limit, budget['workers'] + 1)
                     progress(f'در حال ادامهٔ بررسی کالاهای لیست خرید…')
+                for number in range(budget['workers']):
+                    if number not in worker_tasks or worker_tasks[number].done():
+                        spawn_worker(number)
 
         # Cold retailer pages are expensive. Warm at most two at once; warmed
         # pages still search independently up to the configured limit.
         startup = asyncio.Semaphore(2)
         async def run_worker(number):
-            nonlocal active_tasks, preparation, preview_dirty
+            nonlocal active_tasks, preparation, preview_dirty, worker_ceiling
             page = None
             try:
                 async with startup:
@@ -378,23 +382,25 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             if page_setup:
                                 value = page_setup(page)
                                 if inspect.isawaitable(value): await value
-                            response = await page.goto(HOME+'user/add-address', wait_until='domcontentloaded', timeout=30000)
+                            response = await page.goto(HOME+'user/add-address', wait_until='domcontentloaded', timeout=120000)
                             if response and response.status >= 400:
                                 raise ValidationError(f'صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP {response.status} داد؛ دسترسی به سرویس برقرار نشد.')
                             task_states[boot]['detail'] = 'در انتظار آماده شدن صفحهٔ سوپرمارکت دیجی‌کالا'
                             progress(task_states[boot]['detail'])
-                            await page.locator('#root input[placeholder]').first.wait_for(state='attached', timeout=20000)
+                            await page.locator('#root input[placeholder]').first.wait_for(state='attached', timeout=120000)
                             await page.evaluate(adapters + worker_script)
                             break
                         except BrowserError as exc:
                             if page: await page.close(); page = None
                             if number > 0:
+                                worker_ceiling = min(worker_ceiling, number)
                                 budget['workers'] = min(budget['workers'], number)
                                 progress('بررسی بعضی فروشگاه‌ها به تأخیر افتاد؛ جست‌وجو ادامه دارد.')
                                 return
                             if attempt:
                                 raise ValidationError('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '+str(exc).splitlines()[0][:400]) from exc
                 task_states.pop(f'boot-{number}', None)
+                ready_workers.add(number)
                 preparation=8; progress('صفحهٔ سوپرمارکت دیجی‌کالا آمادهٔ جست‌وجو است.')
                 while number < budget['workers']:
                     try:
@@ -406,18 +412,8 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                     active_tasks += 1
                     slot=str(id(page)); task_states[slot]={'id':slot,'name':task['name'],'store':task.get('store_name',''),'kind':task['kind'],'item_id':task['id'],'fraction':.05,'products':0,'detail':'در حال دریافت'}
                     try:
-                        deadlines.setdefault(task['id'], time.monotonic()+120)
-                        remaining = deadlines[task['id']]-time.monotonic()
-                        if remaining < 1:
-                            entries[task['id']]['error']='بودجهٔ زمانی این قلم تمام شد؛ پوشش کامل تأیید نیست.'
-                            pending[task['id']]-=1
-                            preview_dirty=True
-                            task_states[slot]['fraction']=0
-                            progress('بررسی این کالا کامل نشد · '+task['name'])
-                            continue
-                        options = {**task, 'coordinates':coordinates, 'seconds':min(remaining,page_seconds if task['kind']=='store' else item_seconds), 'max_stores':max_stores, 'fee_cache':fee_cache}
+                        options = {**task, 'coordinates':coordinates, 'seconds':page_seconds if task['kind']=='store' else item_seconds, 'max_stores':max_stores, 'fee_cache':fee_cache}
                         await page.evaluate('(x)=>CartwiseSearchTask.start(x)', options)
-                        until = time.monotonic() + options['seconds'] + 10
                         version = 0
                         while True:
                             state = await page.evaluate('(version)=>CartwiseSearchTask.read(version)', version)
@@ -428,15 +424,14 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                             progress('در حال بررسی کالا · '+task['name']+' · '+state.get('detail',''))
                             if state.get('fatal'): raise ValidationError(state['fatal'])
                             if state.get('done'): break
-                            if time.monotonic()>until: raise ValidationError('صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.')
                             await asyncio.sleep(.35)
                         data = state['result']; entry = entries[task['id']]
                         products = data.get('products',[])
                         if task['kind']=='store' and products:
                             entry['products'] = [p for p in entry['products'] if p.get('store_name')!=task['store_name']]
-                        seen = {json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')]) for p in entry['products']}
+                        seen = {json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')]) for p in entry['products']}
                         for p in products:
-                            key=json.dumps([p['title'],p.get('store_id'),p.get('store_name'),p['regular_price'],p.get('promo_price')])
+                            key=json.dumps([p.get('store_type'),p['title'],p.get('store_id'),p.get('store_name'),p.get('product_id') or '',p['regular_price'],p.get('promo_price')])
                             if key not in seen and len(entry['products'])<1000: entry['products'].append(p);seen.add(key)
                         if data.get('error'): entry['error']='؛ '.join(filter(None,[entry['error'],data['error']]))
                         result['fee_checks'].extend(data.get('fee_checks',[]))
@@ -451,27 +446,40 @@ async def _browse(items, location, report, *, channel, page_setup, browser_optio
                         pending[task['id']]-=1
                         active_previews.pop(slot,None); task_states[slot]['fraction']=0; preview_dirty=True
                         progress('بررسی قیمت‌ها انجام شد · '+task['name'])
+                    except Exception as exc:
+                        if not worker_failure.done(): worker_failure.set_result(exc)
+                        raise
                     finally:
                         active_tasks -= 1
                         task_states.pop(slot,None); active_previews.pop(slot,None)
                         queue.task_done()
             finally:
                 task_states.pop(f'boot-{number}', None)
+                ready_workers.discard(number)
                 if page: await page.close()
-        running=[asyncio.create_task(run_worker(n), name=f'jet-search-{n}') for n in range(budget['workers'])]
+        running=[]; worker_tasks={}; worker_failure=asyncio.get_running_loop().create_future()
+        def worker_done(task):
+            if not task.cancelled():
+                exc=task.exception()
+                if exc and not worker_failure.done(): worker_failure.set_result(exc)
+        def spawn_worker(number):
+            task=asyncio.create_task(run_worker(number), name=f'jet-search-{number}')
+            worker_tasks[number]=task; running.append(task); task.add_done_callback(worker_done)
+        for number in range(budget['workers']): spawn_worker(number)
         watcher=asyncio.create_task(monitor())
         join=asyncio.create_task(queue.join())
         try:
-            waiting={join,watcher,*running}
             while not join.done():
-                done,waiting=await asyncio.wait(waiting,return_when=asyncio.FIRST_COMPLETED)
-                for job in done: await job
+                done,_=await asyncio.wait({join,watcher,worker_failure},return_when=asyncio.FIRST_COMPLETED)
+                if worker_failure in done: raise worker_failure.result()
+                if watcher in done: await watcher
             await join
+            if worker_failure.done(): raise worker_failure.result()
             result['items']=[{**entries[queries[(i['query'],i.get('department','supermarket'))]],'id':i['id']} for i in items]
             result['captured_at']=datetime.now(timezone.utc).isoformat()
             return result
         finally:
-            join.cancel(); watcher.cancel()
+            join.cancel(); watcher.cancel(); worker_failure.cancel()
             for job in running: job.cancel()
             await asyncio.gather(join,watcher,*running,return_exceptions=True)
 

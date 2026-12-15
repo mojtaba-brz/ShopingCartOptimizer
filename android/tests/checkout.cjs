@@ -30,3 +30,37 @@ assert.equal(api.reconcile(known,[{title:'شیر کم چرب',quantity:2,store_n
 assert.equal(api.reconcile(known,[{title:'شیر کم چرب',quantity:2,store_name:'باغ'}]).verified,false);
 console.log('Fee reading, ambiguity rejection, freshness and basket identity checks passed');
 const wrongAddress=api.clean([{...quote,delivery_verified:false}])[0];assert.equal(api.reconcile(wrongAddress,[{title:'شیر کم چرب',quantity:2}]).verified,false,'Unverified account-cart address cannot verify a proposal');
+
+// The real payment summary shows gross goods, savings, delivery and aggregate other charges.
+const payment=read([node('قیمت کالاها ۱٬۰۵۱٬۳۰۰ تومان'),node('سود شما از خرید ۱۲۱٬۶۷۷ تومان'),node('هزینه ارسال ۴۴٬۴۵۰ تومان'),node('سایر هزینه‌ها ۱۳٬۸۰۰ تومان'),node('مبلغ قابل پرداخت ۹۸۷٬۸۷۲ تومان')]);
+assert.equal(payment.fields.other_fee.value,138000);assert.equal(payment.fields.discount.value,1216770);
+const exact=api.clean([{...payment,reported_units:1,items_complete:true,cart_items:[{title:'شیر کم چرب',quantity:1}]}])[0];
+assert.equal(api.reconcile(exact,[{title:'شیر کم چرب',quantity:1,subtotal:9296230}]).verified,true);
+assert.equal(api.reconcile(exact,[{title:'شیر کم چرب',quantity:1,subtotal:10513000}]).verified,false);
+assert.deepEqual(api.otherFee(exact),{value:138000,derived:false});
+const residual={...exact,fields:{...exact.fields}};delete residual.fields.other_fee;
+assert.deepEqual(api.otherFee(residual),{value:137990,derived:true});
+assert.equal(api.otherFee({...residual,page_kind:'store'}),null);
+assert.equal(api.otherFee({...residual,items_complete:false}),null);
+assert.equal(api.otherFee({...residual,fields:{...residual.fields,discount:undefined}}),null);
+assert.equal(api.otherFee({...residual,fields:{...residual.fields,total:{value:1}}}),null);
+assert.equal(read([node('سایر هزینه ها تومان ۱۳٬۸۰۰')]).fields.other_fee.value,138000);
+assert.equal(read([node('سایر هزینه ها ۱۳٬۸۰۰ تومان'),node('سایر هزینه ها ۱۲٬۰۰۰ تومان')]).fields.other_fee,null);
+
+for(const [base,fee] of [[5000000,300000],[12000000,300000],[20000000,500000],[40000000,1000000]])assert.equal(api.installmentFee(base),fee);
+assert.equal(api.installmentFee(-1),null);
+const itemized={...exact,fields:{...exact.fields,packaging_fee:{value:9000},processing_fee:{value:129000}},store_type:'supermarket',cart_items:[{title:'شیر کم چرب',quantity:1,store_id:'shop-a',store_type:'supermarket',store_name:'فروشگاه الف'}]};
+assert.equal(api.fixedFeeQuotes([itemized])[0].fields.other_fee.value,138000);
+assert.equal(api.fixedFeeQuotes([{...itemized,fields:{...itemized.fields,other_fee:{value:438000},installment_fee:{value:300000}}}])[0].fields.other_fee.value,138000);
+assert.equal(api.fixedFeeQuotes([{...itemized,fields:{...itemized.fields,other_fee:{value:438000}}}]).length,0);
+assert.equal(api.fixedFeeQuotes([{...itemized,delivery_verified:false}]).length,0);
+assert.equal(api.fixedFeeQuotes([{...itemized,cart_items:[{title:'شیر کم چرب',quantity:1}]}]).length,0);
+assert.equal(read([node('هزینه توسعه‌ی خدمات ۱۲٬۹۰۰ تومان')]).fields.processing_fee.value,129000);
+assert.equal(read([node('کارمزد پرداخت چهار قسطی ۳۰٬۰۰۰ تومان')]).fields.installment_fee.value,300000);
+
+const financeRow=read([node('کارمزد پرداخت ۴ قسطی ۳۰٬۰۰۰ تومان')]);assert.equal(financeRow.fields.installment_fee.value,300000);assert.equal(financeRow.fields.service_fee,null);
+const named={...itemized,store_type:'',cart_items:[{title:'شیر کم چرب',quantity:1,store_name:'فروشگاه الف'}]};
+const merchants=[{store_id:'shop-a',store_type:'supermarket',store_name:'فروشگاه الف'}];
+assert.equal(api.fixedFeeQuotes([api.identifyCartMerchants(named,merchants)])[0].store_id,'shop-a');
+assert.equal(api.fixedFeeQuotes([api.identifyCartMerchants(named,[...merchants,{...merchants[0],store_id:'shop-b'}])]).length,0);
+assert.equal(api.fixedFeeQuotes([api.identifyCartMerchants({...named,cart_items:[{title:'شیر کم چرب',quantity:1}]},merchants)]).length,0);

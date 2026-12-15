@@ -8,9 +8,10 @@
  function freshCheck(q){const age=Date.now()-Date.parse(q?.captured_at);return q&&typeof q.store_id==='string'&&typeof q.store_type==='string'&&age>=-60000&&age<(q.observed===true?feeTTL:3600000);}
  function storedFees(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.quotes)?data.quotes.filter(q=>q.page_kind==='store'&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Date.parse(q.captured_at)<=Date.now()+60000):[];}catch{return [];}}
  function saveFees(context,quotes,checks=[]){
-  const fields=new Map();for(const q of [...storedFees(context),...quotes].filter(q=>q.page_kind==='store'&&q.store_id&&['digikala-public-store','digikala-visible-checkout'].includes(q.source)).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at))){
+  const learned=root.CartwiseCheckout?.fixedFeeQuotes?.(quotes)||[];
+  const fields=new Map();for(const q of [...storedFees(context),...quotes,...learned].filter(q=>q.page_kind==='store'&&q.store_id&&['digikala-public-store','digikala-visible-checkout'].includes(q.source)).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at))){
    if(!Number.isFinite(Date.parse(q.captured_at))||Date.now()-Date.parse(q.captured_at)>feeTTL||Date.parse(q.captured_at)>Date.now()+60000)continue;
-   for(const key of ['delivery_fee','service_fee','packaging_fee','processing_fee','tax_fee','minimum_order','free_delivery_over']){
+   for(const key of ['delivery_fee','service_fee','packaging_fee','processing_fee','tax_fee','other_fee','minimum_order','free_delivery_over']){
     const id=JSON.stringify([q.store_type,q.store_id,key]),unknown=q.unknown_fields?.includes(key),f=q.fields?.[key];
     if(unknown||f&&Number.isSafeInteger(f.value)&&f.value>=0)fields.set(id,{source:q.source,page_kind:'store',page_url:q.page_url,store_id:q.store_id,store_name:q.store_name,store_type:q.store_type,captured_at:q.captured_at,fields:unknown?{}:{[key]:f},unknown_fields:unknown?[key]:[],notices:[]});
    }
@@ -48,6 +49,7 @@
   static failureKind(detail){const s=String(detail||'');for(const [kind,messages] of Object.entries(failureGroups))if(messages.includes(s))return kind;if(/^صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP \d{3} داد؛ دسترسی به سرویس برقرار نشد\.$/.test(s)||s.startsWith('راه‌اندازی صفحهٔ سوپرمارکت دیجی‌کالا کامل نشد: '))return 'connection';return 'unknown';}
   constructor(){this.entries=new Map();this.quotes=[];this.context='';this.interrupted=null;}
   reset(context,restore=true){this.clearInterrupted();this.entries.clear();this.quotes=storedFees(context);this.context=context;if(restore)for(const entry of storedResults(context))this.entries.set(entry.key,{row:entry.row,time:entry.time});}
+  rememberCheckout(quote){if(!this.context)return;const fresh=[...this.quotes,quote];this.quotes=[...saveFees(this.context,fresh),...fresh.filter(q=>q?.page_kind!=='store')].slice(-300);}
   feeCache(delivery){return {coordinates:delivery.coordinates||'',shipment_type:delivery.shipment_type||'',checks:storedChecks(this.context).filter(c=>!c.observed||this.quotes.some(q=>q.store_id===c.store_id&&q.store_type===c.store_type&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Object.keys(q.fields||{}).length))};}
   key(item){const query=String(item.query||item.name||'');return root.CartwiseTypes?.norm?root.CartwiseTypes.norm(query):query.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim().toLowerCase();}
   pending(items,context,all=false,missing=[]){

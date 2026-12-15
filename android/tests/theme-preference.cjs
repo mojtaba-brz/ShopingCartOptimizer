@@ -1,6 +1,7 @@
 /* UX-034: same synthetic workspace, actual application rendering, no live retailer traffic. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {execFileSync}=require('node:child_process');
+const {pathToFileURL}=require('node:url');
 const themes=['ancient-iran','simple','modern','traditional','rose','pearl','pastel-blue','pastel-green','turquoise','pomegranate'];
 const out='/tmp/cartwise-theme-study';
 (async()=>{
@@ -39,7 +40,7 @@ const out='/tmp/cartwise-theme-study';
   // Exercise an actual export from the standalone offline survey; synthetic
   // responses verify mechanics only and are never included in the study artifact.
   const survey=await browser.newPage({acceptDownloads:true});const surveyErrors=[];survey.on('pageerror',e=>surveyErrors.push(e.message));
-  await survey.goto('file://'+file);await survey.locator('[name=scheme][value=dark]').check();await survey.locator('#start button').click();
+  await survey.goto(pathToFileURL(path.resolve(file)).href);await survey.locator('[name=scheme][value=dark]').check();await survey.locator('#start button').click();
   for(let i=0;i<10;i++){
    assert.equal(await survey.locator('#screens img').count(),3);
    await survey.waitForFunction(()=>[...document.querySelectorAll('#screens img')].every(i=>i.complete&&i.naturalWidth>0));

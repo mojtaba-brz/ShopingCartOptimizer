@@ -18,9 +18,10 @@
   const a=root.CartwiseSearchAdapters,rows=new Map(),shops=new Map(),quotes=[],tasks=[],warnings=[],feeChecks=[];
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
   const feesFresh=()=>cached&&cached.shipment_type==='on_demand'&&samePoint(cached.coordinates,options.coordinates)&&Array.isArray(cached.checks)&&cached.checks.slice(0,100).some(q=>{if(!q)return false;const age=Date.now()-Date.parse(q.captured_at);return q.store_id===options.shop_id&&q.store_type===(options.store_type||options.department)&&age>=-60000&&age<(q.observed===true?604800000:3600000);});
-  const deadline=Date.now()+Math.max(1000,Math.min(180000,options.seconds*1000||60000));
+  const idleMs=Math.max(1000,Math.min(600000,options.seconds*1000||180000));
+  let deadline=Date.now()+idleMs,lastCompleted=network.completed;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  const check=()=>{if(state.cancelled)throw Error('cancelled');if(Date.now()>deadline)throw Error('budget');};
+  const check=()=>{if(state.cancelled)throw Error('cancelled');if(network.completed!==lastCompleted){lastCompleted=network.completed;deadline=Date.now()+idleMs;}if(Date.now()>deadline)throw Error('budget');};
   const scroll=top=>{let more=false;for(const e of [document.scrollingElement,...document.querySelectorAll('*')])if(e&&e.clientHeight>200&&e.scrollHeight>e.clientHeight+200&&(e===document.scrollingElement||['auto','scroll'].includes(getComputedStyle(e).overflowY))){e.scrollTop=top?0:e.scrollTop+Math.max(400,e.clientHeight*.8);more=more||e.scrollTop+e.clientHeight<e.scrollHeight-20;}return more;};
   const verifyLocation=()=>{
    const pref=a.preference('read',{}),xy=String(pref.coordinates||'').split('|').map(Number),expected=String(options.coordinates||'').split('|').map(Number);
@@ -32,7 +33,7 @@
    verifyLocation();
    const d=a.reader({store_name:options.store_name||'',expected_shop_id:options.shop_id||'',store_type:options.store_type||options.department||'unknown',department:options.department});
    if(d.error&&/verify you are human|checking your browser|unusual traffic|captcha/i.test(document.body.innerText.slice(0,2000)))throw Error('challenge');
-   for(const p of d.products||[]){const key=JSON.stringify([p.title,p.store_name,p.store_id,p.regular_price,p.promo_price]);if(rows.size<1000||rows.has(key))rows.set(key,p);}
+   for(const p of d.products||[]){const key=JSON.stringify([p.store_type||'',p.title,p.store_name,p.store_id,p.product_id||'',p.regular_price,p.promo_price]);if(rows.size<1000||rows.has(key))rows.set(key,p);}
    for(const s of d.shops||[])if(s.name)shops.set(s.name,s);
    // Queue verified public merchant identities during discovery, even if this
    // carousel later exhausts its deadline. DOM expansion remains the fallback.
@@ -54,65 +55,81 @@
    return d;
   };
   const fingerprint=()=>JSON.stringify((a.reader({}).products||[]).map(p=>[p.title,p.regular_price,p.promo_price]));
-  const navigate=async url=>{
+  const navigate=async (url,optionalDeadline=Infinity)=>{
    check();const oldURL=location.href,prior=fingerprint(),completed=network.completed;
    if(!a.navigation(url))throw Error('navigation');
    let previous='',stable=0;
-   for(let n=0;n<60;n++){
-    await sleep(250);check();const current=fingerprint();
+   while(true){
+    await sleep(250);check();if(Date.now()>optionalDeadline)throw Error('fee-navigation-timeout');const current=fingerprint();
     stable=network.pending?0:current===previous?stable+1:0;previous=current;
     const changed=oldURL===new URL(url).href||prior==='[]'||current!==prior||network.completed>completed;
     if(network.pending===0&&stable>=2&&changed)return;
    }
-   throw Error('navigation');
   };
   async function scan(){
-   let quiet=0,prior='',empty=0;
-   for(let step=0;step<120;step++){
+   let quiet=0,prior='',emptySince=Date.now();
+   while(true){
     const d=collect(),fp=JSON.stringify((d.products||[]).map(p=>[p.title,p.regular_price,p.promo_price,p.store_name]));
-    const more=scroll(false);quiet=fp===prior&&!more&&!network.pending?quiet+1:0;prior=fp;
-    if(d.products?.length&&quiet>=3)return;
-    if(!d.products?.length&&++empty>=18&&quiet>=3){warnings.push('صفحه در زمان بررسی کالای قابل خواندن نشان نداد.');return;}
+    const changed=fp!==prior,more=scroll(false);quiet=!changed&&!more&&!network.pending?quiet+1:0;prior=fp;
+    if(changed){deadline=Date.now()+idleMs;}if(changed||network.pending)emptySince=Date.now();
+    if(d.products?.length&&quiet>=5)return;
+    const confirmedEmpty=/(?:کالایی|محصولی|نتیجه[‌ ]ای)\s+(?:یافت نشد|پیدا نشد)|no (?:products|results) found/i.test(document.body.innerText);
+    if(!d.products?.length&&quiet>=3&&(confirmedEmpty||Date.now()-emptySince>=Math.min(30000,idleMs/2))){warnings.push('صفحه در زمان بررسی کالای قابل خواندن نشان نداد.');return;}
     if(rows.size>=1000){warnings.push('سقف حافظهٔ این جست‌وجو رسید؛ نتایج ممکن است کامل نباشند.');return;}
     await sleep(400);
    }
-   warnings.push('سقف پیمایش رسید؛ پوشش کامل تأیید نیست.');
   }
   (async()=>{
    try{
-    for(let n=0;(!document.querySelector('#root')||(location.pathname==='/user/add-address'&&!document.querySelector('#root input[placeholder]')))&&n<80;n++){check();await sleep(250);}
+    while(!document.querySelector('#root')||(location.pathname==='/user/add-address'&&!document.querySelector('#root input[placeholder]'))){check();await sleep(250);}
     if(options.kind==='store'&&!feesFresh()&&deadline-Date.now()>1500){
      state.fraction=.12;state.detail='بررسی هزینه‌های فروشگاه';
      const quoteFees=()=>{
       check();verifyLocation();if(/verify you are human|checking your browser|unusual traffic|captcha/i.test(document.body.innerText.slice(0,2000)))throw Error('challenge');
-      const url=new URL(location.href);if(url.searchParams.get('shopId')!==options.shop_id)return;
+      const url=new URL(location.href);if(url.pathname!=='/v4/shop'||url.searchParams.get('shopId')!==options.shop_id)return false;
       const meta=root.CartwiseCatalog?.find(options.shop_id,options.store_name)||{},fields={...(a.fees(document)||{}),...meta.fee_fields},unknown=meta.unknown_fee_fields||[];
       for(const key of unknown)delete fields[key];
-      feeChecks.push({store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed:Object.keys(fields).length>0});
+      const observed=!!(fields.delivery_fee&&(fields.other_fee||fields.service_fee||fields.processing_fee||fields.packaging_fee||fields.tax_fee));
+      const checkEntry={store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,captured_at:new Date().toISOString(),observed};if(feeChecks.length)feeChecks[0]=checkEntry;else feeChecks.push(checkEntry);
       if(quotes.length<100&&(Object.keys(fields).length||unknown.length))quotes.push({quote:{source:meta.fee_fields?'digikala-public-store':'digikala-visible-checkout',page_kind:'store',page_url:url.origin+url.pathname,captured_at:new Date().toISOString(),store_name:options.store_name,store_id:options.shop_id,store_type:meta.store_type||options.store_type||options.department,fields,unknown_fields:unknown,notices:[]}});
+      return observed;
      };
-     await navigate(new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href);quoteFees();state.fraction=.25;
+     // Fee discovery is optional: keep at least half the remaining search budget
+     // for products. Navigation failures must not discard this merchant's catalogue.
+     const feeDeadline=Date.now()+Math.min(15000,Math.floor((deadline-Date.now())/2));
+     const feeUrl=new URL('/v4/shop?shopId='+encodeURIComponent(options.shop_id),options.url).href;
+     for(let attempt=0;attempt<3&&feeDeadline-Date.now()>500;attempt++){
+      try{const attemptDeadline=Math.min(feeDeadline,Date.now()+7500);if(attempt&&location.href===feeUrl)await navigate(new URL('/user/add-address',options.url).href,attemptDeadline);await navigate(feeUrl,attemptDeadline);if(quoteFees())break;}
+      catch(e){if(['location','challenge','cancelled','budget'].includes(e.message))throw e;}
+      if(attempt<2&&feeDeadline-Date.now()>900)await sleep(300*(attempt+1));
+     }
+     state.fraction=.25;
 
     }
 
-    await navigate(options.url);state.fraction=Math.max(state.fraction,.35);await scan();state.fraction=Math.max(state.fraction,.88);
-    // The same SPA URL is a no-op. Re-enter through the address route once to
-    // request fresh catalogue data, retaining the verified delivery selection.
-    if(!rows.size&&deadline-Date.now()>4000){
-     state.detail='تلاش خودکار دوباره برای دریافت کالاها';const firstWarnings=warnings.length;
-     await navigate(new URL('/user/add-address',options.url).href);await navigate(options.url);await scan();
-     if(rows.size)warnings.splice(0,firstWarnings);
+    // Give each empty/failed attempt a fresh inactivity window. A slow pending
+    // request must settle before declaring an empty catalogue or retrying.
+    const firstWarnings=warnings.length;
+    for(let attempt=0;attempt<3;attempt++){
+     const previousWarnings=warnings.length;
+     try{
+      if(attempt){state.detail='تلاش خودکار دوباره برای دریافت کالاها';deadline=Date.now()+idleMs;await navigate(new URL('/user/add-address',options.url).href);}
+      await navigate(options.url);state.fraction=Math.max(state.fraction,.35);await scan();
+      if(rows.size){warnings.splice(firstWarnings,previousWarnings-firstWarnings);break;}
+     }catch(e){if(!['budget','navigation'].includes(e.message)||rows.size||attempt===2)throw e;}
     }
+    state.fraction=Math.max(state.fraction,.88);
     if(options.kind!=='store')for(const [name,meta] of shops){
      state.fraction=Math.max(state.fraction,.88+.10*tasks.length/Math.max(1,shops.size));
      if(tasks.some(t=>t.store_name===name||meta.store_id&&t.shop_id===meta.store_id))continue;
      if(tasks.length>=(options.max_stores||40)){warnings.push('سقف بررسی فروشگاه‌ها رسید.');break;}
      await navigate(options.url);scroll(true);await sleep(100);let opened=false;
-     for(let n=0;n<120;n++){
-      check();if(a.expand(name)){opened=true;break;}if(!scroll(false))break;await sleep(250);
+     let settled=0;
+     while(true){
+      check();if(a.expand(name)){opened=true;break;}settled=!scroll(false)&&!network.pending?settled+1:0;if(settled>=8)break;await sleep(250);
      }
      if(!opened){warnings.push('صفحهٔ کامل «'+name+'» باز نشد.');continue;}
-     for(let n=0;n<20&&location.pathname!=='/search/shop';n++){check();await sleep(250);}
+     while(location.pathname!=='/search/shop'){check();await sleep(250);}
      const u=new URL(location.href),id=u.searchParams.get('shopId');
      if(u.protocol==='https:'&&['www.digikalajet.com','digikalajet.com'].includes(u.hostname)&&u.pathname==='/search/shop'&&id&&u.searchParams.get('q')===options.query)tasks.push({kind:'store',url:u.href,shop_id:id,store_name:name,store_type:meta.store_type&&meta.store_type!=='unknown'?meta.store_type:options.department||'unknown'});
      else warnings.push('شناسهٔ فروشگاه «'+name+'» تأیید نشد.');

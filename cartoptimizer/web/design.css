@@ -588,3 +588,230 @@ html[data-theme][dir] #items .item-name .item-search-status{display:block;color:
 
 /* Local UX tools use shared palette, logical directions and responsive geometry. */
 #named-addresses,#shopping-preferences,#reference-budget-comparison{min-width:0;overflow-wrap:anywhere}#named-addresses input,#shopping-preferences :is(input,select),#reference-budget-comparison input{max-width:100%;min-height:44px;box-sizing:border-box}#shopping-preferences form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;align-items:end}#shopping-preferences label{min-width:0}#shopping-preferences :is(input:not([type=checkbox]),select){width:100%;min-width:0}#named-addresses button,#recover-shopping-draft button,#reference-budget-comparison button,#collaborative-list button{min-height:44px;white-space:normal;margin-block:4px}#collaborative-list textarea{width:100%;box-sizing:border-box;min-width:0;resize:vertical;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:10px}#reference-budget-comparison{grid-column:1/-1}#recover-shopping-draft[hidden]{display:none!important}
+
+/* Compact shopping layout, applied consistently to all themes. */
+html[data-theme][dir] .compact-brand-row{display:flex;align-items:center;gap:8px;min-width:0}
+html[data-theme][dir] .compact-brand-row .brand{flex:1;min-width:0}
+html[data-theme][dir] .compact-settings{flex:0 0 44px;width:44px;min-width:44px;min-height:44px;justify-content:center;padding:5px}
+html[data-theme][dir] .compact-settings .nav-icon{margin:0}
+html[data-theme][dir] .compact-icon{display:inline-flex;align-items:center;justify-content:center;min-width:44px;width:44px;min-height:44px;padding:4px;box-sizing:border-box}
+.compact-icon svg,.compact-group-menu svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html[data-theme][dir] #items .compact-item{display:grid;grid-template-columns:24px minmax(0,1fr) 40px 44px 44px;grid-template-rows:auto;align-items:center;gap:4px;padding:5px;min-height:52px}
+html[data-theme][dir] #items .compact-item>.item-number{grid-column:1;grid-row:1;width:auto;min-width:0}
+html[data-theme][dir] #items .compact-item>.item-name{grid-column:2;grid-row:1;min-width:0;margin:0}
+html[data-theme][dir] #items .compact-item .item-name-input{width:100%;min-width:0;padding:4px;font-size:14px}
+html[data-theme][dir] #items .compact-item .item-name small,html[data-theme][dir] #items .compact-item [data-list-status]{display:none}
+html[data-theme][dir] #items .compact-item>.item-quantity{grid-column:3;grid-row:1;width:40px;min-width:0;padding:2px;text-align:center;border:0;background:transparent;appearance:textfield}
+.compact-item input[type=number]::-webkit-inner-spin-button{appearance:none}
+html[data-theme][dir] #items .compact-item>.compact-group{grid-column:4;grid-row:1;position:relative;min-width:0;margin:0;padding:0}
+.compact-group summary{list-style:none;cursor:pointer}.compact-group summary::-webkit-details-marker{display:none}
+.compact-group-menu{position:absolute;inset-inline-end:0;top:100%;z-index:60;min-width:180px;background:var(--white);border:1px solid var(--line);border-radius:10px;padding:5px;box-shadow:0 6px 20px #0003}
+.compact-group-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:start;min-height:44px;color:var(--ink);background:var(--white)}
+html[data-theme][dir] #items .compact-item>.icon-button{grid-column:5;grid-row:1}
+html[data-theme][dir] #named-addresses .compact-address{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center}
+.compact-address bdi{grid-column:1;grid-row:1;overflow-wrap:anywhere}.compact-address small{grid-column:1;grid-row:2;overflow-wrap:anywhere}.compact-address button{grid-row:1/3}.compact-address button:nth-of-type(1){grid-column:2}.compact-address button:nth-of-type(2){grid-column:3}
+html[data-theme][dir] .compact-empty-results>.section-heading p:last-child{display:none}
+html[data-theme][dir] .compact-empty-results>.card:not(#results){display:none}
+html[data-theme][dir] #open-shopping-history[hidden],html[data-theme][dir] #share-shopping-list[hidden],html[data-theme][dir] .shopping-budget-list[hidden],html[data-theme][dir] #toggle-entry-count[hidden]{display:none!important}
+@media(max-width:760px){
+html[data-theme][dir] .sidebar nav.compact-dock{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2fr);min-height:0;height:auto;gap:5px;padding:4px 6px;bottom:calc(0px - var(--compact-ime-offset,0px));align-items:center}
+html[data-theme][dir] .compact-dock .nav{min-height:48px;padding:3px;gap:2px;font-size:10px}
+html[data-theme][dir] .compact-dock .run-bar{position:static;inset:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:0;border:0;box-shadow:none;background:transparent!important}
+html[data-theme][dir] .compact-dock .run-bar>div:first-child{display:none}
+html[data-theme][dir] .compact-dock .run-bar button{min-height:44px;padding:3px!important;font-size:10px!important;line-height:1.4}
+html[data-theme][dir] main{padding-bottom:calc(var(--mobile-nav-height,64px) + 10px)}
+html[data-theme][dir] body.compact-ime main{padding-bottom:12px}
+}
+
+/* Hide visual-only list status without removing its accessible description. */
+html[data-theme][dir] #items .compact-item .item-search-status{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;padding:0}
+html[data-theme][dir] #items .compact-item select[hidden]{display:none!important}
+html[data-theme][dir] #items .compact-item>.item-quantity{min-height:44px!important}
+html[data-theme][dir] .compact-group-menu button[aria-pressed=true]{border:1px solid var(--green)}
+html[data-theme][dir] .compact-empty-results #purchase-responsibility-notice{display:none}
+html[data-theme][dir] .compact-settings.active:before{display:none}
+@media(max-width:760px){html[data-theme][dir] .sidebar nav.compact-dock{padding-bottom:max(4px,env(safe-area-inset-bottom));border-radius:0}html[data-theme][dir] .compact-dock .run-bar button[hidden]{display:none!important}}
+
+/* One branded header, one entry row, and one tightly fitted dock. */
+html[data-theme][dir] .sidebar .compact-brand-row{
+ position:relative;isolation:isolate;overflow:hidden;gap:4px;padding-inline-end:8px;
+ background:linear-gradient(125deg,var(--hero-start),var(--hero-end));
+ border:1px solid var(--hero-start);border-radius:var(--radius);box-shadow:var(--panel-shadow);
+}
+html[data-theme][dir] .sidebar .compact-brand-row .brand{
+ background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0;overflow:visible;
+}
+html[data-theme=ancient-iran][dir] .sidebar .compact-brand-row{border-bottom:2px solid #c6a45e}
+html[data-theme=ancient-iran][dir] .sidebar .compact-brand-row .brand::after{inset-inline-end:-52px}
+html[data-theme][dir] .sidebar .compact-brand-row .compact-settings{
+ display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;min-height:44px;padding:0;
+ color:var(--hero-text)!important;background:transparent;border:0;box-shadow:none;
+}
+html[data-theme][dir] .sidebar .compact-brand-row .compact-settings.active{background:#ffffff18}
+html[data-theme][dir] #item-form{grid-template-columns:minmax(0,1fr) 48px 44px;gap:5px;border-bottom:0;padding-bottom:0}
+html[data-theme][dir] #item-form>#shopping-shortcuts{
+ width:44px;min-width:44px;height:48px;min-height:44px;padding:0;display:grid;place-items:center;
+ border:0;background:transparent;box-shadow:none;color:var(--green);
+}
+html[data-theme][dir] #item-form>#shopping-shortcuts svg{width:18px;height:18px}
+html[data-theme][dir] .shopping-tools{margin-block:4px;gap:0}
+html[data-theme][dir] .shopping-tools .checkbox{min-height:32px}
+html[data-theme][dir] .compact-group-menu{overflow-y:auto;overscroll-behavior:contain}
+html[data-theme][dir] .compact-group.opens-up .compact-group-menu{top:auto;bottom:100%}
+html[data-theme][dir] .compact-group-menu button{border-radius:6px;min-height:44px}
+html[data-theme][dir] #about-sabadchin>p:not(#app-version){margin-block:0 10px;line-height:1.75}
+@media(max-width:760px){
+ html[data-theme][dir] .sidebar .compact-brand-row{border-radius:0 0 18px 18px;border-inline:0;border-top:0}
+ html[data-theme][dir] .sidebar nav.compact-dock{
+  display:flex;flex-flow:row nowrap;justify-content:space-between;align-items:center;
+  height:auto;min-height:0;grid-template:none;gap:4px;margin:0;
+  padding:4px 6px max(4px,env(safe-area-inset-bottom));box-sizing:border-box;
+ }
+ html[data-theme][dir] .sidebar nav.compact-dock>.nav{flex:1 1 0;min-width:0;width:auto;min-height:48px;margin:0;padding:2px;align-self:stretch}
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar{
+  flex:2 1 0;min-width:0;width:auto;position:static;inset:auto;margin:0;padding:0!important;
+  grid-template-rows:auto;align-items:center;align-content:center;
+ }
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar>button{margin:0;justify-content:center;align-items:center;min-height:44px;height:auto}
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar>button[hidden]{display:none!important}
+}
+
+/* Native Android already reserves its system-bar inset. Do not reserve it again in the WebView dock. */
+@media(max-width:760px){html[data-theme][dir] body.android-app .sidebar nav.compact-dock{padding-bottom:4px}html[data-theme][dir] .sidebar nav.compact-dock{align-content:center;max-height:none}html[data-theme][dir] .sidebar nav.compact-dock>.run-bar{align-self:center}}
+html[data-theme][dir] #ui-revision{font-size:11px;color:var(--muted);direction:ltr;text-align:end}
+
+/* Keep the shortcut visually tiny and free the horizontal space for item names. */
+html[data-theme][dir] #item-form{grid-template-columns:minmax(0,1fr) 48px 32px;gap:4px}
+html[data-theme][dir] #item-form>#shopping-shortcuts{width:32px;min-width:32px;height:44px;min-height:44px;max-width:32px}
+html[data-theme][dir] #item-form>#shopping-shortcuts svg{width:14px;height:14px}
+@media(max-width:760px){
+ /* Override decorative/night-mode !important backgrounds on the former standalone bar. */
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar,
+ html.decorative-theme[data-color-scheme][data-theme][dir] .sidebar nav.compact-dock>.run-bar{
+  background:transparent!important;background-image:none!important;border:0!important;
+  box-shadow:none!important;outline:0!important;border-radius:0!important;
+ }
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar::before,
+ html[data-theme][dir] .sidebar nav.compact-dock>.run-bar::after{content:none!important;display:none!important}
+}
+
+/* Empty-state illustrations are standalone glyphs, not colored tiles. */
+html[data-theme][dir] .empty .empty-icon{background:transparent!important;background-image:none!important;border:0!important;box-shadow:none!important;outline:0!important}
+
+/* The two purchase modes share the catalogue, never a selected basket in unit-price view. */
+html[data-theme][dir] .proposal-limit{display:grid;gap:4px;margin-block:8px;max-width:320px}html[data-theme][dir] .proposal-limit select{width:100%;min-height:44px}
+
+/* Compact choice cards: checkbox is a sibling of the selection button, visually inside it.
+   A separate hit target prevents checking an offer from selecting or locking it. */
+#choice-list{gap:8px;padding:8px 12px}
+#choice-list .copyable-offer{position:relative;gap:2px;align-items:stretch}
+#choice-list .offer-option{grid-template-columns:64px minmax(0,1fr);padding:8px;gap:8px;line-height:1.55}
+#choice-list .offer-content{padding:0}
+#choice-list .offer-meta{padding-inline-end:30px;min-height:26px;justify-content:flex-start;gap:4px}
+#choice-list .offer-title{font-size:13px;line-height:1.6}
+#choice-list :is(.store-name,.pack-size){margin:2px 0}
+#choice-list .offer-prices{gap:1px;font-size:12px}
+#choice-list .offer-prices strong{font-size:14px}
+html[data-theme][dir] #choice-list .offer-option .unit-price{font-size:13px;padding:4px 7px;margin:3px 0!important;line-height:1.5}
+#choice-list .choice-action{margin-top:4px;padding:4px 6px;font-size:11px}
+#choice-list .review-badge{margin:3px 0}
+#choice-list .offer-inclusion{position:absolute;inset-block-start:5px;inset-inline-end:5px;z-index:2;display:grid;place-items:center;width:34px;height:34px;cursor:pointer;padding:0;margin:0}
+#choice-list .offer-inclusion input{appearance:auto;width:20px;height:20px;min-width:20px;min-height:20px;margin:0;padding:0;accent-color:var(--green);cursor:pointer}
+#choice-list .copy-product-name{min-height:26px;padding:3px 7px;font-size:10px}
+@media(min-width:760px){#choice-list .offer-option{grid-template-columns:60px minmax(0,1fr)}}
+
+.choice-section-heading{grid-column:1/-1;color:var(--muted);font-size:12px;margin:6px 0 0;padding:5px 0;border-top:1px solid var(--line)}
+
+/* The desktop workspace shows list and results together. */
+html[data-theme][dir] body.wide-workspace .sidebar .nav[data-tab=results]{display:none}
+html[data-theme][dir] body.wide-workspace #tab-list>.section-heading{flex-wrap:wrap}
+html[data-theme][dir] body.wide-workspace #tab-list>.section-heading>div{flex:1 1 calc(100% - 60px);min-width:0}
+html[data-theme][dir] body.wide-workspace #tab-list>.section-heading>button{margin-inline-start:0}
+html[data-theme][dir] .sidebar .brand>span:last-child{overflow-wrap:normal;word-break:keep-all}
+html[data-theme][dir] .sidebar .brand>span:last-child:not(.brand-icon){white-space:nowrap}
+html[data-theme][dir] .sidebar .brand small{white-space:normal}
+html[data-theme][dir] .sidebar .nav #list-count{background:var(--lime);color:var(--ink);opacity:1}
+
+/* Compact basket, shared across desktop/mobile and theme palettes. */
+html[data-theme][dir] #tab-results #results{gap:10px}
+html[data-theme][dir] #tab-results .basket-summary{padding:12px!important}
+html[data-theme][dir] #tab-results .basket-summary h3{font-size:16px!important;margin:0 0 4px}
+html[data-theme][dir] #tab-results .summary-price{margin:6px 0;padding:8px 10px}
+html[data-theme][dir] #tab-results .summary-price strong{font-size:26px!important}
+html[data-theme][dir] #tab-results .summary-stats{gap:4px}
+html[data-theme][dir] #tab-results .summary-stats span{padding:2px 6px;font-size:11px}
+html[data-theme][dir] #tab-results .basket-modes{padding:12px!important}
+html[data-theme][dir] #tab-results .basket-modes .choice-units{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+html[data-theme][dir] #tab-results .basket-modes [data-proposal-mode]{padding:6px;min-height:44px;font-size:11px;line-height:1.55}
+html[data-theme][dir] #tab-results .proposal-limit{margin:5px 0;gap:2px;font-size:12px}
+html[data-theme][dir] #tab-results .proposal-limit select{min-height:40px}
+html[data-theme][dir] #tab-results .compact-merchant-baskets{gap:8px;margin:0;grid-column:1/-1}
+html[data-theme][dir] #tab-results .compact-merchant-baskets .store-basket{padding:10px!important;min-width:0}
+html[data-theme][dir] #tab-results .store-basket h3{font-size:14px!important;padding:7px 8px;margin:0 0 4px}
+.compact-purchase-progress{display:flex;justify-content:space-between;align-items:center;gap:8px;grid-column:1/-1;font-size:12px;font-weight:600}
+.compact-purchase-progress p,.compact-purchase-note{margin:0;grid-column:1/-1}
+html[data-theme][dir] #tab-results .store-basket .compact-cart-lines{list-style:none;padding:0;margin:0}
+.compact-cart-line{border-bottom:1px solid var(--line);padding:5px 0!important;line-height:1.65}
+.compact-cart-main{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+html[data-theme][dir] #tab-results .compact-cart-main .checkbox{min-height:36px;margin:0;flex:1 1 140px;gap:6px;line-height:1.6}
+.compact-cart-main .checkbox input{flex-shrink:0;width:18px;height:18px;min-height:18px;margin:0;accent-color:var(--green)}
+.compact-cart-price{white-space:nowrap;font-variant-numeric:tabular-nums}
+html[data-theme][dir] #tab-results .compact-cart-line .purchase-actions{margin:2px 0 0;gap:5px;align-items:center}
+html[data-theme][dir] #tab-results .compact-cart-line .purchase-actions a,
+html[data-theme][dir] #tab-results .compact-cart-line .copy-product-name{min-height:32px;padding:4px 7px;font-size:11px}
+html[data-theme][dir] #tab-results .cart-fee-details{padding:3px 0;margin:4px 0;border-top:0}
+html[data-theme][dir] #tab-results .cart-fee-details summary{min-height:32px;font-size:12px;cursor:pointer;align-content:center}
+.cart-fee-details .checkout-fields{font-size:12px;margin:4px 0;padding:6px 8px;border-block:1px solid var(--line)}
+.compact-cart-fee-extra p,.compact-cart-total p{font-size:11px;margin:3px 0}
+.compact-cart-total{display:flex;flex-direction:column;gap:2px;padding:5px 0 0}
+.compact-cart-total small{font-size:11px;color:var(--muted)}
+html[data-theme][dir] #tab-results .product-results-grid{gap:8px}
+html[data-theme][dir] #tab-results .product-results-grid .product-result,
+html[data-theme][dir] #tab-results .product-results-grid .unresolved{padding:10px!important}
+html[data-theme][dir] #tab-results .product-result .result-item-heading{gap:4px;padding-bottom:5px;margin-bottom:6px}
+html[data-theme][dir] #tab-results .product-result .result-item-heading h3{font-size:14px}
+html[data-theme][dir] #tab-results .product-result .product-main{grid-template-columns:60px minmax(0,1fr);gap:8px}
+html[data-theme][dir] #tab-results .product-result .product-main h4{font-size:13px;margin:2px 0}
+html[data-theme][dir] #tab-results .product-result .unit-price{font-size:13px;padding:4px 7px;margin:3px 0!important}
+html[data-theme][dir] #tab-results .product-result :is(.purchase-row,.product-footer){margin-top:5px;padding-top:5px;gap:5px}
+html[data-theme][dir] #tab-results .product-result .purchase-lines{margin:3px 0;font-size:11px}
+html[data-theme][dir] #tab-results .product-result .hint{margin:3px 0;font-size:11px}
+html[data-theme][dir] #tab-results .product-result .recommendation-reason{font-size:11px}
+html[data-theme][dir] #tab-results #purchase-responsibility-notice{padding:8px!important;margin:4px 0 8px;font-size:11px;line-height:1.6}
+@media(max-width:350px){.compact-cart-price{white-space:normal}}
+
+/* Catalogue review cards: distinct inclusion control and selected offer. */
+html[data-theme][dir] .choice-select-all{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 0}
+html[data-theme][dir] .choice-select-all button{min-height:40px;padding:5px 12px;font-size:12px}
+#choice-included-count{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* Implicit grid rows must retain intrinsic height even with many offers in a short WebView. */
+html[data-theme][dir] #choice-list{grid-auto-rows:max-content;align-content:start;min-height:0;overflow-y:auto}
+html[data-theme][dir] #choice-list .copyable-offer{border:1px solid var(--line);border-radius:var(--control-radius);background:var(--white);min-height:max-content;overflow:visible}
+html[data-theme][dir] #choice-list .copyable-offer>.offer-option{flex:none;min-height:max-content}
+html[data-theme][dir] #choice-list .offer-option{border:0!important;border-radius:0;padding:10px;grid-template-columns:68px minmax(0,1fr);gap:10px}
+html[data-theme][dir] #choice-list .offer-option.selected{background:var(--lime)!important;box-shadow:inset 3px 0 var(--readable-accent)}
+html[data-theme][dir] #choice-list .offer-excluded .offer-option:not(.selected){background:var(--paper)}
+html[data-theme][dir] #choice-list .offer-meta{margin:0 0 3px}
+html[data-theme][dir] #choice-list .offer-title{font-size:13px;font-weight:650;line-height:1.75}
+html[data-theme][dir] #choice-list .product-photo{border-radius:8px}
+html[data-theme][dir] #choice-list .copy-product-name{align-self:flex-end;margin:0 8px 5px}
+html[data-theme][dir] #choice-list .offer-inclusion{border-radius:8px;background:var(--white);border:1px solid var(--line)}
+html[data-theme][dir] #choice-list .offer-inclusion input:disabled{opacity:.5;cursor:default}
+html[data-theme][dir] #choice-list .choice-action{border-top:1px solid var(--line);border-radius:0;padding:5px 0;margin-top:5px}
+
+/* Keep optional basket tools below the products and compact in all themes. */
+html[data-theme][dir] #tab-results .proposal-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;align-items:end}
+html[data-theme][dir] #tab-results .proposal-options .proposal-limit{min-width:0;max-width:none;margin:4px 0}
+html[data-theme][dir] #tab-results .proposal-options select{min-width:0;max-width:100%;font-size:12px;padding-inline:6px}
+html[data-theme][dir] #tab-results :is(.mode-comparison,.excluded-products-panel){padding:6px 10px!important;margin-block:0;grid-column:1/-1;min-width:0}
+html[data-theme][dir] #tab-results :is(.mode-comparison,.excluded-products-panel)>summary{min-height:36px;font-size:12px;line-height:1.55;align-content:center;cursor:pointer}
+html[data-theme][dir] #tab-results .mode-comparison-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+html[data-theme][dir] #tab-results .mode-comparison-grid article{border:0;border-bottom:1px solid var(--line);border-radius:0;padding:5px 0;min-width:0}
+.mode-price-row{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
+html[data-theme][dir] #tab-results .mode-price-row h4{margin:0;font-size:12px;line-height:1.6}
+html[data-theme][dir] #tab-results .mode-comparison p{margin:2px 0;font-size:11px;line-height:1.6}
+html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison{padding:5px 0!important;margin:5px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent}
+html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison h3{margin:0;font-size:12px}
+@media(max-width:300px){html[data-theme][dir] #tab-results .proposal-options{grid-template-columns:1fr}}
+html[data-theme][dir] #tab-results .summary-price .summary-regular-total{display:block;margin-top:6px;font-size:12px;font-weight:400;line-height:1.8}
+html[data-theme][dir] #tab-results .summary-price .summary-regular-total span{display:inline;font-size:inherit}

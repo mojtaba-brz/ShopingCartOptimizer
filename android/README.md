@@ -1,4 +1,4 @@
-# Cartwise for Android 0.21.0
+# Cartwise for Android 0.22.0
 
 
 The app is branded **سبدچین**, with Persian RTL layout, Persian numbers/toman,

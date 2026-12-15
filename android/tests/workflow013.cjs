@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
  await page.evaluate(()=>{localStorage.clear();state=initialState();dirty.clear();save();});
  await page.locator('#item-form [name=name]').fill('پاک شود');await page.locator('#item-form [name=name]').fill('');assert.equal(await page.evaluate(()=>dirty.has('item-form')),false,'Restored form values clear stale dirty state');
  await page.evaluate(()=>dirty.add('settings-form'));
- await page.locator('#item-form [name=name]').fill('دستمال کاغذی');await page.locator('#optimize').click();
+ await page.locator('#item-form [name=name]').fill('دستمال کاغذی');await page.evaluate(()=>localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two',payment:'cash'})));await page.locator('#optimize').click();
  assert.equal(await page.evaluate(()=>window.testSearches.length),1);assert.equal(await page.evaluate(()=>state.items[0].quantity),1);assert.equal(await page.evaluate(()=>dirty.has('item-form')),false);
  const first=await page.evaluate(()=>window.testSearches[0][0]);
  const emit=async(items)=>page.evaluate(items=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:{source:'digikala-automatic',location:'ارسال به ونک',coordinates:'35.7|51.4',shipment_type:'on_demand',items}})),items);

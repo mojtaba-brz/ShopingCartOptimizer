@@ -104,18 +104,20 @@ public class HeaderlessFlowTest {
             // Use identified merchant fixtures: anonymous offers cannot form a store-limited basket.
             // Feed a captured search response through the Android result event and
             // verify the new list-to-review UI without a dependency on live prices.
-            eval(main,"state.items=[{id:'pasta',name:'ماکارونی',quantity:1}];save();document.getElementById('optimize').click();true");
+            eval(main,"localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two'}));state.items=[{id:'pasta',name:'ماکارونی',quantity:1}];save();document.getElementById('optimize').click();true");
             DigikalaActivity automatic=child();
             InstrumentationRegistry.getInstrumentation().runOnMainSync(automatic::finish);
             waitFor(main,"!busy");
             eval(main,"window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:JSON.stringify({source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'on_demand',items:[{id:'pasta',products:[{title:'ماکارونی ساده',store_name:'فروشگاه آزمون',store_id:'fixture',store_type:'supermarket',regular_price:1353000,promo_price:null},{title:'پاستا 500 گرم',store_name:'فروشگاه آزمون',store_id:'fixture',store_type:'supermarket',regular_price:1000000,promo_price:null},{title:'پنیر آزمون',store_name:'فروشگاه آزمون',store_id:'fixture',store_type:'supermarket',regular_price:500000,promo_price:null}]}]})}));true");
             waitFor(main,"document.getElementById('results').textContent.includes('۱۳۵٬۳۰۰') && document.getElementById('results').textContent.includes('برآورد')");
-            eval(main,"document.querySelector('[data-change-item]').click();document.querySelector('[data-choice-unit=g]').click();true");
+            eval(main,"document.querySelector('[data-change-item]').click();true");
             waitFor(main,"document.querySelector('#choice-list').textContent.includes('پاستا 500 گرم')");
             assertEquals("false",eval(main,"document.querySelector('[data-selected-product]').textContent.includes('پاستا')"));
-            assertEquals("false",eval(main,"document.querySelector('#choice-list').textContent.includes('پنیر آزمون')"));
+            assertEquals("true",eval(main,"document.querySelector('#choice-list').textContent.includes('پنیر آزمون')"));
             assertEquals("true",eval(main,"typeof window.CartwiseAndroid.suggestOffline==='undefined'"));
-            eval(main,"document.querySelector('[data-choice-id][data-review=true]').click();true");
+            eval(main,"[...document.querySelectorAll('.copyable-offer')].find(e=>e.textContent.includes('پاستا 500 گرم')).querySelector('[data-exclude-product]').click();true");
+            waitFor(main,"[...document.querySelectorAll('.copyable-offer')].find(e=>e.textContent.includes('پاستا 500 گرم'))?.querySelector('[data-exclude-product]').checked");
+            eval(main,"[...document.querySelectorAll('.offer-option')].find(e=>e.textContent.includes('پاستا 500 گرم')).click();true");
             waitFor(main,"document.querySelector('[data-selected-product]')?.textContent.includes('پاستا 500 گرم')");
         }
     }
@@ -176,19 +178,23 @@ public class HeaderlessFlowTest {
             assertEquals("true",eval(main,"document.querySelector('.product-result .store-name').textContent.includes('فروشگاه ب') && document.querySelector('[data-selected-product]').textContent.includes('نمونه 11') && document.querySelector('.product-result .unit-price').textContent.includes('۲۰')"));
         }
     }
-    @Test public void startupRestoresJetLocationBeforeAnyShoppingListSearch() throws Exception {
+    @Test public void startupWithConfiguredAddressStaysInPlannerWithoutRetailerPreflight() throws Exception {
         DeliveryChoice choice=new DeliveryChoice(ApplicationProvider.getApplicationContext());choice.rememberJet("ارسال به ونک","35.7|51.4");
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)){
-            DigikalaActivity startup=child();
-            page(startup,"<div id='root'><p id='place'></p></div><script>const a=JSON.parse(JSON.parse(localStorage.getItem('persist:DKNow')).address).defaultAddress;document.getElementById('place').textContent='ارسال به '+a.addressAddress;fetch('https://api.digikalajet.ir/v3/main-page/?latitude='+a.addressLatitude+'&longitude='+a.addressLongitude);</script>");
             AtomicReference<WebView> ref=new AtomicReference<>();scenario.onActivity(a->ref.set(planner(a)));WebView main=ref.get();
-            waitFor(main,"document.getElementById('live-location')?.textContent.includes('ونک')");
-            long until=System.currentTimeMillis()+45000;boolean returned=false;
-            while(System.currentTimeMillis()<until){AtomicReference<Boolean> resumed=new AtomicReference<>(false);InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{for(Activity a:ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED))if(a instanceof MainActivity)resumed.set(true);});if(resumed.get()){returned=true;break;}Thread.sleep(100);}
-            assertTrue("Startup must actually finish validation and return to the planner; a saved label alone is not proof",returned);
-            assertTrue(new DeliveryChoice(ApplicationProvider.getApplicationContext()).isJet());
-            assertEquals("35.7|51.4",new DeliveryChoice(ApplicationProvider.getApplicationContext()).coordinates());
-            assertEquals("on_demand",RetailerSession.deliveryMode());
+            waitFor(main,"document.documentElement.dataset.uiReady==='true' && document.getElementById('live-location')?.textContent.includes('ونک')");
+            // Observe the actual Activity lifecycle through the previous startup
+            // preflight interval. A stored address must not open another Activity.
+            for(int i=0;i<20;i++){
+                InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
+                    assertTrue(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).stream().anyMatch(a->a instanceof MainActivity));
+                    assertFalse(ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED).stream().anyMatch(a->a instanceof DigikalaActivity));
+                });Thread.sleep(100);
+            }
+            assertTrue(choice.isJet());
+            assertEquals("35.7|51.4",choice.coordinates());
+            assertEquals("on_demand",choice.mode());
+            assertNull(MainActivity.initialAddressIntent(ApplicationProvider.getApplicationContext()));
         }
     }
 

@@ -6,7 +6,8 @@
   const visible=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden';
   const text=e=>(e?.innerText||'').trim().replace(/[\u200c\s]+/g,' ');
   const digits=s=>String(s).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
-  const rules={delivery_fee:/^هزینه\s*(?:ارسال|پیک)(?:\s|:|\(|$)/,packaging_fee:/^(?:هزینه\s*)?بسته بندی(?:\s|:|$)/,processing_fee:/^هزینه (?:پردازش|آماده سازی|توسعه خدمات)(?:\s|:|$)/,tax_fee:/^مالیات(?:\s|:|$)/,service_fee:/^(?:هزینه\s*خدمات|کارمزد)(?:\s|:|\(|$)/,
+  const rules={delivery_fee:/^هزینه\s*(?:ارسال|پیک)(?:\s|:|\(|$)/,packaging_fee:/^(?:هزینه\s*)?بسته بندی(?:\s|:|$)/,processing_fee:/^هزینه (?:پردازش|آماده سازی|توسعه(?: ی|ی)? خدمات)(?:\s|:|$)/,tax_fee:/^مالیات(?:\s|:|$)/,service_fee:/^(?:هزینه\s*خدمات|کارمزد)(?!\s*(?:پرداخت|چهار\s*قسطی|۴\s*قسطی|4\s*قسطی|اقساطی|اعتباری))(?:\s|:|\(|$)/,
+    installment_fee:/^(?:هزینه|کارمزد)\s*(?:پرداخت\s*)?(?:چهار\s*قسطی|۴\s*قسطی|4\s*قسطی|اقساطی|اعتباری)(?:\s|:|$)/,other_fee:/^(?:سایر هزینه\s*ها|هزینه\s*های دیگر)(?:\s|:|$)/,discount:/^(?:سود شما از خرید|جمع تخفیف\s*ها|مجموع تخفیف\s*ها)(?:\s|:|$)/,
     minimum_order:/^حداقل\s*(?:مبلغ\s*)?(?:خرید|سفارش)(?:\s|:|$)/,free_delivery_over:/^ارسال رایگان (?:برای|با|از|در) (?:خرید|سفارش|مبلغ)/,
     subtotal:/^(?:قیمت کالاها|جمع کالاها|مبلغ کالاها)(?:\s|:|\(|$)/,total:/^(?:مبلغ قابل پرداخت|جمع کل|جمع سبد خرید)(?:\s|:|\(|$)/};
   function pricedText(node,s){
@@ -18,9 +19,9 @@
     if(/(?:رایگان|بدون هزینه)/.test(s)&&!/[۰-۹٠-٩0-9]/.test(s))return 0;
     if(/(?:از|حدود)\s*[0-9]|[0-9]\s*تا\s*[0-9]/.test(digits(s)))return null;
     if((digits(s).match(/[0-9][0-9,٬]*(?:\.[0-9])?/g)||[]).length!==1)return null;
-    const xs=[...digits(s).matchAll(/([0-9][0-9,٬]*(?:\.[0-9])?)\s*(تومان|ریال)/g)];
+    const xs=[...digits(s).matchAll(/([0-9][0-9,٬]*(?:\.[0-9])?)\s*(تومان|ریال)|(تومان|ریال)\s*([0-9][0-9,٬]*(?:\.[0-9])?)/g)];
     if(xs.length!==1)return null;
-    const v=Number(xs[0][1].replace(/[,٬]/g,''))*(xs[0][2]==='تومان'?10:1);
+    const v=Number((xs[0][1]||xs[0][4]).replace(/[,٬]/g,''))*((xs[0][2]||xs[0][3])==='تومان'?10:1);
     return Number.isSafeInteger(v)&&v>=0&&v<=1e13?v:null;
   }
   const productTitles=[...document.querySelectorAll('img[alt]')].map(e=>String(e.alt||'').replace(/[\u200c\s]+/g,' ').trim()).filter(s=>s.length>=4);
@@ -30,10 +31,11 @@
     if(!visible(node))continue;let s=text(node);if(!s||s.length>180)continue;
     for(const [key,re] of Object.entries(rules))if(re.test(s)){
       if(productTitles.some(title=>s.startsWith(title)))continue;
-      let evidence=pricedText(node,s),value=monetary(evidence);
+      const amountOnly=e=>key==='installment_fee'?e.replace(/(?:۴|4)\s*قسطی/,'چهار قسطی'):e;
+      let evidence=pricedText(node,s),value=monetary(amountOnly(evidence));
       if(value===null&&node.parentElement&&visible(node.parentElement)){
         const parent=text(node.parentElement);
-        if(parent.length<=180&&!Object.entries(rules).some(([other,re])=>other!==key&&new RegExp(re.source.slice(1)).test(parent))){evidence=pricedText(node.parentElement,parent);value=monetary(evidence);}
+        if(parent.length<=180&&!Object.entries(rules).some(([other,re])=>other!==key&&new RegExp(re.source.slice(1)).test(parent))){evidence=pricedText(node.parentElement,parent);value=monetary(amountOnly(evidence));}
       }
       if(value!==null)values[key].set(value,{value,evidence:evidence.slice(0,180)});
     }
@@ -54,8 +56,8 @@
   if(counts.size===1)reportedUnits=[...counts][0];
   function storeFor(row){
     for(let n=0;row&&n<4;n++,row=row.parentElement){
-      const direct=row.getAttribute?.('data-store-name')||row.getAttribute?.('data-seller-name');
-      if(direct)return {store_name:direct.trim().slice(0,160),store_id:(row.getAttribute?.('data-store-id')||row.getAttribute?.('data-seller-id')||'').slice(0,200)};
+      const direct=row.getAttribute?.('data-store-name')||row.getAttribute?.('data-seller-name'),id=row.getAttribute?.('data-store-id')||row.getAttribute?.('data-seller-id'),type=row.getAttribute?.('data-store-type')||row.getAttribute?.('data-seller-type')||'';
+      if(direct||id)return {store_name:(direct||'').trim().slice(0,160),store_id:(id||'').slice(0,200),store_type:type.slice(0,60)};
       if(Array.from(row.querySelectorAll('img[alt]')).filter(i=>i.alt.trim().length>=4).length>1)break;
       const names=Array.from(row.querySelectorAll('[data-testid="seller-name"],[data-testid="store-name"],[data-testid="shop-name"]')).filter(visible).map(text).filter(s=>s&&s.length<=160);
       if(new Set(names).size===1)return {store_name:names[0],store_id:''};
