@@ -123,8 +123,8 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  for(const mode of ['best','single','two','three']){assert.equal(automatic[mode].total,1500000);assert.ok(automatic[mode].total<=manual[mode].total);assert.equal(automatic[mode].order_count,3);assert.equal(automatic[mode].store_count,1);}
  const crowded=Array.from({length:60},(_,n)=>({...ordinary,product_id:'normal'+n,title:'نوشابه معمولی '+n+' ۱ لیتر',regular_price:850000+n*1000,promo_price:null,post_amazing_price:850000+n*1000}));
  const crowdedRows=[{id:soda.id,products:[...crowded,repeated]}];
- const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.equal(limited.best.total,1500000);assert.equal(limited.best.order_count,3);assert.ok(limited.bounded,'A limited search must disclose incomplete exploration');
- const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,3);
+ const limited=await basket.solve([soda],crowdedRows,[feeQuote],{},{},{...settings,solve_ms:50,state_limit:1000});assert.equal(limited.best.total,1500000);assert.equal(limited.best.order_count,3);assert.equal(limited.bounded,false,'Exact search is not truncated by the legacy work-budget hints');
+ const costly=await basket.solve([soda],alternatives,[quote(500000)],{},{},settings);assert.equal(costly.best.order_count,1,'Additional delivery charges must not outweigh promotion savings');
 
  // A fully quoted merchant is preferred to an option with unknown service fees.
  const uncertainSoda={...item('uncertain-soda',3),name:'نوشابه'};
