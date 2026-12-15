@@ -69,14 +69,21 @@
    const lowest=new Map();
    const comparable=candidates.map(product=>{
     const key=merchant(product),price=pricing.tiers(product).base;
-    if(!key||product.amazing||!Number.isSafeInteger(price))return null;
+    if(!key||product.amazing||promotionalIdentities.has(identityKey(product,key))||!Number.isSafeInteger(price))return null;
     const signature=JSON.stringify([key,product.size.unit,product.size.value,packages.units(product.title),product.comparison_unit]);
     lowest.set(signature,Math.min(lowest.get(signature)??Infinity,price));
     return {key,signature,price};
    });
+   const equivalent=new Set();
    return candidates.filter((_,index)=>{
     const entry=comparable[index];
-    return !entry||!ordinaryDominates(entry.key,lowest.get(entry.signature),entry.price);
+    if(!entry)return true;
+    if(ordinaryDominates(entry.key,lowest.get(entry.signature),entry.price))return false;
+    const signature=JSON.stringify([entry.signature,entry.price]);
+    // Identical ordinary packages can be bought repeatedly from the
+    // representative SKU; do not generate every brand permutation.
+    if(equivalent.has(signature))return false;
+    equivalent.add(signature);return true;
    });
   }
   const priceFloor=p=>{const t=pricing.tiers(p);return t.amazing!==null?Math.min(t.amazing,t.base):t.base_verified?t.base:0;};
@@ -283,9 +290,10 @@
   if(!hasQuotedCart)for(const line of required){
    const seen=new Set(),distinct=[],ordinaryGroups=new Map();
    for(const option of line.options){
-    const profile=new Map(),ordinaryCosts=new Map();let purelyOrdinary=true;
+    const profile=new Map(),ordinaryCosts=new Map(),coupledPicks=[];let purelyOrdinary=true,verified=true;
     for(const p of parts(option)){
      const t=pricing.tiers(p.product),coupled=p.product.amazing||promotionalIdentities.has(identityKey(p.product,p.store_key));
+     if(!t.base_verified)verified=false;
      // Without any Amazing products at this merchant, the allocator never
      // splits its order. Its only economic input is the goods subtotal.
      if(!promotionalMerchants.has(p.store_key)&&!coupled&&t.base_verified){
@@ -296,12 +304,13 @@
       purelyOrdinary=false;
       const key=JSON.stringify([p.store_key,coupled?pricing.identity(p.product):null,t.base,t.amazing,t.base_verified,
        coupled?p.product.amazing_remaining??null:null,coupled?p.product.amazing_expires_at??null:null]);
-      profile.set(key,(profile.get(key)||0)+p.quantity);
+      if(coupled)coupledPicks.push(JSON.stringify([key,p.quantity]));
+      else profile.set(key,(profile.get(key)||0)+p.quantity);
      }
     }
-    const signature=JSON.stringify([...profile].sort((a,b)=>a[0].localeCompare(b[0])));
-    if(seen.has(signature)){equivalentBundles++;continue;}
-    seen.add(signature);distinct.push(option);
+    const signature=JSON.stringify([[...profile].sort((a,b)=>a[0].localeCompare(b[0])),coupledPicks.sort()]);
+    if(verified&&seen.has(signature)){equivalentBundles++;continue;}
+    if(verified)seen.add(signature);distinct.push(option);
     if(purelyOrdinary&&ordinaryCosts.size>1&&[...ordinaryCosts.values()].every(Number.isSafeInteger)){
      const stores=[...ordinaryCosts.keys()].sort(),key=JSON.stringify(stores);
      if(!ordinaryGroups.has(key))ordinaryGroups.set(key,[]);
@@ -739,10 +748,36 @@
   // Sort once by the cheapest unconditional line cost. A whole suffix
   // of siblings can then be rejected without entering each recursive node.
   for(const rows of branches)rows.sort((a,b)=>a.floor-b.floor||a.relaxed-b.relaxed);
+  // Two prefixes that leave exactly the same economic state at each
+  // merchant have the same continuation. Keep a bounded transposition
+  // table, not a heuristic shortlist. Preserve per-pick promo identity
+  // and quantities; for ordinary merchants only the subtotal matters.
+  const stateMemo=new Set(),memoBudget=24000;
+  const memoEnabled=!!focus&&!hasQuotedCart&&!resources.optimizer_shard&&
+    ordered.length>=3&&branches.some(rows=>rows.length>4);
+  function economicState(index,picks){
+   const totals=new Map(),promos=[];
+   for(const p of picks.flatMap(parts)){
+    const t=pricing.tiers(p.product);
+    if(!t.base_verified)return null;
+    const coupled=p.product.amazing||promotionalIdentities.has(identityKey(p.product,p.store_key));
+    if(coupled)promos.push(JSON.stringify([p.store_key,pricing.identity(p.product),p.quantity,t.base,t.amazing,
+      p.product.amazing_remaining??null,p.product.amazing_expires_at??null]));
+    else{
+     const ordinary=!promotionalMerchants.has(p.store_key),key=JSON.stringify([p.store_key,ordinary?null:t.base]);
+     totals.set(key,(totals.get(key)||0)+(ordinary?t.base*p.quantity:p.quantity));
+    }
+   }
+   return JSON.stringify([index,[...totals].sort((a,b)=>a[0].localeCompare(b[0])),promos.sort()]);
+  }
   async function visit(index,picks,stores,limit,share=1,goods=0,relaxed=0,fees=0,dualExtra=0,dualFees=0){
    if(cancelled())throw Error('cancelled');
    if(++nodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');
    if(cannotImprove(index,picks,stores,limit,goods,relaxed,fees,dualExtra,dualFees)){pruned++;covered+=share;return;}
+   if(memoEnabled&&index>0&&stateMemo.size<memoBudget){
+    const key=economicState(index,picks);
+    if(key!==null){if(stateMemo.has(key)){pruned++;covered+=share;return;}stateMemo.add(key);}
+   }
    if(index===ordered.length){remember(await evaluate(picks,limit));covered+=share;return;}
    const sharePerBranch=share/branches[index].length;
    for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed,dualExtra:branchDual}] of branches[index].entries()){
