@@ -357,7 +357,7 @@
  function cachedCalculation(key){const entry=optimizationCache.get(key);if(!entry)return null;optimizationCache.delete(key);optimizationCache.set(key,entry);return entry;}
  function rememberCalculation(key,baskets,mode){
   if(baskets.searching||baskets.bounded)return;
-  const size=key.length+JSON.stringify(baskets).length;if(size>cacheChars)return;
+  if(key.length>cacheChars)return;let size;try{size=key.length+JSON.stringify(baskets).length;}catch{return;}if(size>cacheChars)return;
   if(optimizationCache.has(key)){cacheSize-=optimizationCache.get(key).size;optimizationCache.delete(key);}
   while(optimizationCache.size&&(optimizationCache.size>=cacheLimit||cacheSize+size>cacheChars)){
    const oldest=optimizationCache.keys().next().value;cacheSize-=optimizationCache.get(oldest).size;optimizationCache.delete(oldest);
@@ -420,20 +420,21 @@
   const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?proofStartedAt+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true};
   // Separate completed economic identity from the active proof's deadline.
   const economicResources=Object.fromEntries(['repeat_orders','selected_stores','optimizer_shard'].map(k=>[k,resources[k]]));
-  const cacheKey=canonical([requested,inputRows,feeSignature(quotes),selected,quantities,paymentMode,context(),focusMode,!!focusMode&&includeLarger,economicResources,inputRows.flatMap(r=>r.products.map(p=>Number.isFinite(p.amazing_expires_at)&&p.amazing_expires_at<=proofStartedAt))]);
-  const signature=JSON.stringify([cacheKey,proofPause]);
-  if(optimizationRun?.signature===signature&&(optimizationRun.generation===calculation||optimizationRun.done)&&!optimizationRun.stopped){optimizationRun.generation=calculation;if(optimizationRun.latest)paintBaskets(optimizationRun.latest,reveal,calculation);if(!busy&&optimizationRun.status)window.CartwiseSearchProgress?.optimizationStatus({...optimizationRun.status,revision:calculation});$('results').setAttribute('aria-busy',String(!optimizationRun.done&&!optimizationRun.paused));window.CartwiseSearchProgress?.optimizing(!optimizationRun.done&&!optimizationRun.paused);return;}
+  const promotionState=now=>inputRows.flatMap(r=>r.products.map(p=>Number.isFinite(p.amazing_expires_at)&&p.amazing_expires_at<=now));
+  const initialPromotions=promotionState(proofStartedAt);
+  const cacheKey=canonical([requested,inputRows,feeSignature(quotes),selected,quantities,paymentMode,context(),focusMode,!!focusMode&&includeLarger,economicResources,initialPromotions]);
+  if(optimizationRun?.cacheKey===cacheKey&&(optimizationRun.done||optimizationRun.proofPause===proofPause&&optimizationRun.generation===calculation)&&!optimizationRun.stopped){optimizationRun.generation=calculation;if(optimizationRun.latest)paintBaskets(optimizationRun.latest,reveal,calculation);if(!busy&&optimizationRun.status)window.CartwiseSearchProgress?.optimizationStatus({...optimizationRun.status,revision:calculation});$('results').setAttribute('aria-busy',String(!optimizationRun.done&&!optimizationRun.paused));window.CartwiseSearchProgress?.optimizing(!optimizationRun.done&&!optimizationRun.paused);return;}
   const cached=cachedCalculation(cacheKey);
   if(optimizationRun){optimizationRun.stopped=true;clearTimeout(optimizationRun.timer);}
   document.getElementById('calculation-recovery')?.remove();
   if(cached){
    const generation=++calculation;
-   optimizationRun={generation,signature,mode:cached.mode,latest:cached.baskets,done:true,stopped:false,timer:null};
+   optimizationRun={generation,cacheKey,proofPause,mode:cached.mode,latest:cached.baskets,done:true,stopped:false,timer:null};
    paintBaskets(cached.baskets,reveal,generation);
    $('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);
    return;
   }
-  const generation=++calculation,run={generation,signature,mode:proposalMode,stopped:false,done:false,timer:null,latest:null,reveal,painted:false};optimizationRun=run;
+  const generation=++calculation,run={generation,cacheKey,proofPause,mode:proposalMode,stopped:false,done:false,timer:null,latest:null,reveal,painted:false};optimizationRun=run;
   window.CartwiseSearchProgress?.optimizing(true);
   $('results').setAttribute('aria-busy','true');
   function showLatest(){run.timer=null;if(run.stopped||generation!==calculation||!lastResult)return;paintBaskets(run.latest,run.reveal,generation);run.reveal=false;run.painted=true;}
@@ -455,6 +456,7 @@
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
   if(resumeView&&resumeView.plan.reused.some(e=>Date.now()-e.time>=900000&&lastResult.items.some(r=>r.id===e.id&&r.products.length))){calculate(reveal);return;}
+  if(promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
   run.done=true;run.latest=baskets;rememberCalculation(cacheKey,baskets,run.mode);
   paintBaskets(baskets,run.reveal,generation);
   $('results').setAttribute('aria-busy','false');
