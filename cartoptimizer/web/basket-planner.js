@@ -62,6 +62,149 @@
   }
   return suffix;
  }
+async function bulkKnownDP(lines, settings, tick=async()=>{}){
+ // Each SKU has integer piece count, scaled physical size, verified
+ // base/special price and a unique promotion identity within its store.
+ // This path is ONLY for stores that cannot split orders (unknown fixed fee).
+ const STOP='BULK_DP_CAPACITY',limit=settings.stateLimit,workLimit=settings.workLimit;
+ let work=0,pruned=0,peak=0;
+ function step(n=1){work+=n;if(work>workLimit)throw Error(STOP);}
+ let lastTick=0;
+ async function checkpoint(){if(work-lastTick>=2048){lastTick=work;await tick({work,pruned,peak});}}
+ function reference(line){
+  let num=0n,den=1n;
+  // With <= maxOrders*quota pieces the optimistic projected quota
+  // cannot bind, except for the per-SKU stock and renewal count.
+  for(let iter=0;iter<32;iter++){
+   let dp=Array(line.target+1).fill(null);dp[0]={c:0,v:0,lo:0,hi:0,score:0n};
+   for(const sku of line.skus){
+    const next=dp.slice();
+    for(let n=0;n<=line.target;n++)if(dp[n]){
+     const old=dp[n];
+     for(let q=1;n+q*sku.amount<=line.target;q++){
+      step();
+      const c=q*sku.base-(sku.special===null?0:Math.min(q,sku.stock??Infinity,settings.maxOrders)*(sku.base-sku.special));
+      const v=q*sku.size,k=n+q*sku.amount,score=old.score+BigInt(c)*den-BigInt(v)*num;
+      const prev=next[k],cand={c:old.c+c,v:old.v+v,lo:old.lo+v,hi:old.hi+v,score};
+      if(!prev||score<prev.score)next[k]=cand;
+      else if(score===prev.score){
+       const best=prev.v>=cand.v?prev:cand;
+       next[k]={...best,lo:Math.min(prev.lo,cand.lo),hi:Math.max(prev.hi,cand.hi)};
+      }
+     }
+    }
+    dp=next;
+   }
+   const best=dp[line.target];if(!best||!best.v)return null;
+   // All optimum-ratio ties must agree on the physical floor. Otherwise
+   // use the original engine, whose secondary comparison breaks the tie.
+   if(best.score===0n)return best.lo===best.hi?best.v:null;
+   num=BigInt(best.c);den=BigInt(best.v);
+  }
+  return null;
+ }
+ function makeTable(){return {map:new Map(),size:0};}
+ function insert(table,key,state,dominates){
+  const bucket=table.map.get(key)||[];
+  step(bucket.length+1);
+  if(bucket.some(p=>dominates(p,state))){pruned++;return;}
+  const kept=bucket.filter(p=>!dominates(state,p));
+  pruned+=bucket.length-kept.length;
+  table.size+=kept.length+1-bucket.length;
+  if(table.size>limit)throw Error(STOP);
+  peak=Math.max(peak,table.size);
+  kept.push(state);table.map.set(key,kept);
+ }
+ function values(table){return [...table.map.values()].flat();}
+ function moneyDominates(a,b,rule){
+  if(a===b)return true;
+  if(a>b||a<rule.minimum)return false;
+  return rule.free===null||a>=rule.free||b-a>=rule.delivery;
+ }
+ function covers(a,b){return a.v[0]>=b.v[0]&&a.v[1]>=b.v[1];}
+ const finalDominates=(a,b)=>covers(a,b)&&(a.c<b.c||a.c===b.c&&a.stores<=b.stores);
+ try{
+  const floors=[];
+  for(const line of lines){const floor=reference(line);if(floor===null)return null;floors.push(floor);await checkpoint();}
+  // Pad to two dimensions; the empty line contributes no goods.
+  const ls=lines.length===1?[...lines,{target:0,skus:[]}]:lines;
+  if(floors.length===1)floors.push(0);
+  const maxSize=ls.map(l=>l.skus.reduce((n,s)=>Math.max(n,Math.ceil(s.size/s.amount)),0));
+  const keys=[...new Set(ls.flatMap(l=>l.skus.map(s=>s.store)))];
+  const possible=(n,v)=>n.every((x,i)=>v[i]+(ls[i].target-x)*maxSize[i]>=floors[i]);
+  async function localLine(line,index,key,rule){
+   let table=makeTable();
+   const zero={n:0,p:0,v:0,c:0,picks:[]};insert(table,'0|0',zero,()=>false);
+   const dominates=(a,b)=>a.v>=b.v&&moneyDominates(a.c,b.c,rule);
+   for(const sku of line.skus.filter(s=>s.store===key)){
+    const next=makeTable();
+    for(const old of values(table)){
+     insert(next,old.n+'|'+old.p,old,dominates);
+     for(let q=1;old.n+q*sku.amount<=line.target;q++){
+      const n=old.n+q*sku.amount,v=Math.min(floors[index],old.v+q*sku.size);
+      if(v+(line.target-n)*maxSize[index]<floors[index])continue;
+      for(let special=0;special<=(sku.special!==null&&old.p<settings.quota?1:0);special++){
+       const p=old.p+special,c=old.c+q*sku.base-special*(sku.base-(sku.special??sku.base));
+       insert(next,n+'|'+p,{n,p,v,c,picks:[...old.picks,{sku,q}]},dominates);
+       await checkpoint();
+      }
+     }
+    }
+    table=next;
+   }
+   return values(table);
+  }
+  let table=makeTable();
+  insert(table,'0|0|0',{n:[0,0],v:[0,0],c:0,stores:0,choices:[]},finalDominates);
+  const slot=n=>settings.bestOnly?0:Math.min(n,4);
+  for(const [index,key] of keys.entries()){
+   const rule=settings.rules[key],a=await localLine(ls[0],0,key,rule),b=await localLine(ls[1],1,key,rule);
+   const local=makeTable();
+   for(const x of a)for(const y of b){
+    step();if(x.p+y.p>settings.quota||!x.n&&!y.n)continue;
+    const subtotal=x.c+y.c;if(subtotal<rule.minimum)continue;
+    const n=[x.n,y.n],v=[x.v,y.v];if(!possible(n,v))continue;
+    const net=subtotal+rule.other+(rule.free!==null&&subtotal>=rule.free?0:rule.delivery),c=settings.charge(net);
+    if(!Number.isSafeInteger(c)||c<0)return null;
+    insert(local,n.join('|'),{n,v,c,stores:1,picks:[x.picks,y.picks]},finalDominates);
+    await checkpoint();
+   }
+   const next=makeTable(),localValues=values(local);
+   // At the last merchant retain only complete states; before that,
+   // every surviving state can still use any remaining merchant.
+   const last=index===keys.length-1;
+   function add(state){
+    if(last&&state.n.some((n,i)=>n!==ls[i].target))return;
+    if(!possible(state.n,state.v))return;
+    insert(next,state.n.join('|')+'|'+slot(state.stores),state,finalDominates);
+   }
+   for(const old of values(table)){
+    add(old);
+    for(const opt of localValues){
+     step();
+     const n=old.n.map((v,i)=>v+opt.n[i]);
+     if(n.some((v,i)=>v>ls[i].target||last&&v!==ls[i].target))continue;
+     const v=old.v.map((v,i)=>Math.min(floors[i],v+opt.v[i]));
+     if(!possible(n,v))continue;
+     add({n,v,c:old.c+opt.c,stores:old.stores+1,choices:[...old.choices,opt]});
+     await checkpoint();
+    }
+    await checkpoint();
+   }
+   table=next;
+   if(!table.size)return null;
+  }
+  const winners=new Map();
+  for(const p of values(table)){
+   if(p.n.some((n,i)=>n!==ls[i].target)||p.v.some((v,i)=>v<floors[i]))continue;
+   const k=slot(p.stores),old=winners.get(k);
+   if(!old||p.c<old.c||p.c===old.c&&p.stores<old.stores)winners.set(k,p);
+  }
+  if(!winners.size)return null;
+  await tick({work,pruned,peak});
+  return {floors:floors.slice(0,lines.length),winners:[...winners.values()],work,pruned,peak};
+ }catch(e){if(e.message===STOP){await tick({work,pruned,peak,limited:true});return null;}throw e;}
+}
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},seedOnly=false){
   const focus=['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
   const focusCap={single:1,two:2,three:3}[focus]??Infinity;
