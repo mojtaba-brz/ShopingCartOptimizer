@@ -307,29 +307,55 @@
    }
    if(covered.size===required.length)remember(await evaluate(required.map(x=>x.options.find(p=>within(p,chosen))),allowed,renewal));
   }
+  // A remaining line can add at most the number of merchants in one of
+  // its options, not every merchant in its catalogue. Reuse option metadata.
+  const branches=ordered.map(({options})=>options.map(option=>({
+   option,keys:storeKeys(option),floor:parts(option).reduce((n,p)=>n+p.quantity*priceFloor(p.product),0)
+  })));
+  const suffixMaxAdded=Array(ordered.length+1).fill(0);
   const suffixFloor=Array(ordered.length+1).fill(0),suffixStores=Array.from({length:ordered.length+1},()=>new Set());
   for(let i=ordered.length-1;i>=0;i--){
    let lowest=Infinity;
    const stores=new Set(suffixStores[i+1]);
-   for(const option of ordered[i].options){
-    let total=0;
-    for(const pick of parts(option)){
-     total+=pick.quantity*priceFloor(pick.product);
-     stores.add(pick.store_key);
-    }
-    lowest=Math.min(lowest,total);
+   let maxAdded=0;
+   for(const branch of branches[i]){
+    for(const key of branch.keys)stores.add(key);
+    maxAdded=Math.max(maxAdded,branch.keys.length);
+    lowest=Math.min(lowest,branch.floor);
    }
+   suffixMaxAdded[i]=suffixMaxAdded[i+1]+maxAdded;
    suffixFloor[i]=suffixFloor[i+1]+lowest;
    suffixStores[i]=stores;
   }
+  // At the merchant cap, only options using already selected merchants
+  // can finish a basket. Reuse this feasibility check and relaxed goods floor.
+  const cappedSuffixCache=new Map();
+  function cappedSuffix(index,stores){
+   const key=JSON.stringify([index,[...stores].sort()]);
+   if(cappedSuffixCache.has(key))return cappedSuffixCache.get(key);
+   let floor=0;
+   for(let i=index;i<branches.length;i++){
+    let lowest=Infinity;
+    for(const branch of branches[i])if(branch.keys.every(k=>stores.has(k)))lowest=Math.min(lowest,branch.floor);
+    floor+=lowest;
+    if(!Number.isFinite(floor))break;
+   }
+   if(cappedSuffixCache.size>=512)cappedSuffixCache.clear();
+   cappedSuffixCache.set(key,floor);
+   return floor;
+  }
   function cannotImprove(index,picks,stores,limit){
+   const remaining=stores.size===limit?cappedSuffix(index,stores):suffixFloor[index];
+   if(remaining===Infinity)return true;
+   // Checkout observations may invalidate a catalogue price floor, but
+   // never the merchant-cap feasibility check above.
    if(hasQuotedCart&&!installments)return false;
-   const max=Math.min(limit,new Set([...stores,...suffixStores[index]]).size),incumbents=new Map(frontiers.best.map(p=>[p.store_count,p.total]));let ceiling=0;
+   const max=Math.min(limit,stores.size+suffixMaxAdded[index],new Set([...stores,...suffixStores[index]]).size),incumbents=new Map(frontiers.best.map(p=>[p.store_count,p.total]));let ceiling=0;
    // Preserve the best solution for every exact store count: global department
    // caps may need a costlier one-store solution as well as the overall winner.
    for(let k=Math.max(1,stores.size);k<=max;k++){if(!incumbents.has(k))return false;ceiling=Math.max(ceiling,incumbents.get(k));}
    const merchants=new Map();for(const p of picks.flatMap(parts)){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}
-   let lower=suffixFloor[index];for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));lower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
+   let lower=remaining;for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));lower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
    return lower>ceiling+1e-8;
   }
   async function visit(index,picks,stores,limit,share=1){
@@ -337,8 +363,8 @@
    if(++nodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');
    if(cannotImprove(index,picks,stores,limit)){pruned++;covered+=share;return;}
    if(index===ordered.length){remember(await evaluate(picks,limit));covered+=share;return;}
-   const branch=share/ordered[index].options.length;
-   for(const p of ordered[index].options){const fresh=storeKeys(p).filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=branch;continue;}fresh.forEach(k=>stores.add(k));picks.push(p);await visit(index+1,picks,stores,limit,branch);picks.pop();fresh.forEach(k=>stores.delete(k));}
+   const sharePerBranch=share/branches[index].length;
+   for(const {option,keys} of branches[index]){const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch);picks.pop();fresh.forEach(k=>stores.delete(k));}
   }
   exploredLimit=Math.min(allowed,keys.size||1);if(!seedOnly){await visit(0,[],new Set(),exploredLimit);covered=1;}
   async function largerThan(base,storeLimit){
