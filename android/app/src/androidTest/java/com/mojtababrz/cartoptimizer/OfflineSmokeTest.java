@@ -152,6 +152,65 @@ public class OfflineSmokeTest {
         }
     }
 
+    @Test public void bulkOptimizerWorkerStopsSafelyAndRemainsUsable() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            waitFor(scenario,"Boolean(window.CartwiseBasket && CartwiseBasket.solveInWorker)");
+            eval(scenario, """
+                window.bulkResult=null;
+                (async()=>{
+                    const Original=window.Worker;
+                    let messages=0,terminated=0;
+                    class Observed extends Original{
+                        constructor(url){super(url);this.addEventListener('message',()=>messages++);}
+                        terminate(){terminated++;super.terminate();}
+                    }
+                    window.Worker=Observed;
+                    try{
+                        const stores=Array.from({length:18},(_,i)=>'shop'+i);
+                        const items=[{id:'milk',name:'milk',quantity:11},{id:'pasta',name:'pasta',quantity:1}];
+                        const offer=(title,s,p,id)=>({title,store_id:s,store_name:s,store_type:'supermarket',product_id:id,regular_price:p,promo_price:null});
+                        const rows=[{id:'milk',products:stores.map((s,i)=>offer('milk 1 L',s,100+i,'milk'+i))},{id:'pasta',products:[offer('pasta 500 g',stores[0],200,'pasta0')]}];
+                        const quotes=stores.map(s=>({source:'digikala-visible-checkout',page_kind:'store',store_id:s,store_name:s,store_type:'supermarket',page_url:'https://www.digikalajet.com/search/shop',captured_at:new Date().toISOString(),fields:{delivery_fee:{value:20},service_fee:{value:0},minimum_order:{value:1}},notices:[]}));
+                        const resources={global_store_limit:true,optimizer_focus_mode:'best',preferred_store_mode:'best',payment_mode:'cash',optimizer_workers:1,optimizer_mixed_memory_budget:12*1024*1024};
+                        let status,progress=0;
+                        const result=await CartwiseBasket.solveInWorker(items,rows,quotes,{},{},resources,()=>false,()=>progress++,s=>status=s);
+                        const exact=await CartwiseBasket.solveInWorker(items,[{...rows[0],products:rows[0].products.slice(0,2)},rows[1]],quotes,{},{},resources);
+                        const milk=result.best?.picks.filter(p=>p.item_id==='milk').reduce((n,p)=>n+p.quantity,0);
+                        window.bulkResult={passed:result.memory_limited===true&&result.bounded===true&&result.best?.complete===true&&milk===11&&status.phase==='memory-limited'&&status.proof_method!=='certified'&&result.proven_modes===undefined&&exact.best?.total===1320&&!exact.bounded&&messages>0&&progress>0&&terminated===2,messages,terminated,progress,milk,bounded:result.bounded,status:status.phase,exact:exact.best?.total};
+                    }finally{window.Worker=Original;}
+                })().catch(error=>{window.bulkResult={passed:false,error:String(error)};});
+                true
+                """);
+            waitFor(scenario,"window.bulkResult!==null");
+            assertTrue("Bulk worker: "+eval(scenario,"JSON.stringify(window.bulkResult)"),"true".equals(eval(scenario,"bulkResult.passed===true")));
+        }
+    }
+
+    @Test public void rendererLossRestoresFreshIncumbentWithoutStartingSearch() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            waitFor(scenario,"document.documentElement.dataset.uiReady==='true' && Boolean(window.CartwiseRecoverPlanner)");
+            scenario.onActivity(a->new DeliveryChoice(a).rememberJet("ارسال به ونک","35.75|51.4"));
+            eval(scenario, """
+                localStorage.clear();state=initialState();state.items=[{id:'milk',name:'شیر',quantity:11},{id:'pasta',name:'ماکارونی',quantity:1}];save();
+                const d=JSON.parse(CartwiseAndroid.savedDelivery());
+                const submitted=state.items.map(i=>({...i,query:CartwiseComparison.query(i.name)||i.name,department:CartwiseTypes.item(i)}));
+                const product=(title,id,price)=>({title,product_id:id,store_name:'shop',store_id:'s',store_type:'supermarket',regular_price:price,promo_price:null});
+                const quote={source:'digikala-visible-checkout',page_kind:'store',store_id:'s',store_name:'shop',store_type:'supermarket',page_url:'https://www.digikalajet.com/search/shop',captured_at:new Date().toISOString(),fields:{delivery_fee:{value:20},service_fee:{value:0}},notices:[]};
+                window.CartwiseAcceptSearchResult({source:'digikala-automatic',...d,captured_at:new Date().toISOString(),requested_items:submitted,items:[{id:'milk',products:[product('شیر 1 لیتر','m',100)]},{id:'pasta',products:[product('ماکارونی 500 گرم','p',200)]}],checkout_quotes:[quote]});
+                true
+                """);
+            waitFor(scenario,"Boolean(localStorage.getItem('cartwise.optimizer-recovery.v1') && document.querySelector('.store-basket') && document.getElementById('results').getAttribute('aria-busy')==='false')");
+            String total=eval(scenario,"document.querySelector('.summary-price strong').textContent");
+            scenario.onActivity(a->{WebView web=RetailerFixtures.browser(a);assertTrue(web.getWebViewClient().onRenderProcessGone(web,null));});
+            waitFor(scenario,"Boolean(document.documentElement.dataset.uiReady==='true' && document.querySelector('#renderer-recovery [data-retry-recovered]'))");
+            assertTrue("Recovered price must match the saved incumbent",total.equals(eval(scenario,"document.querySelector('.summary-price strong').textContent")));
+            assertTrue("Renderer recovery must not automatically restart the proof","true".equals(eval(scenario,"document.getElementById('results').getAttribute('aria-busy')==='false'")));
+            eval(scenario,"document.querySelector('[data-retry-recovered]').click();true");
+            waitFor(scenario,"Boolean(!document.getElementById('renderer-recovery') && document.querySelector('.store-basket') && document.getElementById('results').getAttribute('aria-busy')==='false')");
+            scenario.onActivity(a->assertTrue("No native search needed for a fresh catalogue",!DigikalaActivity.inlineSearchActive()&&!SearchForegroundService.isActive()));
+        }
+    }
+
     @Test public void packageContentsAndAmazingQuotaUseSharedBundledCode() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario,"Boolean(window.CartwisePackages && window.CartwisePricing && window.CartwiseBasket)");
