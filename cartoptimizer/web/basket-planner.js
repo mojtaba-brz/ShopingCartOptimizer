@@ -2088,8 +2088,10 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    const cacheable=resources.optimizer_reuse_sections===true&&!resources.optimizer_shard&&
     scoped.reduce((n,r)=>n+r.products.length,0)<=300&&
     !scoped.some(r=>r.products.some(p=>p.amazing&&Number.isFinite(p.amazing_expires_at)));
+   // Volatile heap measurements must not invalidate an already certified section.
+   const {optimizer_memory_profile:memorySnapshot,...cacheResources}=resources;
    const keyFor=()=>cacheable?JSON.stringify([department,groupItems,scoped,qs,checkout.clean([...qs,...checkout.fixedFeeQuotes(qs)]),
-    groupItems.map(i=>[selection[i.id],quantities[i.id]]),resources]):null;
+    groupItems.map(i=>[selection[i.id],quantities[i.id]]),cacheResources]):null;
    const cacheKey=keyFor();
    if(cacheKey&&sectionCache.has(cacheKey)){
     if(cancelled())throw Error('cancelled');
