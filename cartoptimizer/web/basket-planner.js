@@ -33,9 +33,12 @@
   function rule(key){if(feeCache.has(key))return feeCache.get(key);const relevant=observations.filter(q=>q.page_kind==='store'&&merchant(q)===key).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at)),fields={},unknown=new Set();for(const q of relevant){for(const k of q.unknown_fields||[]){delete fields[k];unknown.add(k);}for(const k of Object.keys(q.fields))unknown.delete(k);Object.assign(fields,q.fields);}feeCache.set(key,fields);unknownByMerchant.set(key,unknown);return fields;}
   const priceCache=new Map(),hasAmazing=results.some(e=>(e.products||[]).some(p=>p.amazing===true));
   const hasQuotedCart=observations.some(q=>q.page_kind==='cart'&&q.items_complete&&q.fields.total);
-  const promotionalMerchants=new Set(),promotionalIdentities=new Set();
-  for(const row of results)for(const p of row.products||[])if(p.amazing===true){
-   const key=merchant(p);promotionalMerchants.add(key);promotionalIdentities.add(JSON.stringify([key,pricing.identity(p)]));
+  const promotionalMerchants=new Set(),promotionalIdentities=new Set(),identityLines=new Map();
+  for(const row of results)for(const p of row.products||[]){
+   const key=merchant(p),identity=JSON.stringify([key,pricing.identity(p)]);
+   if(!identityLines.has(identity))identityLines.set(identity,row.id);
+   else if(identityLines.get(identity)!==row.id)identityLines.set(identity,null);
+   if(p.amazing===true){promotionalMerchants.add(key);promotionalIdentities.add(identity);}
   }
   function ordinaryDominates(key,cheap,dear){
    if(!(cheap<dear))return false;
@@ -216,7 +219,31 @@
     }
     return !ordinaryDominates(p.store_key,cheap.cost,p.cost);
    });
-   const payableOrder=[...reduced].sort((x,y)=>projected(x,true)-projected(y,true)||x.cost-y.cost);
+   // A promotion belongs to a SKU, not a product name. Distinct SKUs can
+   // compete for a shared per-order quota; keep them unless their identity
+   // is exclusive to this line and both price tiers and stock are dominated.
+   // Preserve all mixed bundles and threshold/quote-sensitive choices.
+   const promoGroups=new Map(),promoDominated=new Set();
+   if(!hasQuotedCart)for(const p of reduced){
+    if(p.parts||!p.product.amazing||identityLines.get(JSON.stringify([p.store_key,pricing.identity(p.product)]))!==item.id)continue;
+    const f=rule(p.store_key),t=pricing.tiers(p.product),stock=p.product.amazing_remaining;
+    if(f.minimum_order?.value>0||f.free_delivery_over?.value>0||!t.base_verified||t.amazing===null||
+     !Number.isSafeInteger(stock)||stock<1||!Number.isSafeInteger(t.base)||!Number.isSafeInteger(t.amazing))continue;
+    const expiry=Number.isFinite(p.product.amazing_expires_at)?p.product.amazing_expires_at:null;
+    const key=JSON.stringify([p.store_key,p.quantity,expiry]);
+    if(!promoGroups.has(key))promoGroups.set(key,[]);
+    promoGroups.get(key).push({p,base:t.base,special:t.amazing,stock});
+   }
+   for(const group of promoGroups.values()){
+    const frontier=[];
+    group.sort((a,b)=>a.base-b.base||a.special-b.special||b.stock-a.stock);
+    for(const entry of group){
+     if(frontier.some(v=>v.special<=entry.special&&v.stock>=entry.stock))promoDominated.add(entry.p);
+     else frontier.push(entry);
+    }
+   }
+   pruned+=promoDominated.size;
+   const payableOrder=reduced.filter(p=>!promoDominated.has(p)).sort((x,y)=>projected(x,true)-projected(y,true)||x.cost-y.cost);
    required.push({item,options:payableOrder,unitOptions:[reference,...unitOrder.filter(p=>p!==reference&&meetsQuantity(p))]});
   }
   // A whole ordinary merchant may be redundant: if another merchant can
