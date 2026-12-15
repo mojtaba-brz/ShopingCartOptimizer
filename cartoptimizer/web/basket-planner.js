@@ -34,11 +34,16 @@
   const priceCache=new Map(),hasAmazing=results.some(e=>(e.products||[]).some(p=>p.amazing===true));
   const hasQuotedCart=observations.some(q=>q.page_kind==='cart'&&q.items_complete&&q.fields.total);
   const promotionalMerchants=new Set(),promotionalIdentities=new Set(),identityLines=new Map();
-  for(const row of results)for(const p of row.products||[]){
-   const key=merchant(p),identity=JSON.stringify([key,pricing.identity(p)]);
+  const identityKey=(p,key)=>JSON.stringify([key,pricing.identity({title:p.title,product_id:typeof p.product_id==='string'?p.product_id:''})]);
+  for(const row of results)for(const p of row.products||[])if(p.amazing===true){
+   const key=merchant(p),identity=identityKey(p,key);
+   promotionalMerchants.add(key);promotionalIdentities.add(identity);
+  }
+  if(promotionalIdentities.size)for(const row of results)for(const p of row.products||[]){
+   const key=merchant(p);if(!promotionalMerchants.has(key))continue;
+   const identity=identityKey(p,key);if(!promotionalIdentities.has(identity))continue;
    if(!identityLines.has(identity))identityLines.set(identity,row.id);
    else if(identityLines.get(identity)!==row.id)identityLines.set(identity,null);
-   if(p.amazing===true){promotionalMerchants.add(key);promotionalIdentities.add(identity);}
   }
   function ordinaryDominates(key,cheap,dear){
    if(!(cheap<dear))return false;
@@ -197,7 +202,7 @@
    const cheapestByMerchant=new Map();
    function ordinaryKey(p){
     if(hasQuotedCart||p.parts||p.product.amazing||!Number.isSafeInteger(p.cost)||
-      promotionalIdentities.has(JSON.stringify([p.store_key,pricing.identity(p.product)])))return null;
+      promotionalMerchants.has(p.store_key)&&promotionalIdentities.has(identityKey(p.product,p.store_key)))return null;
     const promotional=promotionalMerchants.has(p.store_key),f=rule(p.store_key);
     if(promotional&&(f.minimum_order?.value>0||f.free_delivery_over?.value>0))return null;
     // At a promotional merchant keep the same package count: every
@@ -225,7 +230,7 @@
    // Preserve all mixed bundles and threshold/quote-sensitive choices.
    const promoGroups=new Map(),promoDominated=new Set();
    if(!hasQuotedCart)for(const p of reduced){
-    if(p.parts||!p.product.amazing||identityLines.get(JSON.stringify([p.store_key,pricing.identity(p.product)]))!==item.id)continue;
+    if(p.parts||!p.product.amazing||identityLines.get(identityKey(p.product,p.store_key))!==item.id)continue;
     const f=rule(p.store_key),t=pricing.tiers(p.product),stock=p.product.amazing_remaining;
     if(f.minimum_order?.value>0||f.free_delivery_over?.value>0||!t.base_verified||t.amazing===null||
      !Number.isSafeInteger(stock)||stock<1||!Number.isSafeInteger(t.base)||!Number.isSafeInteger(t.amazing))continue;
@@ -586,7 +591,126 @@
    const sharePerBranch=share/branches[index].length;
    for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed,dualExtra:branchDual}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0),dualExtra+branchDual,dualFees+(dual?fresh.reduce((n,k)=>n+dual.residual.get(k),0):0));picks.pop();fresh.forEach(k=>stores.delete(k));}
   }
-  exploredLimit=Math.min(allowed,keys.size||1);if(!seedOnly){await visit(0,[],new Set(),exploredLimit);covered=1;}
+  // Exact store-partition DP for large ordinary catalogues. With <=15
+  // shopping lines it enumerates line subsets, not the Cartesian product
+  // of merchant choices. For each subset retain the cheapest single-store
+  // bill, then partition the full mask into <=1/2/3 or unlimited stores.
+  // Reusing a merchant in two parts is harmless: merging those parts cannot
+  // increase a fixed-fee ordinary bill (guard installment rounding below).
+  // Complex promotions, inter-store mixtures or price-sensitive thresholds
+  // fall back to the general exhaustive solver.
+  async function ordinaryPartition(){
+   const n=ordered.length;
+   if(!globalLimit||hasQuotedCart||n<8||n>15||keys.size<6||
+      branches.reduce((log,rows)=>log+Math.log(rows.length),0)<Math.log(1000000))return false;
+   const size=1<<n,full=size-1,profiles=[];
+   for(const key of keys){
+    if(promotionalMerchants.has(key))return false;
+    const f=rule(key),aggregate=checkout.otherFee({fields:f}),minimum=f.minimum_order?.value??0,free=f.free_delivery_over?.value,
+     delivery=f.delivery_fee?.value??null,service=aggregate?null:f.service_fee?.value??null,
+     other=aggregate?.value??['packaging_fee','processing_fee','tax_fee'].reduce((a,k)=>a+(f[k]?.value??0),0),
+     unknownOther=!aggregate&&(service===null||['packaging_fee','processing_fee','tax_fee'].some(k=>!f[k]&&unknownByMerchant.get(key)?.has(k))),
+     fixed=(service??0)+other;
+    const choices=Array(n).fill(null);let mask=0,maxGoods=0;
+    for(let i=0;i<n;i++)for(const b of branches[i]){
+     if(b.keys.length!==1||parts(b.option).some(p=>p.product.amazing)||!Number.isSafeInteger(b.option.cost)||b.option.cost<0)return false;
+     if(b.keys[0]!==key)continue;
+     const prior=choices[i];
+     if(prior&&(minimum>0||free>0)&&prior.cost!==b.option.cost)return false;
+     if(!prior||b.option.cost<prior.cost)choices[i]=b.option;
+    }
+    for(let i=0;i<n;i++)if(choices[i]){mask|=1<<i;maxGoods+=choices[i].cost;}
+    const maxBase=maxGoods+fixed+(delivery??0);
+    if(!Number.isSafeInteger(maxBase)||maxBase>Number.MAX_SAFE_INTEGER/(n+1))return false;
+    // With positive unavoidable charges, merging saves >=1 rial; the
+    // rounding error of combining two proportional fees is at most 1.
+    // Otherwise only accept the flat minimum-finance regime.
+    if(installments&&fixed+(free===undefined?(delivery??0):0)<1&&maxBase>12000000)return false;
+    profiles.push({key,choices,mask,minimum,free,delivery,fixed,unknownOther});
+   }
+   const subsetCost=new Float64Array(size).fill(Infinity),subsetUnknown=new Uint8Array(size),
+    subsetOwner=new Int32Array(size).fill(-1),goods=new Float64Array(size);
+   subsetCost[0]=0;
+   let work=0;
+   function stop(){if(cancelled())throw Error('cancelled');}
+   async function pause(fraction){stop();covered=fraction;if(performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');}
+   for(let j=0;j<profiles.length;j++){
+    const p=profiles[j];goods[0]=0;
+    for(let mask=1;mask<=full;mask++){
+     if((mask&p.mask)!==mask)continue;
+     const bit=mask&-mask,i=31-Math.clz32(bit),subtotal=goods[mask^bit]+p.choices[i].cost;
+     goods[mask]=subtotal;work++;
+     if(subtotal<p.minimum)continue;
+     const delivery=p.free!==undefined&&subtotal>=p.free?0:p.delivery,
+      base=subtotal+p.fixed+(delivery??0),finance=installments?checkout.installmentFee(base):0;
+     if(finance===null||!Number.isSafeInteger(base+finance))return false;
+     const total=base+finance,unknown=Number(delivery===null||p.unknownOther);
+     if(total<subsetCost[mask]||total===subsetCost[mask]&&unknown<subsetUnknown[mask]){
+      subsetCost[mask]=total;subsetUnknown[mask]=unknown;subsetOwner[mask]=j;
+     }
+    }
+    await pause(.2*(j+1)/profiles.length);
+   }
+   function table(){
+    const t={cost:new Float64Array(size).fill(Infinity),unknown:new Uint8Array(size),
+     orders:new Uint8Array(size),choice:new Int32Array(size)};
+    t.cost[0]=0;return t;
+   }
+   const one=table(),twoTable=table(),threeTable=table(),unlimited=table();
+   for(let mask=1;mask<=full;mask++){
+    one.cost[mask]=subsetCost[mask];one.unknown[mask]=subsetUnknown[mask];
+    if(subsetOwner[mask]>=0){one.orders[mask]=1;one.choice[mask]=mask;}
+   }
+   function improve(target,mask,sub,rest,source,cost,unknown){
+    if(!Number.isFinite(source.cost[rest]))return;
+    const total=cost+source.cost[rest],missing=unknown+source.unknown[rest],orders=1+source.orders[rest];
+    if(total<target.cost[mask]||total===target.cost[mask]&&(missing<target.unknown[mask]||missing===target.unknown[mask]&&orders<target.orders[mask])){
+     target.cost[mask]=total;target.unknown[mask]=missing;target.orders[mask]=orders;target.choice[mask]=sub;
+    }
+   }
+   for(let mask=1;mask<=full;mask++){
+    const bit=mask&-mask,tail=mask^bit;
+    // Choose a subset containing the first remaining line: permutations
+    // of the same partition are never enumerated.
+    for(let part=tail;;part=(part-1)&tail){
+     const sub=part|bit,rest=tail^part,cost=subsetCost[sub];
+     if(Number.isFinite(cost)){
+      const unknown=subsetUnknown[sub];
+      improve(twoTable,mask,sub,rest,one,cost,unknown);
+      improve(threeTable,mask,sub,rest,twoTable,cost,unknown);
+      improve(unlimited,mask,sub,rest,unlimited,cost,unknown);
+     }
+     if(part===0)break;
+    }
+    if((mask&127)===0)await pause(.2+.8*mask/full);
+   }
+   const candidates=[];
+   for(const [target,cap] of [[one,1],[twoTable,2],[threeTable,3],[unlimited,exploredLimit]]){
+    if(!Number.isFinite(target.cost[full]))continue;
+    let mask=full,t=target;const chosen=Array(n);
+    while(mask){
+     const sub=t.choice[mask],owner=subsetOwner[sub];if(!sub||owner<0)return false;
+     for(let i=0;i<n;i++)if(sub&(1<<i))chosen[i]=profiles[owner].choices[i];
+     mask^=sub;if(t===twoTable)t=one;else if(t===threeTable)t=twoTable;
+    }
+    stop();
+    const plan=await evaluate(chosen,cap);
+    // Verify against the original exact bill calculator before accepting.
+    if(!plan||plan.total!==target.cost[full]||plan.unknown_fees!==target.unknown[full]||
+      plan.order_count!==target.orders[full]||plan.store_count>cap)return false;
+    candidates.push(plan);
+   }
+   if(!candidates.length)return false;
+   for(const p of candidates)remember(p);
+   nodes+=work+full;covered=1;
+   return true;
+  }
+  exploredLimit=Math.min(allowed,keys.size||1);
+  if(!seedOnly){
+   const partitioned=await ordinaryPartition();
+   if(!partitioned)await visit(0,[],new Set(),exploredLimit);
+   covered=1;
+  }
   async function largerThan(base,storeLimit){
    if(!base?.complete||!fullyPriced(base))return null;
    const bundles=planBundles.get(base);
