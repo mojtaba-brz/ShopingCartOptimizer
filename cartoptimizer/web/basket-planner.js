@@ -27,7 +27,7 @@
  async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},seedOnly=false){
   const focus=['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
   const focusCap={single:1,two:2,three:3}[focus]??Infinity;
-  let proofLower=null,proofOrders=null,proofUpper=null;
+  let proofLower=null,proofOrders=null,proofUpper=null,proofStates=0,proofMethod=null;
   const limits=budget(resources),globalLimit=resources.global_store_limit===true,started=Date.now(),observations=checkout.clean([...quotes,...checkout.fixedFeeQuotes(quotes)]),installments=resources.payment_mode==='installments',aliases=new Map(),names=new Map();let allowed=resources.auto_expand===false?3:limits.max;
   for(const e of results)for(const p of e.products||[])if(p.store_name){const name=types.store(p)+'|'+norm(p.store_name);if(!aliases.has(name))aliases.set(name,new Set());if(p.store_id)aliases.get(name).add(p.store_id);if(p.store_id)names.set(types.store(p)+'|id:'+p.store_id,p.store_name);else names.set('name:'+name,p.store_name);}
   function merchant(p){const prefix=types.store(p)+'|';if(p.store_id)return prefix+'id:'+p.store_id;const n=norm(p.store_name),ids=aliases.get(prefix+n);if(!n||ids?.size>1)return '';return ids?.size===1?prefix+'id:'+[...ids][0]:prefix+'name:'+n;}
@@ -98,7 +98,7 @@
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
-  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
+  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,proof_states:proofStates,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
   report('options',true);
   const renewal=resources.repeat_orders!==false&&resources.renew_amazing_per_order!==false&&hasAmazing;
   // Optimistic, renewal-aware ranking only; every chosen seed is repriced using
@@ -924,6 +924,7 @@
    }
    if(estimate>160000000)return false;
    const distinct=distinctEstimate<=80000000&&profiles.size*size<=2000000;
+   proofMethod='promotion-subsets';report('proof',true);
    const groupCost=new Float64Array(size).fill(Infinity),groupOrders=new Uint8Array(size),
     owner=new Int32Array(size).fill(-1),discountCount=new Uint8Array(size),all=[...profiles.values()];
    groupCost[0]=0;
@@ -969,7 +970,7 @@
      if(lowest<groupCost[mask]||Number.isFinite(lowest)&&lowest===groupCost[mask]&&bestK<groupOrders[mask]){
       groupCost[mask]=lowest;groupOrders[mask]=bestK;owner[mask]=j;discountCount[mask]=bestD;
      }
-     work++;
+     work++;proofStates++;
      if((work&2047)===0){
       if(cancelled())throw Error('cancelled');
       if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
@@ -986,6 +987,7 @@
      }
      if(!part)break;
     }
+    proofStates++;
     if((mask&127)===0){
      if(cancelled())throw Error('cancelled');
      if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
@@ -1002,6 +1004,7 @@
    if(distinct&&new Set(blocks.map(b=>b.p)).size!==blocks.length&&(!best||lower!==best.total||best.order_count>minimumOrders)){
     let prior=new Float64Array(size).fill(Infinity),priorOrders=new Uint8Array(size);prior[0]=0;
     const decisions=[];
+    proofMethod='distinct-merchant-subsets';report('proof',true);
     for(const p of all){
      const next=prior.slice(),nextOrders=priorOrders.slice(),take=new Int32Array(size);
      for(let mask=1;mask<=full;mask++){
@@ -1013,7 +1016,7 @@
        }
       }
      }
-     prior=next;priorOrders=nextOrders;decisions.push(take);
+     proofStates+=full;prior=next;priorOrders=nextOrders;decisions.push(take);
      if(cancelled())throw Error('cancelled');
      if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
     }
@@ -1025,7 +1028,7 @@
    }
    proofLower=Math.max(proofLower??0,lower);proofOrders=proofLower===lower?minimumOrders:null;
    function certified(){return best&&fullyPriced(best)&&best.total===lower&&best.order_count<=minimumOrders;}
-   if(certified()){proofUpper=best.total;return true;}
+   if(certified()){proofUpper=best.total;proofMethod='certified';report('proof',true);return true;}
    // Reconstruct one relaxed minimizer. Each group has a tiny line-by-
    // discount DP, so no store-sized backpointer table is retained.
    const chosen=Array(n);
@@ -1051,7 +1054,8 @@
    const plan=await evaluate(chosen,exploredLimit);
    if(plan&&plan.total<lower){proofLower=null;proofOrders=null;return false;}
    remember(plan);proofUpper=best?.total??null;
-   return certified();
+   if(certified()){proofMethod='certified';report('proof',true);return true;}
+   return false;
   }
   exploredLimit=Math.min(allowed,keys.size||1,focusCap);
   if(!seedOnly){
@@ -1061,8 +1065,9 @@
    }
    const partitioned=await ordinaryPartition();
    const certified=partitioned||await promotionCertificate();
-   if(!certified){covered=0;await visit(0,[],new Set(),exploredLimit);}
+   if(!certified){covered=0;proofMethod='branch-and-bound';await visit(0,[],new Set(),exploredLimit);}
    covered=1;
+   if(focus==='best'&&best){proofLower=best.total;proofUpper=best.total;proofMethod='certified';}
   }
   async function largerThan(base,storeLimit){
    if(!base?.complete||!fullyPriced(base))return null;
@@ -1196,7 +1201,7 @@
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),completed:1,total:1});
+  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),...(focus==='best'&&modes.best?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
   if(focus){
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
