@@ -70,7 +70,7 @@
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
-  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
+  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
   report('options',true);
   const renewal=resources.repeat_orders!==false&&resources.renew_amazing_per_order!==false&&hasAmazing;
   // Optimistic, renewal-aware ranking only; every chosen seed is repriced using
@@ -413,7 +413,7 @@
    if(cannotImprove(index,picks,stores,limit)){pruned++;covered+=share;return;}
    if(index===ordered.length){remember(await evaluate(picks,limit));covered+=share;return;}
    const sharePerBranch=share/branches[index].length;
-   for(const {option,keys} of branches[index]){const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch);picks.pop();fresh.forEach(k=>stores.delete(k));}
+   for(const [branchIndex,{option,keys}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch);picks.pop();fresh.forEach(k=>stores.delete(k));}
   }
   exploredLimit=Math.min(allowed,keys.size||1);if(!seedOnly){await visit(0,[],new Set(),exploredLimit);covered=1;}
   async function largerThan(base,storeLimit){
@@ -439,8 +439,7 @@
    return larger;
   }
   report('baskets',true);
-  const prepAfter=cmp.preparationStats();
-  return {best,single,two,three,frontiers,largerThan,preparation_hits:prepAfter.hits-prepBefore.hits,preparation_misses:prepAfter.misses-prepBefore.misses,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:false,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
+  return {best,single,two,three,frontiers,largerThan,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:false,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
  }
  // A department search is independent; keep its complete store-count
  // frontier and larger-package evaluator for the global combination stage.
@@ -476,7 +475,7 @@
    const department=section.department;
    const publish=update=>{Object.assign(section,update);annotate(section);onProgress(snapshot(true));};
    const args=[department,groupItems,results,quotes,selection,quantities,resources];
-   const runner=sectionRunner&&groups.size>1?sectionRunner:solveSection;
+   const runner=sectionRunner||solveSection;
    const run=await runner(...args,cancelled,publish,s=>status(department,s),index,groups.size);
    publish(run);
   }
@@ -521,7 +520,7 @@
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),completed:1,total:1});
+  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),completed:1,total:1});
   return {...modes,larger};
  }
  // Desktop uses a dedicated worker to keep expensive search off the UI
