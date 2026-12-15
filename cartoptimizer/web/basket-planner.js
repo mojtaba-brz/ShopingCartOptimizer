@@ -934,7 +934,11 @@
        ['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((a,k)=>a+(f[k]?.value??0),0);
     if([minimum,delivery,other,free??0].some(v=>!Number.isSafeInteger(v)||v<0||v>1e11))return null;
     let base=Infinity;
-    if(free===undefined)base=Math.max(goods,k*minimum)+k*(delivery+other);
+    // Mixed-store pieces are charged separately in the virtual group.
+    // They could also satisfy the real merchant's minimum/free threshold,
+    // so do not charge a second goods uplift to its single-store lines.
+    if(mixed.mask)base=goods+k*(other+(free===undefined?delivery:0));
+    else if(free===undefined)base=Math.max(goods,k*minimum)+k*(delivery+other);
     else for(let j=0;j<=k;j++){
      const subtotal=Math.max(goods,j*Math.max(minimum,free)+(k-j)*minimum);
      base=Math.min(base,subtotal+k*other+(k-j)*delivery);
@@ -1189,7 +1193,9 @@
   const modes=snapshot();
   const mode=resources.preferred_store_mode||'best',baseline=modes[mode],cap={single:1,two:2,three:3}[mode]??Infinity;
   let larger=null;
-  if(mode!=='selected'&&baseline?.complete&&fullyPriced(baseline)){
+  const largerDeferred=!!(focus&&resources.optimizer_defer_larger===true&&baseline?.complete&&fullyPriced(baseline));
+  if(!largerDeferred&&mode!=='selected'&&baseline?.complete&&fullyPriced(baseline)){
+   if(focus)onStatus({phase:'larger',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),...(focus==='best'?{lower_bound:baseline.total,best_total:baseline.total,proof_method:'certified'}:{})});
    const values=plansByBasket.get(baseline);
    for(const [index,section] of sections.entries()){
     const limit=global?cap-baseline.store_count+values[index].store_count:cap;
@@ -1206,7 +1212,7 @@
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
   }
-  return {...modes,larger, ...(focus?{proven_modes:[focus]}:{})};
+  return {...modes,larger, ...(focus?{proven_modes:[focus],larger_deferred:largerDeferred}:{})};
  }
  // Desktop uses a dedicated worker to keep expensive search off the UI
  // thread. Other hosts (including Android WebView) retain the same solver.
