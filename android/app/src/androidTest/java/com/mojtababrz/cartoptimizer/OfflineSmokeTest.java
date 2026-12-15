@@ -106,6 +106,52 @@ public class OfflineSmokeTest {
         }
     }
 
+
+    @Test public void packagedOptimizerWorkerMatchesLocalSolver() throws Exception {
+        try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
+            waitFor(scenario,"Boolean(window.CartwiseBasket && CartwiseBasket.solveInWorker)");
+            eval(scenario, """
+                window.workerParity = null;
+                (async () => {
+                    const NativeWorker = window.Worker;
+                    let messages=0, created=0, terminated=0, progress=0, status=0, workerPath='';
+                    class TrackedWorker extends NativeWorker {
+                        constructor(url) {
+                            super(url);
+                            workerPath=String(url);
+                            created++;
+                            this.addEventListener('message', () => messages++);
+                        }
+                        terminate() { terminated++; super.terminate(); }
+                    }
+                    window.Worker=TrackedWorker;
+                    try {
+                        const items=[{id:'milk',name:'milk',quantity:1}];
+                        const rows=[{id:'milk',products:[{title:'milk 1 L',store_name:'a',store_id:'a',
+                            regular_price:100,promo_price:null}]}];
+                        const quotes=[{source:'digikala-visible-checkout',page_kind:'store',
+                            store_id:'a',store_name:'a',page_url:'https://www.digikalajet.com/search/shop',
+                            captured_at:new Date().toISOString(),
+                            fields:{delivery_fee:{value:20},service_fee:{value:0}},notices:[]}];
+                        const args=[items,rows,quotes,{},{},{global_store_limit:true,optimizer_workers:1}];
+                        const local=await CartwiseBasket.solve(...args);
+                        const remote=await CartwiseBasket.solveInWorker(...args,()=>false,()=>progress++,()=>status++);
+                        const passed=local.best?.total===120 && remote.best?.total===local.best.total &&
+                            remote.best.order_count===local.best.order_count && remote.nodes===local.nodes &&
+                            messages>0 && progress>0 && status>0 && created===1 && terminated===1 &&
+                            workerPath==='/assets/basket-worker.js';
+                        window.workerParity={passed,messages,created,terminated,progress,status,workerPath,
+                            localTotal:local.best?.total,remoteTotal:remote.best?.total};
+                    } finally { window.Worker=NativeWorker; }
+                })().catch(error=>{window.workerParity={passed:false,error:String(error)};});
+                true
+                """);
+            waitFor(scenario,"window.workerParity!==null");
+            String result=eval(scenario,"JSON.stringify(window.workerParity)");
+            assertTrue("Packaged worker parity: "+result, "true".equals(eval(scenario,"workerParity.passed===true")));
+        }
+    }
+
     @Test public void packageContentsAndAmazingQuotaUseSharedBundledCode() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario,"Boolean(window.CartwisePackages && window.CartwisePricing && window.CartwiseBasket)");
