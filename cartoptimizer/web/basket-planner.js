@@ -33,7 +33,20 @@
   function rule(key){if(feeCache.has(key))return feeCache.get(key);const relevant=observations.filter(q=>q.page_kind==='store'&&merchant(q)===key).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at)),fields={},unknown=new Set();for(const q of relevant){for(const k of q.unknown_fields||[]){delete fields[k];unknown.add(k);}for(const k of Object.keys(q.fields))unknown.delete(k);Object.assign(fields,q.fields);}feeCache.set(key,fields);unknownByMerchant.set(key,unknown);return fields;}
   const priceCache=new Map(),hasAmazing=results.some(e=>(e.products||[]).some(p=>p.amazing===true));
   const hasQuotedCart=observations.some(q=>q.page_kind==='cart'&&q.items_complete&&q.fields.total);
-  const promotionalMerchants=new Set(results.flatMap(e=>(e.products||[]).filter(p=>p.amazing===true).map(merchant)));
+  const promotionalMerchants=new Set(),promotionalIdentities=new Set();
+  for(const row of results)for(const p of row.products||[])if(p.amazing===true){
+   const key=merchant(p);promotionalMerchants.add(key);promotionalIdentities.add(JSON.stringify([key,pricing.identity(p)]));
+  }
+  function ordinaryDominates(key,cheap,dear){
+   if(!(cheap<dear))return false;
+   const f=rule(key),minimum=f.minimum_order?.value??0,free=f.free_delivery_over?.value??0;
+   if(!minimum&&!free)return true;
+   // Thresholds can make a more expensive offer necessary. Only drop it
+   // if the replacement alone meets the minimum, and either retains free
+   // shipping or saves strictly more than any lost delivery discount.
+   if(promotionalMerchants.has(key)||cheap<minimum)return false;
+   return !free||cheap>=free||!!f.delivery_fee&&dear-cheap>f.delivery_fee.value;
+  }
   function removeDearerEquivalentOffers(candidates){
    // With no basket thresholds or exact cart quote, lowering an ordinary
    // package price cannot raise the bill. Keep package contents and merchant
@@ -41,15 +54,15 @@
    if(hasQuotedCart)return candidates;
    const lowest=new Map();
    const comparable=candidates.map(product=>{
-    const key=merchant(product),fields=rule(key),price=pricing.tiers(product).base;
-    if(!key||product.amazing||fields.minimum_order||fields.free_delivery_over||!Number.isSafeInteger(price))return null;
+    const key=merchant(product),price=pricing.tiers(product).base;
+    if(!key||product.amazing||!Number.isSafeInteger(price))return null;
     const signature=JSON.stringify([key,product.size.unit,product.size.value,packages.units(product.title),product.comparison_unit]);
     lowest.set(signature,Math.min(lowest.get(signature)??Infinity,price));
-    return {signature,price};
+    return {key,signature,price};
    });
    return candidates.filter((_,index)=>{
     const entry=comparable[index];
-    return !entry||entry.price===lowest.get(entry.signature);
+    return !entry||!ordinaryDominates(entry.key,lowest.get(entry.signature),entry.price);
    });
   }
   const priceFloor=p=>{const t=pricing.tiers(p);return t.amazing!==null?Math.min(t.amazing,t.base):t.base_verified?t.base:0;};
@@ -179,12 +192,30 @@
    // every other line. A lower goods cost dominates, even across package
    // sizes. Keep all alternatives for manual review and larger-package advice.
    const cheapestByMerchant=new Map();
-   const simple=p=>!hasQuotedCart&&!p.parts&&!p.product.amazing&&!promotionalMerchants.has(p.store_key)&&
-    !rule(p.store_key).minimum_order&&!rule(p.store_key).free_delivery_over&&Number.isSafeInteger(p.cost);
-   for(const p of eligible)if(simple(p)){
-    const old=cheapestByMerchant.get(p.store_key);if(!old||p.cost<old.cost)cheapestByMerchant.set(p.store_key,p);
+   function ordinaryKey(p){
+    if(hasQuotedCart||p.parts||p.product.amazing||!Number.isSafeInteger(p.cost)||
+      promotionalIdentities.has(JSON.stringify([p.store_key,pricing.identity(p.product)])))return null;
+    const promotional=promotionalMerchants.has(p.store_key),f=rule(p.store_key);
+    if(promotional&&(f.minimum_order?.value>0||f.free_delivery_over?.value>0))return null;
+    // At a promotional merchant keep the same package count: every
+    // feasible partition can substitute packages in the identical bins.
+    return JSON.stringify([p.store_key,promotional?p.quantity:null]);
    }
-   const reduced=eligible.filter(p=>!simple(p)||cheapestByMerchant.get(p.store_key)===p);
+   for(const p of eligible){
+    const key=ordinaryKey(p);if(key===null)continue;
+    const old=cheapestByMerchant.get(key);if(!old||p.cost<old.cost)cheapestByMerchant.set(key,p);
+   }
+   const reduced=eligible.filter(p=>{
+    const key=ordinaryKey(p);if(key===null)return true;
+    const cheap=cheapestByMerchant.get(key);
+    if(cheap===p)return true;
+    if(p.cost===cheap.cost){
+     // Equal goods cost is interchangeable only if no order threshold
+     // or SKU promotion interaction can distinguish the alternatives.
+     const f=rule(p.store_key);return !!(f.minimum_order?.value||f.free_delivery_over?.value);
+    }
+    return !ordinaryDominates(p.store_key,cheap.cost,p.cost);
+   });
    const payableOrder=[...reduced].sort((x,y)=>projected(x,true)-projected(y,true)||x.cost-y.cost);
    required.push({item,options:payableOrder,unitOptions:[reference,...unitOrder.filter(p=>p!==reference&&meetsQuantity(p))]});
   }
