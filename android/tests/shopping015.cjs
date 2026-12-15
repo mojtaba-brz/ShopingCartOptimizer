@@ -66,7 +66,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  r=await run(six,sixOffers.map(p=>({...p,amazing_remaining:2})),[quote(10)],renewal);assert.equal(r.best.order_count,2);assert.equal(r.best.picks.reduce((n,p)=>n+p.amazing_quantity,0),4);
  r=await run(six,sixOffers,[quote(10)],{...renewal,renew_amazing_per_order:false});assert.equal(r.best.order_count,1);assert.equal(r.best.total,350);
  r=await run([item('a',6)],[offer('a',10)],[quote(10)],renewal);assert.equal(r.single.order_count,6);assert.equal(r.single.total,120);assert.ok(r.single.carts.every(c=>c.amazing_used===1));
- r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,1);assert.equal(r.best.total,340);assert.equal(r.best.unknown_fees,1);assert.ok(r.best.carts.every(c=>c.delivery_fee===null&&c.service_fee===null));
+ r=await run(six,sixOffers,[],renewal);assert.equal(r.best.order_count,3);assert.equal(r.best.total,60);assert.equal(r.best.unknown_fees,3);assert.equal(r.bounded,true);assert.equal(r.repeat_unproven,true);assert.ok(r.best.carts.every(c=>c.delivery_fee===null&&c.service_fee===null&&!c.verified&&c.amazing_used===2));assert.equal(r.best.picks.reduce((n,p)=>n+p.quantity,0),6);
  r=await run(six,sixOffers,[quote(10,{minimum_order:{value:100}})],renewal);assert.ok(r.best.carts.every(c=>c.subtotal>=100));
  r=await run(six,sixOffers,[quote(100,{free_delivery_over:{value:200}})],renewal);assert.equal(r.best.order_count,1);
 
@@ -106,7 +106,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  }
  for(const [rows,quotes] of [[liveRows,[missingService]],[missingFallback,[knownQuote]],[missingFallback,[missingService]],[liveRows,[]]]){
   const result=await basket.solve(liveItems,rows,quotes,{},{},liveResources);
-  for(const mode of ['best','single','two','three']){const plan=result[mode];if(rows===missingFallback)assert.equal(plan,null);else{assert.equal(plan.order_count,1);assert.ok(plan.unknown_fees,'Unknown fees remain visible');}}
+  for(const mode of ['best','single','two','three']){const plan=result[mode];if(rows===missingFallback)assert.equal(plan,null);else{assert.equal(plan.order_count,2);assert.equal(plan.unknown_fees,2,'Unknown fees remain visible on every order');assert.equal(result.bounded,true);assert.equal(result.repeat_unproven,true);assert.equal(plan.total,quotes.length?2400000:2200000);assert.ok(plan.carts.every(c=>c.service_fee===null&&!c.verified&&c.amazing_used===2));assert.equal(plan.picks.reduce((n,p)=>n+p.quantity,0),4);}}
  }
  const expensiveLive=await basket.solve(liveItems,liveRows,[quote(1500000)],{},{},liveResources);assert.equal(expensiveLive.best.order_count,1);
  const minimumLive=await basket.solve(liveItems,liveRows,[quote(100000,{minimum_order:{value:1500000}})],{},{},liveResources);assert.equal(minimumLive.best.order_count,1);
@@ -137,7 +137,7 @@ function invariant(plan,items){assert.ok(plan);for(const i of items){const parts
  const uncertainAuto=await basket.solve([uncertainSoda],uncertainRows,[qa,qb],{},{},settings),uncertainManual=await basket.solve([uncertainSoda],uncertainRows,[qa,qb],{[uncertainSoda.id]:uncertainKey},{},settings);
  for(const mode of ['best','single','two','three']){
   assert.equal(uncertainAuto[mode].picks[0].product.store_id,'a');assert.equal(uncertainAuto[mode].order_count,1);assert.equal(uncertainAuto[mode].unknown_fees,0);
-  assert.equal(uncertainManual[mode].order_count,1);assert.equal(uncertainManual[mode].unknown_fees,1);assert.equal(uncertainManual[mode].carts[0].service_fee,null);
+  assert.equal(uncertainManual[mode].order_count,3);assert.equal(uncertainManual[mode].unknown_fees,3);assert.equal(uncertainManual[mode].total,1500000);assert.ok(uncertainManual[mode].carts.every(c=>c.service_fee===null&&!c.verified&&c.amazing_used===1));assert.equal(uncertainManual.bounded,true);assert.equal(uncertainManual.repeat_unproven,true);
  }
  const expensiveUnknown=await basket.solve([uncertainSoda],uncertainRows,[qa,{...qb,fields:{delivery_fee:{value:600000}}}],{},{},settings);assert.equal(expensiveUnknown.best.order_count,1);assert.equal(expensiveUnknown.best.picks[0].product.store_id,'a');
  // Public stock/timer fields survive the actual catalogue/offer sanitizers.
