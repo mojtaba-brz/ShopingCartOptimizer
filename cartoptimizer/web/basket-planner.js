@@ -562,7 +562,7 @@
    if(!ps.some(p=>p.product.amazing))return ps.reduce((n,p)=>n+p.quantity*priceFloor(p.product),0);
    const groups=new Map();
    for(const p of ps){if(!groups.has(p.store_key))groups.set(p.store_key,[]);groups.get(p.store_key).push(p);}
-   const orders=resources.repeat_orders===false||resources.renew_amazing_per_order===false?1:limits.max;
+   const orders=resources.repeat_orders===false?1:limits.max,skuOrders=resources.renew_amazing_per_order===false?1:orders;
    let total=0;
    for(const picks of groups.values()){
     const promos=new Map();let base=0;
@@ -574,7 +574,7 @@
      v.quantity+=p.quantity;v.stock=Math.min(v.stock,p.product.amazing_remaining??Infinity);
      v.saving=Math.max(v.saving,regular-t.amazing);promos.set(key,v);
     }
-    const discounts=[...promos.values()].flatMap(v=>Array(Math.min(v.quantity,v.stock,orders)).fill(v.saving)).sort((a,b)=>b-a);
+    const discounts=[...promos.values()].flatMap(v=>Array(Math.min(v.quantity,v.stock,skuOrders)).fill(v.saving)).sort((a,b)=>b-a);
     total+=Math.max(0,base-discounts.slice(0,orders*pricing.limit(picks[0].product.store_type)).reduce((a,b)=>a+b,0));
    }
    return total;
@@ -1358,7 +1358,7 @@
    const certified=partitioned||await promotionCertificate()||await exactMerchantSubsets();
    if(!certified){covered=0;proofMethod='branch-and-bound';await visit(0,[],new Set(),exploredLimit);}
    covered=1;
-   if(focus==='best'&&best){proofLower=best.total;proofUpper=best.total;proofMethod='certified';}
+   if(focus==='best'&&best&&fullyPriced(best)){proofLower=best.total;proofUpper=best.total;proofMethod='certified';}
   }
   async function largerThan(base,storeLimit){
    if(!base?.complete||!fullyPriced(base))return null;
@@ -1494,7 +1494,7 @@
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),...(focus==='best'&&modes.best?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
+  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),...(focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
   if(focus){
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
