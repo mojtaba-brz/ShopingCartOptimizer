@@ -82,7 +82,7 @@
   if(stats.revision!==s.revision){stats.checked=0;stats.pruned=0;stats.revision=s.revision;}
   stats.checked=Math.max(stats.checked,s.checked||0);stats.pruned=Math.max(stats.pruned,s.pruned||0);
   optimizationCount.hidden=false;optimizationProgress.hidden=false;
-  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'مقایسه ترکیب‌ها',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
+  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی حد پایین هزینه',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
   if(s.department)texts.push(s.department);
   // This is progress within the named phase, never a guessed overall percent.
   if(s.phase==='options'){
@@ -90,7 +90,14 @@
    // items as a percentage of computation creates a misleading progress bar.
    optimizationProgress.removeAttribute('value');
    if(Number.isFinite(s.completed)&&s.total>0)texts.push(number(s.completed)+' از '+number(s.total)+' قلم بررسی‌شده');
-  }else if(Number.isFinite(s.completed)&&s.total>0){const value=Math.max(0,Math.min(100,100*s.completed/s.total));optimizationProgress.value=value;texts.push(number(Math.floor(value))+'%');}else optimizationProgress.removeAttribute('value');
+  }else if(s.phase==='complete'){optimizationProgress.value=100;}
+  else optimizationProgress.removeAttribute('value');
+  if(Number.isFinite(s.lower_bound)&&Number.isFinite(s.best_total)&&s.best_total>=s.lower_bound&&s.best_total>0){
+   const gap=(s.best_total-s.lower_bound)*100/s.best_total;
+   if(s.proof_method==='certified')texts.push('کمترین مبلغ محاسبه‌شده اثبات شد');
+   else texts.push('حداکثر کاهش ممکن نسبت به مبلغ فعلی: '+number(Math.ceil(gap*100)/100)+'%');
+  }
+  if(s.proof_states>0)texts.push('حالت‌های اثبات ریاضی',number(s.proof_states));
   optimizationProgress.setAttribute('aria-valuetext',translate(phase)+(optimizationProgress.hasAttribute('value')?' '+number(Math.floor(optimizationProgress.value))+'%':''));
   texts.push('مجموع حالت‌های بررسی‌شده',number(stats.checked),'شاخهٔ حذف‌شده',number(stats.pruned));
   const text=texts.join(' · ');if(optimizationCount.textContent!==text)optimizationCount.textContent=text;
