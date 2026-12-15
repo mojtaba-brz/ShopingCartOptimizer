@@ -241,6 +241,21 @@ public final class MainActivity extends BackNavigationActivity {
     // Called by JavaScript, not by Java; names are part of the web/native contract.
     @SuppressWarnings("unused")
     private final class Bridge {
+        // Binder transports clipboard text across processes. Keep individual
+        // parts comfortably below the transaction limit, including UTF-16.
+        @JavascriptInterface public boolean copyOptimizationReport(String text) {
+            if(text==null||text.isEmpty()||text.length()>200000)return false;
+            try {
+                android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                if(clipboard==null)return false;
+                android.content.ClipData clip=android.content.ClipData.newPlainText("Optimization report",text);
+                android.os.PersistableBundle extras=new android.os.PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
+                clip.getDescription().setExtras(extras);
+                clipboard.setPrimaryClip(clip);
+                return true;
+            } catch(RuntimeException e){return false;}
+        }
         @JavascriptInterface public boolean copyProductName(String title) {
             if(title==null||title.trim().isEmpty()||title.length()>300)return false;
             try {
