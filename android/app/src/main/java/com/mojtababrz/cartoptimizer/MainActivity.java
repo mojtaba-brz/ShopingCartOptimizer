@@ -139,7 +139,7 @@ public final class MainActivity extends BackNavigationActivity {
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
                 if(view!=webView)return true;
-                android.util.Log.w("PlannerRenderer","Renderer exited; didCrash="+detail.didCrash()+", priority="+detail.rendererPriorityAtExit());
+                android.util.Log.w("PlannerRenderer",detail==null?"Renderer exit (test callback)":"Renderer exited; didCrash="+detail.didCrash()+", priority="+detail.rendererPriorityAtExit());
                 webView=null;plannerReady=false;rendererLost=true;deliveringPendingSearchResult=false;
                 // A terminated renderer cannot be reused. Do not call methods on it other than destroy.
                 if(view.getParent() instanceof android.view.ViewGroup)
