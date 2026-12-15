@@ -1143,7 +1143,7 @@
   const groups=new Map();for(const i of items){const t=types.item(i);if(!groups.has(t))groups.set(t,[]);groups.get(t).push(i);}
   // A single department can prove just the requested mode. For multiple
   // departments a global cap requires the relevant full local frontiers.
-  const focus=groups.size===1&&resources.global_store_limit===true&&['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
+  const focus=groups.size===1&&resources.global_store_limit===true&&!(Array.isArray(resources.selected_stores)&&resources.selected_stores.length)&&['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
   resources={...resources,optimizer_focus_mode:focus};
   const sections=[],plansByBasket=new WeakMap(),global=resources.global_store_limit===true,statuses=new Map();
   function status(department,s){statuses.set(department,s);onStatus({...s,department:types.labels[department],checked:[...statuses.values()].reduce((n,v)=>n+v.checked,0),pruned:[...statuses.values()].reduce((n,v)=>n+v.pruned,0)});}
