@@ -9,6 +9,10 @@
  const parts=p=>p.parts||[p],storeKeys=p=>[...new Set(parts(p).map(x=>x.store_key))];
  const norm=a.normalize;
  const fullyPriced=plan=>!plan.unknown_fees&&!plan.price_unknown;
+ // This is a conservative retained-object budget, not a measured heap size.
+ // A capacity stop is explicitly incomplete; it must never certify a minimum.
+ const memoryError='OPTIMIZER_MIXTURE_CAPACITY';
+ function mixedBudget(resources){const n=Number(resources.optimizer_mixed_memory_budget);return Number.isSafeInteger(n)&&n>=1024?Math.min(n,64*1024*1024):48*1024*1024;}
  function better(plan,prior){
   if(!plan)return false;
   if(!prior)return true;
@@ -144,6 +148,7 @@
   }
   const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
+  let retainedMixtureBytes=0;const mixtureCapacity=mixedBudget(resources);
   let sliceStarted=performance.now(),pauseDeadline=Infinity,pauseUsed=false;
   async function yieldToBrowser(phase){
    if(!seedOnly&&!pauseUsed&&Date.now()>=pauseDeadline&&typeof resources.optimizer_pause==='function'){
@@ -187,11 +192,19 @@
    if(!target||!candidates.length)return;
    const seeds=candidates.map(p=>{const pick=cmp.purchase(item,p,1,true),amount=weighted?p.size.value:packages.units(p.title);return pick&&amount>0&&(!weighted?amount<=target:true)?{...pick,item_id:item.id,store_key:merchant(p),amount}:null;}).filter(p=>p&&p.store_key&&p.total!==null);
    if(seeds.length<2||seeds.every(p=>p.amount>=target))return;
-   const seen=new Set(options.map(p=>JSON.stringify([[p.product.key,p.quantity]])));
-   function add(chosen){
+   // The recursive enumeration visits each ordered SKU/count vector once.
+   // Only the handful of greedy seeds need deduplication against that walk;
+   // retaining a second signature for every exhaustive option wastes memory.
+   const seeded=new Set();
+   function add(chosen,seed=false){
     if(chosen.length<2)return;const total=chosen.reduce((n,p)=>n+p.total,0),amount=chosen.reduce((n,p)=>n+p.quantity*p.amount,0);
     if(weighted?amount<target||amount-Math.min(...chosen.map(p=>p.amount))>=target:amount!==target)return;
-    const signature=JSON.stringify(chosen.map(p=>[p.product.key,p.quantity]).sort());if(seen.has(signature))return;seen.add(signature);
+    const signature=JSON.stringify(chosen.map(p=>[p.product.key,p.quantity]).sort());
+    if(seeded.has(signature))return;
+    const estimate=768+chosen.length*640+signature.length*2;
+    if(retainedMixtureBytes+estimate>mixtureCapacity)throw Error(memoryError);
+    retainedMixtureBytes+=estimate;
+    if(seed)seeded.add(signature);
     const merchants=new Map();for(const p of chosen){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}const cost=[...merchants.values()].reduce((n,ps)=>n+pricing.variants(ps,ps[0].product.store_type)[0].subtotal,0),first=chosen[0];options.push({...first,parts:chosen,total,cost,quantity:chosen.reduce((n,p)=>n+p.quantity,0),effective_unit_price:cost*(['g','ml'].includes(first.unit)?1000:1)/total,store_key:storeKeys({parts:chosen}).length===1?first.store_key:''});
    }
    const atQuantity=(p,q)=>({...p,quantity:q,total:p.product.size.value*q,consumer_total:weighted?null:packages.units(p.product.title)*q,cost:pricing.estimated(p.product,q),line:{...p.line,quantity:q}});
@@ -199,7 +212,7 @@
    // Ordinary-price seeds remain useful when another line uses Amazing slots.
    const groups=[seeds,...[...new Set(seeds.map(p=>p.store_key))].map(k=>seeds.filter(p=>p.store_key===k))];
    for(const rows of groups)for(const ordinary of renewal?[false,true,'renew']: [false,true]){
-    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)));
+    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)),true);
    }
    // For exact consumer-piece requests, precompute the minimum number of
    // packages needed for each remaining quantity using a suffix of the SKU
@@ -481,7 +494,7 @@
     if(bins.length<2)return;
     const pause=tick();if(pause)await pause;
     if(proven(bins.length)){pruned++;return;}
-    const signature=bins.map(b=>b.join(',')).sort().join('|');if(!seedOnly&&visited.has(signature))return;if(!seedOnly)visited.add(signature);
+    const signature=bins.map(b=>b.join(',')).sort().join('|');if(!seedOnly&&visited.has(signature))return;if(!seedOnly){if(visited.size>=8192)visited.clear();visited.add(signature);}
     const choices=bins.map(b=>cartOptions({...c,picks:c.picks.flatMap((p,i)=>b[i]?[portion(p,b[i])]:[])},true).filter(v=>!v.unknown_fees));if(choices.some(v=>!v.length))return;
     // The best allocation of an earlier partition with this order count
     // is also a valid incumbent for the current partition. Never prune
@@ -1481,6 +1494,9 @@
    // Include quote validity, complete offers, locks, quantities and settings.
    // Timed promotions stay on the fresh-search path.
    const cacheable=resources.optimizer_reuse_sections===true&&!resources.optimizer_shard&&
+    // Do not retain the closure of a bulk solve: its mixture arrays can
+    // be enormous even when the final proof visited very few basket nodes.
+    !groupItems.some(i=>i.quantity>1||cmp.requiredUnit(i))&&
     scoped.reduce((n,r)=>n+r.products.length,0)<=300&&
     !scoped.some(r=>r.products.some(p=>p.amazing&&Number.isFinite(p.amazing_expires_at)));
    const keyFor=()=>cacheable?JSON.stringify([department,groupItems,scoped,qs,checkout.clean([...qs,...checkout.fixedFeeQuotes(qs)]),
@@ -1496,14 +1512,24 @@
    // Publish a valid starting basket before enumerating mixed-SKU allocations.
    // This is a provisional pass only: the complete search below still includes
    // every mixture and recomputes its own quantity floors and incumbents.
-   let seedChecked=0,seedPruned=0,seedHits=0,seedMisses=0;
+   let seedChecked=0,seedPruned=0,seedHits=0,seedMisses=0,seed=null;
    if(groupItems.some(i=>!selection[i.id]&&quantities[i.id]==null&&(i.quantity>1||cmp.requiredUnit(i))&&scoped.find(r=>r.id===i.id)?.products.length>1)){
-    await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;seedHits=s.preparation_hits||0;seedMisses=s.preparation_misses||0;status(s);},true);
+    seed=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;seedHits=s.preparation_hits||0;seedMisses=s.preparation_misses||0;status(s);},true);
     if(cancelled())throw Error('cancelled');
    }
-   const run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>status({...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned,preparation_hits:(s.preparation_hits||0)+seedHits,preparation_misses:(s.preparation_misses||0)+seedMisses}));
+   let run,lastStatus=null;
+   try{run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{
+    lastStatus={...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned,preparation_hits:(s.preparation_hits||0)+seedHits,preparation_misses:(s.preparation_misses||0)+seedMisses};status(lastStatus);
+   });}catch(error){
+    if(error.message!==memoryError||!seed||cancelled())throw error;
+    // Keep only the valid provisional single-SKU seed. Do not retain the
+    // failed exact-search closure or imply that discarded mixtures were proved.
+    const {largerThan,...incumbent}=seed;
+    status({phase:'memory-limited',checked:lastStatus?.checked??seedChecked,pruned:lastStatus?.pruned??seedPruned});
+    return {...incumbent,bounded:true,memory_limited:true,largerThan:async()=>null};
+   }
    if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}
-   if(cacheKey&&cacheKey.length<=250000&&run.nodes<=5000&&cacheKey===keyFor()&&!cancelled()){
+   if(cacheKey&&!run.bounded&&cacheKey.length<=250000&&run.nodes<=5000&&cacheKey===keyFor()&&!cancelled()){
     if(sectionCache.size>=8)sectionCache.clear();
     sectionCache.set(cacheKey,run);
     // Later larger-package queries must not report through an old run.
@@ -1522,7 +1548,7 @@
   function annotate(section){const plans=new Set(['best','single','two','three','selected'].map(key=>section[key]));for(const rows of Object.values(section.frontiers))for(const p of rows)plans.add(p);for(const plan of plans)for(const c of plan?.carts||[]){c.department=section.department;c.store_type=c.picks[0]?.product.store_type||section.department;}return section;}
   function snapshot(searching=false,larger=null){
    const modes={best:aggregate('best'),single:global?capped(1):aggregate('single'),two:global?capped(2):aggregate('two'),three:global?capped(3):aggregate('three'),selected:aggregate('selected')};
-   return {groups:sections.map(({largerThan,frontiers,...section})=>section),...modes,larger,searching,unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:false,hardware_limit:global?null:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
+   return {groups:sections.map(({largerThan,frontiers,...section})=>section),...modes,larger,searching,unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:sections.some(s=>s.bounded),memory_limited:sections.some(s=>s.memory_limited),hardware_limit:global?null:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
   }
   function createSection(department,groupItems){
    const section={department,label:types.labels[department],item_count:groupItems.length,frontiers:{},unresolved:groupItems.map(i=>i.id),nodes:0};
@@ -1566,7 +1592,7 @@
   const mode=resources.preferred_store_mode||'best',baseline=modes[mode],cap={single:1,two:2,three:3}[mode]??Infinity;
   let larger=null;
   const largerDeferred=!!(focus&&resources.optimizer_defer_larger===true&&baseline?.complete&&fullyPriced(baseline));
-  if(!largerDeferred&&mode!=='selected'&&baseline?.complete&&fullyPriced(baseline)){
+  if(!modes.bounded&&!largerDeferred&&mode!=='selected'&&baseline?.complete&&fullyPriced(baseline)){
    if(focus)onStatus({phase:'larger',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),...(focus==='best'?{lower_bound:baseline.total,best_total:baseline.total,proof_method:'certified'}:{})});
    const values=plansByBasket.get(baseline);
    for(const [index,section] of sections.entries()){
@@ -1579,12 +1605,12 @@
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
+  onStatus({phase:modes.memory_limited?'memory-limited':'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
   if(focus){
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
   }
-  return {...modes,larger, ...(focus?{proven_modes:[focus],larger_deferred:largerDeferred}:{})};
+  return {...modes,larger, ...(focus&&!modes.bounded?{proven_modes:[focus],larger_deferred:largerDeferred}:{})};
  }
  // Desktop uses a dedicated worker to keep expensive search off the UI
  // thread. Other hosts (including Android WebView) retain the same solver.
