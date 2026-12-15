@@ -383,6 +383,27 @@
    feeFloor.set(key,(f.free_delivery_over?0:f.delivery_fee?.value??0)+other+(installments?checkout.installmentFee(0):0));
   }
   for(const rows of branches)for(const b of rows)b.relaxed=b.floor+b.keys.reduce((n,k)=>n+Math.floor(feeFloor.get(k)/coverage.get(k)),0);
+  // Facility-location dual relaxation. Assign each line to one of the
+  // merchants touched by its bundle, relaxing the other bundle constraints.
+  // Dual line values u satisfy sum_i max(0,u_i-c_ij) <= opening fee_j.
+  // The leftover opening fee and positive reduced costs tighten the bound
+  // as branches commit to particular stores. Try deterministic line orders.
+  const lineCosts=branches.map(rows=>{
+   const costs=new Map();for(const b of rows)for(const k of b.keys)costs.set(k,Math.min(costs.get(k)??Infinity,b.floor));return costs;
+  });
+  const sequence=branches.map((_,i)=>i);
+  let dual=null;
+  for(const order of [sequence,[...sequence].reverse(),[...sequence].sort((a,b)=>lineCosts[a].size-lineCosts[b].size)]){
+   const residual=new Map(feeFloor),values=Array(branches.length).fill(0);let total=0,valid=true;
+   for(const i of order){
+    let u=Infinity;for(const [k,c] of lineCosts[i])u=Math.min(u,c+residual.get(k));
+    if(!Number.isSafeInteger(u)||u<0){valid=false;break;}
+    values[i]=u;total+=u;
+    for(const [k,c] of lineCosts[i])if(u>c)residual.set(k,residual.get(k)-(u-c));
+   }
+   if(valid&&Number.isSafeInteger(total)&&(!dual||total>dual.total))dual={total,values,residual};
+  }
+  for(const [i,rows] of branches.entries())for(const b of rows)b.dualExtra=dual?Math.max(0,b.floor-dual.values[i]):0;
   const suffixRelaxed=Array(ordered.length+1).fill(0);
   const suffixFloor=Array(ordered.length+1).fill(0);
   for(let i=ordered.length-1;i>=0;i--){
@@ -411,35 +432,72 @@
    cappedSuffixCache.set(key,floor);
    return floor;
   }
-  function cannotImprove(index,picks,stores,limit,goods,relaxed,fees){
+  // Exact relaxation for a branch that may open at most one more store.
+  // It incorporates all remaining line coverage and the new store's fee,
+  // but ignores promotion coupling, minimums and package interactions.
+  const oneMoreCache=new Map();
+  function oneMoreSuffix(index,stores){
+   const key=JSON.stringify([index,[...stores].sort()]);
+   if(oneMoreCache.has(key))return oneMoreCache.get(key);
+   const lines=[];
+   for(let i=index;i<branches.length;i++){
+    let existing=Infinity;const extra=new Map();
+    for(const b of branches[i]){
+     const fresh=b.keys.filter(k=>!stores.has(k));
+     if(!fresh.length)existing=Math.min(existing,b.floor);
+     else if(fresh.length===1)extra.set(fresh[0],Math.min(extra.get(fresh[0])??Infinity,b.floor));
+    }
+    lines.push({existing,extra});
+   }
+   let floor=lines.reduce((n,l)=>n+l.existing,0);
+   // Any uncovered line must be covered by the same newly opened store.
+   const missing=lines.filter(l=>l.existing===Infinity).sort((a,b)=>a.extra.size-b.extra.size);
+   const candidates=missing.length?missing[0].extra.keys():keys;
+   for(const k of candidates){
+    if(stores.has(k))continue;
+    let cost=feeFloor.get(k);
+    for(const l of lines){cost+=Math.min(l.existing,l.extra.get(k)??Infinity);if(cost>=floor)break;}
+    floor=Math.min(floor,cost);
+   }
+   if(oneMoreCache.size>=1024)oneMoreCache.clear();
+   oneMoreCache.set(key,floor);return floor;
+  }
+  function cannotImprove(index,picks,stores,limit,goods,relaxed,fees,dualExtra,dualFees){
    const remaining=stores.size===limit?cappedSuffix(index,stores):suffixFloor[index];
    if(remaining===Infinity)return true;
    // Checkout observations may invalidate a catalogue price floor, but
-   // never the merchant-cap feasibility check above.
+   // never merchant-cap feasibility.
    if(hasQuotedCart&&!installments)return false;
-   // Only an at-most-1/2/3 store result or the unrestricted minimum is
-   // observable. A strictly cheaper feasible basket using no more stores
-   // dominates this whole branch under every applicable global cap.
-   // Counts above three need not be proved individually. Keep equality
-   // because the public comparison also uses certainty and order-count ties.
    const minimum=Math.max(1,stores.size);
-   const incumbent=minimum===1?single:minimum===2?two:minimum===3?three:best;
-   if(!incumbent)return false;
-   const ceiling=incumbent.total;
-   // Cheap integer lower bounds first, avoiding expensive promotion and
-   // order-allocation calculations on obviously uncompetitive branches.
-   if(Math.max(goods+remaining+fees,relaxed+suffixRelaxed[index])>ceiling+1e-8)return true;
+   const lower=Math.max(goods+remaining+fees,relaxed+suffixRelaxed[index],dual?dual.total+dualExtra+dualFees:0);
+   const targets=[[1,single],[2,two],[3,three],[limit,best]].filter(([cap])=>cap>=minimum);
+   function dominated(bound,incumbent){
+    if(bound===Infinity)return true;
+    if(!incumbent)return false;
+    return bound>incumbent.total+1e-8||
+     (Number.isSafeInteger(bound)&&bound===incumbent.total&&fullyPriced(incumbent)&&incumbent.order_count<=minimum);
+   }
+   const possible=[];
+   for(const [cap,incumbent] of targets){
+    if(dominated(lower,incumbent))continue;
+    let bound=lower;
+    if(cap===stores.size)bound=Math.max(bound,goods+fees+cappedSuffix(index,stores));
+    else if(cap===stores.size+1)bound=Math.max(bound,goods+fees+oneMoreSuffix(index,stores));
+    if(!dominated(bound,incumbent))possible.push([bound,incumbent]);
+   }
+   if(!possible.length)return true;
+   if(possible.some(([,p])=>!p))return false;
    const merchants=new Map();for(const p of picks.flatMap(parts)){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}
-   let lower=remaining;for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));lower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
-   return lower>ceiling+1e-8;
+   let promotionLower=remaining;for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));promotionLower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
+   return possible.every(([bound,incumbent])=>dominated(Math.max(bound,promotionLower),incumbent));
   }
-  async function visit(index,picks,stores,limit,share=1,goods=0,relaxed=0,fees=0){
+  async function visit(index,picks,stores,limit,share=1,goods=0,relaxed=0,fees=0,dualExtra=0,dualFees=0){
    if(cancelled())throw Error('cancelled');
    if(++nodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');
-   if(cannotImprove(index,picks,stores,limit,goods,relaxed,fees)){pruned++;covered+=share;return;}
+   if(cannotImprove(index,picks,stores,limit,goods,relaxed,fees,dualExtra,dualFees)){pruned++;covered+=share;return;}
    if(index===ordered.length){remember(await evaluate(picks,limit));covered+=share;return;}
    const sharePerBranch=share/branches[index].length;
-   for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0));picks.pop();fresh.forEach(k=>stores.delete(k));}
+   for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed,dualExtra:branchDual}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0),dualExtra+branchDual,dualFees+(dual?fresh.reduce((n,k)=>n+dual.residual.get(k),0):0));picks.pop();fresh.forEach(k=>stores.delete(k));}
   }
   exploredLimit=Math.min(allowed,keys.size||1);if(!seedOnly){await visit(0,[],new Set(),exploredLimit);covered=1;}
   async function largerThan(base,storeLimit){
