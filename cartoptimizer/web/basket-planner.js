@@ -245,10 +245,21 @@
     const choices=bins.map(b=>cartOptions({...c,picks:c.picks.flatMap((p,i)=>b[i]?[portion(p,b[i])]:[])},true));if(choices.some(v=>!v.length))return;
     let best=null;
     function take(v,used){const next=new Map(used);for(const p of v.picks)if(p.amazing_quantity){const key=pricing.identity(p.product),n=(next.get(key)||0)+p.amazing_quantity;if(n>(remaining.get(key)??Infinity))return null;next.set(key,n);}return next;}
-    async function allocate(i,carts,used){
+    // For coupled promotion allowances, relax stock constraints for the
+    // unprocessed orders to obtain an admissible remaining payable cost.
+    // Equal stock usage at the same depth has exactly the same continuations.
+    const suffix=Array(choices.length+1).fill(0),allocationMemo=new Map();
+    for(let i=choices.length-1;i>=0;i--)suffix[i]=suffix[i+1]+choices[i].reduce((n,v)=>Math.min(n,v.known_total),Infinity);
+    async function allocate(i,carts,used,total=0,subtotal=0,unknown=0){
      const pause=tick();if(pause)await pause;
+     const lower=total+suffix[i];
+     if(lower>=base.known_total||best&&lower>best.known_total){pruned++;return;}
      if(i===choices.length){const v=summary(carts);if(improves(v)&&cheaper(v,best))best=v;return;}
-     for(const v of choices[i]){const next=take(v,used);if(next)await allocate(i+1,[...carts,v],next);}
+     const key=JSON.stringify([i,[...used].filter(([,n])=>n>0).sort()]),state={known_total:total,price_unknown:unknown,subtotal},prior=allocationMemo.get(key);
+     if(prior&&!cheaper(state,prior)){pruned++;return;}
+     if(allocationMemo.size>=4096)allocationMemo.clear();
+     allocationMemo.set(key,state);
+     for(const v of choices[i]){const next=take(v,used);if(next)await allocate(i+1,[...carts,v],next,total+v.known_total,subtotal+v.subtotal,unknown+v.price_unknown);}
     }
     const seen=new Set();let coupled=false;
     for(const rows of choices)for(const key of new Set(rows[0].picks.map(p=>pricing.identity(p.product)))){if(seen.has(key)&&(remaining.get(key)??Infinity)<(demand.get(key)||0))coupled=true;seen.add(key);}
