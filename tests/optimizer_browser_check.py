@@ -204,6 +204,10 @@ def main():
                     } finally { Date.now=now; }
                 }""")
                 print('Prepared offer cache expiry, price, stock and copy isolation passed')
+                scale = (root / 'tests/catalogue_scale_benchmark.js').read_text(encoding='utf-8')
+                page.evaluate('() => {' + scale + '\n}')
+                result = page.evaluate('() => CartwiseCatalogueScale.run(CartwiseBasket)')
+                print('CATALOGUE_SCALE_BENCHMARK ' + json.dumps(result), flush=True)
             finally:
                 browser.close()
     finally:
