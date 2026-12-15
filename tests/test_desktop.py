@@ -200,6 +200,51 @@ class DesktopTests(unittest.TestCase):
         for error in ['HTTP 403', 'net::ERR_ABORTED', 'Timeout 10000ms exceeded', 'captcha']:
             self.assertFalse(_network_access_denied(error))
 
+    def test_actual_worker_startup_denial_retries_and_closes_browser(self):
+        import asyncio
+        from types import SimpleNamespace
+        from cartoptimizer.desktop import browse, HOME
+        attempts, closed, stopped = [], [], []
+        class Page:
+            def set_default_timeout(self, timeout):
+                pass
+            async def goto(self, url, **kwargs):
+                attempts.append(url)
+                raise RuntimeError('Page.goto: net::ERR_NETWORK_ACCESS_DENIED at ' + url)
+            async def close(self):
+                closed.append('page')
+        class Context:
+            async def grant_permissions(self, *args, **kwargs):
+                pass
+            async def add_init_script(self, **kwargs):
+                pass
+            async def route(self, *args):
+                pass
+            async def new_page(self):
+                return Page()
+        class Browser:
+            async def new_context(self, **kwargs):
+                return Context()
+            async def close(self):
+                closed.append('browser')
+        class Engine:
+            def __init__(self):
+                self.chromium = self
+            async def launch(self, **kwargs):
+                return Browser()
+            async def stop(self):
+                stopped.append(True)
+        class Driver:
+            async def start(self):
+                return Engine()
+        api = SimpleNamespace(async_playwright=Driver, Error=RuntimeError)
+        with patch.dict('sys.modules', {'playwright.async_api': api}):
+            with self.assertRaisesRegex(ValidationError, 'ERR_NETWORK_ACCESS_DENIED'):
+                browse(ITEMS, POINT, lambda **fields: None, channel='chrome', workers=1)
+        self.assertEqual(attempts, [HOME+'user/add-address']*3)
+        self.assertEqual(closed, ['page', 'page', 'page', 'browser'])
+        self.assertEqual(stopped, [True])
+
     def test_browser_driver_startup_has_a_deadline_and_cleans_up(self):
         import asyncio
         from types import SimpleNamespace
