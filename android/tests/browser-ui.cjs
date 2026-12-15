@@ -435,9 +435,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>!busy&&document.querySelectorAll('.product-result').length===2);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('cartwise.search-results.v1')||'{"entries":[]}').entries.length),0);
  assert.equal(await page.locator('#resume-search').count(),0);
- // A new explicit full-list search clears the interrupted preview and accepts only its final response.
+ // A new explicit full-list search preserves the previous result with one warning until fresh results arrive.
  await page.click('#optimize');
- await page.waitForFunction(()=>busy&&document.querySelectorAll('.product-result').length===0);
+ await page.waitForFunction(()=>busy&&document.querySelectorAll('.previous-search-note').length===1&&document.querySelectorAll('.product-result').length===2);
  // The fixture bridge has no cancel method and does not emit progress automatically.
  // Simulate the new native job's running status before its final response.
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
