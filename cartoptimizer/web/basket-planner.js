@@ -232,7 +232,14 @@
    if(!hasQuotedCart)for(const p of reduced){
     if(p.parts||!p.product.amazing||identityLines.get(identityKey(p.product,p.store_key))!==item.id)continue;
     const f=rule(p.store_key),t=pricing.tiers(p.product),stock=p.product.amazing_remaining;
-    if(f.minimum_order?.value>0||f.free_delivery_over?.value>0||!t.base_verified||t.amazing===null||
+    if(f.minimum_order?.value>0||f.free_delivery_over?.value>0)continue;
+    const ordinary=cheapestByMerchant.get(JSON.stringify([p.store_key,p.quantity]));
+    // An ordinary alternative that costs no more than even the best
+    // possible promotional bill also frees the scarce Amazing slot.
+    if(ordinary&&ordinary.cost<=p.quantity*Math.min(t.amazing??t.base,t.base)){
+     promoDominated.add(p);continue;
+    }
+    if(!t.base_verified||t.amazing===null||
      !Number.isSafeInteger(stock)||stock<1||!Number.isSafeInteger(t.base)||!Number.isSafeInteger(t.amazing))continue;
     const expiry=Number.isFinite(p.product.amazing_expires_at)?p.product.amazing_expires_at:null;
     const key=JSON.stringify([p.store_key,p.quantity,expiry]);
@@ -462,8 +469,34 @@
   }
   // A remaining line can add at most the number of merchants in one of
   // its options, not every merchant in its catalogue. Reuse option metadata.
+  // A line's optimistic promotional bill must still respect its own
+  // observed stock and the maximum number of discount slots. Other lines
+  // and placement can only make it dearer. In particular do not assume
+  // every package in a large quantity gets the Amazing price.
+  function bundleFloor(option){
+   const ps=parts(option);
+   if(!ps.some(p=>p.product.amazing))return ps.reduce((n,p)=>n+p.quantity*priceFloor(p.product),0);
+   const groups=new Map();
+   for(const p of ps){if(!groups.has(p.store_key))groups.set(p.store_key,[]);groups.get(p.store_key).push(p);}
+   const orders=resources.repeat_orders===false||resources.renew_amazing_per_order===false?1:limits.max;
+   let total=0;
+   for(const picks of groups.values()){
+    const promos=new Map();let base=0;
+    for(const p of picks){
+     const t=pricing.tiers(p.product),regular=t.base_verified?t.base:priceFloor(p.product);
+     base+=regular*p.quantity;
+     if(t.amazing===null)continue;
+     const key=pricing.identity(p.product),v=promos.get(key)||{quantity:0,stock:Infinity,saving:0};
+     v.quantity+=p.quantity;v.stock=Math.min(v.stock,p.product.amazing_remaining??Infinity);
+     v.saving=Math.max(v.saving,regular-t.amazing);promos.set(key,v);
+    }
+    const discounts=[...promos.values()].flatMap(v=>Array(Math.min(v.quantity,v.stock,orders)).fill(v.saving)).sort((a,b)=>b-a);
+    total+=Math.max(0,base-discounts.slice(0,orders*pricing.limit(picks[0].product.store_type)).reduce((a,b)=>a+b,0));
+   }
+   return total;
+  }
   const branches=ordered.map(({options})=>options.map(option=>({
-   option,keys:storeKeys(option),floor:parts(option).reduce((n,p)=>n+p.quantity*priceFloor(p.product),0)
+   option,keys:storeKeys(option),floor:bundleFloor(option)
   })));
   // Charge each merchant's unavoidable fee at most once in the relaxed
   // problem. Distribute it across all lines that could use that merchant;
@@ -503,7 +536,7 @@
     const residual=new Map(feeFloor);
     while(active.size){
      let high=Infinity;
-     for(const i of active)for(const [k,c] of lineCosts[i])high=Math.min(high,c+residual.get(k)-values[i]);
+     for(const i of active)for(const [k,c] of lineCosts[i])high=Math.min(high,Math.max(0,c-values[i])+residual.get(k));
      if(!Number.isSafeInteger(high)||high<0)break;
      function feasible(step){
       const spent=new Map();
@@ -733,9 +766,9 @@
    const subsetCost=new Float64Array(size).fill(Infinity),subsetUnknown=new Uint8Array(size),
     subsetOwner=new Int32Array(size).fill(-1),goods=new Float64Array(size);
    subsetCost[0]=0;
-   let work=0;
+   let work=0,reported=0;
    function stop(){if(cancelled())throw Error('cancelled');}
-   async function pause(fraction){stop();covered=fraction;if(performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');}
+   async function pause(fraction){stop();nodes+=work-reported;reported=work;covered=fraction;if(performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');}
    for(let j=0;j<profiles.length;j++){
     const p=profiles[j];goods[0]=0;
     for(let mask=1;mask<=full;mask++){
@@ -771,7 +804,7 @@
     }
    }
    for(let mask=1;mask<=full;mask++){
-    const bit=mask&-mask,tail=mask^bit;
+    work++;const bit=mask&-mask,tail=mask^bit;
     // Choose a subset containing the first remaining line: permutations
     // of the same partition are never enumerated.
     for(let part=tail;;part=(part-1)&tail){
@@ -807,13 +840,13 @@
    }
    if(!candidates.length)return false;
    for(const p of candidates)remember(p);
-   nodes+=work+full;covered=1;
+   nodes+=work-reported;covered=1;
    return true;
   }
   exploredLimit=Math.min(allowed,keys.size||1);
   if(!seedOnly){
    const partitioned=await ordinaryPartition();
-   if(!partitioned)await visit(0,[],new Set(),exploredLimit);
+   if(!partitioned){covered=0;await visit(0,[],new Set(),exploredLimit);}
    covered=1;
   }
   async function largerThan(base,storeLimit){
