@@ -33,9 +33,10 @@
   return !cmp.options(item,rows(item,true,true)).some(p=>p.key===key);
  }
  function toggleProduct(item,key){setProductIncluded(item,key,isExcluded(item,key));}
- function setProductIncluded(item,key,include){syncProductExclusions();let entry=productPreference(item);if(!entry){entry={identity:exclusionIdentity(item),keys:new Set(),approved:new Set()};excludedProducts.set(item.id,entry);}
-  if(include){entry.keys.delete(key);entry.approved.add(key);}
+ function setProductIncluded(item,key,include){syncProductExclusions();if(include===!isExcluded(item,key))return false;let entry=productPreference(item);if(!entry){entry={identity:exclusionIdentity(item),keys:new Set(),approved:new Set()};excludedProducts.set(item.id,entry);}
+  if(include){entry.keys.delete(key);const exact=activeItem?.id===item.id&&sheet.open?!choiceReviewKeys.has(key):cmp.options(item,rows(item,true,true)).some(p=>p.key===key);if(exact)entry.approved.delete(key);else entry.approved.add(key);}
   else{entry.approved.delete(key);entry.keys.add(key);if(selected[item.id]===key){delete selected[item.id];delete quantities[item.id];}if(alternateSelected[item.id]===key){delete alternateSelected[item.id];delete alternateQuantities[item.id];}}
+  return true;
  }
  function exclusionButton(item,p){const excluded=isExcluded(item,p.key);return `<label class="offer-inclusion"><input type="checkbox" data-exclude-product="${escapeHTML(p.key)}" ${excluded?'':'checked'} ${p.hard_mismatch?'disabled':''} aria-pressed="${excluded}" aria-label="در بهینه‌سازی لحاظ شود" title="در بهینه‌سازی لحاظ شود"></label>`;}
  let requested=[],lastResult=null,selected={},quantities={},plans=new Map(),activeItem=null,activeUnit='',visibleCount=60,activeChoices=[],choiceReviewKeys=new Set(),expiryTimer=null;
@@ -47,6 +48,15 @@
  window.CartwiseHistoryEstimateSnapshot=()=>{try{const e=historyEstimate,now=Date.now();if(busy||provisional||!e||e.generation!==calculation||e.context!==context()||!Number.isFinite(e.time)||now<e.time||now>=e.expires||e.items!==JSON.stringify(currentItems())||$('item-form').elements.name.value.trim()||[...$('items').querySelectorAll('[data-quantity]')].some(input=>Number(input.value)!==state.items.find(i=>i.id===input.dataset.quantity)?.quantity))return null;return {value:e.value,generation:e.generation,time:e.time};}catch{return null;}};
  window.CartwiseHistoryEstimate=()=>window.CartwiseHistoryEstimateSnapshot()?.value??null;
  const sheet=document.createElement('dialog');sheet.className='choice-sheet';sheet.id='choice-dialog';sheet.setAttribute('aria-label','تغییر انتخاب کالا');document.body.appendChild(sheet);
+  // Apply inclusion edits together on close. Keep the current worker and
+  // its incumbent intact while the user is still editing the options.
+  let choiceDirty=false;
+  function queueChoiceCalculation(){
+   if(proposalMode==='unit'){calculate(false);return;}
+   choiceDirty=true;historyEstimate=null;historyReference=null;
+   const note=sheet.querySelector('[data-pending-choice]');if(note)note.hidden=false;
+  }
+  sheet.addEventListener('close',()=>{if(choiceDirty&&!sheet.open){choiceDirty=false;if(lastResult)calculate(false);}});
  const resetPolicy=$('manual-selection-policy'),policyKey='cartwise-manual-policy';
  function policy(){const value=localStorage.getItem(policyKey);return ['keep','reset'].includes(value)?value:'ask';}
  resetPolicy.value=policy();resetPolicy.onchange=()=>localStorage.setItem(policyKey,resetPolicy.value);
@@ -194,7 +204,7 @@
  document.addEventListener('click',event=>{const button=event.target.closest?.('[data-copy-product-name]');if(button)copyProductName(button);});
  function prepareImages(container){container.querySelectorAll('img').forEach(img=>img.addEventListener('error',()=>{img.hidden=true;img.parentElement.classList.add('no-image');},{once:true}));}
  function refreshChoiceData(item){activeItem=item;const data=rows(item,proposalMode==='unit',true),exact=new Set(cmp.options(item,data).map(p=>p.key)),all=cmp.options(item,data,'all');choiceReviewKeys=new Set(all.filter(p=>!exact.has(p.key)).map(p=>p.key));activeChoices=all.map(p=>({...p,name_matches:exact.has(p.key),hard_mismatch:CartwiseAuto.hardMismatch(item.name,p.title),manual_compatible:!CartwiseAuto.hardMismatch(item.name,p.title)&&!!cmp.purchase(item,p,null,true),excess:!cmp.purchase(item,p),search_text:CartwiseAuto.normalize(p.title+' '+p.store_name)})).sort((a,b)=>(a.unit_price??Infinity)-(b.unit_price??Infinity)||(a.promo_price??a.regular_price)-(b.promo_price??b.regular_price)||a.key.localeCompare(b.key));}
- function openChoices(item){visibleCount=60;refreshChoiceData(item);activeUnit=cmp.group(item,activeChoices);sheet.innerHTML=`<header class="choice-header"><div><small>گزینه‌های قابل بررسی</small><h3>${escapeHTML(item.name)}</h3></div><button type="button" class="icon-button" data-close-choice aria-label="بستن گزینه‌ها">×</button></header><div class="choice-search">${plans.get(item.id)?.parts?'<p class="hint">انتخاب یک کالا در این بخش، آن را جایگزین کل ترکیب می‌کند.</p>':''}<input type="search" placeholder="جست‌وجوی برند یا فروشگاه" aria-label="جست‌وجوی گزینه‌ها" id="choice-query"><details class="choice-advanced"><summary>مرتب‌سازی و فیلتر</summary><div class="choice-filter-grid"><label>ترتیب نمایش<select id="choice-sort"><option value="unit">قیمت واحد</option><option value="package">قیمت فعلی بسته</option><option value="discount">درصد تخفیف تأییدشده</option><option value="size">اندازه بسته</option></select></label><label>فروشگاه<select id="choice-store"><option value="">همه فروشگاه‌ها</option></select></label><label>حداکثر قیمت بسته (تومان)<input id="choice-max-price" type="number" min="0" step="1" inputmode="numeric"></label><label class="checkbox"><input type="checkbox" id="choice-promo">فقط کالاهای تخفیف‌دار</label></div><p class="hint">فیلتر فقط نمایش گزینه‌ها را تغییر می‌دهد.</p></details><div class="choice-select-all"><button type="button" class="secondary" id="choice-select-all">انتخاب همه</button><span id="choice-included-count" role="status"></span></div></div><div id="choice-list" class="choice-list"></div><footer class="choice-foot" id="choice-count"></footer>`;sheet.querySelector('[data-close-choice]').onclick=()=>sheet.close();for(const selector of ['#choice-query','#choice-sort','#choice-store','#choice-max-price','#choice-promo'])sheet.querySelector(selector).oninput=()=>{visibleCount=60;paintChoices();};sheet.querySelector('#choice-select-all').onclick=()=>{const scroll=sheet.querySelector('#choice-list'),top=scroll.scrollTop;for(const p of activeChoices)if(p.manual_compatible&&!p.hard_mismatch)setProductIncluded(activeItem,p.key,true);paintChoices();scroll.scrollTop=top;calculate(false);};paintChoices();if(!sheet.open)sheet.showModal();}
+ function openChoices(item){visibleCount=60;refreshChoiceData(item);activeUnit=cmp.group(item,activeChoices);sheet.innerHTML=`<header class="choice-header"><div><small>گزینه‌های قابل بررسی</small><h3>${escapeHTML(item.name)}</h3></div><button type="button" class="icon-button" data-close-choice aria-label="بستن گزینه‌ها">×</button></header><div class="choice-search">${plans.get(item.id)?.parts?'<p class="hint">انتخاب یک کالا در این بخش، آن را جایگزین کل ترکیب می‌کند.</p>':''}<input type="search" placeholder="جست‌وجوی برند یا فروشگاه" aria-label="جست‌وجوی گزینه‌ها" id="choice-query"><details class="choice-advanced"><summary>مرتب‌سازی و فیلتر</summary><div class="choice-filter-grid"><label>ترتیب نمایش<select id="choice-sort"><option value="unit">قیمت واحد</option><option value="package">قیمت فعلی بسته</option><option value="discount">درصد تخفیف تأییدشده</option><option value="size">اندازه بسته</option></select></label><label>فروشگاه<select id="choice-store"><option value="">همه فروشگاه‌ها</option></select></label><label>حداکثر قیمت بسته (تومان)<input id="choice-max-price" type="number" min="0" step="1" inputmode="numeric"></label><label class="checkbox"><input type="checkbox" id="choice-promo">فقط کالاهای تخفیف‌دار</label></div><p class="hint">فیلتر فقط نمایش گزینه‌ها را تغییر می‌دهد.</p></details><div class="choice-select-all"><button type="button" class="secondary" id="choice-select-all">انتخاب همه</button><span id="choice-included-count" role="status"></span></div><p class="hint" data-pending-choice role="status" hidden>تغییرات پس از بستن گزینه‌ها یک‌بار محاسبه می‌شوند.</p></div><div id="choice-list" class="choice-list"></div><footer class="choice-foot" id="choice-count"></footer>`;sheet.querySelector('[data-close-choice]').onclick=()=>sheet.close();for(const selector of ['#choice-query','#choice-sort','#choice-store','#choice-max-price','#choice-promo'])sheet.querySelector(selector).oninput=()=>{visibleCount=60;paintChoices();};sheet.querySelector('#choice-select-all').onclick=()=>{const scroll=sheet.querySelector('#choice-list'),top=scroll.scrollTop;let changed=false;for(const p of activeChoices)if(p.manual_compatible&&!p.hard_mismatch&&setProductIncluded(activeItem,p.key,true))changed=true;paintChoices();scroll.scrollTop=top;if(changed)queueChoiceCalculation();};paintChoices();if(!sheet.open)sheet.showModal();}
  function packagePrice(p){const t=CartwisePricing.tiers(p);return t.amazing??t.base;}
  function verifiedDiscount(p){const current=packagePrice(p);return p.regular_verified!==false&&Number.isFinite(p.regular_price)&&p.regular_price>0&&Number.isFinite(current)&&current<p.regular_price?(p.regular_price-current)/p.regular_price:null;}
  function displayChoices(all,term){
@@ -211,7 +221,7 @@
   list.sort((a,b)=>Number(!!b.size.value)-Number(!!a.size.value)||Number(comparable(b))-Number(comparable(a))||(comparable(a)&&comparable(b)||['package','discount'].includes(sort)?(metric(a)??Infinity)-(metric(b)??Infinity):packagePrice(a)-packagePrice(b))||a.key.localeCompare(b.key));
   return list;
  }
- function paintChoices(){if(!activeItem)return;const all=activeChoices,reviewKeys=choiceReviewKeys;activeUnit=cmp.group(activeItem,all);const term=CartwiseAuto.normalize(sheet.querySelector('#choice-query').value);const list=displayChoices(all,term);const eligible=all.filter(p=>p.manual_compatible&&!p.hard_mismatch),included=eligible.filter(p=>!isExcluded(activeItem,p.key)).length;sheet.querySelector('#choice-select-all').disabled=!eligible.length||included===eligible.length;sheet.querySelector('#choice-included-count').textContent=fa(included)+' / '+fa(eligible.length);const current=new Set((plans.get(activeItem.id)?.parts||[plans.get(activeItem.id)]).filter(Boolean).map(p=>p.product.key));sheet.querySelector('#choice-list').innerHTML=list.slice(0,visibleCount).map((p,index)=>`${!p.size.value&&(index===0||list[index-1].size.value)?'<h4 class="choice-section-heading">اندازه بسته نامشخص</h4>':''}<div class="copyable-offer ${isExcluded(activeItem,p.key)?'offer-excluded':'offer-included'}">${exclusionButton(activeItem,p)}<button type="button" class="offer-option ${current.has(p.key)?'selected':''}" data-choice-id="${escapeHTML(p.key)}" data-review="${reviewKeys.has(p.key)}" aria-pressed="${current.has(p.key)}" ${!p.manual_compatible||isExcluded(activeItem,p.key)?'disabled':''}>${image(p)}<span class="offer-content"><span class="offer-meta"><small>گزینه ${fa(index+1)}</small>${badge(p)}</span><strong class="offer-title">${escapeHTML(p.title)}</strong><span class="store-name">فروشگاه: ${store(p)}</span><span class="pack-size">${sizeText(p.size)}${CartwisePackages.units(p.title)>1?' · '+fa(CartwisePackages.units(p.title))+' '+(p.size.unit==='sheet'?'جعبه':'عدد')+' در پک':''}</span>${moneyLine(p)}<span class="unit-price">${unitText(p)}</span>${p.size.value&&p.size.unit!==activeUnit?'<span class="review-badge">ضریب تبدیل به واحد مقایسه نامشخص</span>':''}${reviewKeys.has(p.key)?'<span class="review-badge">تطبیق پیشنهادی؛ عنوان را بررسی کنید</span>':''}<span class="choice-action">${p.hard_mismatch?'کالای نامرتبط':isExcluded(activeItem,p.key)?'از بهینه‌سازی حذف شده':!p.manual_compatible?'واحد با درخواست شما سازگار نیست':current.has(p.key)?(plans.get(activeItem.id)?.parts?'بخشی از ترکیب فعلی':'✓ انتخاب فعلی'):p.excess?'مقدار بیشتر از درخواست؛ انتخاب دستی':'انتخاب این کالا'}</span></span></button>${copyButton(p.title)}</div>`).join('')||'<p class="empty">گزینه‌ای با این عبارت پیدا نشد.</p>';sheet.querySelector('#choice-count').innerHTML=`<span>${fa(Math.min(visibleCount,list.length))} از ${fa(list.length)} گزینه</span>${visibleCount<list.length?'<button type="button" class="secondary" id="more-choices">نمایش گزینه‌های بیشتر</button>':''}`;sheet.querySelector('#more-choices')?.addEventListener('click',()=>{visibleCount+=60;paintChoices();});sheet.querySelectorAll('[data-choice-id]').forEach(b=>b.onclick=()=>{if(isExcluded(activeItem,b.dataset.choiceId))return;selected[activeItem.id]=b.dataset.choiceId;delete quantities[activeItem.id];sheet.close();calculate();});sheet.querySelectorAll('[data-exclude-product]').forEach(b=>b.onchange=()=>{const list=sheet.querySelector('#choice-list'),top=list.scrollTop,key=b.dataset.excludeProduct;toggleProduct(activeItem,key);paintChoices();list.scrollTop=top;[...list.querySelectorAll('[data-exclude-product]')].find(x=>x.dataset.excludeProduct===key)?.focus({preventScroll:true});calculate(false);});prepareImages(sheet);}
+ function paintChoices(){if(!activeItem)return;const all=activeChoices,reviewKeys=choiceReviewKeys;activeUnit=cmp.group(activeItem,all);const term=CartwiseAuto.normalize(sheet.querySelector('#choice-query').value);const list=displayChoices(all,term);const eligible=all.filter(p=>p.manual_compatible&&!p.hard_mismatch),included=eligible.filter(p=>!isExcluded(activeItem,p.key)).length;sheet.querySelector('#choice-select-all').disabled=!eligible.length||included===eligible.length;sheet.querySelector('#choice-included-count').textContent=fa(included)+' / '+fa(eligible.length);const current=new Set((plans.get(activeItem.id)?.parts||[plans.get(activeItem.id)]).filter(Boolean).map(p=>p.product.key));sheet.querySelector('#choice-list').innerHTML=list.slice(0,visibleCount).map((p,index)=>`${!p.size.value&&(index===0||list[index-1].size.value)?'<h4 class="choice-section-heading">اندازه بسته نامشخص</h4>':''}<div class="copyable-offer ${isExcluded(activeItem,p.key)?'offer-excluded':'offer-included'}">${exclusionButton(activeItem,p)}<button type="button" class="offer-option ${current.has(p.key)?'selected':''}" data-choice-id="${escapeHTML(p.key)}" data-review="${reviewKeys.has(p.key)}" aria-pressed="${current.has(p.key)}" ${!p.manual_compatible||isExcluded(activeItem,p.key)?'disabled':''}>${image(p)}<span class="offer-content"><span class="offer-meta"><small>گزینه ${fa(index+1)}</small>${badge(p)}</span><strong class="offer-title">${escapeHTML(p.title)}</strong><span class="store-name">فروشگاه: ${store(p)}</span><span class="pack-size">${sizeText(p.size)}${CartwisePackages.units(p.title)>1?' · '+fa(CartwisePackages.units(p.title))+' '+(p.size.unit==='sheet'?'جعبه':'عدد')+' در پک':''}</span>${moneyLine(p)}<span class="unit-price">${unitText(p)}</span>${p.size.value&&p.size.unit!==activeUnit?'<span class="review-badge">ضریب تبدیل به واحد مقایسه نامشخص</span>':''}${reviewKeys.has(p.key)?'<span class="review-badge">تطبیق پیشنهادی؛ عنوان را بررسی کنید</span>':''}<span class="choice-action">${p.hard_mismatch?'کالای نامرتبط':isExcluded(activeItem,p.key)?'از بهینه‌سازی حذف شده':!p.manual_compatible?'واحد با درخواست شما سازگار نیست':current.has(p.key)?(plans.get(activeItem.id)?.parts?'بخشی از ترکیب فعلی':'✓ انتخاب فعلی'):p.excess?'مقدار بیشتر از درخواست؛ انتخاب دستی':'انتخاب این کالا'}</span></span></button>${copyButton(p.title)}</div>`).join('')||'<p class="empty">گزینه‌ای با این عبارت پیدا نشد.</p>';sheet.querySelector('#choice-count').innerHTML=`<span>${fa(Math.min(visibleCount,list.length))} از ${fa(list.length)} گزینه</span>${visibleCount<list.length?'<button type="button" class="secondary" id="more-choices">نمایش گزینه‌های بیشتر</button>':''}`;sheet.querySelector('#more-choices')?.addEventListener('click',()=>{visibleCount+=60;paintChoices();});sheet.querySelectorAll('[data-choice-id]').forEach(b=>b.onclick=()=>{if(isExcluded(activeItem,b.dataset.choiceId))return;const id=activeItem.id,key=b.dataset.choiceId,changed=selected[id]!==key||quantities[id]!=null;if(changed){selected[id]=key;delete quantities[id];}const apply=changed||choiceDirty;choiceDirty=false;sheet.close();if(apply)calculate();});sheet.querySelectorAll('[data-exclude-product]').forEach(b=>b.onchange=()=>{const list=sheet.querySelector('#choice-list'),top=list.scrollTop,key=b.dataset.excludeProduct;toggleProduct(activeItem,key);paintChoices();list.scrollTop=top;[...list.querySelectorAll('[data-exclude-product]')].find(x=>x.dataset.excludeProduct===key)?.focus({preventScroll:true});queueChoiceCalculation();});prepareImages(sheet);}
   function currentQuotes(){return lastResult?.checkout_quotes||[];}
   function checkoutSection(proposed=[],allowMatch=true){
     const quotes=CartwiseCheckout.clean(currentQuotes()),notices=[...new Set(quotes.flatMap(q=>q.notices))];
@@ -229,7 +239,7 @@
   const target=$('results');
   target.querySelector('[data-proposal-mode=unit]').onclick=()=>{if(proposalMode==='unit')return;basketMode=proposalMode;switchMode('unit');if(sheet.open)sheet.close();calculate(false);};
   target.querySelector('[data-proposal-mode=basket]').onclick=()=>{if(proposalMode!=='unit')return;switchMode(basketMode);const controls=target.querySelector('.choice-units'),options=controls.nextElementSibling;if(options?.matches('.proposal-options'))options.remove();const template=document.createElement('template');template.innerHTML=modeControls();controls.replaceWith(template.content);target.querySelector('[data-unit-mode-note]')?.remove();wireModes();calculate(false);};
-  const payment=$('proposal-payment-mode');if(payment)payment.onchange=()=>{paymentMode=payment.value==='installments'?'installments':'cash';calculate(false);};
+  const payment=$('proposal-payment-mode');if(payment)payment.onchange=()=>{const next=payment.value==='installments'?'installments':'cash';if(next===paymentMode)return;paymentMode=next;calculate(false);};
   const limit=$('proposal-store-limit');if(limit)limit.onchange=()=>{const next=limit.value;limit.value=proposalMode;if(next!==proposalMode)chooseOptimization(()=>{proposalMode=next;basketMode=next;});};
  }
  function renderProductCards(){
@@ -342,6 +352,19 @@
   const checks=$('results').querySelectorAll('[data-purchased-line]');checks.forEach(b=>b.onchange=()=>{if(b.checked)purchaseMarks.add(b.dataset.purchasedLine);else purchaseMarks.delete(b.dataset.purchasedLine);$('purchase-count').textContent=fa(purchaseMarks.size)+' از '+fa(checks.length)+' ردیف';});
  }
  let optimizationRun=null;
+ const optimizationCache=new Map(),cacheLimit=4,cacheChars=4000000;
+ let cacheSize=0;
+ function canonical(value){return JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);}
+ function cachedCalculation(key){const entry=optimizationCache.get(key);if(!entry)return null;optimizationCache.delete(key);optimizationCache.set(key,entry);return entry;}
+ function rememberCalculation(key,baskets,mode){
+  if(baskets.searching||baskets.bounded)return;
+  if(key.length>cacheChars)return;let size;try{size=key.length+JSON.stringify(baskets).length;}catch{return;}if(size>cacheChars)return;
+  if(optimizationCache.has(key)){cacheSize-=optimizationCache.get(key).size;optimizationCache.delete(key);}
+  while(optimizationCache.size&&(optimizationCache.size>=cacheLimit||cacheSize+size>cacheChars)){
+   const oldest=optimizationCache.keys().next().value;cacheSize-=optimizationCache.get(oldest).size;optimizationCache.delete(oldest);
+  }
+  optimizationCache.set(key,{baskets,mode,size});cacheSize+=size;
+ }
  function stopCalculation(paint=true){const run=optimizationRun,latest=run?.generation===calculation?run.latest:null;if(run){if(!run.done)run.stopped=true;clearTimeout(run.timer);}if(paint&&latest&&lastResult)paintBaskets(latest,false,calculation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);return latest;}
  function feeSignature(quotes){
   const stores=new Map(),observations=CartwiseCheckout.clean([...quotes,...CartwiseCheckout.fixedFeeQuotes(quotes)]);
@@ -382,18 +405,37 @@
  }
  async function calculate(reveal=true,includeLarger=false){
   const proofStartedAt=Date.now();
-  clearTimeout(expiryTimer);if(expireInterrupted()||!lastResult||invalidateContext()){updateListStatus();return;}
+  if(expireInterrupted()||!lastResult||invalidateContext()){updateListStatus();return;}
+  if(choiceDirty&&sheet.open){
+   const item=requested.find(i=>i.id===activeItem?.id);
+   if(item){const list=sheet.querySelector('#choice-list'),top=list.scrollTop;refreshChoiceData(item);paintChoices();list.scrollTop=top;}
+   return;
+  }
+  choiceDirty=false;clearTimeout(expiryTimer);
   if(resumeView){const refreshed=session.resumeResult(resumeView.plan,requested,delivery(),resumeView.payload,forceSearchIds);lastResult={...lastResult,items:refreshed.items,captured_at:refreshed.captured_at};}
   updateListStatus();
   if(proposalMode==='unit'){stopCalculation(false);window.CartwiseSearchProgress?.optimizationStatus(null);calculation++;unitResults(reveal);return;}
   const inputRows=requested.map(i=>({id:i.id,products:rows(i)})),quotes=CartwiseCheckout.clean(currentQuotes());
   const focusMode=requested.length>0&&new Set(requested.map(i=>CartwiseTypes.item(i))).size===1&&inputRows.reduce((n,r)=>n+r.products.length,0)>=1000?proposalMode:null;
   const proofPause=!!focusMode&&!includeLarger&&!busy&&!provisional;
-  const signature=JSON.stringify([requested,inputRows,feeSignature(quotes),selected,quantities,paymentMode,context(),focusMode,!!focusMode&&includeLarger,proofPause,inputRows.flatMap(r=>r.products.map(p=>Number.isFinite(p.amazing_expires_at)&&p.amazing_expires_at<=Date.now()))]);
-  if(optimizationRun?.signature===signature&&(optimizationRun.generation===calculation||optimizationRun.done)&&!optimizationRun.stopped){optimizationRun.generation=calculation;if(optimizationRun.latest)paintBaskets(optimizationRun.latest,reveal,calculation);if(!busy&&optimizationRun.status)window.CartwiseSearchProgress?.optimizationStatus({...optimizationRun.status,revision:calculation});$('results').setAttribute('aria-busy',String(!optimizationRun.done&&!optimizationRun.paused));window.CartwiseSearchProgress?.optimizing(!optimizationRun.done&&!optimizationRun.paused);return;}
+  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?proofStartedAt+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true};
+  // Separate completed economic identity from the active proof's deadline.
+  const economicResources=Object.fromEntries(['repeat_orders','selected_stores','optimizer_shard'].map(k=>[k,resources[k]]));
+  const promotionState=now=>inputRows.flatMap(r=>r.products.map(p=>Number.isFinite(p.amazing_expires_at)&&p.amazing_expires_at<=now));
+  const initialPromotions=promotionState(proofStartedAt);
+  const cacheKey=canonical([requested,inputRows,feeSignature(quotes),selected,quantities,paymentMode,context(),focusMode,!!focusMode&&includeLarger,economicResources,initialPromotions]);
+  if(optimizationRun?.cacheKey===cacheKey&&(optimizationRun.done||optimizationRun.proofPause===proofPause&&optimizationRun.generation===calculation)&&!optimizationRun.stopped){optimizationRun.generation=calculation;if(optimizationRun.latest)paintBaskets(optimizationRun.latest,reveal,calculation);if(!busy&&optimizationRun.status)window.CartwiseSearchProgress?.optimizationStatus({...optimizationRun.status,revision:calculation});$('results').setAttribute('aria-busy',String(!optimizationRun.done&&!optimizationRun.paused));window.CartwiseSearchProgress?.optimizing(!optimizationRun.done&&!optimizationRun.paused);return;}
+  const cached=cachedCalculation(cacheKey);
   if(optimizationRun){optimizationRun.stopped=true;clearTimeout(optimizationRun.timer);}
   document.getElementById('calculation-recovery')?.remove();
-  const generation=++calculation,run={generation,signature,mode:proposalMode,stopped:false,done:false,timer:null,latest:null,reveal,painted:false};optimizationRun=run;
+  if(cached){
+   const generation=++calculation;
+   optimizationRun={generation,cacheKey,proofPause,mode:cached.mode,latest:cached.baskets,done:true,stopped:false,timer:null};
+   paintBaskets(cached.baskets,reveal,generation);
+   $('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);
+   return;
+  }
+  const generation=++calculation,run={generation,cacheKey,proofPause,mode:proposalMode,stopped:false,done:false,timer:null,latest:null,reveal,painted:false};optimizationRun=run;
   window.CartwiseSearchProgress?.optimizing(true);
   $('results').setAttribute('aria-busy','true');
   function showLatest(){run.timer=null;if(run.stopped||generation!==calculation||!lastResult)return;paintBaskets(run.latest,run.reveal,generation);run.reveal=false;run.painted=true;}
@@ -409,19 +451,20 @@
    }
    window.CartwiseSearchProgress?.optimizationStatus({...s,revision:generation});
   }}
+  run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
   await new Promise(resolve=>setTimeout(resolve,0));
   if(run.stopped||generation!==calculation)return;
-  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?proofStartedAt+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true};
-  run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
   if(resumeView&&resumeView.plan.reused.some(e=>Date.now()-e.time>=900000&&lastResult.items.some(r=>r.id===e.id&&r.products.length))){calculate(reveal);return;}
-  run.done=true;run.latest=baskets;
+  if(promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
+  run.done=true;run.latest=baskets;rememberCalculation(cacheKey,baskets,run.mode);
   paintBaskets(baskets,run.reveal,generation);
   $('results').setAttribute('aria-busy','false');
   window.CartwiseSearchProgress?.optimizing(false);
  }
  function paintBaskets(baskets,reveal,generation){
+  if(choiceDirty)return;
   clearTimeout(expiryTimer);
   if(optimizationRun?.mode!==proposalMode&&baskets.larger)baskets={...baskets,larger:null};
   const proposal=baskets[proposalMode];
@@ -463,7 +506,10 @@
   $('results').querySelectorAll('[data-restore-item]').forEach(b=>b.onclick=()=>{const item=requested.find(i=>i.id===b.dataset.restoreItem),key=b.dataset.restoreKey;if(item&&isExcluded(item,key)){toggleProduct(item,key);calculate(false);}});
   wireModes();
   $('results').querySelectorAll('[data-store-choice]').forEach(b=>b.onchange=()=>{if(b.checked)pendingExcluded.delete(b.dataset.storeChoice);else pendingExcluded.add(b.dataset.storeChoice);});
-  $('results').querySelector('[data-update-optimization]').onclick=()=>chooseOptimization(()=>{$('results').querySelector('.store-filter').open=false;excludedStores=new Set(pendingExcluded);for(const i of requested)if(selected[i.id]&&![...cmp.options(i,rows(i)),...cmp.options(i,rows(i),true)].some(p=>p.key===selected[i.id])){delete selected[i.id];delete quantities[i.id];}});
+  $('results').querySelector('[data-update-optimization]').onclick=()=>{
+   if(excludedStores.size===pendingExcluded.size&&[...excludedStores].every(k=>pendingExcluded.has(k))){$('results').querySelector('.store-filter').open=false;return;}
+   chooseOptimization(()=>{$('results').querySelector('.store-filter').open=false;excludedStores=new Set(pendingExcluded);for(const i of requested)if(selected[i.id]&&![...cmp.options(i,rows(i)),...cmp.options(i,rows(i),true)].some(p=>p.key===selected[i.id])){delete selected[i.id];delete quantities[i.id];}});
+  };
   wireProductCards();
   if(proposal&&window.CartwiseShareText){
    const shareButton=document.createElement('button');shareButton.type='button';shareButton.className='secondary';shareButton.id='share-basket';shareButton.textContent='اشتراک متن پیشنهاد خرید';
