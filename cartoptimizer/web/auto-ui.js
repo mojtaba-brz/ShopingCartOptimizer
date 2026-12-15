@@ -363,6 +363,7 @@
   const proposal=baskets[proposalMode];if(!proposal?.complete)return;
   const captured=Date.parse(lastResult.captured_at),now=Date.now();
   if(!Number.isFinite(captured)||now<captured||now-captured>=recoveryTTL)return;
+  if(proposal.picks.some(p=>p.amazing_quantity>0&&Number.isFinite(p.product.amazing_expires_at)&&p.product.amazing_expires_at<=now))return;
   lastRecoveryWrite=now;
   try{
    const expiry=Math.min(captured+recoveryTTL,...lastResult.items.flatMap(row=>row.products).filter(p=>p.amazing&&Number.isFinite(p.amazing_expires_at)&&p.amazing_expires_at>now).map(p=>p.amazing_expires_at));
@@ -376,9 +377,10 @@
    const current=currentItems(),d=delivery(),now=Date.now();if(!current.length||!d.location)return false;
    const pending=session.pending(current,context(d));
    let saved=null;try{const raw=localStorage.getItem(recoveryKey);if(raw&&raw.length<=recoveryMax)saved=JSON.parse(raw);}catch{}
-   const valid=!pending.length&&saved?.schema===1&&canonical(saved.items)===canonical(current)&&saved.context===context(d)&&Number.isFinite(saved.captured)&&Number.isFinite(saved.expiry)&&now>=saved.captured&&now<saved.expiry&&now-saved.captured<recoveryTTL&&['best','single','two','three'].includes(saved.mode)&&['cash','installments'].includes(saved.paymentMode)&&saved.proposal?.complete&&Array.isArray(saved.proposal.picks)&&Array.isArray(saved.proposal.carts);
+   const restored=!pending.length?session.result(current,d):null;
+   const valid=!!restored&&Date.parse(restored.captured_at)===saved?.captured&&saved?.schema===1&&canonical(saved.items)===canonical(current)&&saved.context===context(d)&&Number.isFinite(saved.captured)&&Number.isFinite(saved.expiry)&&now>=saved.captured&&now<saved.expiry&&now-saved.captured<recoveryTTL&&['best','single','two','three'].includes(saved.mode)&&['cash','installments'].includes(saved.paymentMode)&&saved.proposal?.complete&&Array.isArray(saved.proposal.picks)&&Array.isArray(saved.proposal.carts);
    if(valid){
-    requested=current;lastResult=session.result(current,d);lastResult.captured_at=new Date(saved.captured).toISOString();
+    requested=current;lastResult=restored;
     selected={...saved.selected};quantities={...saved.quantities};excludedStores=new Set(saved.excludedStores||[]);pendingExcluded=new Set(excludedStores);exclusionContext=context();
     excludedProducts.clear();for(const [id,e] of saved.excludedProducts||[])excludedProducts.set(id,{identity:e.identity,keys:new Set(e.keys),approved:new Set(e.approved)});
     proposalMode=basketMode=saved.mode;paymentMode=saved.paymentMode;
@@ -499,7 +501,7 @@
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
   if(resumeView&&resumeView.plan.reused.some(e=>Date.now()-e.time>=900000&&lastResult.items.some(r=>r.id===e.id&&r.products.length))){calculate(reveal);return;}
-  if(promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
+  if(!baskets.memory_limited&&promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
   run.done=true;run.latest=baskets;rememberCalculation(cacheKey,baskets,run.mode);
   paintBaskets(baskets,run.reveal,generation);
   $('results').setAttribute('aria-busy','false');
