@@ -92,9 +92,15 @@
   }
   const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
-  let sliceStarted=performance.now();
+  let sliceStarted=performance.now(),pauseDeadline=Infinity,pauseUsed=false;
   async function yieldToBrowser(phase){
-   report(phase);
+   if(!seedOnly&&!pauseUsed&&Date.now()>=pauseDeadline&&typeof resources.optimizer_pause==='function'){
+    pauseUsed=true;
+    report('paused',true);
+    await resources.optimizer_pause(cancelled);
+    if(cancelled())throw Error('cancelled');
+    report(phase,true);
+   }else report(phase);
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
@@ -503,6 +509,10 @@
    if(value.store_count<=2){retain(frontiers.two,value);two=cheapest(frontiers.two);}
    if(value.store_count<=3){retain(frontiers.three,value);three=cheapest(frontiers.three);}
    if([best,single,two,three].some((p,i)=>p!==prior[i]))onProgress({best,single,two,three,frontiers,unresolved,nodes,bounded:false,cannot_cover:required.length>0&&!best});
+   const candidate={best,single,two,three}[focus];
+   if(!seedOnly&&!pauseUsed&&pauseDeadline===Infinity&&candidate?.complete&&
+     Number.isFinite(resources.optimizer_proof_pause_ms)&&resources.optimizer_proof_pause_ms>0&&typeof resources.optimizer_pause==='function')
+    pauseDeadline=Date.now()+resources.optimizer_proof_pause_ms;
   }
   // Seed across the full candidate list before exhaustive enumeration, including
   // combinations requiring >3 stores when the hardware budget permits them.
@@ -1278,12 +1288,22 @@
  let idleWorker=null;
  function solveInWorker(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{}){
   const args=[items,results,quotes,selection,quantities,resources];
-  const local=()=>solve(...args,cancelled,onProgress,onStatus);
+  // Resume is an explicit user action on the same live computation, never
+  // a restart or an approximate completion. Local fallback uses the same gate.
+  let resume=null;
+  function local(){
+   const wait=stop=>new Promise((resolve,reject)=>{
+    const timer=setInterval(()=>{if(stop()){clearInterval(timer);resume=null;reject(Error('cancelled'));}},50);
+    resume=()=>{clearInterval(timer);resume=null;resolve();};
+   });
+   const promise=solve(...args.slice(0,5),{...resources,optimizer_pause:wait},cancelled,onProgress,onStatus);
+   promise.resumeProof=()=>resume?.();return promise;
+  }
   if(cancelled())return Promise.reject(Error('cancelled'));
   if(!['localhost','127.0.0.1'].includes(root.location?.hostname)||typeof root.Worker!=='function')return local();
   const reuse=resources.optimizer_reuse_worker===true;
   let worker;try{worker=reuse&&idleWorker?idleWorker:new root.Worker('/basket-worker.js');if(worker===idleWorker)idleWorker=null;}catch{return local();}
-  return new Promise((resolve,reject)=>{
+  const promise=new Promise((resolve,reject)=>{
    let settled=false,started=false,timer=null;
    function close(keep=false){if(settled)return false;settled=true;clearInterval(timer);if(keep&&reuse&&!idleWorker){idleWorker=worker;worker.onmessage=null;worker.onmessageerror=null;worker.onerror=event=>{event.preventDefault();if(idleWorker===worker)idleWorker=null;worker.terminate();};}else worker.terminate();return true;}
    function fail(error){if(close())reject(error);}
@@ -1304,6 +1324,8 @@
    };
    try{worker.postMessage(args);}catch{fallback();}
   });
+  promise.resumeProof=()=>{if(resume)resume();else try{worker.postMessage({kind:'resume-proof'});}catch{}};
+  return promise;
  }
  const api={solve,solveSection,solveInWorker,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
