@@ -79,6 +79,7 @@
  function nativeStatus(s){if(!s||!s.running)return;const entering=!retrieving||progress.hidden||completionTimer!==null;if(entering){bar.value=0;setProgress(true);}renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));if(typeof s.search_job_id==='string')window.dispatchEvent(new CustomEvent('cartwise:auto-job',{detail:{search_job_id:s.search_job_id}}));if(s.partial)window.dispatchEvent(new CustomEvent('cartwise:auto-preview',{detail:s.partial}));}
  function renderOptimization(s){
   lastOptimizationStatus=s;
+  if(s?.phase==='memory-limited')completionPending=false;
   if(retrieving){if(s&&optimizing)showParallelOptimization();else optimizationCount.hidden=true;return;}
   optimizationCount.hidden=true;
   if(!s){if(optimizing)setStage('مقایسه قیمت‌ها');return;}
