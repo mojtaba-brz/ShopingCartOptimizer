@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
   await page.click('#optimize');await page.evaluate(()=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:__payload})));await complete(1);
   const original=await page.locator('.basket-summary .summary-price strong').innerText();
   await open();const keys=await page.locator('[data-choice-id]').evaluateAll(nodes=>nodes.map(x=>x.dataset.choiceId));assert.equal(keys.length,3);
-  await page.fill('#choice-query','برند');await page.selectOption('#choice-sort','package');await page.fill('#choice-query','');
+  await page.fill('#choice-query','برند');await page.click('.choice-advanced summary');await page.selectOption('#choice-sort','package');await page.fill('#choice-query','');
   assert.equal(await calls(),1,'Display-only changes cannot start a solver');
   await check(keys[1]);await check(keys[2]);await page.waitForTimeout(300);assert.equal(await calls(),1,'Multiple inclusion edits remain batched while the dialog is open');
   assert.equal(await page.locator('[data-pending-choice]').isVisible(),true);await close();await complete(2);
