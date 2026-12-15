@@ -576,7 +576,7 @@
   if(promotionState(Date.now()).some((expired,i)=>expired!==initialPromotions[i])){run.stopped=true;calculate(reveal);return;}
   run.done=true;run.latest=baskets;rememberCalculation(cacheKey,baskets,run.mode);
   paintBaskets(baskets,run.reveal,generation);
-  if(baskets.memory_limited)window.CartwiseSearchProgress?.optimizationStatus({phase:'memory-limited'});
+  if(baskets.memory_limited||baskets.repeat_unproven)window.CartwiseSearchProgress?.optimizationStatus({phase:baskets.memory_limited?'memory-limited':'repeat-orders-provisional'});
   $('results').setAttribute('aria-busy','false');
   window.CartwiseSearchProgress?.optimizing(false);
  }
