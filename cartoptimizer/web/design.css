@@ -813,3 +813,5 @@ html[data-theme][dir] #tab-results .mode-comparison p{margin:2px 0;font-size:11p
 html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison{padding:5px 0!important;margin:5px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent}
 html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison h3{margin:0;font-size:12px}
 @media(max-width:300px){html[data-theme][dir] #tab-results .proposal-options{grid-template-columns:1fr}}
+html[data-theme][dir] #tab-results .summary-price .summary-regular-total{display:block;margin-top:6px;font-size:12px;font-weight:400;line-height:1.8}
+html[data-theme][dir] #tab-results .summary-price .summary-regular-total span{display:inline;font-size:inherit}

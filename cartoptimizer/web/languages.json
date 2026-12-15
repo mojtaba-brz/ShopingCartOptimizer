@@ -1646,6 +1646,84 @@
       "ku": "Bihayê yekîneyê ne amade ye",
       "az-Arab": "واحد قییمتی حسابلانمیر"
     },
+    "بررسی گزینه‌های کالا": {
+      "en": "Reviewing product options",
+      "ckb": "پشکنینی هەڵبژاردەکانی کاڵا",
+      "ku": "Vekolîna vebijarkên hilberan",
+      "az-Arab": "مال سئچیملرینین یوخلانماسی"
+    },
+    "چیدن سفارش‌ها": {
+      "en": "Arranging orders",
+      "ckb": "ڕێکخستنی داواکارییەکان",
+      "ku": "Rêkxistina siparîşan",
+      "az-Arab": "سیفاریشلرین دوزولوشو"
+    },
+    "مقایسه ترکیب‌ها": {
+      "en": "Comparing combinations",
+      "ckb": "بەراوردکردنی پێکهاتەکان",
+      "ku": "Berawirdkirina kombînasyonan",
+      "az-Arab": "ترکیبلرین مقایسه‌سی"
+    },
+    "حالت بررسی‌شده": {
+      "en": "states checked",
+      "ckb": "دۆخی پشکنراو",
+      "ku": "rewş hatine kontrolkirin",
+      "az-Arab": "یوخلانمیش حالت"
+    },
+    "شاخهٔ حذف‌شده": {
+      "en": "branches pruned",
+      "ckb": "لقی لابراو",
+      "ku": "şax hatine rakirin",
+      "az-Arab": "حذف ائدیلمیش شاخه"
+    },
+    "صفحهٔ آماده": {
+      "en": "pages ready",
+      "ckb": "پەڕەی ئامادە",
+      "ku": "rûpelên amade",
+      "az-Arab": "حاضیر صفحه"
+    },
+    "حد مجاز": {
+      "en": "limit",
+      "ckb": "سنووری ڕێپێدراو",
+      "ku": "sînor",
+      "az-Arab": "ایجازه وئریلن حد"
+    },
+    "جمع قیمت کالاها بدون تخفیف": {
+      "en": "Total product prices before discounts",
+      "ckb": "کۆی نرخی کاڵاکان بەبێ داشکاندن",
+      "ku": "Koma bihayên hilberan bê daxistin",
+      "az-Arab": "اندیریمسیز ماللارین قیمت‌لرینین جمعی"
+    },
+    "در حال بهینه‌سازی سبد…": {
+      "en": "Optimizing your baskets…",
+      "ckb": "باشترکردنی سەبەتەکان بەردەوامە…",
+      "ku": "Basket tên baştirkirin…",
+      "az-Arab": "سبتلرین ان یاخشی ترکیبی حسابلانیر…"
+    },
+    "توقف محاسبه": {
+      "en": "Stop calculation",
+      "ckb": "ڕاگرتنی حیسابکردن",
+      "ku": "Hesabkirinê rawestîne",
+      "az-Arab": "حسابلامانی دایاندیر"
+    },
+    "بهترین نتیجهٔ پیدا‌شده تا این لحظه": {
+      "en": "Best result found so far",
+      "ckb": "باشترین ئەنجامی دۆزراوە تا ئێستا",
+      "ku": "Encama herî baş a heta niha hatiye dîtin",
+      "az-Arab": "ایندییه قدر تاپیلان ان یاخشی نتیجه"
+    },
+    "محاسبه متوقف شد؛ بهترین نتیجهٔ پیدا‌شده نمایش داده می‌شود.": {
+      "en": "Calculation stopped; showing the best result found.",
+      "ckb": "حیسابکردن ڕاگیرا؛ باشترین ئەنجامی دۆزراوە نیشان دەدرێت.",
+      "ku": "Hesabkirin rawestiya; encama herî baş a dîtî tê nîşandan.",
+      "az-Arab": "حسابلاما دایاندیریلدی؛ تاپیلان ان یاخشی نتیجه گوستریلیر."
+    },
+    "محاسبه متوقف شد؛ هنوز سبدی پیدا نشده است.": {
+      "en": "Calculation stopped; no basket has been found yet.",
+      "ckb": "حیسابکردن ڕاگیرا؛ هێشتا سەبەتەیەک نەدۆزراوەتەوە.",
+      "ku": "Hesabkirin rawestiya; hîn basketek nehatiye dîtin.",
+      "az-Arab": "حسابلاما دایاندیریلدی؛ هله بیر سبت تاپیلماییب."
+    },
     "قیمت عادی": {
       "en": "Regular price",
       "ckb": "نرخی ئاسایی",
@@ -4649,6 +4727,24 @@
       "ckb": "پێکهاتەکان بە سنووری گشتی فرۆشگاکان، کەمترین داواکاری، ئاستی گەیاندنی خۆڕایی و بەشی داشکاندن پشکنین دەکرێن. خەمڵاندنی تەواو پێشترە. لە یەکسانیدا تەواوی زانیاری، نرخی یەکە، بڕ و ژمارەی داواکاری گرنگن.",
       "ku": "Kombînasyon bi sînorê giştî yê firoşgehan, siparîşa herî kêm, asta şandina belaş û sînorên daxistinê tên kontrolkirin. Texmînên temam pêşî ne. Di wekheviyê de temambûna agahiyan, biha, pere û hejmar têne hesibandin.",
       "az-Arab": "ترکیبلر بوتون لیست اوچون ماقازا محدودیتی، مینیموم سفارش، پاراسیز چاتدیرما حدّی و ائندیریم سهمیه‌سی ایله یوخلانیر. تام هزینه برآوردی اوستون‌دور. برابری‌ده معلوماتین تاملیغی، واحد قیمتی، مبلغ و سفارش سایی نظره آلینیر."
+    },
+    "پیشرفت مرحلهٔ بهینه‌سازی": {
+      "en": "Current optimisation phase progress",
+      "ckb": "پێشکەوتنی قۆناغی ئێستای باشترکردن",
+      "ku": "Pêşveçûna qonaxa niha ya optimîzekirinê",
+      "az-Arab": "ایندیکی اوپتیمال‌لاشدیرما مرحله‌سینین ایرله‌له‌ییشی"
+    },
+    "محاسبهٔ سبد کامل شد": {
+      "en": "Basket calculation complete",
+      "ckb": "ژماردنی سەبەتە تەواو بوو",
+      "ku": "Hesabkirina sepetê temam bû",
+      "az-Arab": "سبدین حسابلاماسی تاماملاندی"
+    },
+    "مجموع حالت‌های بررسی‌شده": {
+      "en": "Total states examined",
+      "ckb": "کۆی دۆخە پشکنراوەکان",
+      "ku": "Tevahiya rewşên kontrolkirî",
+      "az-Arab": "یوخلانیلان حالت‌لرین جمعی"
     },
     "در حالت کمترین قیمت واحد، برای هر قلم یک کالا با کمترین قیمت واحد نمایش داده می‌شود. برای دیدن سایر گزینه‌ها «تغییر انتخاب» را بزنید. هزینه ارسال لحاظ نمی‌شود و سبدی انتخاب نمی‌شود. در بهینه‌سازی سبد، سقف کل فروشگاه‌ها را از منوی کشویی انتخاب کنید: ۱، ۲، ۳ یا بدون محدودیت.": {
       "en": "In lowest unit price mode, one offer with the lowest unit price is shown for each requested item. Tap Change selection to see other offers. Delivery is excluded and no basket is selected. In basket optimisation, choose the overall store limit from the dropdown: 1, 2, 3 or unlimited.",

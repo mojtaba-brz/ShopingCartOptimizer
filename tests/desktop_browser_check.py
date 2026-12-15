@@ -81,6 +81,31 @@ def main():
     assert all(len(item['products']) == 24 and not item['error'] for item in adaptive['items']), adaptive['items']
     assert adaptive_progress[-1]['completed'] == 4
     print('Python desktop collector: four parallel searches step down to one without losing store tasks/results')
+    # Memory can recover after startup: recreate retired/missing pages and grow
+    # beyond the initial one-worker budget without changing the order budget.
+    recovery_progress = []
+    recovery_gate = asyncio.Event()
+    resource_calls = 0
+    def recovering_resources():
+        nonlocal resource_calls
+        resource_calls += 1
+        return {**initial, 'workers': 1 if resource_calls == 1 else 4}
+    def recovery_report(**data):
+        recovery_progress.append(data)
+        if data.get('ready_workers', 0) >= 4: recovery_gate.set()
+    async def recovery_setup(page):
+        await setup(page, recovery_gate)
+    with patch('cartoptimizer.desktop.resource_budget', side_effect=recovering_resources):
+        growing = browse([{'id':str(n),'name':name,'query':name,'quantity':1} for n,name in enumerate(['شیر','ماست','پنیر','نان'])],
+            {'latitude':35.75,'longitude':51.4,'address':'تهران، ونک'}, recovery_report, page_setup=recovery_setup,
+            browser_options=({'executable_path':os.environ['CHROMIUM_PATH'],'args':['--no-sandbox']}
+                             if os.environ.get('CHROMIUM_PATH') else {}))
+    assert recovery_gate.is_set()
+    assert max(p.get('ready_workers', 0) for p in recovery_progress) == 4
+    assert growing['resources']['workers'] == 4
+    assert growing['resources']['max_carts'] == 6
+    assert all(len(item['products']) == 24 and not item['error'] for item in growing['items'])
+    print('Python desktop collector: one initial worker grows to four ready pages after resource recovery')
     # One failed auxiliary startup must not cancel a healthy worker or its queue.
     async def flaky_setup(page):
         await setup(page)

@@ -26,10 +26,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  assert.equal(await page.locator('#search-new').isVisible(),false);
  assert.equal(await page.locator('[data-tab=results]').getAttribute('aria-current'),'page');
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
- assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),24);
+ assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),24);
  assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
  holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
- assert.equal(await page.locator('.search-progress progress').evaluate(e=>e.value),100);
+ assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),100);
  await page.locator('#tab-results>.search-progress').waitFor({state:'hidden'});
  assert.equal(await page.locator('#stop-search').isVisible(),false);
  assert.equal(await page.locator('#optimize').isVisible(),true);
