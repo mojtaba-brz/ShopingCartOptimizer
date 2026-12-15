@@ -1,4 +1,4 @@
-# Cartwise for Android 0.22.3
+# Cartwise for Android 0.22.4
 
 
 The app is branded **سبدچین**, with Persian RTL layout, Persian numbers/toman,
@@ -149,7 +149,7 @@ the retailer's session, or sign out on Digikala.
 
 ## Install / update
 
-Open the [GitHub Releases page](https://github.com/mojtaba-brz/ShopingCartOptimizer/releases) and download the Android APK matching the desired release version. For this source version, use `Sabadchin-Android-0.22.3.apk` once published; the matching development artifact is available from the Android APK workflow for the same commit when its build succeeds. Allow installation from that browser/file manager when Android asks. GitHub development APKs use a test signature and are not Play Store releases. The package ID of earlier development APKs was `com.mojtababrz.cartoptimizer`. New builds use the permanent application ID `ir.sabadchin.app` and install as a separate app. Export data from the old app and import it into the new one; existing data is not transferred automatically.
+Open the [GitHub Releases page](https://github.com/mojtaba-brz/ShopingCartOptimizer/releases) and download the Android APK matching the desired release version. For this source version, use `Sabadchin-Android-0.22.4.apk` once published; the matching development artifact is available from the Android APK workflow for the same commit when its build succeeds. Allow installation from that browser/file manager when Android asks. GitHub development APKs use a test signature and are not Play Store releases. The package ID of earlier development APKs was `com.mojtababrz.cartoptimizer`. New builds use the permanent application ID `ir.sabadchin.app` and install as a separate app. Export data from the old app and import it into the new one; existing data is not transferred automatically.
 
 **Export your existing workspace before installing.** Earlier builds used fresh debug keys, so Android may require uninstalling the
 previous version before this APK can be installed. Development builds currently use a fresh signing key on each runner. Uninstalling removes local data. Reimport your exported snapshot.
