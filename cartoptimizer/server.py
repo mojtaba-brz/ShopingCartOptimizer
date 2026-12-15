@@ -110,6 +110,7 @@ class Handler(BaseHTTPRequestHandler):
                   '/map.js': ('map.js', 'text/javascript; charset=utf-8'),
                   '/map.css': ('map.css', 'text/css; charset=utf-8'),
                   '/basket-planner.js': ('basket-planner.js', 'text/javascript; charset=utf-8'),
+                  '/basket-worker.js': ('basket-worker.js', 'text/javascript; charset=utf-8'),
                   '/comparison.js': ('comparison.js', 'text/javascript; charset=utf-8'),
                   '/checkout.js': ('checkout.js', 'text/javascript; charset=utf-8'),
                   '/style.css': ('style.css', 'text/css; charset=utf-8')}
