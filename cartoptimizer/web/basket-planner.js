@@ -194,7 +194,7 @@
    if(flatGoodsCeiling===null){
     flatGoodsCeiling=0;
     for(const i of items){
-     const rows=results.find(r=>r.id===i.id)?.products||[],prices=rows.map(p=>p.promo_price??p.regular_price);
+     const rows=results.find(r=>r.id===i.id)?.products||[],prices=rows.map(p=>Math.max(p.regular_price,p.promo_price??0));
      const upper=prices.every(v=>Number.isSafeInteger(v)&&v>=0)?Math.max(0,...prices):Infinity;
      const count=quantities[i.id]!=null||['g','ml'].includes(cmp.requiredUnit(i))?50:Math.min(50,packages.units(i.name)*i.quantity);
      flatGoodsCeiling+=upper*count;
@@ -1552,7 +1552,8 @@
    // every mixture and recomputes its own quantity floors and incumbents.
    let seedChecked=0,seedPruned=0,seedHits=0,seedMisses=0,seed=null;
    if(groupItems.some(i=>!selection[i.id]&&quantities[i.id]==null&&(i.quantity>1||cmp.requiredUnit(i))&&scoped.find(r=>r.id===i.id)?.products.length>1)){
-    seed=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;seedHits=s.preparation_hits||0;seedMisses=s.preparation_misses||0;status(s);},true);
+    const {largerThan:discardSeedClosure,...seedResult}=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;seedHits=s.preparation_hits||0;seedMisses=s.preparation_misses||0;status(s);},true);
+    seed=seedResult;
     if(cancelled())throw Error('cancelled');
    }
    let run,lastStatus=null;
@@ -1562,11 +1563,10 @@
     if(error.message!==memoryError||!seed||cancelled())throw error;
     // Keep only the valid provisional single-SKU seed. Do not retain the
     // failed exact-search closure or imply that discarded mixtures were proved.
-    const {largerThan,...incumbent}=seed;
     status({phase:'memory-limited',checked:lastStatus?.checked??seedChecked,pruned:lastStatus?.pruned??seedPruned});
-    return {...incumbent,bounded:true,memory_limited:true,largerThan:async()=>null};
+    return {...seed,bounded:true,memory_limited:true,largerThan:async()=>null};
    }
-   if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}
+   if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));try{const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}catch(error){if(error.message!==memoryError||cancelled())throw error;run.bounded=true;run.memory_limited=true;run.selected=null;}}
    if(cacheKey&&!run.bounded&&cacheKey.length<=250000&&run.nodes<=5000&&cacheKey===keyFor()&&!cancelled()){
     if(sectionCache.size>=8)sectionCache.clear();
     sectionCache.set(cacheKey,run);
