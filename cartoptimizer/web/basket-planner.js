@@ -12,7 +12,8 @@
  function better(plan,prior){
   if(!plan)return false;
   if(!prior)return true;
-  return (plan.total-prior.total||plan.unknown_fees-prior.unknown_fees||
+  // A known subtotal is not a confirmed payable saving over a fully priced basket.
+  return (Number(!fullyPriced(plan))-Number(!fullyPriced(prior))||plan.total-prior.total||plan.unknown_fees-prior.unknown_fees||
    plan.price_unknown-prior.price_unknown||plan.order_count-prior.order_count)<0;
  }
  // Once per-line starting quantities are preserved, compare actual bills.
@@ -397,8 +398,8 @@
    if(priceCache.size>=300)priceCache.clear();priceCache.set(cacheKey,options);return options;
   }
   // For fixed goods, choose promotion allocations and order splits by payable cost.
-  const cheaper=(x,y)=>!y||(x.known_total-y.known_total||x.price_unknown-y.price_unknown||x.subtotal-y.subtotal)<0;
-  function summary(carts){return {carts,subtotal:carts.reduce((n,c)=>n+c.subtotal,0),known_total:carts.reduce((n,c)=>n+c.known_total,0),price_unknown:carts.reduce((n,c)=>n+c.price_unknown,0)};}
+  const cheaper=(x,y)=>!y||(Number(!!x.unknown_fees)-Number(!!y.unknown_fees)||x.known_total-y.known_total||x.price_unknown-y.price_unknown||x.subtotal-y.subtotal)<0;
+  function summary(carts){return {carts,subtotal:carts.reduce((n,c)=>n+c.subtotal,0),known_total:carts.reduce((n,c)=>n+c.known_total,0),price_unknown:carts.reduce((n,c)=>n+c.price_unknown,0),unknown_fees:carts.filter(c=>c.unknown_fees).length};}
   function portion(p,quantity){return {...p,quantity,total:p.total===null?null:p.total*quantity/p.quantity,cost:p.cost*quantity/p.quantity,line:{...p.line,quantity}};}
   async function merchantPlans(c,maxOrders,quick=false){
    const cacheKey=JSON.stringify([c.id,maxOrders,quick,c.picks.map(p=>[p.item_id,p.product.key,p.quantity]).sort()]);if(splitCache.has(cacheKey))return splitCache.get(cacheKey);
@@ -416,12 +417,12 @@
    }
    const potential=base.subtotal-c.picks.reduce((n,p)=>n+p.quantity*pricing.tiers(p.product).base,0)+[...savings].reduce((n,[k,v])=>n+v*Math.min(demand.get(k),remaining.get(k)),0);
    // Compare observed amounts; missing charges remain unknown on every order.
-   if(resources.repeat_orders===false||maxOrders<2||base.price_unknown||!promo.length||potential<=0)return [...plans.values()];
+   if(resources.repeat_orders===false||maxOrders<2||base.price_unknown||base.unknown_fees||!promo.length||potential<=0)return [...plans.values()];
    const count=c.picks.reduce((n,p)=>n+p.quantity,0),cap=Math.min(maxOrders,count);
    const floors=Array.from({length:cap+1},(_,k)=>k<2?0:merchantFloor(c.picks,k));
    const canBeatBase=k=>floors[k]<base.known_total;
    if(!floors.slice(2).some((_,i)=>canBeatBase(i+2)))return [...plans.values()];
-   const improves=v=>!v.price_unknown&&v.known_total<base.known_total;
+   const improves=v=>!v.price_unknown&&!v.unknown_fees&&v.known_total<base.known_total;
    function tick(){
     if(cancelled())throw Error('cancelled');
     if(++allocationNodes%32===0&&performance.now()-sliceStarted>=12)return yieldToBrowser('orders');
@@ -433,7 +434,7 @@
     const pause=tick();if(pause)await pause;
     if(proven(bins.length)){pruned++;return;}
     const signature=bins.map(b=>b.join(',')).sort().join('|');if(!seedOnly&&visited.has(signature))return;if(!seedOnly)visited.add(signature);
-    const choices=bins.map(b=>cartOptions({...c,picks:c.picks.flatMap((p,i)=>b[i]?[portion(p,b[i])]:[])},true));if(choices.some(v=>!v.length))return;
+    const choices=bins.map(b=>cartOptions({...c,picks:c.picks.flatMap((p,i)=>b[i]?[portion(p,b[i])]:[])},true).filter(v=>!v.unknown_fees));if(choices.some(v=>!v.length))return;
     // The best allocation of an earlier partition with this order count
     // is also a valid incumbent for the current partition. Never prune
     // equality, since subtotal/price certainty may break a cost tie.
@@ -499,7 +500,7 @@
     for(const prior of frontier.values())for(const v of variants){const n=prior.carts.length+v.carts.length;if(n>orderAllowance)continue;const joined=summary([...prior.carts,...v.carts]);if(cheaper(joined,next.get(n)))next.set(n,joined);}
     frontier=next;
    }
-   let chosen=null;for(const v of frontier.values())if(cheaper(v,chosen)||chosen&&v.price_unknown===chosen.price_unknown&&v.known_total===chosen.known_total&&v.carts.length<chosen.carts.length)chosen=v;
+   let chosen=null;for(const v of frontier.values())if(cheaper(v,chosen)||chosen&&!!v.unknown_fees===!!chosen.unknown_fees&&v.price_unknown===chosen.price_unknown&&v.known_total===chosen.known_total&&v.carts.length<chosen.carts.length)chosen=v;
    if(!chosen)return null;
    const counts=new Map(),orders=new Map();for(const c of chosen.carts)counts.set(c.id,(counts.get(c.id)||0)+1);
    const finalized=chosen.carts.map(c=>{const index=(orders.get(c.id)||0)+1;orders.set(c.id,index);return {...c,store_key:c.id,id:c.id+'|order:'+index,order_index:index,store_orders:counts.get(c.id)};});
@@ -727,7 +728,7 @@
    const targets=[[1,single,'single'],[2,two,'two'],[3,three,'three'],[limit,best,'best']].filter(([cap,_,mode])=>cap>=minimum&&(!focus||mode===focus));
    function dominated(bound,incumbent){
     if(bound===Infinity)return true;
-    if(!incumbent)return false;
+    if(!incumbent||!fullyPriced(incumbent))return false;
     return bound>incumbent.total+1e-8||
      (Number.isSafeInteger(bound)&&bound===incumbent.total&&fullyPriced(incumbent)&&incumbent.order_count<=minimum);
    }
@@ -782,7 +783,7 @@
    const sharePerBranch=share/branches[index].length;
    for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed,dualExtra:branchDual}] of branches[index].entries()){
     const incumbent=focus==='best'?best:focus==='single'?single:focus==='two'?two:focus==='three'?three:null;
-    if(incumbent&&!(hasQuotedCart&&!installments)&&goods+floor+suffixFloor[index+1]+fees>incumbent.total+1e-8){
+    if(incumbent&&fullyPriced(incumbent)&&!(hasQuotedCart&&!installments)&&goods+floor+suffixFloor[index+1]+fees>incumbent.total+1e-8){
      const skipped=branches[index].length-branchIndex;pruned+=skipped;covered+=skipped*sharePerBranch;break;
     }
     if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0),dualExtra+branchDual,dualFees+(dual?fresh.reduce((n,k)=>n+dual.residual.get(k),0):0));picks.pop();fresh.forEach(k=>stores.delete(k));}
@@ -822,6 +823,8 @@
     // rounding error of combining two proportional fees is at most 1.
     // Otherwise only accept the flat minimum-finance regime.
     if(installments&&fixed+(free===undefined?(delivery??0):0)<1&&maxBase>12000000)return false;
+    // The scalar subset DP does not track a separate uncertain-price frontier.
+    if(unknownOther||delivery===null)return false;
     profiles.push({key,choices,mask,minimum,free,delivery,fixed,unknownOther,maxGoods,maxBase});
    }
    // If every line at a store has an additive known bill, caps 1/2/3
