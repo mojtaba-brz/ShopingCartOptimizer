@@ -85,6 +85,23 @@
   const order={g:0,ml:1,count:2,sheet:3,unknown:4};
   return [...seen.values()].sort((x,y)=>Number(y.size.unit===target)-Number(x.size.unit===target)||order[x.size.unit]-order[y.size.unit]||(x.unit_price??Infinity)-(y.unit_price??Infinity)||(x.promo_price??x.regular_price)-(y.promo_price??y.regular_price)||x.key.localeCompare(y.key));
  }
+ // Reuse unchanged line preparation across quantity/selection edits on other
+ // lines. Include full raw inputs and live expiry state; never cache a basket.
+ const prepared=new Map();let preparedBytes=0,preparationHits=0,preparationMisses=0;
+ function preparedOptions(item,rows,review=false){
+  const expiry=()=>rows.map(p=>Number.isFinite(p?.amazing_expires_at)&&p.amazing_expires_at<=Date.now());
+  let key;try{key=JSON.stringify([item,rows,review,expiry()]);}catch{return options(item,rows,review);}
+  if(prepared.has(key)){preparationHits++;return cloneOptions(prepared.get(key));}
+  preparationMisses++;
+  const result=options(item,rows,review);
+  if(key.length<=128000&&key===JSON.stringify([item,rows,review,expiry()])){
+   if(prepared.size>=96||preparedBytes+key.length>1000000){prepared.clear();preparedBytes=0;}
+   prepared.set(key,cloneOptions(result));preparedBytes+=key.length;
+  }
+  return result;
+ }
+ function cloneOptions(rows){return rows.map(p=>({...p,size:{...p.size,...(p.size.original?{original:{...p.size.original}}:{})}}));}
+ function preparationStats(){return {hits:preparationHits,misses:preparationMisses};}
  function requiredUnit(item){const m=requestedSize(item);return packages.explicit(item.name)&&m.unit!=='unknown'?m.unit:null;}
  function group(item,rows){
   const canonical=rows.find(p=>p.comparison_unit&&p.comparison_unit!=='unknown')?.comparison_unit;if(canonical)return canonical;
@@ -142,5 +159,5 @@
   }catch{}
   return null;
  }
- const api={combine,measure,requestedSize,density,massSize,productForm,conversionLabel,unitPrice,key,query,options,requiredUnit,group,plan,planFromOptions,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
+ const api={combine,measure,requestedSize,density,massSize,productForm,conversionLabel,unitPrice,key,query,options,preparedOptions,preparationStats,requiredUnit,group,plan,planFromOptions,purchase,purchaseLink};root.CartwiseComparison=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
