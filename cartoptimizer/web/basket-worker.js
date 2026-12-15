@@ -10,9 +10,9 @@ function coordinator(){
  const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)));
  const workers=new Set();let localTail=Promise.resolve();
  function local(args){const task=localTail.then(()=>self.CartwiseBasket.solveSection(...args));localTail=task;return task;}
- function runSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index){
+ function runSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
   const args=[department,items,results,quotes,selection,quantities,resources,cancelled,publish,status];
-  if(index>=cap-1||typeof self.Worker!=='function')return local(args);
+  if(index>=Math.min(cap-1,groupCount-1)||typeof self.Worker!=='function')return local(args);
   let worker;try{worker=new self.Worker('/basket-worker.js');}catch{return local(args);}
   workers.add(worker);
   return new Promise((resolve,reject)=>{
@@ -66,10 +66,11 @@ self.onmessage=async event=>{
   }
   if(!Array.isArray(args)||args.length!==6)throw Error('Invalid optimizer worker request');
   const pool=coordinator();
+  let result;
   try{
-   const result=await self.CartwiseBasket.solve(...args,()=>false,
+   result=await self.CartwiseBasket.solve(...args,()=>false,
     value=>send('progress',value),value=>send('status',value),pool.runSection);
-   send('result',result);
   }finally{pool.close();}
+  send('result',result);
  }catch(error){send('error',String(error?.message||error));}
 };
