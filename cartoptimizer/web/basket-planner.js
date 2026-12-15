@@ -504,5 +504,35 @@
   onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),completed:1,total:1});
   return {...modes,larger};
  }
- const api={solve,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
+ // Desktop uses a dedicated worker to keep expensive search off the UI
+ // thread. Other hosts (including Android WebView) retain the same solver.
+ function solveInWorker(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{}){
+  const args=[items,results,quotes,selection,quantities,resources];
+  const local=()=>solve(...args,cancelled,onProgress,onStatus);
+  if(cancelled())return Promise.reject(Error('cancelled'));
+  if(!['localhost','127.0.0.1'].includes(root.location?.hostname)||typeof root.Worker!=='function')return local();
+  let worker;try{worker=new root.Worker('/basket-worker.js');}catch{return local();}
+  return new Promise((resolve,reject)=>{
+   let settled=false,started=false,timer=null;
+   function close(){if(settled)return false;settled=true;clearInterval(timer);worker.terminate();return true;}
+   function fail(error){if(close())reject(error);}
+   function fallback(){if(!close())return;if(cancelled())reject(Error('cancelled'));else local().then(resolve,reject);}
+   timer=setInterval(()=>{if(cancelled())fail(Error('cancelled'));},50);
+   worker.onerror=event=>{event.preventDefault();if(cancelled())fail(Error('cancelled'));else if(!started)fallback();else fail(Error(event.message||'Optimizer worker failed'));};
+   worker.onmessageerror=()=>fail(Error('Optimizer worker message could not be decoded'));
+   worker.onmessage=event=>{
+    if(settled)return;if(cancelled()){fail(Error('cancelled'));return;}
+    const {type,value}=event.data||{};started=true;
+    try{
+     if(type==='progress')onProgress(value);
+     else if(type==='status')onStatus(value);
+     else if(type==='result'){if(close())resolve(value);}
+     else if(type==='error')fail(Error(value));
+     else fail(Error('Unexpected optimizer worker message'));
+    }catch(error){fail(error);}
+   };
+   try{worker.postMessage(args);}catch{fallback();}
+  });
+ }
+ const api={solve,solveInWorker,budget};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
