@@ -78,7 +78,7 @@ function coordinator(resources={},items=[],results=[]){
     const row=frontiers[mode],i=row.findIndex(v=>v.store_count===p.store_count);
     if(i<0){row.push(p);owners.set(p,run);}else if(better(p,row[i])){row[i]=p;owners.set(p,run);}
    }
-   const result={...first,frontiers,bounded:runs.some(r=>r.bounded),memory_limited:runs.some(r=>r.memory_limited),nodes:runs.reduce((n,r)=>n+(r.nodes||0),0)};
+   const result={...first,frontiers,bounded:runs.some(r=>r.bounded),memory_limited:runs.some(r=>r.memory_limited),repeat_unproven:runs.some(r=>r.repeat_unproven),known_amount_proven:runs.every(r=>r.known_amount_proven)&&!runs.some(r=>r.bounded),nodes:runs.reduce((n,r)=>n+(r.nodes||0),0)};
    for(const mode of Object.keys(frontiers))result[mode]=frontiers[mode].reduce((best,p)=>better(p,best)?p:best,null);
    result.selected=runs.reduce((best,r)=>better(r.selected,best)?r.selected:best,null);
    result.cannot_cover=!result.best&&first.unresolved.length<items.length;
