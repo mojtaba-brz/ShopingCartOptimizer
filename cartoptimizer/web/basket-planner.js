@@ -373,20 +373,26 @@
   const branches=ordered.map(({options})=>options.map(option=>({
    option,keys:storeKeys(option),floor:parts(option).reduce((n,p)=>n+p.quantity*priceFloor(p.product),0)
   })));
-  const suffixMaxAdded=Array(ordered.length+1).fill(0);
-  const suffixFloor=Array(ordered.length+1).fill(0),suffixStores=Array.from({length:ordered.length+1},()=>new Set());
+  // Charge each merchant's unavoidable fee at most once in the relaxed
+  // problem. Distribute it across all lines that could use that merchant;
+  // even a mixed line pays only one share per distinct merchant.
+  const feeFloor=new Map(),coverage=new Map();
+  for(const rows of branches)for(const key of new Set(rows.flatMap(b=>b.keys)))coverage.set(key,(coverage.get(key)||0)+1);
+  for(const key of keys){
+   const f=rule(key),other=checkout.otherFee({fields:f})?.value??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(f[k]?.value??0),0);
+   feeFloor.set(key,(f.free_delivery_over?0:f.delivery_fee?.value??0)+other+(installments?checkout.installmentFee(0):0));
+  }
+  for(const rows of branches)for(const b of rows)b.relaxed=b.floor+b.keys.reduce((n,k)=>n+Math.floor(feeFloor.get(k)/coverage.get(k)),0);
+  const suffixRelaxed=Array(ordered.length+1).fill(0);
+  const suffixFloor=Array(ordered.length+1).fill(0);
   for(let i=ordered.length-1;i>=0;i--){
    let lowest=Infinity;
-   const stores=new Set(suffixStores[i+1]);
-   let maxAdded=0;
+   let relaxed=Infinity;
    for(const branch of branches[i]){
-    for(const key of branch.keys)stores.add(key);
-    maxAdded=Math.max(maxAdded,branch.keys.length);
-    lowest=Math.min(lowest,branch.floor);
+    lowest=Math.min(lowest,branch.floor);relaxed=Math.min(relaxed,branch.relaxed);
    }
-   suffixMaxAdded[i]=suffixMaxAdded[i+1]+maxAdded;
    suffixFloor[i]=suffixFloor[i+1]+lowest;
-   suffixStores[i]=stores;
+   suffixRelaxed[i]=suffixRelaxed[i+1]+relaxed;
   }
   // At the merchant cap, only options using already selected merchants
   // can finish a basket. Reuse this feasibility check and relaxed goods floor.
@@ -405,7 +411,7 @@
    cappedSuffixCache.set(key,floor);
    return floor;
   }
-  function cannotImprove(index,picks,stores,limit){
+  function cannotImprove(index,picks,stores,limit,goods,relaxed,fees){
    const remaining=stores.size===limit?cappedSuffix(index,stores):suffixFloor[index];
    if(remaining===Infinity)return true;
    // Checkout observations may invalidate a catalogue price floor, but
@@ -420,17 +426,20 @@
    const incumbent=minimum===1?single:minimum===2?two:minimum===3?three:best;
    if(!incumbent)return false;
    const ceiling=incumbent.total;
+   // Cheap integer lower bounds first, avoiding expensive promotion and
+   // order-allocation calculations on obviously uncompetitive branches.
+   if(Math.max(goods+remaining+fees,relaxed+suffixRelaxed[index])>ceiling+1e-8)return true;
    const merchants=new Map();for(const p of picks.flatMap(parts)){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}
    let lower=remaining;for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));lower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
    return lower>ceiling+1e-8;
   }
-  async function visit(index,picks,stores,limit,share=1){
+  async function visit(index,picks,stores,limit,share=1,goods=0,relaxed=0,fees=0){
    if(cancelled())throw Error('cancelled');
    if(++nodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('baskets');
-   if(cannotImprove(index,picks,stores,limit)){pruned++;covered+=share;return;}
+   if(cannotImprove(index,picks,stores,limit,goods,relaxed,fees)){pruned++;covered+=share;return;}
    if(index===ordered.length){remember(await evaluate(picks,limit));covered+=share;return;}
    const sharePerBranch=share/branches[index].length;
-   for(const [branchIndex,{option,keys}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch);picks.pop();fresh.forEach(k=>stores.delete(k));}
+   for(const [branchIndex,{option,keys,floor,relaxed:branchRelaxed}] of branches[index].entries()){if(index===0&&resources.optimizer_shard&&branchIndex%resources.optimizer_shard.count!==resources.optimizer_shard.index){covered+=sharePerBranch;continue;}const fresh=keys.filter(k=>!stores.has(k));if(stores.size+fresh.length>limit){covered+=sharePerBranch;continue;}fresh.forEach(k=>stores.add(k));picks.push(option);await visit(index+1,picks,stores,limit,sharePerBranch,goods+floor,relaxed+branchRelaxed,fees+fresh.reduce((n,k)=>n+feeFloor.get(k),0));picks.pop();fresh.forEach(k=>stores.delete(k));}
   }
   exploredLimit=Math.min(allowed,keys.size||1);if(!seedOnly){await visit(0,[],new Set(),exploredLimit);covered=1;}
   async function largerThan(base,storeLimit){
