@@ -52,6 +52,7 @@
   // its incumbent intact while the user is still editing the options.
   let choiceDirty=false;
   function queueChoiceCalculation(){
+   if(proposalMode==='unit'){calculate(false);return;}
    choiceDirty=true;historyEstimate=null;historyReference=null;
    const note=sheet.querySelector('[data-pending-choice]');if(note)note.hidden=false;
   }
