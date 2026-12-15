@@ -34,7 +34,7 @@
  }
  function toggleProduct(item,key){setProductIncluded(item,key,isExcluded(item,key));}
  function setProductIncluded(item,key,include){syncProductExclusions();if(include===!isExcluded(item,key))return false;let entry=productPreference(item);if(!entry){entry={identity:exclusionIdentity(item),keys:new Set(),approved:new Set()};excludedProducts.set(item.id,entry);}
-  if(include){entry.keys.delete(key);const exact=cmp.options(item,rows(item,true,true)).some(p=>p.key===key);if(exact)entry.approved.delete(key);else entry.approved.add(key);}
+  if(include){entry.keys.delete(key);const exact=activeItem?.id===item.id&&sheet.open?!choiceReviewKeys.has(key):cmp.options(item,rows(item,true,true)).some(p=>p.key===key);if(exact)entry.approved.delete(key);else entry.approved.add(key);}
   else{entry.approved.delete(key);entry.keys.add(key);if(selected[item.id]===key){delete selected[item.id];delete quantities[item.id];}if(alternateSelected[item.id]===key){delete alternateSelected[item.id];delete alternateQuantities[item.id];}}
   return true;
  }
@@ -238,7 +238,7 @@
   const target=$('results');
   target.querySelector('[data-proposal-mode=unit]').onclick=()=>{if(proposalMode==='unit')return;basketMode=proposalMode;switchMode('unit');if(sheet.open)sheet.close();calculate(false);};
   target.querySelector('[data-proposal-mode=basket]').onclick=()=>{if(proposalMode!=='unit')return;switchMode(basketMode);const controls=target.querySelector('.choice-units'),options=controls.nextElementSibling;if(options?.matches('.proposal-options'))options.remove();const template=document.createElement('template');template.innerHTML=modeControls();controls.replaceWith(template.content);target.querySelector('[data-unit-mode-note]')?.remove();wireModes();calculate(false);};
-  const payment=$('proposal-payment-mode');if(payment)payment.onchange=()=>{paymentMode=payment.value==='installments'?'installments':'cash';calculate(false);};
+  const payment=$('proposal-payment-mode');if(payment)payment.onchange=()=>{const next=payment.value==='installments'?'installments':'cash';if(next===paymentMode)return;paymentMode=next;calculate(false);};
   const limit=$('proposal-store-limit');if(limit)limit.onchange=()=>{const next=limit.value;limit.value=proposalMode;if(next!==proposalMode)chooseOptimization(()=>{proposalMode=next;basketMode=next;});};
  }
  function renderProductCards(){
@@ -410,7 +410,7 @@
    if(item){const list=sheet.querySelector('#choice-list'),top=list.scrollTop;refreshChoiceData(item);paintChoices();list.scrollTop=top;}
    return;
   }
-  clearTimeout(expiryTimer);
+  choiceDirty=false;clearTimeout(expiryTimer);
   if(resumeView){const refreshed=session.resumeResult(resumeView.plan,requested,delivery(),resumeView.payload,forceSearchIds);lastResult={...lastResult,items:refreshed.items,captured_at:refreshed.captured_at};}
   updateListStatus();
   if(proposalMode==='unit'){stopCalculation(false);window.CartwiseSearchProgress?.optimizationStatus(null);calculation++;unitResults(reveal);return;}
@@ -449,9 +449,9 @@
    }
    window.CartwiseSearchProgress?.optimizationStatus({...s,revision:generation});
   }}
+  run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
   await new Promise(resolve=>setTimeout(resolve,0));
   if(run.stopped||generation!==calculation)return;
-  run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
   if(resumeView&&resumeView.plan.reused.some(e=>Date.now()-e.time>=900000&&lastResult.items.some(r=>r.id===e.id&&r.products.length))){calculate(reveal);return;}
@@ -461,7 +461,7 @@
   window.CartwiseSearchProgress?.optimizing(false);
  }
  function paintBaskets(baskets,reveal,generation){
-  if(choiceDirty&&sheet.open)return;
+  if(choiceDirty)return;
   clearTimeout(expiryTimer);
   if(optimizationRun?.mode!==proposalMode&&baskets.larger)baskets={...baskets,larger:null};
   const proposal=baskets[proposalMode];
@@ -503,7 +503,10 @@
   $('results').querySelectorAll('[data-restore-item]').forEach(b=>b.onclick=()=>{const item=requested.find(i=>i.id===b.dataset.restoreItem),key=b.dataset.restoreKey;if(item&&isExcluded(item,key)){toggleProduct(item,key);calculate(false);}});
   wireModes();
   $('results').querySelectorAll('[data-store-choice]').forEach(b=>b.onchange=()=>{if(b.checked)pendingExcluded.delete(b.dataset.storeChoice);else pendingExcluded.add(b.dataset.storeChoice);});
-  $('results').querySelector('[data-update-optimization]').onclick=()=>chooseOptimization(()=>{$('results').querySelector('.store-filter').open=false;excludedStores=new Set(pendingExcluded);for(const i of requested)if(selected[i.id]&&![...cmp.options(i,rows(i)),...cmp.options(i,rows(i),true)].some(p=>p.key===selected[i.id])){delete selected[i.id];delete quantities[i.id];}});
+  $('results').querySelector('[data-update-optimization]').onclick=()=>{
+   if(excludedStores.size===pendingExcluded.size&&[...excludedStores].every(k=>pendingExcluded.has(k))){$('results').querySelector('.store-filter').open=false;return;}
+   chooseOptimization(()=>{$('results').querySelector('.store-filter').open=false;excludedStores=new Set(pendingExcluded);for(const i of requested)if(selected[i.id]&&![...cmp.options(i,rows(i)),...cmp.options(i,rows(i),true)].some(p=>p.key===selected[i.id])){delete selected[i.id];delete quantities[i.id];}});
+  };
   wireProductCards();
   if(proposal&&window.CartwiseShareText){
    const shareButton=document.createElement('button');shareButton.type='button';shareButton.className='secondary';shareButton.id='share-basket';shareButton.textContent='اشتراک متن پیشنهاد خرید';
