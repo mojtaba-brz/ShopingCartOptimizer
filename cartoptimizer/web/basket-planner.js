@@ -447,7 +447,7 @@
   function remember(value){
    if(!value)return;
    const prior=[best,single,two,three];
-   retain(frontiers.best,value);best=cheapest(frontiers.best);
+   retain(frontiers.best,value);best=cheapest(frontiers.best);proofUpper=best.total;
    if(value.store_count===1){retain(frontiers.single,value);single=cheapest(frontiers.single);}
    if(value.store_count<=2){retain(frontiers.two,value);two=cheapest(frontiers.two);}
    if(value.store_count<=3){retain(frontiers.three,value);three=cheapest(frontiers.three);}
@@ -856,10 +856,174 @@
    nodes+=work-reported;covered=1;
    return true;
   }
+  // Promotion-aware subset relaxation. An actual basket assigns its
+  // single-merchant line bundles to merchant groups, and uses k orders
+  // in each group. Relax cross-line SKU stock, exact order placement and
+  // the global order allowance. Still enforce each merchant's aggregate
+  // promotion slots, unavoidable charges and order thresholds. The
+  // resulting partition optimum is a certified lower bound, even if a
+  // relaxed partition uses a merchant twice. Reprice the reconstructed
+  // candidate with the actual allocator before accepting a certificate.
+  async function promotionCertificate(){
+   const n=ordered.length;
+   if(focus!=='best'||!globalLimit||hasQuotedCart&&!installments||n<5||n>15||!keys.size||
+      !activePromotionMerchants.size||branches.some(rows=>rows.some(b=>b.keys.length!==1))||
+      branches.reduce((log,rows)=>log+Math.log(rows.length),0)<Math.log(100000))return false;
+   const size=1<<n,full=size-1;
+   const profiles=new Map(),maxOrders=resources.repeat_orders===false?1:limits.max;
+   let maxGoods=0;
+   for(const [i,rows] of branches.entries()){
+    let maxLine=0;
+    for(const b of rows){
+     const key=b.keys[0],ps=parts(b.option),slots=pricing.limit(ps[0].product.store_type)*maxOrders;
+     let base=0;const savings=[];
+     for(const p of ps){
+      const t=pricing.tiers(p.product),regular=t.base_verified?t.base:0;
+      if(!Number.isSafeInteger(regular)||regular<0)return false;
+      base+=regular*p.quantity;
+      if(t.amazing!==null&&regular>t.amazing){
+       const count=Math.min(p.quantity,resources.renew_amazing_per_order===false?1:maxOrders,p.product.amazing_remaining??Infinity);
+       if(!Number.isSafeInteger(count)||count<0)return false;
+       for(let d=0;d<count;d++)savings.push(regular-t.amazing);
+      }
+     }
+     if(!Number.isSafeInteger(base)||base<0||base>1e11)return false;
+     maxLine=Math.max(maxLine,base);
+     if(!profiles.has(key))profiles.set(key,{key,slots,lines:Array(n).fill(null),mask:0});
+     const profile=profiles.get(key);
+     if(profile.slots!==slots)return false;
+     if(!profile.lines[i])profile.lines[i]=Array(slots+1).fill(null);
+     const line=profile.lines[i];profile.mask|=1<<i;
+     savings.sort((a,b)=>b-a);
+     let cost=base;
+     for(let d=0;d<=Math.min(slots,savings.length);d++){
+      if(d)cost-=savings[d-1];
+      if(!line[d]||cost<line[d].cost)line[d]={cost,option:b.option};
+     }
+    }
+    maxGoods+=maxLine;
+   }
+   if(!Number.isSafeInteger(maxGoods)||maxGoods>1e12)return false;
+   // Bound work before allocation; expensive/heterogeneous cases retain
+   // the original exhaustive proof. This is not a candidate cutoff.
+   let estimate=0;
+   for(const p of profiles.values()){
+    const width=p.lines.filter(Boolean).length;
+    estimate+=(1<<width)*(p.slots+1)*(p.slots+1);
+   }
+   if(estimate>160000000)return false;
+   const groupCost=new Float64Array(size).fill(Infinity),groupOrders=new Uint8Array(size),
+    owner=new Int32Array(size).fill(-1),discountCount=new Uint8Array(size),all=[...profiles.values()];
+   groupCost[0]=0;
+   function bill(goods,k,f){
+    const minimum=f.minimum_order?.value??0,free=f.free_delivery_over?.value,
+     delivery=f.delivery_fee?.value??0,other=checkout.otherFee({fields:f})?.value??
+       ['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((a,k)=>a+(f[k]?.value??0),0);
+    if([minimum,delivery,other,free??0].some(v=>!Number.isSafeInteger(v)||v<0||v>1e11))return null;
+    let base=Infinity;
+    if(free===undefined)base=Math.max(goods,k*minimum)+k*(delivery+other);
+    else for(let j=0;j<=k;j++){
+     const subtotal=Math.max(goods,j*Math.max(minimum,free)+(k-j)*minimum);
+     base=Math.min(base,subtotal+k*other+(k-j)*delivery);
+    }
+    if(!Number.isSafeInteger(base)||base>1e13)return null;
+    // A lower bound for the sum of rounded proportional charges; the
+    // sum of k independent minimum installment fees is also a bound.
+    const finance=installments?Math.max(k*checkout.installmentFee(0),Math.ceil((base-19*k)/40)):0;
+    return base+finance;
+   }
+   let work=0;
+   for(const [j,p] of all.entries()){
+    const width=p.slots+1,dp=new Float64Array(size*width).fill(Infinity);dp[0]=0;
+    const f=rule(p.key),slotsPerOrder=p.slots/maxOrders;
+    for(let mask=1;mask<=full;mask++){
+     if((mask&p.mask)!==mask)continue;
+     const bit=mask&-mask,i=31-Math.clz32(bit),rest=mask^bit,line=p.lines[i],start=mask*width,prior=rest*width;
+     for(let d=0;d<width;d++)if(line[d])for(let prev=0;prev+d<width;prev++){
+      const value=dp[prior+prev]+line[d].cost,idx=start+prev+d;
+      if(value<dp[idx])dp[idx]=value;
+     }
+     let bestGoods=Infinity;
+     for(let d=0;d<width;d++){
+      bestGoods=Math.min(bestGoods,dp[start+d]);
+      if((d+1)%slotsPerOrder!==0&&d%slotsPerOrder!==0)continue;
+      if(d===0)continue;
+      if(d%slotsPerOrder!==0||!Number.isFinite(bestGoods))continue;
+      const k=d/slotsPerOrder,value=bill(bestGoods,k,f);
+      if(value===null)return false;
+      if(value<groupCost[mask]||value===groupCost[mask]&&k<groupOrders[mask]){
+       groupCost[mask]=value;groupOrders[mask]=k;owner[mask]=j;
+       let used=0;while(used<=d&&dp[start+used]!==bestGoods)used++;
+       discountCount[mask]=used;
+      }
+     }
+     work++;
+     if((work&2047)===0){
+      if(cancelled())throw Error('cancelled');
+      if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
+     }
+    }
+   }
+   const cost=new Float64Array(size).fill(Infinity),orders=new Uint8Array(size),choice=new Int32Array(size);cost[0]=0;
+   for(let mask=1;mask<=full;mask++){
+    const bit=mask&-mask,tail=mask^bit;
+    for(let part=tail;;part=(part-1)&tail){
+     const sub=part|bit,rest=tail^part,total=groupCost[sub]+cost[rest],k=groupOrders[sub]+orders[rest];
+     if(total<cost[mask]||Number.isFinite(total)&&total===cost[mask]&&k<orders[mask]){
+      cost[mask]=total;orders[mask]=k;choice[mask]=sub;
+     }
+     if(!part)break;
+    }
+    if((mask&127)===0){
+     if(cancelled())throw Error('cancelled');
+     if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
+    }
+   }
+   if(!Number.isFinite(cost[full]))return false;
+   const lower=cost[full],minimumOrders=orders[full];
+   if(best&&lower>best.total)return false; // fail closed on disagreement
+   proofLower=Math.max(proofLower??0,lower);proofOrders=proofLower===lower?minimumOrders:null;
+   function certified(){return best&&fullyPriced(best)&&best.total===lower&&best.order_count<=minimumOrders;}
+   if(certified()){proofUpper=best.total;return true;}
+   // Reconstruct one relaxed minimizer. Each group has a tiny line-by-
+   // discount DP, so no store-sized backpointer table is retained.
+   const chosen=Array(n);let mask=full;
+   while(mask){
+    const sub=choice[mask],p=all[owner[sub]];
+    if(!sub||!p)return false;
+    const ids=sequence.filter(i=>sub&(1<<i)),dmax=discountCount[sub],
+     tables=[Array(dmax+1).fill(Infinity)],back=[];
+    tables[0][0]=0;
+    for(const i of ids){
+     const prev=tables.at(-1),next=Array(dmax+1).fill(Infinity),used=Array(dmax+1).fill(-1);
+     for(let d=0;d<=dmax;d++)if(p.lines[i][d])for(let old=0;old+d<=dmax;old++){
+      const value=prev[old]+p.lines[i][d].cost;
+      if(value<next[old+d]){next[old+d]=value;used[old+d]=d;}
+     }
+     tables.push(next);back.push(used);
+    }
+    let d=dmax;
+    for(let j=ids.length-1;j>=0;j--){
+     const count=back[j][d];if(count<0)return false;
+     chosen[ids[j]]=p.lines[ids[j]][count].option;d-=count;
+    }
+    mask^=sub;
+   }
+   if(cancelled())throw Error('cancelled');
+   const plan=await evaluate(chosen,exploredLimit);
+   if(plan&&plan.total<lower){proofLower=null;proofOrders=null;return false;}
+   remember(plan);proofUpper=best?.total??null;
+   return certified();
+  }
   exploredLimit=Math.min(allowed,keys.size||1,focusCap);
   if(!seedOnly){
+   if(focus==='best'&&!(hasQuotedCart&&!installments)){
+    const floor=Math.max(suffixFloor[0],suffixRelaxed[0],dual?.total??0);
+    if(Number.isSafeInteger(floor)&&(!best||floor<=best.total)){proofLower=floor;proofUpper=best?.total??null;}
+   }
    const partitioned=await ordinaryPartition();
-   if(!partitioned){covered=0;await visit(0,[],new Set(),exploredLimit);}
+   const certified=partitioned||await promotionCertificate();
+   if(!certified){covered=0;await visit(0,[],new Set(),exploredLimit);}
    covered=1;
   }
   async function largerThan(base,storeLimit){
