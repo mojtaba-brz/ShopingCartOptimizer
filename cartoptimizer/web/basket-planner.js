@@ -217,6 +217,77 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    }
    countSuffix[i]=next;if(work-lastTick>=2048)await checkpoint();
   }
+  // Joint Lagrangian relaxation: retain the exact remaining counts,
+  // SKU discount quota and order fee while relaxing physical floors by
+  // nonnegative multipliers. This is stronger than either independent
+  // volume bounds or fee-aware count bounds alone.
+  const duals=[],dualScale=4000,dualLineCache=new Map();
+  function dualLine(line,j,key,lambda,scale){
+   const id=JSON.stringify([j,key,lambda,scale]);if(dualLineCache.has(id))return dualLineCache.get(id);
+   const w=settings.quota+1;let dp=new Float64Array((line.target+1)*w).fill(Infinity);dp[0]=0;
+   for(const sku of line.skus.filter(s=>s.store===key)){
+    const next=dp.slice();
+    for(let n=0;n<=line.target;n++)for(let p=0;p<w;p++){
+     const old=dp[n*w+p];if(!Number.isFinite(old))continue;
+     for(let q=1;n+q*sku.amount<=line.target;q++){
+      const at=(n+q*sku.amount)*w+p,c=old+q*(sku.base*scale-lambda*sku.size);
+      next[at]=Math.min(next[at],c);
+      if(sku.special!==null&&p<settings.quota)next[at+1]=Math.min(next[at+1],c-(sku.base-sku.special)*scale);
+      step();
+     }
+    }
+    dp=next;
+   }
+   dualLineCache.set(id,dp);return dp;
+  }
+  async function dualTable(lambda){
+   const ds=Array(keys.length+1),w=settings.quota+1;
+   ds[keys.length]=new Float64Array(span).fill(Infinity);ds[keys.length][0]=0;
+   for(let i=keys.length-1;i>=0;i--){
+    const key=keys[i],rule=settings.rules[key],fixed=rule.other+(rule.free===null?rule.delivery:0);
+    const one=dualLine(ls[0],0,key,lambda[0],dualScale),two=dualLine(ls[1],1,key,lambda[1],dualScale);
+    const variable=settings.finance===true,vs=dualScale*41/40;
+    const vo=variable?dualLine(ls[0],0,key,lambda[0],vs):null,vt=variable?dualLine(ls[1],1,key,lambda[1],vs):null;
+    const local=new Float64Array(span).fill(Infinity);local[0]=0;
+    for(let a=0;a<=ls[0].target;a++)for(let b=0;b<=ls[1].target;b++){
+     if(!a&&!b)continue;let goods=Infinity,varGoods=Infinity;
+     for(let p=0;p<w;p++)for(let q=0;p+q<w;q++){
+      goods=Math.min(goods,one[a*w+p]+two[b*w+q]);
+      if(variable)varGoods=Math.min(varGoods,vo[a*w+p]+vt[b*w+q]);
+     }
+     local[a*width+b]=Math.max(goods+dualScale*(fixed+settings.charge(0)),variable?varGoods+vs*fixed-19*dualScale/40:-Infinity);
+    }
+    const prior=ds[i+1],next=new Float64Array(span).fill(Infinity);
+    for(let a=0;a<=ls[0].target;a++)for(let b=0;b<=ls[1].target;b++){
+     let best=Infinity;
+     for(let x=0;x<=a;x++)for(let y=0;y<=b;y++){best=Math.min(best,local[x*width+y]+prior[(a-x)*width+b-y]);step();}
+     next[a*width+b]=best;
+    }
+    ds[i]=next;if(work-lastTick>=2048)await checkpoint();
+   }
+   return {lambda,ds,score:ds[0][span-1]+lambda.reduce((n,v,i)=>n+v*floors[i],0)};
+  }
+  if(settings.bestOnly){
+   const bases=ls.map((l,i)=>l.target?Math.floor(refs[i].c/refs[i].v*dualScale):0);
+   const grid=bases.map(x=>[...new Set([0,Math.floor(x/2),x,x*2,x*4])]);
+   const seen=new Set(),maxSize=ls.map(l=>l.skus.reduce((n,p)=>Math.max(n,p.size),0)*l.target);
+   const maxCost=ls.reduce((n,l)=>n+l.skus.reduce((m,p)=>Math.max(m,p.base),0)*l.target,0)+Object.values(settings.rules).reduce((n,r)=>n+r.delivery+r.other+settings.charge(0),0);
+   async function trial(lambda){
+    const id=lambda.join('|');if(seen.has(id))return;seen.add(id);
+    const magnitude=maxCost*dualScale*2+lambda.reduce((n,v,i)=>n+v*maxSize[i],0);
+    if(lambda.some(x=>!Number.isSafeInteger(x)||x<0)||!Number.isSafeInteger(magnitude)||magnitude>2**51)return;
+    const d=await dualTable(lambda);if(!Number.isFinite(d.score))return;
+    duals.push(d);duals.sort((a,b)=>b.score-a.score);if(duals.length>6)duals.pop();
+   }
+   for(const x of grid[0])for(const y of grid[1])await trial([x,y]);
+   // Refine around the best dual. This affects pruning strength only;
+   // every nonnegative multiplier independently gives a valid bound.
+   for(let round=0;round<2&&duals.length;round++){
+    const center=duals[0].lambda.slice(),delta=bases.map(v=>Math.max(1,Math.floor(v/(2**(round+1)))));
+    for(const a of [-1,0,1])for(const b of [-1,0,1])await trial([Math.max(0,center[0]+a*delta[0]),Math.max(0,center[1]+b*delta[1])]);
+   }
+   dualLineCache.clear();
+  }
   function remainingBound(state,i,goodsOnly=false){
    let total=0,needed=false;
    for(const [j,l] of ls.entries()){
@@ -227,7 +298,14 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     for(const [k,lambda] of lambdas[j].entries())bound=Math.max(bound,suffix[i][j][k][n]+Math.floor(lambda*v/denominator)-1);
     total+=bound;
    }
-   return goodsOnly?total:Math.max(total+(needed?suffixFee[i]:0),countSuffix[i][(ls[0].target-state.n[0])*width+ls[1].target-state.n[1]]);
+   if(goodsOnly)return total;
+   const at=(ls[0].target-state.n[0])*width+ls[1].target-state.n[1];
+   let bound=Math.max(total+(needed?suffixFee[i]:0),countSuffix[i][at]);
+   for(const d of duals){
+    const value=d.ds[i][at]+d.lambda.reduce((sum,v,j)=>sum+v*Math.max(0,floors[j]-state.v[j]),0);
+    bound=Math.max(bound,Math.floor(value/dualScale)-1);
+   }
+   return bound;
   }
   async function localLine(line,index,key,rule,cutoff){
    let table=makeTable();
@@ -643,7 +721,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    }
    let counted=0;
    proofMethod='bulk-count-dp';report('proof',true);
-   const dp=await bulkKnownDP(lines,{maxOrders:limits.max,quota:2,bestOnly:focus==='best',stateLimit:Math.max(32,Math.min(12000,Math.floor(mixtureCapacity/1024))),workLimit:50000000,rules,seeds,charge:n=>n+(installments?checkout.installmentFee(n):0)},async stats=>{
+   const dp=await bulkKnownDP(lines,{maxOrders:limits.max,quota:2,bestOnly:focus==='best',stateLimit:Math.max(32,Math.min(12000,Math.floor(mixtureCapacity/1024))),workLimit:50000000,rules,seeds,finance:installments,charge:n=>n+(installments?checkout.installmentFee(n):0)},async stats=>{
     proofStates=stats.work;pruned+=stats.pruned-counted;counted=stats.pruned;
     if(cancelled())throw Error('cancelled');if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
    });
