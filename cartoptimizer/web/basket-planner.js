@@ -185,6 +185,43 @@
    }
    const result=!withFees&&p.total?value*(['g','ml'].includes(p.unit)?1000:1)/p.total:value;cache.set(p,result);return result;
   }
+  // A conservative upper bound for the flat installment-fee regime.
+  // Automatic count requests cannot consume more packages than pieces;
+  // explicit physical requests and manual overrides may use up to 50.
+  let flatGoodsCeiling=null;
+  function flatFinance(key){
+   if(!installments)return true;
+   if(flatGoodsCeiling===null){
+    flatGoodsCeiling=0;
+    for(const i of items){
+     const rows=results.find(r=>r.id===i.id)?.products||[],prices=rows.map(p=>p.promo_price??p.regular_price);
+     const upper=prices.every(v=>Number.isSafeInteger(v)&&v>=0)?Math.max(0,...prices):Infinity;
+     const count=quantities[i.id]!=null||['g','ml'].includes(cmp.requiredUnit(i))?50:Math.min(50,packages.units(i.name)*i.quantity);
+     flatGoodsCeiling+=upper*count;
+    }
+   }
+   const f=rule(key),other=checkout.otherFee({fields:f})?.value;
+   const fixed=(f.delivery_fee?.value??0)+(other??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(f[k]?.value??0),0));
+   return Number.isSafeInteger(flatGoodsCeiling+fixed)&&checkout.installmentFee(flatGoodsCeiling+fixed)===checkout.installmentFee(0);
+  }
+  // With identical package contents and ordinary threshold-free prices,
+  // any mixture can be replaced by all packages of its cheapest SKU at
+  // a merchant already in the mixture. Goods never cost more, no new
+  // merchant is opened, and constant order charges cannot increase.
+  // This is also exact with installments only in the proven flat regime.
+  function uniformOrdinaryMixture(seeds,options,target,weighted){
+   if(hasAmazing||hasQuotedCart||!seeds.length)return false;
+   const first=seeds[0],count=Math.ceil(target/first.amount);
+   if(!weighted&&count*first.amount!==target||count>50)return false;
+   const full=new Map(options.map(p=>[p.product.key,p]));
+   return seeds.every(p=>{
+    const f=rule(p.store_key),t=pricing.tiers(p.product),one=full.get(p.product.key);
+    return p.amount===first.amount&&p.product.size.value===first.product.size.value&&p.unit===first.unit&&
+     t.amazing===null&&t.base_verified&&Number.isSafeInteger(t.base)&&t.base>=0&&
+     one?.quantity===count&&one.total===count*p.product.size.value&&
+     !f.minimum_order&&!f.free_delivery_over&&flatFinance(p.store_key);
+   });
+  }
   // A line is one demand/score, even when several SKUs supply it. Enumerate
   // whole-package allocations; count requests may never exceed their pieces.
   async function mixtures(item,candidates,options){
@@ -192,6 +229,7 @@
    if(!target||!candidates.length)return;
    const seeds=candidates.map(p=>{const pick=cmp.purchase(item,p,1,true),amount=weighted?p.size.value:packages.units(p.title);return pick&&amount>0&&(!weighted?amount<=target:true)?{...pick,item_id:item.id,store_key:merchant(p),amount}:null;}).filter(p=>p&&p.store_key&&p.total!==null);
    if(seeds.length<2||seeds.every(p=>p.amount>=target))return;
+   if(uniformOrdinaryMixture(seeds,options,target,weighted)){pruned++;return;}
    // The recursive enumeration visits each ordered SKU/count vector once.
    // Only the handful of greedy seeds need deduplication against that walk;
    // retaining a second signature for every exhaustive option wastes memory.
