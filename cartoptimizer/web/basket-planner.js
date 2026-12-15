@@ -213,7 +213,11 @@
    function known(p){const merchants=new Map();for(const x of parts(p)){if(!merchants.has(x.store_key))merchants.set(x.store_key,[]);merchants.get(x.store_key).push(x);}return [...merchants.values()].every(ps=>pricing.variants(ps,ps[0].product.store_type).some(v=>!v.price_unknown));}
    const reference=unitOrder.find(known);
    if(!reference){unresolved.push(item.id);continue;}
-   const meetsQuantity=p=>reference.total===null||p.total!==null&&p.total+1e-8>=reference.total;
+   // Explicit weight/volume is the user's minimum, not the size of the
+   // lowest-unit-price package. Preserve the existing reference for
+   // unspecified amounts and deliberate manual quantity overrides.
+   const floor=reference.target!==null&&reference.target!==undefined&&!selection[item.id]&&quantities[item.id]==null?reference.target:reference.total;
+   const meetsQuantity=p=>floor===null||p.total!==null&&p.total+1e-8>=floor;
    const eligible=options.filter(meetsQuantity);
    // After establishing the mandatory quantity floor, ordinary options at
    // a threshold-free, non-promotional merchant have identical effects on
