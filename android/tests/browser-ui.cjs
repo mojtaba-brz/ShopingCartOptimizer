@@ -445,7 +445,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
  await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
- assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),100);
+ await page.waitForFunction(()=>document.querySelector('.search-progress [data-search-progress]').value===100);
  await page.locator('#proposal-store-limit').selectOption('best');
  // The previous mode can already display a matching checkout total. Wait for
  // the newly rendered mode, not just text that also exists in the old DOM.

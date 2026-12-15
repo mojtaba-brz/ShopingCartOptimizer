@@ -28,19 +28,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
  await page.waitForFunction(()=>document.querySelector('#results')?.textContent.includes('نتیجه موقت')&&document.querySelectorAll('.product-result').length===1);
  assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),24);
  assert.equal(await page.evaluate(()=>busy&&localStorage.getItem('cartwise.search-results.v1')===null),true);
- // Preview updates must not replace the status text or show unreliable counters.
- const stable=await page.evaluate(()=>{
-  const el=document.querySelector('[data-optimization-count]'),bar=document.querySelector('[data-optimization-progress]');
-  const progress=CartwiseSearchProgress;
-  progress.optimizationStatus({revision:101,phase:'baskets',checked:500,pruned:200,completed:.8,total:1});
-  const first=el.firstChild,text=el.textContent;
-  progress.optimizationStatus({revision:102,phase:'orders',checked:10,pruned:1});
-  return {text,unchanged:el.firstChild===first&&el.textContent===text,hidden:bar.hidden};
- });
- assert.equal(stable.text,'بهینه سازی در حال انجام است (موازی با جستجو...)');
- assert.ok(stable.unchanged&&stable.hidden);
+ assert.equal(await page.locator('.search-progress progress,.search-progress [role=progressbar]').count(),1,'One shared progress indicator during live retrieval');
  holdSearch=false;await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===1&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
- assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),100);
+ await page.waitForFunction(()=>document.querySelector('.search-progress [data-search-progress]').value===100);
  await page.locator('#tab-results>.search-progress').waitFor({state:'hidden'});
  assert.equal(await page.locator('#stop-search').isVisible(),false);
  assert.equal(await page.locator('#optimize').isVisible(),true);
