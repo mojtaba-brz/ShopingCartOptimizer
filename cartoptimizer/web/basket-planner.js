@@ -114,10 +114,34 @@
    for(const rows of groups)for(const ordinary of renewal?[false,true,'renew']: [false,true]){
     const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)));
    }
+   // For exact consumer-piece requests, precompute the minimum number of
+   // packages needed for each remaining quantity using a suffix of the SKU
+   // list. This relaxes merchant and promotion rules, so an unreachable
+   // quantity can safely be skipped. Bound memory/work; larger requests
+   // retain the original exhaustive search rather than lose valid options.
+   let reach=null;
+   if(!weighted&&Number.isSafeInteger(target)&&target>0&&target<=4096&&
+      (seeds.length+1)*(target+1)<=1000000&&seeds.every(p=>Number.isSafeInteger(p.amount)&&p.amount>0)){
+    reach=Array(seeds.length+1);
+    reach[seeds.length]=new Uint8Array(target+1).fill(51);reach[seeds.length][0]=0;
+    for(let i=seeds.length-1;i>=0;i--){
+     if(cancelled())throw Error('cancelled');
+     const row=reach[i+1].slice(),size=seeds[i].amount;
+     for(let q=size;q<=target;q++)row[q]=Math.min(row[q],row[q-size]+1);
+     reach[i]=row;
+     if(performance.now()-sliceStarted>=12)await yieldToBrowser('options');
+    }
+   }
    async function visit(start,chosen,amount,count){
     if(cancelled())throw Error('cancelled');if(++mixedNodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('options');
     if(amount>=target){add(chosen);return;}if(count>=50)return;
-    for(let i=start;i<seeds.length;i++){const p=seeds[i],max=Math.min(50-count,Math.ceil((target-amount)/p.amount));for(let q=1;q<=max;q++){if(!weighted&&amount+q*p.amount>target)break;await visit(i+1,[...chosen,atQuantity(p,q)],amount+q*p.amount,count+q);}}
+    if(reach&&reach[start][target-amount]>50-count){pruned++;return;}
+    for(let i=start;i<seeds.length;i++){const p=seeds[i],max=Math.min(50-count,Math.ceil((target-amount)/p.amount));for(let q=1;q<=max;q++){
+     const nextAmount=amount+q*p.amount,nextCount=count+q;
+     if(!weighted&&nextAmount>target)break;
+     if(reach&&reach[i+1][target-nextAmount]>50-nextCount){pruned++;continue;}
+     await visit(i+1,[...chosen,atQuantity(p,q)],nextAmount,nextCount);
+    }}
    }
    await visit(0,[],0,0);
   }
