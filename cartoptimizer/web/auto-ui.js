@@ -423,8 +423,36 @@
  // Explicit local export for difficult optimization cases. Keep product
  // economics, quantities and fee observations, not the delivery address,
  // coordinates, cookies, original URLs or free-form checkout evidence.
+ function reportExportStatus(text,error=false){
+  let notice=$('diagnostic-export-status');
+  if(!notice){notice=document.createElement('p');notice.id='diagnostic-export-status';notice.className='card hint';$('results').before(notice);}
+  notice.setAttribute('role',error?'alert':'status');notice.textContent=text;
+ }
+ window.addEventListener('cartwise:diagnostic-export',e=>{
+  const phase=e.detail?.phase;
+  const texts={picker:'محل ذخیره گزارش را انتخاب کنید.',saved:'گزارش بهینه‌سازی ذخیره شد.',cancelled:'ذخیره گزارش لغو شد.',failed:'ذخیره گزارش انجام نشد؛ دوباره تلاش کنید.',too_large:'حجم گزارش بهینه‌سازی بیش از ده مگابایت است.',busy:'ابتدا ذخیره فایل قبلی را تکمیل کنید.'};
+  if(texts[phase])reportExportStatus(texts[phase],['failed','too_large','busy'].includes(phase));
+ });
+ // Delegate to the stable results container, because progress repaints
+ // can replace individual export buttons. Never silently ignore a tap.
+ $('results').addEventListener('click',e=>{
+  const button=e.target.closest?.('[data-export-proof]');if(!button)return;
+  reportExportStatus('در حال آماده‌سازی گزارش بهینه‌سازی…');
+  try{exportProofCase(optimizationRun);}catch(error){
+   console.warn('Optimization report export failed',String(error?.name||'Error'));
+   reportExportStatus('آماده‌سازی گزارش انجام نشد؛ دوباره تلاش کنید.',true);
+  }
+ });
  function exportProofCase(run){
-  const source=run?.proofInput;if(!source)return;
+  let source=run?.proofInput;
+  let reconstructed=false;
+  if(!source){
+   if(!lastResult||context(lastResult)!==context()||!requested.length){reportExportStatus('داده‌های بهینه‌سازی در دسترس نیستند؛ جست‌وجو را دوباره انجام دهید.',true);return;}
+   // A restored result may no longer own a live worker. Export the
+   // currently available inputs, without claiming they are the old proof.
+   reconstructed=true;
+   source=[requested,requested.map(i=>({id:i.id,products:rows(i)})),CartwiseCheckout.clean(currentQuotes()),selected,quantities,{auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6}];
+  }
   const [items,rows,quotes,locks,overrides,resources]=source;
   const urls=new Map(),evidence=new Map();
   function opaque(map,value){if(!map.has(value))map.set(value,map.size+1);return map.get(value);}
@@ -442,12 +470,13 @@
    notices:q.notices.map(n=>'n'+opaque(evidence,n))}));
   const safeResources=Object.fromEntries(['auto_expand','global_store_limit','preferred_store_mode','optimizer_focus_mode',
    'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
-  const data={schema:1,snapshot_time:Date.now(),args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
-   safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run.status};
+  const data={schema:1,snapshot_time:Date.now(),reconstructed,args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
+   safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run?.status};
   const filename='sabadchin-optimization-case.json',raw=JSON.stringify(data);
-  if(typeof window.CartwiseAndroid?.saveJSON==='function'){window.CartwiseAndroid.saveJSON(filename,raw);return;}
+  if(typeof window.CartwiseRetailer?.saveJSON==='function'){const accepted=window.CartwiseRetailer.saveJSON(filename,raw);if(accepted===false)reportExportStatus('ذخیره گزارش انجام نشد؛ حجم فایل و پیام برنامه را بررسی کنید.',true);return;}
+  if(androidOptimizer){reportExportStatus('ذخیره‌ساز اندروید در دسترس نیست؛ برنامه را به‌روزرسانی کنید.',true);return;}
   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');
-  link.href=url;link.download=filename;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  link.href=url;link.download=filename;document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);reportExportStatus('دانلود گزارش درخواست شد؛ پوشه دانلود را بررسی کنید.');
  }
  async function calculate(reveal=true,includeLarger=false){
   const proofStartedAt=Date.now();
@@ -533,7 +562,7 @@
   const modes=`<section class="card basket-modes"><h3>حالت مقایسه</h3>${modeControls()}${baskets.proven_modes?.length===1?'<p class="hint">برای سرعت بیشتر، فقط حالت انتخاب‌شده به‌طور کامل بررسی شده است؛ با تغییر حالت، محاسبهٔ دقیق آن انجام می‌شود.</p>':''}<details class="store-filter" ${storeFilterOpen?'open':''}><summary>فروشگاه‌ها</summary><div class="store-checklist">${[...new Map(requested.flatMap(i=>rows(i,true,true)).filter(p=>p.store_name).map(p=>[CartwiseTypes.key(p),p])).entries()].map(([key,p])=>`<label><input type="checkbox" data-store-choice="${escapeHTML(key)}" ${!pendingExcluded.has(key)?'checked':''}><bdi data-no-translate>${escapeHTML(p.store_name)}</bdi><small>${CartwiseTypes.labels[CartwiseTypes.store(p)]}</small></label>`).join('')}</div><button type="button" class="secondary" data-update-optimization>به‌روزرسانی بهینه‌سازی</button></details>${!proposal?'<p class="hint">سبد کامل با این انتخاب‌ها پیدا نشد.</p>':''}</section>`;
   const paused=!!optimizationRun?.paused&&!provisional&&!!proposal;
   const memoryPanel=baskets.memory_limited?'<section class="card" id="proof-memory-limit"><h3>بررسی کامل نشده</h3><p>برای جلوگیری از بسته شدن مرورگر، بررسی ترکیب‌ها در حد ظرفیت حافظه متوقف شد. نتیجهٔ موجود موقت است و کمترین مبلغ اثبات نشده است. می‌توانید گزینه‌ها را محدود کنید یا گزارش را برای بررسی ذخیره کنید.</p><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button></section>':'';
-  const restoredPanel=baskets.recovered?'<section class="card" id="renderer-recovery"><h3>نتیجهٔ موقت بازیابی شد</h3><p>مرورگر دوباره راه‌اندازی شد. این آخرین سبد ذخیره‌شده است؛ کمترین مبلغ تأیید نشده است. محاسبه را بدون جست‌وجوی مجدد ادامه دهید.</p><button class="secondary" type="button" data-retry-recovered>محاسبه با نتایج ذخیره‌شده</button></section>':'';
+  const restoredPanel=baskets.recovered?'<section class="card" id="renderer-recovery"><h3>نتیجهٔ موقت بازیابی شد</h3><p>مرورگر دوباره راه‌اندازی شد. این آخرین سبد ذخیره‌شده است؛ کمترین مبلغ تأیید نشده است. محاسبه را بدون جست‌وجوی مجدد ادامه دهید.</p><button class="secondary" type="button" data-retry-recovered>محاسبه با نتایج ذخیره‌شده</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button></section>':'';
   const proofPanel=paused?'<section class="card" id="proof-paused"><h3>بهترین سبد یافت‌شده</h3><p>نتیجه قابل استفاده است، اما کمترین مبلغ هنوز اثبات نشده است. برای جلوگیری از پردازش طولانی، بررسی متوقف شده است.</p><button class="secondary" type="button" data-resume-proof>ادامه بررسی برای اثبات کامل</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button><small>شامل نام کالاها، فروشگاه‌ها، قیمت‌ها و هزینه‌ها؛ بدون نشانی تحویل یا اطلاعات ورود.</small></section>':'';
   const tracking=purchaseTracking(proposal,partial);
   const openFees=new Set([...$('results').querySelectorAll('.cart-fee-details[open]')].map(e=>e.dataset.cart));
@@ -548,7 +577,6 @@
   }
   appendResumeButton();
   $('results').querySelector('[data-retry-recovered]')?.addEventListener('click',()=>calculate(false));
-  $('results').querySelector('[data-export-proof]')?.addEventListener('click',()=>exportProofCase(optimizationRun));
   $('results').querySelector('[data-resume-proof]')?.addEventListener('click',()=>{const run=optimizationRun;if(!run?.paused||run.stopped)return;run.paused=false;$('proof-paused')?.remove();$('results').setAttribute('aria-busy','true');window.CartwiseSearchProgress?.optimizing(true);run.resumeProof?.();});
   $('results').querySelector('[data-calculate-larger]')?.addEventListener('click',()=>calculate(false,true));
   $('retry-missing')?.addEventListener('click',()=>start(false,true));
