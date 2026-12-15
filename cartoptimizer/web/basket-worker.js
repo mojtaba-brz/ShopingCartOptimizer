@@ -3,7 +3,7 @@
 importScripts('package-size.js','offer-pricing.js','auto-planner.js','checkout.js','comparison.js','retail-types.js','basket-planner.js');
 const send=(type,value)=>self.postMessage({type,value});
 const serializable=({largerThan,...value})=>value;
-let section=null;
+let section=null,resumeProof=null;
 function coordinator(resources={},items=[],results=[]){
  // Include the coordinator in the CPU limit. Keep remote workers alive
  // until the global store-cap combination and optional larger-package query.
@@ -19,7 +19,7 @@ function coordinator(resources={},items=[],results=[]){
  // The subset solver already works across all store sets; duplicating its
  // preparation and proof in multiple shards wastes time and memory.
  const automatic=!resources.optimizer_focus_mode&&!ordinaryLarge&&(offers>=800||items.length>=12&&bulk>=4)?Math.min(2,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1))):1;
- const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):automatic);
+ const cap=resources.optimizer_proof_pause_ms>0&&resources.optimizer_focus_mode?1:Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):automatic);
  const workers=new Set();let localTail=Promise.resolve();
  function local(args){const task=localTail.then(()=>self.CartwiseBasket.solveSection(...args));localTail=task;return task;}
  function remoteSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
@@ -100,6 +100,7 @@ function coordinator(resources={},items=[],results=[]){
 self.onmessage=async event=>{
  try{
   const args=event.data;
+  if(args?.kind==='resume-proof'){const resume=resumeProof;resumeProof=null;resume?.();return;}
   if(args?.kind==='group'){
    if(!Array.isArray(args.args)||args.args.length!==7)throw Error('Invalid department request');
    section=await self.CartwiseBasket.solveSection(...args.args,()=>false,
@@ -114,12 +115,13 @@ self.onmessage=async event=>{
   }
   if(!Array.isArray(args)||args.length!==6)throw Error('Invalid optimizer worker request');
   args[5]={...args[5],optimizer_reuse_sections:args[5].optimizer_reuse_worker===true};
+  if(args[5].optimizer_proof_pause_ms>0&&args[5].optimizer_focus_mode)args[5].optimizer_pause=()=>new Promise(resolve=>{resumeProof=resolve;});
   const pool=coordinator(args[5],args[0],args[1]);
   let result;
   try{
    result=await self.CartwiseBasket.solve(...args,()=>false,
     value=>send('progress',value),value=>send('status',value),pool.runSection);
-  }finally{pool.close();}
+  }finally{resumeProof=null;pool.close();}
   send('result',result);
  }catch(error){send('error',String(error?.message||error));}
 };
