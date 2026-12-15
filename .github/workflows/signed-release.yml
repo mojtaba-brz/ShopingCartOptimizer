@@ -71,10 +71,13 @@ jobs:
           CARTWISE_KEY_ALIAS: ${{ secrets.CARTWISE_KEY_ALIAS }}
         run: gradle --no-daemon assembleRelease bundleRelease lintRelease
       - name: Verify signatures and version
+        env:
+          SABADCHIN_SIGNING_CERT_SHA256: ${{ vars.SABADCHIN_SIGNING_CERT_SHA256 }}
         run: |
           set -euo pipefail
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk > signing-certificate.txt
           jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab
+          python release/security-gate.py android/app/build/outputs/apk/release/app-release.apk
           python release/verify-release.py android/app/build/outputs/apk/release/app-release.apk
           sha256sum android/app/build/outputs/apk/release/*.apk android/app/build/outputs/bundle/release/*.aab > SHA256SUMS.txt
       - name: Remove signing material

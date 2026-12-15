@@ -66,11 +66,15 @@ final class DeliveryMap {
         dialog.setContentView(body);
         dialog.setOnDismissListener(d->close());
 
-        web.getSettings().setJavaScriptEnabled(true);web.getSettings().setSupportZoom(false);
+        web.getSettings().setJavaScriptEnabled(true);web.getSettings().setGeolocationEnabled(false);web.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);web.getSettings().setSupportMultipleWindows(false);web.getSettings().setSupportZoom(false);
         web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);
         web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         web.getSettings().setUserAgentString(web.getSettings().getUserAgentString()+" Sabadchin/"+version(activity)+" (+https://github.com/mojtaba-brz/ShopingCartOptimizer)");
         WebViewAssetLoader assets=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(activity)).build();
+        web.setWebChromeClient(new android.webkit.WebChromeClient(){
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request){request.deny();}
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,android.webkit.GeolocationPermissions.Callback callback){callback.invoke(origin,false,false);}
+        });
         web.setWebViewClient(new WebViewClient(){
             @Override public android.webkit.WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){return assets.shouldInterceptRequest(r.getUrl());}
             @Override public boolean shouldOverrideUrlLoading(WebView v,WebResourceRequest r){
