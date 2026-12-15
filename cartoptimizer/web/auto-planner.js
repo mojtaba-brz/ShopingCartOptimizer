@@ -37,6 +37,14 @@
   function hardMismatch(query,title){
     const q=normalize(query),t=normalize(title),egg=/(?:^| )تخم\s*مرغ(?: |$)/;
     const novelty=/(?:شانسی|اسباب بازی|اسباببازی|فیگور|کینڈر|کیندر|کپسول جایزه|تزیینی|تزئینی|پلاستیکی|شکلاتی|شکلات|سورپرایز|surprise|toy)/;
+    // Ingredient mentions are not the product's identity. Keep explicit
+    // searches for these product types valid, but reject food matches.
+    const eggProduct=/(?:^| )تخم\s*مرغ(?:ی| |$)/;
+    const paste=/(?:^| )رب(?: |$)/;
+    const toiletries=/(?:شامپو|صابون|ماسک مو|کرم مو|نرم کننده مو|شوینده|لوسیون)/;
+    const pickle=/(?:^| )(?:ترشی|شور|خیارشور|زیتون پرورده)(?: |$)/;
+    if(eggProduct.test(q)&&!toiletries.test(q)&&toiletries.test(t))return true;
+    if(paste.test(q)&&!pickle.test(q)&&pickle.test(t))return true;
     if(egg.test(q)&&!novelty.test(q)&&egg.test(t)&&novelty.test(t))return true;
     if(colaName(q).brand&&!/(?:اسباب بازی|ماگ|لیوان|پوستر|تی شرت|جاکلیدی|دکوری)/.test(q)&&/(?:اسباب بازی|ماگ|لیوان|پوستر|تی شرت|جاکلیدی|دکوری|toy|poster|mug)/.test(t))return true;
     return false;
@@ -81,7 +89,7 @@
   const categories=[['شیر'],['ماست'],['پنیر'],['برنج'],['ماکارونی','پاستا','اسپاگتی'],
     ['بیسکویت','بیسکوئیت'],['سس'],['شکر'],['قند'],['تخم مرغ'],['نان'],['روغن'],
     ['عدس'],['لوبیا'],['نخود'],['چای'],['قهوه'],['کره'],['خامه'],['دوغ'],['آبمیوه'],
-    ['مایع ظرفشویی'],['مایع دستشویی'],['پودر لباسشویی']];
+    ['مایع ظرفشویی'],['مایع دستشویی'],['پودر لباسشویی'],['رب'],['ترشی','خیارشور'],['شامپو'],['صابون']];
   const brands=new Set(tokens('کاله میهن پگاه هراز دومینو رامک پاک صباح دامداران چوپان'));
   function category(text){const key=normalize(text);return memo(categoryCache,key,()=>categoryRaw(key));}
   function categoryRaw(text){
