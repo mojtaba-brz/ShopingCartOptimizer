@@ -50,6 +50,7 @@ jobs:
           node android/tests/live-reader.cjs
           node android/tests/comparison.cjs
           node android/tests/baskets.cjs
+          node android/tests/global-minimum-speed.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
