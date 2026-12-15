@@ -51,6 +51,7 @@ jobs:
           node android/tests/comparison.cjs
           node android/tests/baskets.cjs
           node android/tests/global-minimum-speed.cjs
+          node android/tests/optimizer-memory.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
