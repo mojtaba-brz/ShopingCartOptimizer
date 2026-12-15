@@ -152,6 +152,99 @@ class DesktopTests(unittest.TestCase):
                 time.sleep(.01)
             self.assertEqual(service.status(next_job)['result']['search_job_id'], next_job)
 
+    def test_network_denial_falls_back_to_another_browser(self):
+        from cartoptimizer.desktop import browse, _RetailerNetworkDenied, _BrowserUnavailable
+        reports, channels = [], []
+        options = {'proxy': {'server': 'http://localhost:8888'}}
+        async def collect(items, location, report, *, channel, browser_options, **kwargs):
+            channels.append(channel)
+            self.assertEqual(browser_options, options)
+            report(partial={'revision': 1, 'items': []})
+            if channel == 'chrome':
+                raise _RetailerNetworkDenied('Page.goto: net::ERR_NETWORK_ACCESS_DENIED')
+            if channel == 'msedge':
+                raise _BrowserUnavailable('missing')
+            return {'items': items}
+        with patch('cartoptimizer.desktop._browse_channel', side_effect=collect):
+            result = browse(ITEMS, POINT, lambda **fields: reports.append(fields), browser_options=options)
+        self.assertEqual(channels, ['chrome', 'msedge', None])
+        self.assertEqual(result['items'], ITEMS)
+        self.assertEqual([x['partial']['revision'] for x in reports if 'partial' in x], [1, 2, 3])
+
+    def test_network_denial_exhaustion_preserves_diagnostic(self):
+        from cartoptimizer.desktop import browse, _RetailerNetworkDenied, _BrowserUnavailable
+        with patch('cartoptimizer.desktop._browse_channel', side_effect=[
+                _RetailerNetworkDenied('net::ERR_NETWORK_ACCESS_DENIED'),
+                _BrowserUnavailable('missing'), _BrowserUnavailable('missing')]) as collect:
+            with self.assertRaisesRegex(ValidationError, 'ERR_NETWORK_ACCESS_DENIED'):
+                browse(ITEMS, POINT, lambda **fields: None)
+            self.assertEqual(collect.call_count, 3)
+
+    def test_explicit_browser_and_unrelated_errors_do_not_trigger_fallback(self):
+        from cartoptimizer.desktop import browse, _RetailerNetworkDenied
+        for options in [{'channel': 'msedge'}, {'browser_options': {'executable_path': '/fixture/browser'}}]:
+            with self.subTest(options=options), patch('cartoptimizer.desktop._browse_channel',
+                    side_effect=_RetailerNetworkDenied('net::ERR_NETWORK_ACCESS_DENIED')) as collect:
+                with self.assertRaisesRegex(ValidationError, 'ERR_NETWORK_ACCESS_DENIED'):
+                    browse(ITEMS, POINT, lambda **fields: None, **options)
+                self.assertEqual(collect.call_count, 1)
+        with patch('cartoptimizer.desktop._browse_channel',
+                side_effect=ValidationError('HTTP 403')) as collect:
+            with self.assertRaisesRegex(ValidationError, 'HTTP 403'):
+                browse(ITEMS, POINT, lambda **fields: None)
+            self.assertEqual(collect.call_count, 1)
+
+    def test_network_denial_classifier_is_specific(self):
+        from cartoptimizer.desktop import _network_access_denied
+        self.assertTrue(_network_access_denied('Page.goto: net::ERR_NETWORK_ACCESS_DENIED at https://www.digikalajet.com/user/add-address'))
+        for error in ['HTTP 403', 'net::ERR_ABORTED', 'Timeout 10000ms exceeded', 'captcha']:
+            self.assertFalse(_network_access_denied(error))
+
+    def test_actual_worker_startup_denial_retries_and_closes_browser(self):
+        import asyncio
+        from types import SimpleNamespace
+        from cartoptimizer.desktop import browse, HOME
+        attempts, closed, stopped = [], [], []
+        class Page:
+            def set_default_timeout(self, timeout):
+                pass
+            async def goto(self, url, **kwargs):
+                attempts.append(url)
+                raise RuntimeError('Page.goto: net::ERR_NETWORK_ACCESS_DENIED at ' + url)
+            async def close(self):
+                closed.append('page')
+        class Context:
+            async def grant_permissions(self, *args, **kwargs):
+                pass
+            async def add_init_script(self, **kwargs):
+                pass
+            async def route(self, *args):
+                pass
+            async def new_page(self):
+                return Page()
+        class Browser:
+            async def new_context(self, **kwargs):
+                return Context()
+            async def close(self):
+                closed.append('browser')
+        class Engine:
+            def __init__(self):
+                self.chromium = self
+            async def launch(self, **kwargs):
+                return Browser()
+            async def stop(self):
+                stopped.append(True)
+        class Driver:
+            async def start(self):
+                return Engine()
+        api = SimpleNamespace(async_playwright=Driver, Error=RuntimeError)
+        with patch.dict('sys.modules', {'playwright.async_api': api}):
+            with self.assertRaisesRegex(ValidationError, 'ERR_NETWORK_ACCESS_DENIED'):
+                browse(ITEMS, POINT, lambda **fields: None, channel='chrome', workers=1)
+        self.assertEqual(attempts, [HOME+'user/add-address']*3)
+        self.assertEqual(closed, ['page', 'page', 'page', 'browser'])
+        self.assertEqual(stopped, [True])
+
     def test_browser_driver_startup_has_a_deadline_and_cleans_up(self):
         import asyncio
         from types import SimpleNamespace
