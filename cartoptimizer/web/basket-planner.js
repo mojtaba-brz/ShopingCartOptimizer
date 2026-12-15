@@ -188,11 +188,40 @@
    const payableOrder=[...reduced].sort((x,y)=>projected(x,true)-projected(y,true)||x.cost-y.cost);
    required.push({item,options:payableOrder,unitOptions:[reference,...unitOrder.filter(p=>p!==reference&&meetsQuantity(p))]});
   }
+  // A whole ordinary merchant may be redundant: if another merchant can
+  // supply every one of its eligible lines for no more goods cost and no
+  // higher fixed charges, replacing that merchant cannot increase the
+  // payable total or store count. Exclude threshold/promotion/quote cases,
+  // multi-merchant bundles and uncertain fees from this proof.
+  const originalKeys=new Set(required.flatMap(line=>line.options.flatMap(storeKeys)));
+  if(!hasQuotedCart&&required.every(line=>line.options.every(p=>!p.parts))){
+   const profiles=new Map();
+   for(const key of originalKeys){
+    const f=rule(key),other=checkout.otherFee({fields:f}),unknown=unknownByMerchant.get(key);
+    const fee=(f.delivery_fee?.value??0)+(other?.value??['service_fee','packaging_fee','processing_fee','tax_fee'].reduce((n,k)=>n+(f[k]?.value??0),0));
+    if(promotionalMerchants.has(key)||f.minimum_order?.value>0||f.free_delivery_over?.value>0||
+      !f.delivery_fee||(!other&&(!f.service_fee||['packaging_fee','processing_fee','tax_fee'].some(k=>!f[k]&&unknown?.has(k))))||
+      !Number.isSafeInteger(fee)||(installments&&fee===0))continue;
+    profiles.set(key,{fee,costs:new Map()});
+   }
+   for(const [i,line] of required.entries())for(const p of line.options){
+    const profile=profiles.get(p.store_key);if(profile)profile.costs.set(i,Math.min(profile.costs.get(i)??Infinity,p.cost));
+   }
+   const dominated=new Set();
+   for(const [b,bp] of profiles)for(const [a,ap] of profiles){
+    if(a===b||ap.fee>bp.fee||ap.costs.size<bp.costs.size)continue;
+    let valid=true,strict=ap.fee<bp.fee||ap.costs.size>bp.costs.size;
+    for(const [i,cost] of bp.costs){const alternative=ap.costs.get(i)??Infinity;if(alternative>cost){valid=false;break;}if(alternative<cost)strict=true;}
+    if(valid&&(strict||a<b)){dominated.add(b);break;}
+   }
+   for(const line of required)line.options=line.options.filter(p=>!dominated.has(p.store_key));
+   pruned+=dominated.size;
+  }
   const ordered=[...required].sort((x,y)=>x.options.length-y.options.length);
-  const keys=new Set();
-  for(const line of required)for(const option of line.options)for(const key of storeKeys(option))keys.add(key);
-  // In the new unrestricted mode, device limits bound work and repeated orders, not distinct merchants.
-  if(globalLimit)allowed=Math.max(3,keys.size);
+  const keys=new Set(required.flatMap(line=>line.options.flatMap(storeKeys)));
+  // Preserve the original hardware allowance for manual and larger-package
+  // alternatives, even when some merchants are eliminated from the proof.
+  if(globalLimit)allowed=Math.max(3,originalKeys.size);
   let best=null,single=null,two=null,three=null,exploredLimit=3;
   const frontiers={best:[],single:[],two:[],three:[]};
   const planBundles=new WeakMap();
