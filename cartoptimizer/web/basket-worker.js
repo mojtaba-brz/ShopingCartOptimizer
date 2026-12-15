@@ -4,12 +4,17 @@ importScripts('package-size.js','offer-pricing.js','auto-planner.js','checkout.j
 const send=(type,value)=>self.postMessage({type,value});
 const serializable=({largerThan,...value})=>value;
 let section=null;
-function coordinator(resources={}){
+function coordinator(resources={},items=[],results=[]){
  // Include the coordinator in the CPU limit. Keep remote workers alive
  // until the global store-cap combination and optional larger-package query.
  // An optional lower ceiling permits controlled worker-count benchmarks.
  const requested=Number(resources.optimizer_workers);
- const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):4);
+ // Worker startup/serialization outweighed parallel work on ordinary
+ // 150–450-offer Chromium fixtures. Stay on one dedicated worker unless
+ // the workload is plausibly expensive or the benchmark explicitly opts in.
+ const offers=results.reduce((n,r)=>n+(r.products?.length||0),0),bulk=items.filter(i=>i.quantity>1).length;
+ const automatic=offers>=800||items.length>=12&&bulk>=4?Math.min(2,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1))):1;
+ const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):automatic);
  const workers=new Set();let localTail=Promise.resolve();
  function local(args){const task=localTail.then(()=>self.CartwiseBasket.solveSection(...args));localTail=task;return task;}
  function remoteSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
@@ -55,7 +60,10 @@ function coordinator(resources={}){
  async function runSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
   // Small lists and single-merchant catalogues are cheaper on one worker.
   const merchants=new Set(results.flatMap(r=>(r.products||[]).map(p=>p.store_id||p.store_name)).filter(Boolean));
-  if(groupCount!==1||department!=='supermarket'||items.length<8||merchants.size<2||cap<2||typeof self.Worker!=='function')
+  // Time-dependent promotions could change the ordering between shard
+  // preparations; use a single exact search for such catalogues.
+  const timed=results.some(r=>(r.products||[]).some(p=>p.amazing&&Number.isFinite(p.amazing_expires_at)));
+  if(groupCount!==1||department!=='supermarket'||items.length<8||merchants.size<2||timed||cap<2||typeof self.Worker!=='function')
    return remoteSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount);
   const statuses=new Map(),progress=new Map(),owners=new WeakMap();
   function merge(runs,complete=false){
@@ -100,7 +108,7 @@ self.onmessage=async event=>{
    send('larger-result',await section.largerThan(base,args.limit));return;
   }
   if(!Array.isArray(args)||args.length!==6)throw Error('Invalid optimizer worker request');
-  const pool=coordinator(args[5]);
+  const pool=coordinator(args[5],args[0],args[1]);
   let result;
   try{
    result=await self.CartwiseBasket.solve(...args,()=>false,
