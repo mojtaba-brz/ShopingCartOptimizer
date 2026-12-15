@@ -539,7 +539,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
   let retainedMixtureBytes=0,retainedMixtures=0;const mixtureCapacity=mixedBudget(resources);
-  let sliceStarted=performance.now(),pauseDeadline=Infinity,pauseUsed=false;
+  let sliceStarted=performance.now(),pauseDeadline=!seedOnly&&resources.optimizer_bulk_seed?.some(p=>p?.complete)&&Number.isFinite(resources.optimizer_proof_pause_ms)&&resources.optimizer_proof_pause_ms>0&&typeof resources.optimizer_pause==='function'?(Number.isFinite(resources.optimizer_proof_deadline)?resources.optimizer_proof_deadline:Date.now()+resources.optimizer_proof_pause_ms):Infinity,pauseUsed=false;
   async function yieldToBrowser(phase){
    if(!seedOnly&&!pauseUsed&&Date.now()>=pauseDeadline&&typeof resources.optimizer_pause==='function'){
     pauseUsed=true;
