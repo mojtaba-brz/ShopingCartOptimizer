@@ -144,6 +144,66 @@ def main():
                             expected:scenario.expected,results};
                     }""", {'n': n, 'single': single})
                     print('LARGE_BENCHMARK ' + json.dumps(result), flush=True)
+                realistic = (root / 'tests/realistic_optimizer_benchmark.js').read_text(encoding='utf-8')
+                page.evaluate('() => {' + realistic + '\n}')
+                for single in (True, False):
+                    result = page.evaluate("""async single => {
+                        const bench=CartwiseRealisticBenchmark, scenario=bench.fixture(single);
+                        const serial=await bench.measure(CartwiseBasket,scenario,'serial',5);
+                        const expected=serial.projection;
+                        const expectedTotal=single?9330800:13842600;
+                        if(expected.best.total!==expectedTotal)throw Error('Historical realistic cost changed');
+                        const measurements=[serial];
+                        for(const count of [1,2,4])
+                            measurements.push(await bench.measure(CartwiseBasket,scenario,count,5,expected));
+                        const resources={...scenario.args[5],optimizer_workers:1,optimizer_reuse_worker:true};
+                        const edited=bench.edit(scenario);
+                        const coldArgs=scenario.args.slice();coldArgs[5]=resources;
+                        const editArgs=edited.args.slice();editArgs[5]=resources;
+                        let status;
+                        await CartwiseBasket.solveInWorker(...coldArgs,()=>false,()=>{},s=>status=s);
+                        const start=performance.now();
+                        const result=await CartwiseBasket.solveInWorker(...editArgs,()=>false,()=>{},s=>status=s);
+                        const incremental_ms=performance.now()-start;
+                        const fresh=await CartwiseBasket.solve(...edited.args);
+                        bench.verify(result,edited,bench.projection(fresh));
+                        if(result.best.total!==(single?10805800:15317600))throw Error('Historical edit cost changed');
+                        if(!single&&status.reused_sections!==3)throw Error('Unchanged departments not reused');
+                        const unchanged=await CartwiseBasket.solveInWorker(...editArgs,()=>false,()=>{},s=>status=s);
+                        bench.verify(unchanged,edited,bench.projection(fresh));
+                        if(status.reused_sections!==(single?1:4)||status.checked!==0)
+                            throw Error('Exact incremental reuse failed');
+                        const changed=editArgs.slice();
+                        changed[2]=changed[2].map((q,i)=>i===0?{...q,fields:{...q.fields,delivery_fee:{value:300000}}}:q);
+                        const feeResult=await CartwiseBasket.solveInWorker(...changed);
+                        const feeFresh=await CartwiseBasket.solve(...changed.slice(0,5),edited.args[5]);
+                        bench.verify(feeResult,{...edited,args:changed},bench.projection(feeFresh));
+                        return {name:scenario.name,items:scenario.items,offers:scenario.offers,
+                            hardware:navigator.hardwareConcurrency,measurements,incremental_ms,
+                            edited_cost:result.best.total};
+                    }""", single)
+                    print('REALISTIC_BENCHMARK ' + json.dumps(result), flush=True)
+                page.evaluate("""() => {
+                    const cmp=CartwiseComparison,item={id:'expiry',name:'شیر',quantity:1};
+                    const now=Date.now, timestamp=now();
+                    const row={title:'شیر 1 لیتر',product_id:'expiry',store_name:'a',store_id:'a',
+                        regular_price:100,promo_price:30,amazing:true,post_amazing_price:80,
+                        post_amazing_verified:true,amazing_expires_at:timestamp+5000};
+                    try {
+                        Date.now=()=>timestamp;
+                        const first=cmp.preparedOptions(item,[row]);
+                        if(first[0].unit_price!==30)throw Error('Initial promotional price mismatch');
+                        first[0].size.value=5;
+                        if(cmp.preparedOptions(item,[row])[0].size.value!==1000)throw Error('Cache leaked a mutable package');
+                        Date.now=()=>timestamp+6000;
+                        if(cmp.preparedOptions(item,[row])[0].unit_price!==80)throw Error('Expired promotion stayed cached');
+                        row.post_amazing_price=90;
+                        if(cmp.preparedOptions(item,[row])[0].unit_price!==90)throw Error('Changed price stayed cached');
+                        row.has_stock=false;
+                        if(cmp.preparedOptions(item,[row]).length)throw Error('Out-of-stock offer stayed cached');
+                    } finally { Date.now=now; }
+                }""")
+                print('Prepared offer cache expiry, price, stock and copy isolation passed')
             finally:
                 browser.close()
     finally:
