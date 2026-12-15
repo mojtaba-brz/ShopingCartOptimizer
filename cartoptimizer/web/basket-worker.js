@@ -4,10 +4,12 @@ importScripts('package-size.js','offer-pricing.js','auto-planner.js','checkout.j
 const send=(type,value)=>self.postMessage({type,value});
 const serializable=({largerThan,...value})=>value;
 let section=null;
-function coordinator(){
+function coordinator(resources={}){
  // Include the coordinator in the CPU limit. Keep remote workers alive
  // until the global store-cap combination and optional larger-package query.
- const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)));
+ // An optional lower ceiling permits controlled worker-count benchmarks.
+ const requested=Number(resources.optimizer_workers);
+ const cap=Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):4);
  const workers=new Set();let localTail=Promise.resolve();
  function local(args){const task=localTail.then(()=>self.CartwiseBasket.solveSection(...args));localTail=task;return task;}
  function runSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
@@ -65,7 +67,7 @@ self.onmessage=async event=>{
    send('larger-result',await section.largerThan(base,args.limit));return;
   }
   if(!Array.isArray(args)||args.length!==6)throw Error('Invalid optimizer worker request');
-  const pool=coordinator();
+  const pool=coordinator(args[5]);
   let result;
   try{
    result=await self.CartwiseBasket.solve(...args,()=>false,
