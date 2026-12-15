@@ -148,8 +148,15 @@ class Handler(BaseHTTPRequestHandler):
                     return self.respond(404, {'error': 'Not found'})
                 try:
                     self.respond(200, routes[self.path]())
+                except ValidationError:
+                    # ValidationError subclasses ValueError. Preserve the actual
+                    # diagnostic (busy, missing delivery, invalid list, etc.).
+                    raise
                 except (OSError, ValueError) as exc:
-                    raise ValidationError('ارتباط با سرویس نشانی کامل نشد؛ دوباره تلاش کنید.') from exc
+                    detail = ('ارتباط با سرویس نشانی کامل نشد؛ دوباره تلاش کنید.'
+                              if self.path in ('/api/live/addresses', '/api/live/location')
+                              else 'ارتباط با سرویس جست‌وجو کامل نشد؛ دوباره تلاش کنید.')
+                    raise ValidationError(detail) from exc
             elif self.path == '/api/optimize':
                 self.respond(200, optimize(data))
             elif self.path == '/api/validate':
