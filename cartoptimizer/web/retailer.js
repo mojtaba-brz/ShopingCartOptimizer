@@ -86,7 +86,7 @@
   // percentage, so only a completed operation is shown as 100%.
   if(s.phase==='complete')bar.value=100;
   else if(s.phase!=='paused')bar.removeAttribute('value');
-  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
+  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده','memory-limited':'بررسی کامل نشده؛ محدودیت حافظه',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
   if(s.department)texts.push(s.department);
   if(s.phase==='options'&&Number.isFinite(s.completed)&&s.total>0)texts.push(number(s.completed)+' از '+number(s.total)+' قلم بررسی‌شده');
   if(s.proof_method==='certified')texts.push('کمترین مبلغ محاسبه‌شده اثبات شد');
