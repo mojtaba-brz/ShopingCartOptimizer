@@ -262,9 +262,17 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   const slot=n=>settings.bestOnly?0:Math.min(n,4);
   for(const [index,key] of keys.entries()){
    const rule=settings.rules[key],a=await localLine(ls[0],0,key,rule,cutoff),b=await localLine(ls[1],1,key,rule,cutoff);
-   const local=makeTable();
-   for(const x of a)for(const y of b){
-    step();if(x.p+y.p>settings.quota||!x.n&&!y.n)continue;
+   const local=makeTable(),bGroups=new Map();
+   for(const y of b){const id=y.n+'|'+y.p;let g=bGroups.get(id);if(!g){g={n:y.n,p:y.p,maxV:0,rows:[]};bGroups.set(id,g);}g.maxV=Math.max(g.maxV,y.v);g.rows.push(y);}
+   for(const g of bGroups.values())g.rows.sort((a,b)=>a.c-b.c);
+   for(const x of a)for(const g of bGroups.values()){
+    step();if(x.p+g.p>settings.quota||!x.n&&!g.n)continue;
+    const groupN=[x.n,g.n],optimisticV=[x.v,g.maxV],groupBound=remainingBound({n:groupN,v:optimisticV},0);
+    if(!Number.isFinite(groupBound)){pruned+=g.rows.length;continue;}
+    for(const [yi,y] of g.rows.entries()){
+    step();
+    const optimistic=settings.charge(x.c+y.c+rule.other+(rule.free===null?rule.delivery:0));
+    if(settings.bestOnly&&optimistic+groupBound>Math.min(cutoff,incumbent)){pruned+=g.rows.length-yi;break;}
     const subtotal=x.c+y.c;if(subtotal<rule.minimum)continue;
     const n=[x.n,y.n],v=[x.v,y.v];if(!possible(n,v))continue;
     const c=chargeCart(subtotal,rule);
@@ -273,8 +281,10 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     insert(local,n.join('|'),{n,v,c,stores:1,picks:[x.picks,y.picks]},finalDominates);
     if(settings.bestOnly&&n.every((q,i)=>q===ls[i].target)&&v.every((q,i)=>q>=floors[i]))incumbent=Math.min(incumbent,c);
     if(work-lastTick>=2048)await checkpoint();
-   }
-   const next=makeTable(),localValues=values(local);
+   }}
+   const next=makeTable(),localValues=values(local),localGroups=new Map();
+   for(const opt of localValues){const id=opt.n.join('|');let g=localGroups.get(id);if(!g){g={n:opt.n,maxV:[0,0],rows:[]};localGroups.set(id,g);}g.maxV=g.maxV.map((v,i)=>Math.max(v,opt.v[i]));g.rows.push(opt);}
+   for(const g of localGroups.values())g.rows.sort((a,b)=>a.c-b.c);
    // At the last merchant retain only complete states; before that,
    // every surviving state can still use any remaining merchant.
    const last=index===keys.length-1;
@@ -287,15 +297,19 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    }
    for(const old of values(table)){
     add(old);
-    for(const opt of localValues){
+    for(const g of localGroups.values()){
      step();
-     const n=old.n.map((v,i)=>v+opt.n[i]);
+     const n=old.n.map((v,i)=>v+g.n[i]);
      if(n.some((v,i)=>v>ls[i].target||last&&v!==ls[i].target))continue;
+     const optimisticV=old.v.map((v,i)=>Math.min(floors[i],v+g.maxV[i])),groupBound=remainingBound({n,v:optimisticV},index+1);
+     if(!Number.isFinite(groupBound)){pruned+=g.rows.length;continue;}
+     for(const [oi,opt] of g.rows.entries()){
+     step();if(settings.bestOnly&&old.c+opt.c+groupBound>Math.min(cutoff,incumbent)){pruned+=g.rows.length-oi;break;}
      const v=old.v.map((v,i)=>Math.min(floors[i],v+opt.v[i]));
      if(!possible(n,v))continue;
      add({n,v,c:old.c+opt.c,stores:old.stores+1,choices:[...old.choices,opt]});
      if(work-lastTick>=2048)await checkpoint();
-    }
+    }}
     if(work-lastTick>=2048)await checkpoint();
    }
    table=next;
