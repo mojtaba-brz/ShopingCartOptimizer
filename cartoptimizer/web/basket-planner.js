@@ -33,6 +33,7 @@
   function rule(key){if(feeCache.has(key))return feeCache.get(key);const relevant=observations.filter(q=>q.page_kind==='store'&&merchant(q)===key).sort((a,b)=>Date.parse(a.captured_at)-Date.parse(b.captured_at)),fields={},unknown=new Set();for(const q of relevant){for(const k of q.unknown_fields||[]){delete fields[k];unknown.add(k);}for(const k of Object.keys(q.fields))unknown.delete(k);Object.assign(fields,q.fields);}feeCache.set(key,fields);unknownByMerchant.set(key,unknown);return fields;}
   const priceCache=new Map(),hasAmazing=results.some(e=>(e.products||[]).some(p=>p.amazing===true));
   const hasQuotedCart=observations.some(q=>q.page_kind==='cart'&&q.items_complete&&q.fields.total);
+  const promotionalMerchants=new Set(results.flatMap(e=>(e.products||[]).filter(p=>p.amazing===true).map(merchant)));
   function removeDearerEquivalentOffers(candidates){
    // With no basket thresholds or exact cart quote, lowering an ordinary
    // package price cannot raise the bill. Keep package contents and merchant
@@ -173,7 +174,18 @@
    if(!reference){unresolved.push(item.id);continue;}
    const meetsQuantity=p=>reference.total===null||p.total!==null&&p.total+1e-8>=reference.total;
    const eligible=options.filter(meetsQuantity);
-   const payableOrder=[...eligible].sort((x,y)=>projected(x,true)-projected(y,true)||x.cost-y.cost);
+   // After establishing the mandatory quantity floor, ordinary options at
+   // a threshold-free, non-promotional merchant have identical effects on
+   // every other line. A lower goods cost dominates, even across package
+   // sizes. Keep all alternatives for manual review and larger-package advice.
+   const cheapestByMerchant=new Map();
+   const simple=p=>!hasQuotedCart&&!p.parts&&!p.product.amazing&&!promotionalMerchants.has(p.store_key)&&
+    !rule(p.store_key).minimum_order&&!rule(p.store_key).free_delivery_over&&Number.isSafeInteger(p.cost);
+   for(const p of eligible)if(simple(p)){
+    const old=cheapestByMerchant.get(p.store_key);if(!old||p.cost<old.cost)cheapestByMerchant.set(p.store_key,p);
+   }
+   const reduced=eligible.filter(p=>!simple(p)||cheapestByMerchant.get(p.store_key)===p);
+   const payableOrder=[...reduced].sort((x,y)=>projected(x,true)-projected(y,true)||x.cost-y.cost);
    required.push({item,options:payableOrder,unitOptions:[reference,...unitOrder.filter(p=>p!==reference&&meetsQuantity(p))]});
   }
   const ordered=[...required].sort((x,y)=>x.options.length-y.options.length);
@@ -399,10 +411,15 @@
    // Checkout observations may invalidate a catalogue price floor, but
    // never the merchant-cap feasibility check above.
    if(hasQuotedCart&&!installments)return false;
-   const max=Math.min(limit,stores.size+suffixMaxAdded[index],new Set([...stores,...suffixStores[index]]).size),incumbents=new Map(frontiers.best.map(p=>[p.store_count,p.total]));let ceiling=0;
-   // Preserve the best solution for every exact store count: global department
-   // caps may need a costlier one-store solution as well as the overall winner.
-   for(let k=Math.max(1,stores.size);k<=max;k++){if(!incumbents.has(k))return false;ceiling=Math.max(ceiling,incumbents.get(k));}
+   // Only an at-most-1/2/3 store result or the unrestricted minimum is
+   // observable. A strictly cheaper feasible basket using no more stores
+   // dominates this whole branch under every applicable global cap.
+   // Counts above three need not be proved individually. Keep equality
+   // because the public comparison also uses certainty and order-count ties.
+   const minimum=Math.max(1,stores.size);
+   const incumbent=minimum===1?single:minimum===2?two:minimum===3?three:best;
+   if(!incumbent)return false;
+   const ceiling=incumbent.total;
    const merchants=new Map();for(const p of picks.flatMap(parts)){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}
    let lower=remaining;for(const ps of merchants.values()){const cap=resources.repeat_orders===false?1:Math.min(limits.max,ps.reduce((n,p)=>n+p.quantity,0));lower+=Math.min(...Array.from({length:cap},(_,n)=>merchantFloor(ps,n+1)));}
    return lower>ceiling+1e-8;
