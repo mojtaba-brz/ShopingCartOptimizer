@@ -108,6 +108,54 @@ const runOptimizationRegression=async()=>{
   assert.equal(actual.total,expected?.total??null,'order oracle '+seed);
   assert.equal(actual.orders,expected?.orders??null,'order count oracle '+seed);
  }
+ // Independently enumerate every superset and eligible bundle, including
+ // mixed-merchant bundles, to verify every conditional lower bound.
+ for(let seed=1;seed<=20;seed++){
+  const m=4,size=1<<m,fees=Array.from({length:m},(_,i)=>(seed+i*17)%31);
+  const rows=Array.from({length:5},(_,i)=>Array.from({length:9},(_,j)=>({
+   mask:1+(seed*13+i*7+j*3)%(size-1),floor:1+(seed*11+i*23+j*17)%100
+  })));
+  const bounds=await basket.merchantMaskBound(rows,fees);
+  for(let i=0;i<=rows.length;i++)for(let prefix=0;prefix<size;prefix++){
+   let expected=Infinity;
+   for(let mask=0;mask<size;mask++)if((mask&prefix)===prefix){
+    let value=fees.reduce((sum,fee,j)=>sum+((mask&(1<<j))?fee:0),0);
+    for(const line of rows.slice(i))value+=line.reduce((min,b)=>(b.mask&mask)===b.mask?Math.min(min,b.floor):min,Infinity);
+    expected=Math.min(expected,value);
+   }
+   assert.equal(bounds[i][prefix],expected,'merchant mask oracle '+seed+'/'+i+'/'+prefix);
+  }
+ }
+ // Seven lines, six shops, with missing service charges in every shop.
+ // The catalogue is large enough to use the merchant-mask fallback.
+ // The independent oracle enumerates shop assignments and bills only
+ // known charges; the finance minimum is flat for every possible order.
+ const incompleteItems=Array.from({length:7},(_,i)=>({id:'missing'+i,name:'کالا'+String.fromCharCode(97+i),quantity:1,department:'supermarket'}));
+ const incompleteStores=Array.from({length:6},(_,i)=>'missing-shop'+i);
+ const incompleteRows=incompleteItems.map((it,i)=>({id:it.id,products:incompleteStores.map((s,k)=>({...product(it.name+' 500 گرم',s,200000+(i*19+k*17+i*k*13)%31*10000),store_type:'supermarket'}))}));
+ const incompleteQuotes=incompleteStores.map((s,k)=>({...quote(s,10000+k*1000),store_type:'supermarket',fields:{delivery_fee:{value:10000+k*1000}}}));
+ let expectedIncomplete=Infinity;
+ for(let mask=1;mask<(1<<incompleteStores.length);mask++){
+  let total=0;for(let k=0;k<incompleteStores.length;k++)if(mask&(1<<k))total+=310000+k*1000;
+  for(const row of incompleteRows)total+=Math.min(...row.products.filter((_,k)=>mask&(1<<k)).map(p=>p.regular_price));
+  expectedIncomplete=Math.min(expectedIncomplete,total);
+ }
+ const focusResources={global_store_limit:true,preferred_store_mode:'best',optimizer_focus_mode:'best',optimizer_defer_larger:true,payment_mode:'installments'};
+ let incompleteStatus;const methods=new Set();
+ const incomplete=await basket.solve(incompleteItems,incompleteRows,incompleteQuotes,{},{},focusResources,()=>false,()=>{},s=>{incompleteStatus=s;methods.add(s.proof_method);});
+ assert.equal(incomplete.best.total,expectedIncomplete,'Incomplete-fee known-amount oracle');
+ assert.ok(incomplete.best.unknown_fees>0,'Missing charges must remain unknown');
+ assert.ok(methods.has('merchant-mask-bound'),'Expected exact merchant-mask relaxation');
+ assert.ok(incomplete.nodes<20000,'Incomplete-fee pruning visited '+incomplete.nodes+' nodes');
+ assert.ok(incompleteStatus.proof_method!=='certified','Missing fees must not be certified as a final payable amount');
+ // A more expensive fully priced basket must still outrank a cheaper
+ // unknown-fee basket, and may not be pruned on the cheaper amount.
+ const knownItems=[{id:'one',name:'شیر',quantity:1},{id:'two',name:'رب',quantity:1},{id:'three',name:'خامه',quantity:1}];
+ const knownRows=knownItems.map(it=>({id:it.id,products:[product(it.name+' 500 گرم','unknown',100),product(it.name+' 500 گرم','known',1000)]}));
+ const known=await basket.solve(knownItems,knownRows,[{...quote('unknown',10),fields:{delivery_fee:{value:10}}},quote('known',10)],{},{},{...focusResources,payment_mode:'cash'});
+ assert.equal(known.best.total,3010);assert.equal(known.best.unknown_fees,0);
+ timings.incomplete={nodes:incomplete.nodes,mask_pruned:incompleteStatus.merchant_mask_pruned};
+ console.log('Merchant-mask oracle, incomplete-fee exact pruning and fully priced priority passed');
  console.log('Exact basket pruning: three benchmarks and 128 oracle comparisons passed');
  return timings;
 };
