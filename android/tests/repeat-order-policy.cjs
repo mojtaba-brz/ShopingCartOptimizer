@@ -21,8 +21,11 @@ const solve=(items,rows,quotes=[quote()],selection={})=>basket.solve(items,rows,
   assert.equal(new Set(result[mode].carts.flatMap(c=>c.picks.filter(p=>p.amazing_quantity).map(p=>p.product.product_id))).size,4);
  }
  result=await solve(items,rows,[]);
- assert.equal(result.best.order_count,1,'Unknown per-order charges cannot establish a saving');
- assert.ok(result.best.unknown_fees);
+ assert.equal(result.best.order_count,2,'A lower known amount may be shown provisionally');
+ assert.equal(result.best.total,40);
+ assert.equal(result.best.unknown_fees,2);
+ assert.equal(result.bounded,true);assert.equal(result.repeat_unproven,true);
+ assert.ok(result.best.carts.every(c=>c.service_fee===null&&c.delivery_fee===null&&!c.verified&&c.amazing_used===2));
  const missing=rows.map(r=>({...r,products:r.products.map(p=>({...p,post_amazing_price:null,post_amazing_verified:false}))}));
  result=await solve(items,missing,[quote(5)]);
  assert.equal(result.best,null,'Unknown product prices are excluded');
@@ -82,11 +85,13 @@ const solve=(items,rows,quotes=[quote()],selection={})=>basket.solve(items,rows,
  const fullQuote=quote(386000);
  const partialQuote={...fullQuote,fields:{delivery_fee:fullQuote.fields.delivery_fee}};
  result=await basket.solve(sodaItems,screenshotRows,[partialQuote],{},{},installments);
- // Two discounted packages + four ordinary packages + observed delivery
- // and minimum finance; missing service charge is not treated as known zero.
- assert.equal(result.best.total,2*561000+4*1221000+386000+300000);
- assert.equal(result.best.order_count,1);
- assert.equal(result.best.unknown_fees,1);
+ // Three provisional orders, each with two discounts, observed delivery
+ // and minimum finance; every missing service charge stays unknown.
+ assert.equal(result.best.total,5424000);
+ assert.equal(result.best.order_count,3);
+ assert.equal(result.best.unknown_fees,3);
+ assert.equal(result.bounded,true);assert.equal(result.repeat_unproven,true);
+ assert.ok(result.best.carts.every(c=>c.service_fee===null&&!c.verified&&c.amazing_used===2&&c.extra_fees.installment_fee===300000));
 
  result=await basket.solve(sodaItems,screenshotRows,[fullQuote],{},{},installments);
  assert.equal(result.best.total,5424000);

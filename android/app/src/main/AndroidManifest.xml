@@ -5,9 +5,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <!-- GPS is optional; address search/map selection works without it. No storage permission. -->
+    <!-- Delivery address is entered or selected manually; no device location or storage permission. -->
     <application android:enableOnBackInvokedCallback="true" android:allowBackup="false" android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true" android:usesCleartextTraffic="false" android:theme="@style/AppTheme">

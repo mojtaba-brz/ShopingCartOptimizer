@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict');
  assert.match(await page.locator('.basket-summary .summary-price strong').innerText(),/۱۱۰[٬,]۰۰۰/);assert.match(await page.locator('.summary-regular-total').innerText(),/۱۰۰[٬,]۰۰۰/);
  await emit('cartwise:auto-preview');await page.waitForTimeout(500);assert.equal(await page.evaluate(()=>__solverCalls),1,'Unchanged previews reuse ongoing work');
  await emit('cartwise:auto-results');await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>__solverCalls),1,'End of retrieval continues the same optimization');assert.ok(await page.locator('#stop-search').isVisible());
- assert.doesNotMatch(await page.locator('[data-optimization-count]').innerText(),/موازی/,'After retrieval the final proof status replaces the parallel message');
+ assert.equal(await page.locator('[data-optimization-count]').isVisible(),false,'Parallel message disappears after retrieval');assert.ok(await page.locator('[data-stage]').isVisible());assert.doesNotMatch(await page.locator('[data-stage]').innerText(),/موازی/);assert.equal(await page.locator('.search-progress progress').count(),1);
  await page.waitForFunction(()=>__workerReturns===1);await page.click('#stop-search');await page.waitForFunction(()=>__lateProgress===1);
  assert.equal(await page.evaluate(()=>__nativeCancels),0,'A completed fetch has no native search left to cancel');assert.equal(await page.locator('#stop-search').isVisible(),false);
  assert.match(await page.locator('.basket-summary .summary-price strong').innerText(),/۱۱۰[٬,]۰۰۰/,'Stop keeps the current basket; stale updates are ignored');

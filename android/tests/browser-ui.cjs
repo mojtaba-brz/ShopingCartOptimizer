@@ -445,7 +445,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
  await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
- assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),100);
+ await page.waitForFunction(()=>document.querySelector('.search-progress [data-search-progress]').value===100);
  await page.locator('#proposal-store-limit').selectOption('best');
  // The previous mode can already display a matching checkout total. Wait for
  // the newly rendered mode, not just text that also exists in the old DOM.
@@ -502,14 +502,15 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.ok(excludedKey);
  const candidate=page.locator('.copyable-offer').filter({has:page.locator('.offer-option.selected')});
  await candidate.locator('[data-exclude-product]').click();
- await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&!call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
+ assert.equal(await page.evaluate(()=>window.__exclusionCalls.length),0,'Checkbox edits must not launch a solve while the options dialog is open');
  await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&b.disabled),excludedKey);
  assert.equal(await page.evaluate(key=>[...document.querySelectorAll('[data-exclude-product]')].find(b=>b.dataset.excludeProduct===key).getAttribute('aria-pressed'),excludedKey),'true');
- await page.locator('[data-close-choice]').click();assert.ok(await page.locator('.excluded-products-panel').evaluate(e=>e===document.querySelector('#results').lastElementChild),'Excluded products must remain at the very bottom');await page.locator('.excluded-products-panel summary').click();
+ await page.locator('[data-close-choice]').click();await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&!call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);await page.waitForSelector('.excluded-products-panel');assert.ok(await page.locator('.excluded-products-panel').evaluate(e=>e===document.querySelector('#results').lastElementChild),'Excluded products must remain at the very bottom');await page.locator('.excluded-products-panel summary').click();
  await page.locator('[data-restore-item="milk"]').click();
  await page.waitForFunction(()=>!document.querySelector('.excluded-products-panel'));
  await page.locator('[data-change-item="milk"]').click();
- await page.waitForFunction(key=>{const call=window.__exclusionCalls.at(-1);return call&&call.rows.find(r=>r.id==='milk').keys.includes(key)&&!call.selected.milk;},excludedKey);
+ // Restoring an already solved input may be served from the completed cache.
+ await page.waitForFunction(()=>document.getElementById('results').getAttribute('aria-busy')==='false');
  await page.waitForFunction(key=>[...document.querySelectorAll('[data-choice-id]')].some(b=>b.dataset.choiceId===key&&!b.disabled),excludedKey);
  await page.locator('[data-close-choice]').click();
  // Explicitly unlocking one item returns it to automatic selection without a new catalogue request.
@@ -518,7 +519,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.waitForFunction(()=>document.querySelector('[data-unlock-item="milk"]'));
  await page.evaluate(()=>{window.__unlockSearchCount=window.__autoSearchCalls.length;});
  await page.locator('[data-unlock-item="milk"]').click();
- await page.waitForFunction(()=>!document.querySelector('[data-unlock-item="milk"]')&&!window.__exclusionCalls.at(-1).selected.milk);
+ await page.waitForFunction(()=>!document.querySelector('[data-unlock-item="milk"]')&&document.getElementById('results').getAttribute('aria-busy')==='false');
  assert.equal(await page.evaluate(()=>window.__autoSearchCalls.length===window.__unlockSearchCount),true);
  await page.evaluate(()=>CartwiseLive.rememberAutomatic({location:'ارسال به ونک',shipment_type:'scheduled',captured_at:new Date().toISOString()}));
  await page.reload();await page.waitForFunction(()=>document.querySelector('#live-location')?.textContent.includes('ونک'));

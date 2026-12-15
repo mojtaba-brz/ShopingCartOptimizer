@@ -2,14 +2,15 @@
 (function(){
  'use strict';
  if(!window.CartwiseAndroid&&!['localhost','127.0.0.1'].includes(location.hostname))return;
- const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><div class="search-spinner" role="progressbar" aria-label="در حال بررسی کالاها"></div><progress max="100"></progress><h3 class="search-title">نرم افزار در حال جست‌وجوی مواردی است که در سبد خرید وجود دارند</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div>';document.getElementById('results').before(progress);
+ const progress=document.createElement('section');progress.className='card search-progress';progress.hidden=true;progress.setAttribute('aria-label','پیشرفت جست‌وجو');progress.innerHTML='<div class="choice-search"><progress max="100" aria-label="پیشرفت جست‌وجو و بهینه‌سازی"></progress><h3 class="search-title">در حال جستجوی کالاهای لیست خرید...</h3><p data-stage role="status" hidden></p><p data-count role="status"></p><ol class="parallel-tasks" aria-label="کارهای هم‌زمان"></ol><p data-search-error role="alert" hidden></p></div>';document.getElementById('results').before(progress);
  const list=progress.querySelector('.parallel-tasks'),count=progress.querySelector('[data-count]'),bar=progress.querySelector('progress'),searchError=progress.querySelector('[data-search-error]'),taskRows=new Map();
  bar.dataset.searchProgress='';
  const optimizationCount=document.createElement('p');optimizationCount.dataset.optimizationCount='';optimizationCount.setAttribute('role','status');optimizationCount.hidden=true;count.after(optimizationCount);
- const optimizationProgress=document.createElement('progress');optimizationProgress.dataset.optimizationProgress='';optimizationProgress.max=100;optimizationProgress.hidden=true;optimizationProgress.setAttribute('aria-label','پیشرفت مرحلهٔ بهینه‌سازی');optimizationCount.after(optimizationProgress);
- let optimizationStats={revision:null,checked:0,pruned:0};
+ const stage=progress.querySelector('[data-stage]');
+ function setStage(text){stage.hidden=!text;if(stage.dataset.raw!==text){stage.dataset.raw=text;stage.textContent=text;}}
+ let lastOptimizationStatus=null;
  const translate=s=>window.CartwiseI18n?.text(s)||s;
- const title=progress.querySelector('.search-title'),spinner=progress.querySelector('.search-spinner'),runningTitle=title.textContent;let completionTimer=null,retrieving=false,optimizing=false,completionPending=false;
+ const title=progress.querySelector('.search-title'),runningTitle=title.textContent;let completionTimer=null,retrieving=false,optimizing=false,completionPending=false;
  // One animation clock for all task rows; catch up after slow frames.
  let typingFrame=0;
  const animating=new Set();
@@ -49,7 +50,7 @@
   list.hidden=!taskRows.size;
  }
  function renderCount(s){
-  const stage=progress.querySelector('[data-stage]');stage.hidden=!s.detail;const detail=s.detail||'';if(stage.dataset.raw!==detail){stage.dataset.raw=detail;stage.textContent=detail;}
+  count.hidden=false;setStage(s.detail||'');
   if(s.total>0){const value=Number.isFinite(s.percent)?s.percent:100*s.completed/s.total;bar.value=Math.max(bar.value,Math.max(0,Math.min(s.state==='done'?100:99,value)));}else bar.removeAttribute('value');
   const summary=Math.floor(bar.value)+'% · '+s.completed+' از '+s.total+' قلم'+(Number.isFinite(s.products)?' · '+s.products+' کالا · '+s.stores+' فروشگاه · '+(s.active_workers||0)+' '+translate('صفحهٔ هم‌زمان'):'')+(Number.isFinite(s.ready_workers)?' · '+s.ready_workers+' '+translate('صفحهٔ آماده')+' / '+s.worker_limit+' '+translate('حد مجاز'):'')+(s.starting_workers>0?' · '+s.starting_workers+' صفحه در حال آماده‌سازی':'')+(s.unavailable_workers>0?' · '+s.unavailable_workers+' صفحه ناموفق':'');
   if(count.dataset.raw!==summary){count.dataset.raw=summary;count.textContent=summary;}
@@ -63,55 +64,49 @@
   document.getElementById('results').hidden=false;document.querySelector('#tab-results > .section-heading').hidden=false;
   for(const id of ['optimize','search-new']){const button=document.getElementById(id);if(button)button.hidden=active;}
   cancelButton.hidden=!active;
-  if(active&&changed){bar.value=0;title.textContent=runningTitle;spinner.hidden=false;message('');showTab('results');}
-  else if(!active){clearTasks();cancelButton.disabled=false;addressButton.hidden=true;}
+  if(active&&changed){bar.value=0;title.textContent=runningTitle;count.hidden=false;setStage('');message('');showTab('results');}
+  else if(!active){clearTasks();optimizationCount.hidden=true;cancelButton.disabled=false;addressButton.hidden=true;}
  }
- function setProgress(active){if(active&&!retrieving){bar.value=0;title.textContent=runningTitle;spinner.hidden=false;optimizationCount.hidden=true;optimizationProgress.hidden=true;optimizationStats={revision:null,checked:0,pruned:0};}retrieving=active;if(active)completionPending=false;renderProgress(active||optimizing);}
- function finishProgress(completed){const showCompletion=completed&&!progress.hidden;renderProgress(false);addressButton.hidden=true;cancelButton.disabled=false;if(showCompletion){bar.value=100;title.textContent='جست‌وجو پایان یافت';spinner.hidden=true;progress.querySelector('[data-stage]').hidden=true;count.textContent='100%';count.dataset.raw='';progress.hidden=false;completionTimer=setTimeout(()=>{progress.hidden=true;completionTimer=null;},600);}}
+ function setProgress(active){if(active&&!retrieving){bar.value=0;title.textContent=runningTitle;count.hidden=false;setStage('');optimizationCount.hidden=true;lastOptimizationStatus=null;}retrieving=active;if(active)completionPending=false;renderProgress(active||optimizing);}
+ function finishProgress(completed){const showCompletion=completed&&!progress.hidden;renderProgress(false);addressButton.hidden=true;cancelButton.disabled=false;if(showCompletion){bar.value=100;title.textContent='جست‌وجو پایان یافت';setStage('');count.hidden=false;count.textContent='100%';count.dataset.raw='';progress.hidden=false;completionTimer=setTimeout(()=>{progress.hidden=true;completionTimer=null;},600);}}
  function continueProgress(){
   if(completionTimer!==null){clearTimeout(completionTimer);completionTimer=null;document.body.classList.add('search-running');cancelButton.hidden=false;for(const id of ['optimize','search-new'])document.getElementById(id).hidden=true;}
   else renderProgress(true);
-  spinner.hidden=false;title.textContent=runningTitle;bar.value=Math.min(99,bar.value);cancelButton.disabled=false;
-  bar.removeAttribute('value');count.dataset.raw='';count.textContent='مقایسه قیمت‌ها';
-  const stage=progress.querySelector('[data-stage]');stage.hidden=false;stage.dataset.raw='مقایسه قیمت‌ها';stage.textContent='مقایسه قیمت‌ها';clearTasks();
+  title.textContent='در حال بهینه‌سازی سبد خرید…';cancelButton.disabled=false;
+  bar.removeAttribute('value');count.hidden=true;optimizationCount.hidden=true;setStage('مقایسه قیمت‌ها');clearTasks();
+  if(lastOptimizationStatus)renderOptimization(lastOptimizationStatus);
  }
  function nativeStatus(s){if(!s||!s.running)return;const entering=!retrieving||progress.hidden||completionTimer!==null;if(entering){bar.value=0;setProgress(true);}renderCount(s);renderTasks(s.tasks||[]);addressButton.hidden=!s.needs_address;if(entering)window.dispatchEvent(new CustomEvent('cartwise:auto-progress',{detail:s}));if(typeof s.search_job_id==='string')window.dispatchEvent(new CustomEvent('cartwise:auto-job',{detail:{search_job_id:s.search_job_id}}));if(s.partial)window.dispatchEvent(new CustomEvent('cartwise:auto-preview',{detail:s.partial}));}
  function renderOptimization(s){
-  if(retrieving){showParallelOptimization();return;}
-  if(!s){optimizationCount.hidden=true;optimizationProgress.hidden=true;return;}const stats=optimizationStats;
-  if(stats.revision!==s.revision){stats.checked=0;stats.pruned=0;stats.revision=s.revision;}
-  stats.checked=Math.max(stats.checked,s.checked||0);stats.pruned=Math.max(stats.pruned,s.pruned||0);
-  optimizationCount.hidden=false;optimizationProgress.hidden=false;
-  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
+  lastOptimizationStatus=s;
+  if(['memory-limited','repeat-orders-provisional'].includes(s?.phase))completionPending=false;
+  if(retrieving){if(s&&optimizing)showParallelOptimization();else optimizationCount.hidden=true;return;}
+  optimizationCount.hidden=true;
+  if(!s){if(optimizing)setStage('مقایسه قیمت‌ها');return;}
+  // Search and solver share one bar. The solver has no reliable overall
+  // percentage, so only a completed operation is shown as 100%.
+  if(s.phase==='complete')bar.value=100;
+  else if(s.phase!=='paused')bar.removeAttribute('value');
+  const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده','memory-limited':'بررسی کامل نشده؛ محدودیت حافظه','repeat-orders-provisional':'مقایسهٔ سفارش‌های تکراری',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
   if(s.department)texts.push(s.department);
-  // This is progress within the named phase, never a guessed overall percent.
-  if(s.phase==='options'){
-   // Each item can require a very different amount of work; counting completed
-   // items as a percentage of computation creates a misleading progress bar.
-   optimizationProgress.removeAttribute('value');
-   if(Number.isFinite(s.completed)&&s.total>0)texts.push(number(s.completed)+' از '+number(s.total)+' قلم بررسی‌شده');
-  }else if(s.phase==='complete'){optimizationProgress.value=100;}
-  else optimizationProgress.removeAttribute('value');
-  // Don't present a loose relaxation as a saving or an apparent progress
-  // percentage. The proof counters remain in the solver diagnostics.
+  if(s.phase==='options'&&Number.isFinite(s.completed)&&s.total>0)texts.push(number(s.completed)+' از '+number(s.total)+' قلم بررسی‌شده');
   if(s.proof_method==='certified')texts.push('کمترین مبلغ محاسبه‌شده اثبات شد');
-  if(s.phase==='paused')optimizationProgress.hidden=true;
-  const text=texts.join(' · ');if(optimizationCount.textContent!==text)optimizationCount.textContent=text;
+  setStage(texts.join(' · '));
  }
  function showParallelOptimization(){
   const text='بهینه سازی در حال انجام است (موازی با جستجو...)';
-  optimizationProgress.hidden=true;optimizationCount.hidden=false;
+  optimizationCount.hidden=false;
   if(optimizationCount.textContent!==text)optimizationCount.textContent=text;
  }
  window.CartwiseSearchProgress={nativeStatus,optimizationStatus:renderOptimization,optimizing:active=>{
-  optimizing=active;
-  if(retrieving){if(active)showParallelOptimization();return;}
-  if(active){continueProgress();}else finishProgress(completionPending);
+  const wasOptimizing=optimizing;optimizing=active;
+  if(retrieving){if(active)showParallelOptimization();else optimizationCount.hidden=true;return;}
+  if(active){if(!wasOptimizing||progress.hidden||completionTimer!==null)continueProgress();}else{lastOptimizationStatus=null;finishProgress(completionPending);}
  },finish:(completed=false)=>{
   retrieving=false;completionPending=completed;
   // Provisional revisions are discarded; only the final calculation can
   // report detailed counters, never sums from cancelled preview runs.
-  optimizationStats={revision:null,checked:0,pruned:0};renderOptimization(null);
+  lastOptimizationStatus=null;optimizationCount.hidden=true;
   if(optimizing)continueProgress();else finishProgress(completed);
  }};
  cancelButton.addEventListener('click',e=>{if(!retrieving&&optimizing){e.stopImmediatePropagation();completionPending=false;optimizing=false;window.dispatchEvent(new CustomEvent('cartwise:stop-processing'));finishProgress(false);}},true);

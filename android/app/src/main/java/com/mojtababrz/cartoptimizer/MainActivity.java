@@ -30,7 +30,9 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends BackNavigationActivity {
     private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15;
-    private static final int MAX_BYTES = 1_000_000, REQUEST_NOTIFICATIONS = 18;
+    private static final int MAX_BYTES = 1_000_000, MAX_DIAGNOSTIC_BYTES = 10_000_000, REQUEST_NOTIFICATIONS = 18;
+    private static final String OPTIMIZATION_REPORT = "sabadchin-optimization-case.json";
+    private boolean pendingDiagnosticExport;
     private static final String HOST = "appassets.androidplatform.net";
     private WebView webView;
     private FrameLayout plannerFrame;
@@ -40,11 +42,19 @@ public final class MainActivity extends BackNavigationActivity {
     private final android.os.Handler pendingPollHandler=new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable pendingPoll=this::pollPendingSearch;
     private boolean preflightStarted, resumed, rendererLost, plannerReady;
+    // All Activity lifecycle callbacks run on the main thread. Clear obsolete
+    // grants once per process, not on every planner recreation/recovery.
+    private static boolean webPrivacyInitialized;
     private String appliedAppearance;
     private final ExecutorService files = Executors.newSingleThreadExecutor();
 
     @Override public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if(!webPrivacyInitialized){
+            WebView.setWebContentsDebuggingEnabled(false);
+            android.webkit.GeolocationPermissions.getInstance().clearAll();
+            webPrivacyInitialized=true;
+        }
         refreshPlannerAppearance();
         RetailerSession.initialize(this);
         preflightStarted=savedInstanceState!=null&&savedInstanceState.getBoolean("delivery-preflight-started",false);
@@ -105,6 +115,7 @@ public final class MainActivity extends BackNavigationActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setGeolocationEnabled(false);
         settings.setAllowFileAccess(false);
         settings.setAllowContentAccess(false);
         // File-URL cross-origin access defaults to false for target SDK >= 17.
@@ -119,12 +130,18 @@ public final class MainActivity extends BackNavigationActivity {
             @Override public void onPageFinished(WebView view,String url){
                 if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
                 plannerReady=true;lastInlinePreview=null;
-                rendererLost=false;
+                boolean recovering=rendererLost;rendererLost=false;
                 pollPendingSearch();
+                // Do not automatically restart the calculation that may have
+                // killed the renderer. Restore a fresh incumbent, or offer
+                // incremental reuse, only when no live handoff takes precedence.
+                if(recovering&&!searchInProgress()&&!SearchResult.hasPending(MainActivity.this)&&!deliveringPendingSearchResult)
+                    view.evaluateJavascript("window.CartwiseRecoverPlanner?.()",null);
                 schedulePreflight();
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
                 if(view!=webView)return true;
+                android.util.Log.w("PlannerRenderer",detail==null?"Renderer exit (test callback)":"Renderer exited; didCrash="+detail.didCrash()+", priority="+detail.rendererPriorityAtExit());
                 webView=null;plannerReady=false;rendererLost=true;deliveringPendingSearchResult=false;
                 // A terminated renderer cannot be reused. Do not call methods on it other than destroy.
                 if(view.getParent() instanceof android.view.ViewGroup)
@@ -152,6 +169,8 @@ public final class MainActivity extends BackNavigationActivity {
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request){request.deny();}
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,android.webkit.GeolocationPermissions.Callback callback){callback.invoke(origin,false,false);}
             @Override public boolean onJsConfirm(WebView view, String url, String text, JsResult result) {
                 AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setMessage(text)
                     .setPositiveButton(AppLanguage.text(MainActivity.this,"ادامه"), (d, w) -> result.confirm())
@@ -179,7 +198,7 @@ public final class MainActivity extends BackNavigationActivity {
     private void recoverPlanner() {
         if(!resumed||!rendererLost||webView!=null||isFinishing()||isDestroyed())return;
         createPlanner();
-        toast(AppLanguage.text(this,"مرورگر برنامه دوباره راه‌اندازی شد. لیست ذخیره‌شده را بررسی کنید و در صورت نیاز جست‌وجو را تکرار کنید."));
+        toast(AppLanguage.text(this,"مرورگر برنامه دوباره راه‌اندازی شد. نتایج معتبر ذخیره‌شده را می‌توانید بازیابی کنید."));
     }
     @Override protected void onResume() {
         super.onResume();resumed=true;
@@ -211,9 +230,32 @@ public final class MainActivity extends BackNavigationActivity {
         catch (android.content.pm.PackageManager.NameNotFoundException e) { return null; }
     }
 
+    // Report export feedback goes to the live planner, never into the report.
+    private void diagnosticExportStatus(String phase){
+        runOnUiThread(()->{
+            if(webView!=null&&!rendererLost&&!isDestroyed())
+                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('cartwise:diagnostic-export',{detail:{phase:"+JSONObject.quote(phase)+"}}));",null);
+        });
+    }
+
     // Called by JavaScript, not by Java; names are part of the web/native contract.
     @SuppressWarnings("unused")
     private final class Bridge {
+        // Binder transports clipboard text across processes. Keep individual
+        // parts comfortably below the transaction limit, including UTF-16.
+        @JavascriptInterface public boolean copyOptimizationReport(String text) {
+            if(text==null||text.isEmpty()||text.length()>200000)return false;
+            try {
+                android.content.ClipboardManager clipboard=getSystemService(android.content.ClipboardManager.class);
+                if(clipboard==null)return false;
+                android.content.ClipData clip=android.content.ClipData.newPlainText("Optimization report",text);
+                android.os.PersistableBundle extras=new android.os.PersistableBundle();
+                extras.putBoolean("android.content.extra.IS_SENSITIVE",true);
+                clip.getDescription().setExtras(extras);
+                clipboard.setPrimaryClip(clip);
+                return true;
+            } catch(RuntimeException e){return false;}
+        }
         @JavascriptInterface public boolean copyProductName(String title) {
             if(title==null||title.trim().isEmpty()||title.length()>300)return false;
             try {
@@ -308,16 +350,22 @@ public final class MainActivity extends BackNavigationActivity {
                 catch (ActivityNotFoundException error) { toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
             });
         }
-        @JavascriptInterface public void saveJSON(String name, String content) {
-            if (content == null || content.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) { toast(AppLanguage.text(MainActivity.this,"حجم پشتیبان بیش از یک مگابایت است.")); return; }
-            final String filename = "cartoptimizer-plan.json".equals(name) ? name : "cartoptimizer-snapshot.json";
+        @JavascriptInterface public boolean saveJSON(String name, String content) {
+            final boolean diagnostic = OPTIMIZATION_REPORT.equals(name);
+            final int limit = diagnostic ? MAX_DIAGNOSTIC_BYTES : MAX_BYTES;
+            if (content == null || content.length() > limit || content.getBytes(StandardCharsets.UTF_8).length > limit) {
+                toast(AppLanguage.text(MainActivity.this,diagnostic?"حجم گزارش بهینه‌سازی بیش از ده مگابایت است.":"حجم پشتیبان بیش از یک مگابایت است.")); if(diagnostic)diagnosticExportStatus("too_large");return false;
+            }
+            final String filename = diagnostic || "cartoptimizer-plan.json".equals(name) ? name : "cartoptimizer-snapshot.json";
             runOnUiThread(() -> {
-                pendingExport = content;
+                if(pendingExport!=null){toast(AppLanguage.text(MainActivity.this,"ابتدا ذخیره فایل قبلی را تکمیل کنید."));if(diagnostic)diagnosticExportStatus("busy");return;}
+                pendingExport = content;pendingDiagnosticExport=diagnostic;
                 Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE, filename);
-                try { launchForResult(intent, EXPORT_JSON); }
-                catch (ActivityNotFoundException error) { pendingExport = null; toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست.")); }
+                try { launchForResult(intent, EXPORT_JSON);if(diagnostic)diagnosticExportStatus("picker"); }
+                catch (RuntimeException error) { pendingExport = null; pendingDiagnosticExport=false; toast(AppLanguage.text(MainActivity.this,"انتخاب‌گر فایل در دسترس نیست."));if(diagnostic)diagnosticExportStatus("failed"); }
             });
+            return true;
         }
     }
 
@@ -445,16 +493,20 @@ public final class MainActivity extends BackNavigationActivity {
             }
             return;
         }
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) { pendingExport = null; return; }
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) { if(requestCode==EXPORT_JSON){if(pendingDiagnosticExport)diagnosticExportStatus("cancelled");pendingExport = null;pendingDiagnosticExport=false;} return; }
         Uri uri = data.getData();
         if (requestCode == EXPORT_JSON) {
             String content = pendingExport; pendingExport = null;
-            if (content == null) { toast(AppLanguage.text(MainActivity.this,"دوباره پشتیبان بگیرید.")); return; }
+            final boolean diagnostic=pendingDiagnosticExport;pendingDiagnosticExport=false;
+            if (content == null) { toast(AppLanguage.text(MainActivity.this,"لطفاً دوباره فایل را ذخیره کنید."));diagnosticExportStatus("failed");return; }
             files.execute(() -> {
                 try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
                     if (out == null) throw new IllegalStateException();
-                    out.write(content.getBytes(StandardCharsets.UTF_8)); toast(AppLanguage.text(MainActivity.this,"فایل پشتیبان ذخیره شد."));
-                } catch (Exception error) { toast(AppLanguage.text(MainActivity.this,"ذخیره پشتیبان انجام نشد؛ پوشه دیگری را انتخاب کنید.")); }
+                    out.write(content.getBytes(StandardCharsets.UTF_8));
+                } catch (Exception error) {
+                    toast(AppLanguage.text(MainActivity.this,diagnostic?"ذخیره گزارش انجام نشد؛ پوشه دیگری را انتخاب کنید.":"ذخیره پشتیبان انجام نشد؛ پوشه دیگری را انتخاب کنید."));if(diagnostic)diagnosticExportStatus("failed");return;
+                }
+                toast(AppLanguage.text(MainActivity.this,diagnostic?"گزارش بهینه‌سازی ذخیره شد.":"فایل پشتیبان ذخیره شد."));if(diagnostic)diagnosticExportStatus("saved");
             });
         } else if (requestCode == IMPORT_JSON) {
             files.execute(() -> {

@@ -1,4 +1,4 @@
-# سبدچین — Sabadchin 0.22.0
+# سبدچین — Sabadchin 0.22.5
 
 **Use `main` for the latest completed version.** Finished updates are merged here; working branches are temporary and fully merged inactive branches are removed automatically.
 
@@ -30,7 +30,7 @@ The pricing engine and manually imported snapshots can run without the `live` ex
 ## Automatic shopping
 
 1. Enter goods and required amounts, such as شیر ۱ لیتر or برنج ۲ کیلوگرم.
-2. Choose a delivery point by searching city/street. Jet's coverage is checked before saving it on that device. GPS is optional. The isolated automated Jet session receives the delivery point you selected; this does not read the physical device location.
+2. Choose a delivery point by searching city/street. Jet's coverage is checked before saving it on that device. The Android app never requests device location permission. The isolated automated Jet session receives the delivery point you selected; this does not read the physical device location.
 3. Run **جست‌وجوی کل لیست**. The comparison page displays provisional products and basket proposals as they arrive. Estimated progress includes preparation, store discovery, scanning and completed store tasks; the search is complete only when final results arrive. The retrieval browser stays hidden and does not use your personal browser profile.
 4. Review quantities and change a choice if needed. Options are sorted by comparable kg/litre/item price, with package totals kept separate. Saving/changing a list never requires entering offers for automatic search.
 
@@ -43,6 +43,8 @@ Desktop reads fees/notices visible on scanned store pages. Android additionally 
 The **گزینه‌های کالا** form remains available for manual snapshots. Export JSON before deleting app data, uninstalling, changing port or clearing browser data. Desktop delivery data is held in the current user's local `Sabadchin/delivery.json`, separate from browser list storage; the app's clear-data action removes both.
 
 ## Android
+
+For optimisation diagnostics, use **کپی گزارش بهینه‌سازی** to copy JSON. On Android large reports use numbered parts; save-to-file remains optional. Reports omit delivery coordinates, credentials and original retailer URLs.
 
 See [Android instructions](android/README.md). Requires Android 8+ and an up-to-date System WebView. APK and desktop artifacts are generated from the same commit and the version in `cartoptimizer/release.json`. Debug APKs are test builds; store candidates require owner signing and publisher details. See [release preparation](release/README-fa.md).
 
@@ -97,7 +99,7 @@ Do not duplicate the same inventory or account-wide promotion under different of
 py -m unittest discover -s tests -v
 ```
 
-`cartoptimizer/release.json` is the version authority for Python, Gradle and the web version label. Shared `live.js` and `auto-ui.js` consume the `CartwiseRetailer` contract, backed by Android's native bridge or the desktop HTTP worker. Native file/GPS APIs remain platform-specific. The tests require version wiring and common-provider use to remain aligned.
+`cartoptimizer/release.json` is the version authority for Python, Gradle and the web version label. Shared `live.js` and `auto-ui.js` consume the `CartwiseRetailer` contract, backed by Android's native bridge or the desktop HTTP worker. Native file APIs remain platform-specific. The tests require version wiring and common-provider use to remain aligned.
 
 CI runs Python on Windows/Ubuntu with Python 3.10, 3.12 and 3.13, desktop and Android UI integration checks, and the Python collector against offline HTTPS retailer fixtures. Live service availability and fixture coverage are separate: successful fixture tests are not a claim of live, account-specific checkout validation. Retailer challenges stop collection; there is no challenge bypass.
 
@@ -159,7 +161,7 @@ A shopping line may now combine several matching products or brands, including d
 
 ### 0.22.0 per-line unit comparison and split-order Amazing discounts
 
-Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.0-r35.exe` and `Sabadchin-Android-0.22.0-r35-test.apk`.
+Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.5-r40.exe` and `Sabadchin-Android-0.22.5-r40-test.apk`.
 
 ### 0.21.0 mobile experience and basket comparison
 

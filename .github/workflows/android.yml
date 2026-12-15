@@ -1,9 +1,9 @@
 name: Android APK
 on:
   push:
-    branches: ['main']
+    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   pull_request:
-    branches: ['main']
+    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   workflow_dispatch:
 permissions:
   contents: read
@@ -51,6 +51,9 @@ jobs:
           node android/tests/comparison.cjs
           node android/tests/baskets.cjs
           node android/tests/global-minimum-speed.cjs
+          node android/tests/optimizer-memory.cjs
+          node android/tests/bulk-known-dp.cjs
+          node android/tests/repeat-order-matching.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
@@ -71,10 +74,12 @@ jobs:
           python -m pip install Pillow==13.0.0
           python release/create-store-assets.py
       - name: Package desktop sources
-        run: python release/package-desktop.py
+        run: |
+          python release/package-desktop.py
+          printf '%s\n' "$GITHUB_SHA" > desktop-package/SOURCE_COMMIT.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Sabadchin-Desktop-0.22.0
+          name: Sabadchin-Desktop-0.22.5
           path: desktop-package/**
           retention-days: 90
       - name: Install Android platform
@@ -82,11 +87,14 @@ jobs:
       - name: Build installable APK and test APK
         working-directory: android
         run: gradle --no-daemon assembleDebug assembleDebugAndroidTest assembleRelease bundleRelease lintRelease
+      - name: Check final release manifest and permissions (unsigned candidate)
+        run: python release/security-gate.py android/app/build/outputs/apk/release/app-release-unsigned.apk --unsigned
       - name: Verify APK signature and label output
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
           mkdir -p apk-download
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-download/Cartwise-Android-0.22.0-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-download/Cartwise-Android-0.22.5-debug.apk
+          printf '%s\n' "$GITHUB_SHA" > apk-download/SOURCE_COMMIT.txt
           (cd apk-download && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
@@ -132,7 +140,7 @@ jobs:
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:8765/
           export CHROMIUM_PATH="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           failed=0
-          for test in browser-ui.cjs theme-preference.cjs pending-ux.cjs pending-ux-browser.cjs shopping-history.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs mode-progress.cjs optimizer-progress.cjs failure-continuation.cjs; do
+          for test in optimization-reuse.cjs unified-progress.cjs browser-ui.cjs theme-preference.cjs pending-ux.cjs pending-ux-browser.cjs shopping-history.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs mode-progress.cjs optimizer-progress.cjs failure-continuation.cjs; do
             echo "::group::Browser test: $test"
             if node "android/tests/$test"; then
               echo "PASS: $test"
@@ -260,6 +268,6 @@ jobs:
         run: python3 release/prepare-publication-kit.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Sabadchin-0.22.0-Publication-Kit
+          name: Sabadchin-0.22.5-Publication-Kit
           path: publication-kit/**
           retention-days: 90
