@@ -110,7 +110,7 @@
    if(perPackage<minimum)return false;
    return !free||perPackage>=free||!!f.delivery_fee&&saving>f.delivery_fee.value;
   }
-  function removeDearerEquivalentOffers(candidates){
+  function removeDearerEquivalentOffers(candidates,item){
    // With no basket thresholds or exact cart quote, lowering an ordinary
    // package price cannot raise the bill. Keep package contents and merchant
    // fixed so the substitute can occupy the same place in any order split.
@@ -124,7 +124,7 @@
     return {key,signature,price};
    });
    const equivalent=new Set();
-   return candidates.filter((_,index)=>{
+   const distinct=candidates.filter((_,index)=>{
     const entry=comparable[index];
     if(!entry)return true;
     if(ordinaryDominates(entry.key,lowest.get(entry.signature),entry.price))return false;
@@ -134,6 +134,38 @@
     if(equivalent.has(signature))return false;
     equivalent.add(signature);return true;
    });
+   // Count requests require the same consumer pieces, not the same
+   // physical size. At one merchant, a verified ordinary package can
+   // replace a strictly more expensive (or smaller equally priced)
+   // package with identical piece count in every feasible allocation.
+   // Preserve the merchant, package count and all cross-line promo IDs.
+   // Exclude explicit weight/volume requests, uncertain tiers, zero
+   // prices and exact quotes; threshold safety is checked per package.
+   if(cmp.requiredUnit(item))return distinct;
+   const groups=new Map();
+   for(const p of distinct){
+    const key=merchant(p),t=pricing.tiers(p),count=packages.units(p.title);
+    if(!key||p.amazing||promotionalIdentities.has(identityKey(p,key))||
+      p.regular_verified===false||!t.base_verified||!Number.isSafeInteger(t.base)||t.base<=0||
+      !Number.isFinite(p.size.value)||p.size.value<=0||!Number.isSafeInteger(count)||count<=0)continue;
+    const k=JSON.stringify([key,p.size.unit,count,p.comparison_unit]);
+    if(!groups.has(k))groups.set(k,[]);
+    groups.get(k).push({p,price:t.base});
+   }
+   const kept=distinct.filter(p=>{
+    const key=merchant(p),t=pricing.tiers(p),count=packages.units(p.title);
+    if(!key||p.regular_verified===false||!t.base_verified||!Number.isSafeInteger(t.base)||t.base<=0||
+      !Number.isFinite(p.size.value)||p.size.value<=0||!Number.isSafeInteger(count)||count<=0||
+      promotionalIdentities.has(identityKey(p,key))&&!p.amazing)return true;
+    const price=t.amazing===null?t.base:Math.min(t.amazing,t.base);
+    if(!Number.isSafeInteger(price)||price<=0)return true;
+    const k=JSON.stringify([key,p.size.unit,count,p.comparison_unit]);
+    return !(groups.get(k)||[]).some(a=>a.p!==p&&a.p.size.value>=p.size.value&&
+     (a.price<price&&ordinaryDominates(key,a.price,price)||
+      a.price===price&&a.p.size.value>p.size.value&&(!p.amazing||t.amazing===null)));
+   });
+   pruned+=distinct.length-kept.length;
+   return kept;
   }
   const priceFloor=p=>{const t=pricing.tiers(p);return t.amazing!==null?Math.min(t.amazing,t.base):t.base_verified?t.base:0;};
   function merchantFloor(ps,orders){
@@ -148,7 +180,7 @@
   }
   const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
-  let retainedMixtureBytes=0;const mixtureCapacity=mixedBudget(resources);
+  let retainedMixtureBytes=0,retainedMixtures=0;const mixtureCapacity=mixedBudget(resources);
   let sliceStarted=performance.now(),pauseDeadline=Infinity,pauseUsed=false;
   async function yieldToBrowser(phase){
    if(!seedOnly&&!pauseUsed&&Date.now()>=pauseDeadline&&typeof resources.optimizer_pause==='function'){
@@ -161,7 +193,7 @@
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
-  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,proof_states:proofStates,merchant_mask_pruned:maskPruned,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
+  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,mixture_count:retainedMixtures,mixture_memory_estimate:retainedMixtureBytes,mixture_memory_limit:mixtureCapacity,proof_states:proofStates,merchant_mask_pruned:maskPruned,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
   report('options',true);
   const renewal=resources.repeat_orders!==false&&resources.renew_amazing_per_order!==false&&hasAmazing;
   // Optimistic, renewal-aware ranking only; every chosen seed is repriced using
@@ -240,8 +272,8 @@
     const signature=JSON.stringify(chosen.map(p=>[p.product.key,p.quantity]).sort());
     if(seeded.has(signature))return;
     const estimate=768+chosen.length*640+signature.length*2;
-    if(retainedMixtureBytes+estimate>mixtureCapacity)throw Error(memoryError);
-    retainedMixtureBytes+=estimate;
+    if(retainedMixtureBytes+estimate>mixtureCapacity){if(seedOnly)return;report('options',true);throw Error(memoryError);}
+    retainedMixtureBytes+=estimate;retainedMixtures++;
     if(seed)seeded.add(signature);
     const merchants=new Map();for(const p of chosen){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}const cost=[...merchants.values()].reduce((n,ps)=>n+pricing.variants(ps,ps[0].product.store_type)[0].subtotal,0),first=chosen[0];options.push({...first,parts:chosen,total,cost,quantity:chosen.reduce((n,p)=>n+p.quantity,0),effective_unit_price:cost*(['g','ml'].includes(first.unit)?1000:1)/total,store_key:storeKeys({parts:chosen}).length===1?first.store_key:''});
    }
@@ -252,6 +284,8 @@
    for(const rows of groups)for(const ordinary of renewal?[false,true,'renew']: [false,true]){
     const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)),true);
    }
+   // The provisional pass keeps useful mixed bundles without exhaustive storage.
+   if(seedOnly)return;
    // For exact consumer-piece requests, precompute the minimum number of
    // packages needed for each remaining quantity using a suffix of the SKU
    // list. This relaxes merchant and promotion rules, so an unreachable
@@ -289,14 +323,14 @@
    const dimension=base?.unit||cmp.group(item,exact);
    const matching=[...new Map([...exact,...review].map(p=>[p.key,p])).values()]
     .filter(p=>p.size.unit===dimension&&(!selection[item.id]||p.key===selection[item.id]));
-   const candidates=selection[item.id]||quantities[item.id]!=null?matching:removeDearerEquivalentOffers(matching);
+   const candidates=selection[item.id]||quantities[item.id]!=null?matching:removeDearerEquivalentOffers(matching,item);
    const options=[];
    for(const p of candidates){
     const picked=cmp.purchase(item,p,quantities[item.id]??null,!!selection[item.id]),key=merchant(p);
     if(!picked||!key)continue;
     picked.item_id=item.id;picked.store_key=key;options.push(picked);
    }
-   if(!seedOnly&&!selection[item.id]&&quantities[item.id]==null)await mixtures(item,candidates,options);
+   if(!selection[item.id]&&quantities[item.id]==null)await mixtures(item,candidates,options);
    options.sort((x,y)=>x.effective_unit_price-y.effective_unit_price||x.cost-y.cost||x.product.key.localeCompare(y.product.key));
    if(!options.length){unresolved.push(item.id);continue;}
    // Keep different package sizes and mixed options available for payable and
@@ -1561,9 +1595,9 @@
     lastStatus={...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned,preparation_hits:(s.preparation_hits||0)+seedHits,preparation_misses:(s.preparation_misses||0)+seedMisses};status(lastStatus);
    });}catch(error){
     if(error.message!==memoryError||!seed||cancelled())throw error;
-    // Keep only the valid provisional single-SKU seed. Do not retain the
-    // failed exact-search closure or imply that discarded mixtures were proved.
-    status({phase:'memory-limited',checked:lastStatus?.checked??seedChecked,pruned:lastStatus?.pruned??seedPruned});
+    // Keep the valid provisional mixed seed, not the failed proof closure.
+    // The full reference and the minimum have not been established.
+    status({...lastStatus,phase:'memory-limited',checked:lastStatus?.checked??seedChecked,pruned:lastStatus?.pruned??seedPruned});
     return {...seed,bounded:true,memory_limited:true,largerThan:async()=>null};
    }
    if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));try{const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}catch(error){if(error.message!==memoryError||cancelled())throw error;run.bounded=true;run.memory_limited=true;run.selected=null;}}
@@ -1643,7 +1677,7 @@
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:modes.memory_limited?'memory-limited':'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
+  onStatus({phase:modes.memory_limited?'memory-limited':'complete',mixture_count:[...statuses.values()].reduce((n,s)=>n+(s.mixture_count||0),0),mixture_memory_estimate:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_estimate||0),0),mixture_memory_limit:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_limit||0),0),checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
   if(focus){
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
