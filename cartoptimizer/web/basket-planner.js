@@ -867,15 +867,24 @@
   async function promotionCertificate(){
    const n=ordered.length;
    if(focus!=='best'||!globalLimit||hasQuotedCart&&!installments||n<5||n>15||!keys.size||
-      !activePromotionMerchants.size||branches.some(rows=>rows.some(b=>b.keys.length!==1))||
+      !activePromotionMerchants.size||
       branches.reduce((log,rows)=>log+Math.log(rows.length),0)<Math.log(100000))return false;
    const size=1<<n,full=size-1;
-   const profiles=new Map(),maxOrders=resources.repeat_orders===false?1:limits.max;
+   const profiles=new Map(),maxOrders=resources.repeat_orders===false?1:limits.max,mixed={key:null,slots:0,lines:Array(n).fill(null),mask:0};
    let maxGoods=0;
    for(const [i,rows] of branches.entries()){
     let maxLine=0;
     for(const b of rows){
      const key=b.keys[0],ps=parts(b.option),slots=pricing.limit(ps[0].product.store_type)*maxOrders;
+     // A mixed-store line is assigned to a virtual group with no opening
+     // fee or quota coupling. This is a relaxation, never a discarded choice.
+     if(b.keys.length!==1){
+      const cost=ps.reduce((a,p)=>a+p.quantity*priceFloor(p.product),0);
+      if(!Number.isSafeInteger(cost)||cost<0||cost>1e11)return false;
+      maxLine=Math.max(maxLine,cost);mixed.mask|=1<<i;
+      if(!mixed.lines[i]||cost<mixed.lines[i][0].cost)mixed.lines[i]=[{cost,option:b.option}];
+      continue;
+     }
      let base=0;const savings=[];
      for(const p of ps){
       const t=pricing.tiers(p.product),regular=t.base_verified?t.base:0;
@@ -906,12 +915,15 @@
    if(!Number.isSafeInteger(maxGoods)||maxGoods>1e12)return false;
    // Bound work before allocation; expensive/heterogeneous cases retain
    // the original exhaustive proof. This is not a candidate cutoff.
-   let estimate=0;
+   if(mixed.mask)profiles.set(null,mixed);
+   let estimate=0,distinctEstimate=0;
    for(const p of profiles.values()){
-    const width=p.lines.filter(Boolean).length;
-    estimate+=(1<<width)*(p.slots+1)*(p.slots+1);
+    const width=p.lines.filter(Boolean).length,maxChoices=Math.max(...p.lines.filter(Boolean).map(l=>l.filter(Boolean).length));
+    estimate+=(1<<width)*(p.slots+1)*maxChoices;
+    distinctEstimate+=Math.pow(3,width)*Math.pow(2,n-width);
    }
    if(estimate>160000000)return false;
+   const distinct=distinctEstimate<=80000000&&profiles.size*size<=2000000;
    const groupCost=new Float64Array(size).fill(Infinity),groupOrders=new Uint8Array(size),
     owner=new Int32Array(size).fill(-1),discountCount=new Uint8Array(size),all=[...profiles.values()];
    groupCost[0]=0;
@@ -935,7 +947,8 @@
    let work=0;
    for(const [j,p] of all.entries()){
     const width=p.slots+1,dp=new Float64Array(size*width).fill(Infinity);dp[0]=0;
-    const f=rule(p.key),slotsPerOrder=p.slots/maxOrders;
+    const f=p.key===null?null:rule(p.key),slotsPerOrder=p.slots/maxOrders;
+    if(distinct){p.cost=new Float64Array(size).fill(Infinity);p.orders=new Uint8Array(size);p.discounts=new Uint8Array(size);p.cost[0]=0;}
     for(let mask=1;mask<=full;mask++){
      if((mask&p.mask)!==mask)continue;
      const bit=mask&-mask,i=31-Math.clz32(bit),rest=mask^bit,line=p.lines[i],start=mask*width,prior=rest*width;
@@ -943,19 +956,18 @@
       const value=dp[prior+prev]+line[d].cost,idx=start+prev+d;
       if(value<dp[idx])dp[idx]=value;
      }
-     let bestGoods=Infinity;
-     for(let d=0;d<width;d++){
-      bestGoods=Math.min(bestGoods,dp[start+d]);
-      if((d+1)%slotsPerOrder!==0&&d%slotsPerOrder!==0)continue;
-      if(d===0)continue;
-      if(d%slotsPerOrder!==0||!Number.isFinite(bestGoods))continue;
+     let bestGoods=Infinity,used=0,lowest=Infinity,bestK=0,bestD=0;
+     if(p.key===null){lowest=dp[start];}
+     else for(let d=0;d<width;d++){
+      if(dp[start+d]<bestGoods){bestGoods=dp[start+d];used=d;}
+      if(d===0||d%slotsPerOrder!==0||!Number.isFinite(bestGoods))continue;
       const k=d/slotsPerOrder,value=bill(bestGoods,k,f);
       if(value===null)return false;
-      if(value<groupCost[mask]||value===groupCost[mask]&&k<groupOrders[mask]){
-       groupCost[mask]=value;groupOrders[mask]=k;owner[mask]=j;
-       let used=0;while(used<=d&&dp[start+used]!==bestGoods)used++;
-       discountCount[mask]=used;
-      }
+      if(value<lowest||value===lowest&&k<bestK){lowest=value;bestK=k;bestD=used;}
+     }
+     if(distinct){p.cost[mask]=lowest;p.orders[mask]=bestK;p.discounts[mask]=bestD;}
+     if(lowest<groupCost[mask]||Number.isFinite(lowest)&&lowest===groupCost[mask]&&bestK<groupOrders[mask]){
+      groupCost[mask]=lowest;groupOrders[mask]=bestK;owner[mask]=j;discountCount[mask]=bestD;
      }
      work++;
      if((work&2047)===0){
@@ -980,18 +992,45 @@
     }
    }
    if(!Number.isFinite(cost[full]))return false;
-   const lower=cost[full],minimumOrders=orders[full];
+   let lower=cost[full],minimumOrders=orders[full];
    if(best&&lower>best.total)return false; // fail closed on disagreement
+   let blocks=[];
+   for(let mask=full;mask;){const sub=choice[mask];if(!sub||owner[sub]<0)return false;blocks.push({sub,p:all[owner[sub]],dmax:discountCount[sub]});mask^=sub;}
+   // If the relaxed optimum already uses distinct merchants, enforcing
+   // uniqueness cannot raise its lower bound. Otherwise use bounded exact
+   // merchant-by-merchant mask DP when its deterministic work is small.
+   if(distinct&&new Set(blocks.map(b=>b.p)).size!==blocks.length&&(!best||lower!==best.total||best.order_count>minimumOrders)){
+    let prior=new Float64Array(size).fill(Infinity),priorOrders=new Uint8Array(size);prior[0]=0;
+    const decisions=[];
+    for(const p of all){
+     const next=prior.slice(),nextOrders=priorOrders.slice(),take=new Int32Array(size);
+     for(let mask=1;mask<=full;mask++){
+      const available=mask&p.mask;
+      for(let sub=available;sub;sub=(sub-1)&available){
+       const total=prior[mask^sub]+p.cost[sub],k=priorOrders[mask^sub]+p.orders[sub];
+       if(total<next[mask]||Number.isFinite(total)&&total===next[mask]&&k<nextOrders[mask]){
+        next[mask]=total;nextOrders[mask]=k;take[mask]=sub;
+       }
+      }
+     }
+     prior=next;priorOrders=nextOrders;decisions.push(take);
+     if(cancelled())throw Error('cancelled');
+     if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
+    }
+    if(Number.isFinite(prior[full])&&(!best||prior[full]<=best.total)){
+     lower=prior[full];minimumOrders=priorOrders[full];blocks=[];let mask=full;
+     for(let j=all.length-1;j>=0&&mask;j--){const sub=decisions[j][mask];if(sub){blocks.push({sub,p:all[j],dmax:all[j].discounts[sub]});mask^=sub;}}
+     if(mask)return false;
+    }
+   }
    proofLower=Math.max(proofLower??0,lower);proofOrders=proofLower===lower?minimumOrders:null;
    function certified(){return best&&fullyPriced(best)&&best.total===lower&&best.order_count<=minimumOrders;}
    if(certified()){proofUpper=best.total;return true;}
    // Reconstruct one relaxed minimizer. Each group has a tiny line-by-
    // discount DP, so no store-sized backpointer table is retained.
-   const chosen=Array(n);let mask=full;
-   while(mask){
-    const sub=choice[mask],p=all[owner[sub]];
-    if(!sub||!p)return false;
-    const ids=sequence.filter(i=>sub&(1<<i)),dmax=discountCount[sub],
+   const chosen=Array(n);
+   for(const {sub,p,dmax} of blocks){
+    const ids=sequence.filter(i=>sub&(1<<i)),
      tables=[Array(dmax+1).fill(Infinity)],back=[];
     tables[0][0]=0;
     for(const i of ids){
@@ -1007,7 +1046,6 @@
      const count=back[j][d];if(count<0)return false;
      chosen[ids[j]]=p.lines[ids[j]][count].option;d-=count;
     }
-    mask^=sub;
    }
    if(cancelled())throw Error('cancelled');
    const plan=await evaluate(chosen,exploredLimit);
