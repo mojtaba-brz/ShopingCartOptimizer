@@ -79,7 +79,7 @@
  function options(item,rows,review=false){
   const q={...item,name:query(item.name)||item.name};
   const approved=(Array.isArray(rows)?rows:[]).filter(p=>p.name_approved===true&&!a.hardMismatch(item.name,p.title)).map(a.product).filter(Boolean);
-  const matched=[...a.rank(q,rows,1000),...approved],target=canonical(item,matched.length?matched:(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean));
+  const matched=[...a.rank(q,rows,Infinity),...approved],target=canonical(item,matched.length?matched:(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean));
   const candidates=review==='all'?(Array.isArray(rows)?rows:[]).map(a.product).filter(Boolean):review?a.suggestions(q,rows):matched,seen=new Map();
   for(const raw of candidates){const size=comparisonSize(item,raw,target),p={...raw,key:key(raw),size,comparison_unit:target};p.unit_price=unitPrice(p,false,size);p.regular_unit_price=unitPrice(p,true,size);const old=seen.get(p.key);if(!old||(pricing.tiers(p).amazing??pricing.tiers(p).base)<(pricing.tiers(old).amazing??pricing.tiers(old).base))seen.set(p.key,p);}
   const order={g:0,ml:1,count:2,sheet:3,unknown:4};
