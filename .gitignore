@@ -36,3 +36,7 @@ android/gradlew
 android/gradlew.bat
 
 Release *
+
+# Android Studio exported build metadata is generated, not release authority.
+/android/app/debug/output-metadata.json
+/android/app/release/output-metadata.json
