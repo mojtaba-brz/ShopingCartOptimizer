@@ -275,20 +275,48 @@
   // original options in unitOptions for manual/larger-package comparison.
   let equivalentBundles=0;
   if(!hasQuotedCart)for(const line of required){
-   const seen=new Set(),distinct=[];
+   const seen=new Set(),distinct=[],ordinaryGroups=new Map();
    for(const option of line.options){
-    const profile=new Map();
+    const profile=new Map(),ordinaryCosts=new Map();let purelyOrdinary=true;
     for(const p of parts(option)){
      const t=pricing.tiers(p.product),coupled=p.product.amazing||promotionalIdentities.has(identityKey(p.product,p.store_key));
-     const key=JSON.stringify([p.store_key,coupled?pricing.identity(p.product):null,t.base,t.amazing,t.base_verified,
-      coupled?p.product.amazing_remaining??null:null,coupled?p.product.amazing_expires_at??null:null]);
-     profile.set(key,(profile.get(key)||0)+p.quantity);
+     // Without any Amazing products at this merchant, the allocator never
+     // splits its order. Its only economic input is the goods subtotal.
+     if(!promotionalMerchants.has(p.store_key)&&!coupled&&t.base_verified){
+      const key=JSON.stringify([p.store_key,'subtotal']);
+      profile.set(key,(profile.get(key)||0)+t.base*p.quantity);
+      ordinaryCosts.set(p.store_key,(ordinaryCosts.get(p.store_key)||0)+t.base*p.quantity);
+     }else{
+      purelyOrdinary=false;
+      const key=JSON.stringify([p.store_key,coupled?pricing.identity(p.product):null,t.base,t.amazing,t.base_verified,
+       coupled?p.product.amazing_remaining??null:null,coupled?p.product.amazing_expires_at??null:null]);
+      profile.set(key,(profile.get(key)||0)+p.quantity);
+     }
     }
     const signature=JSON.stringify([...profile].sort((a,b)=>a[0].localeCompare(b[0])));
     if(seen.has(signature)){equivalentBundles++;continue;}
     seen.add(signature);distinct.push(option);
+    if(purelyOrdinary&&ordinaryCosts.size>1&&[...ordinaryCosts.values()].every(Number.isSafeInteger)){
+     const stores=[...ordinaryCosts.keys()].sort(),key=JSON.stringify(stores);
+     if(!ordinaryGroups.has(key))ordinaryGroups.set(key,[]);
+     ordinaryGroups.get(key).push({option,stores,costs:ordinaryCosts});
+    }
    }
-   line.options=distinct;
+   // For multi-store ordinary bundles with identical merchant sets,
+   // componentwise cheaper subtotals dominate when thresholds are safe.
+   // Cap the pairwise pre-pass (not the candidates) for huge frontiers.
+   const dominated=new Set();
+   for(const group of ordinaryGroups.values()){
+    if(group.length>512)continue;
+    group.sort((a,b)=>a.option.cost-b.option.cost);
+    const frontier=[];
+    for(const entry of group){
+     if(frontier.some(prior=>entry.stores.every(k=>prior.costs.get(k)===entry.costs.get(k)||
+      ordinaryDominates(k,prior.costs.get(k),entry.costs.get(k))))){dominated.add(entry.option);equivalentBundles++;}
+     else frontier.push(entry);
+    }
+   }
+   line.options=distinct.filter(p=>!dominated.has(p));
   }
   pruned+=equivalentBundles;
   const originalKeys=new Set(required.flatMap(line=>line.options.flatMap(storeKeys)));
