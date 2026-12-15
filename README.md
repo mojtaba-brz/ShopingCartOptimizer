@@ -44,6 +44,8 @@ The **گزینه‌های کالا** form remains available for manual snapshots
 
 ## Android
 
+For optimisation diagnostics, use **کپی گزارش بهینه‌سازی** to copy JSON. On Android large reports use numbered parts; save-to-file remains optional. Reports omit delivery coordinates, credentials and original retailer URLs.
+
 See [Android instructions](android/README.md). Requires Android 8+ and an up-to-date System WebView. APK and desktop artifacts are generated from the same commit and the version in `cartoptimizer/release.json`. Debug APKs are test builds; store candidates require owner signing and publisher details. See [release preparation](release/README-fa.md).
 
 ## Automatic package contents and three price tiers
@@ -157,7 +159,7 @@ Dedicated retailer account connection and automatic account-basket reading are n
 
 A shopping line may now combine several matching products or brands, including distinct Amazing SKUs and an ordinary-discount remainder. Physical-piece requests are exact (including multipack contents), while measured demand rounds only to necessary whole packs. Merchant limits, shared promotion allocation, separately charged orders and fees still apply. The original line contributes one effective unit price. Manual whole-line choices stay locked until reset. Large searches retain bounded-solver disclosure.
 
-### 0.22.3 per-line unit comparison and split-order Amazing discounts
+### 0.22.0 per-line unit comparison and split-order Amazing discounts
 
 Separate orders may each apply the Amazing price once to the same SKU, subject to observed promotional stock. The planner checks each order's fees and minimum before recommending a split. Basket selection now compares each line with itself before choosing the lowest bill among the remaining alternatives. Allocations requiring unknown product prices are excluded. Local test artifacts use the release authority's build code: `Sabadchin-Windows-0.22.3-r38.exe` and `Sabadchin-Android-0.22.3-r38-test.apk`.
 
