@@ -381,6 +381,7 @@
   link.href=url;link.download='sabadchin-optimization-case.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  async function calculate(reveal=true,includeLarger=false){
+  const proofStartedAt=Date.now();
   clearTimeout(expiryTimer);if(expireInterrupted()||!lastResult||invalidateContext()){updateListStatus();return;}
   if(resumeView){const refreshed=session.resumeResult(resumeView.plan,requested,delivery(),resumeView.payload,forceSearchIds);lastResult={...lastResult,items:refreshed.items,captured_at:refreshed.captured_at};}
   updateListStatus();
@@ -410,7 +411,7 @@
   }}
   await new Promise(resolve=>setTimeout(resolve,0));
   if(run.stopped||generation!==calculation)return;
-  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?Date.now()+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true};
+  const resources={...(lastResult.resources||{}),auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,optimizer_focus_mode:focusMode,optimizer_proof_pause_ms:proofPause?30000:0,optimizer_proof_deadline:proofPause?proofStartedAt+30000:null,optimizer_defer_larger:!!focusMode&&!includeLarger,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6,optimizer_reuse_worker:true};
   run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}
   if(generation!==calculation||expireInterrupted())return;
