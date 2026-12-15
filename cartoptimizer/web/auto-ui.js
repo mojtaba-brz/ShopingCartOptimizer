@@ -436,14 +436,51 @@
  // Delegate to the stable results container, because progress repaints
  // can replace individual export buttons. Never silently ignore a tap.
  $('results').addEventListener('click',e=>{
-  const button=e.target.closest?.('[data-export-proof]');if(!button)return;
+  const button=e.target.closest?.('[data-export-proof],[data-copy-proof]');if(!button)return;
   reportExportStatus('در حال آماده‌سازی گزارش بهینه‌سازی…');
-  try{exportProofCase(optimizationRun);}catch(error){
+  try{exportProofCase(optimizationRun,button.hasAttribute('data-copy-proof')).catch(()=>reportExportStatus('آماده‌سازی یا کپی گزارش انجام نشد؛ دوباره تلاش کنید.',true));}catch(error){
    console.warn('Optimization report export failed',String(error?.name||'Error'));
    reportExportStatus('آماده‌سازی گزارش انجام نشد؛ دوباره تلاش کنید.',true);
   }
  });
- function exportProofCase(run){
+ async function copyDiagnosticText(raw){
+  if(typeof window.CartwiseRetailer?.copyOptimizationReport==='function')return window.CartwiseRetailer.copyOptimizationReport(raw)===true;
+  if(androidOptimizer)return false;
+  if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(raw);return true;}catch{}}
+  const field=document.createElement('textarea');field.value=raw;field.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none';document.body.append(field);field.select();
+  try{return document.execCommand('copy');}catch{return false;}finally{field.remove();}
+ }
+ function diagnosticParts(raw){
+  // Separate UTF-16 surrogate pairs safely and keep the JSON envelope
+  // below the native clipboard size limit even after escaping.
+  const chunks=[];for(let i=0;i<raw.length;){
+   let end=Math.min(i+80000,raw.length);
+   if(end<raw.length&&/[\uD800-\uDBFF]/.test(raw[end-1]))end--;
+   chunks.push(raw.slice(i,end));i=end;
+  }
+  const id=Date.now().toString(36);
+  return chunks.map((payload,i)=>JSON.stringify({schema:'sabadchin-report-part-v1',id,part:i+1,total:chunks.length,payload}));
+ }
+ async function copyReport(raw){
+  $('diagnostic-copy-parts')?.remove();
+  if(!androidOptimizer||raw.length<=160000){
+   if(await copyDiagnosticText(raw)){reportExportStatus('گزارش بهینه‌سازی کپی شد؛ آن را در پیام خود جای‌گذاری کنید.');return;}
+   if(!androidOptimizer){reportExportStatus('کپی گزارش انجام نشد؛ ذخیره فایل را امتحان کنید.',true);return;}
+  }
+  const parts=diagnosticParts(raw),panel=document.createElement('section');panel.id='diagnostic-copy-parts';panel.className='card';
+  const note=document.createElement('p');note.textContent='گزارش بزرگ است. هر بخش را جداگانه کپی و ارسال کنید؛ سپس بخش بعدی را انتخاب کنید. تعداد بخش‌ها: '+fa(parts.length);
+  const label=document.createElement('p');label.setAttribute('role','status');
+  const controls=document.createElement('div'),previous=document.createElement('button'),copy=document.createElement('button'),next=document.createElement('button'),close=document.createElement('button');
+  let index=0;
+  for(const b of [previous,copy,next,close]){b.type='button';b.className='secondary';controls.append(b);}
+  previous.textContent='بخش قبلی';next.textContent='بخش بعدی';close.textContent='بستن';
+  function paint(){label.textContent='بخش '+fa(index+1)+' از '+fa(parts.length);copy.textContent='کپی بخش '+fa(index+1);previous.disabled=index===0;next.disabled=index===parts.length-1;}
+  previous.onclick=()=>{index--;paint();};next.onclick=()=>{index++;paint();};close.onclick=()=>panel.remove();
+  copy.onclick=async()=>{try{const n=index+1,ok=await copyDiagnosticText(parts[index]);reportExportStatus(ok?'بخش '+fa(n)+' کپی شد؛ آن را ارسال کنید.':'کپی بخش انجام نشد؛ ذخیره فایل را امتحان کنید.',!ok);}catch{reportExportStatus('کپی بخش انجام نشد؛ ذخیره فایل را امتحان کنید.',true);}};
+  panel.append(note,label,controls);$('results').before(panel);paint();panel.scrollIntoView({block:'nearest'});
+  reportExportStatus('گزارش برای کپی بخش‌بخش آماده است.');
+ }
+ async function exportProofCase(run,copy=false){
   let source=run?.proofInput;
   let reconstructed=false;
   if(!source){
@@ -473,6 +510,7 @@
   const data={schema:1,snapshot_time:Date.now(),reconstructed,args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
    safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run?.status};
   const filename='sabadchin-optimization-case.json',raw=JSON.stringify(data);
+  if(copy){await copyReport(raw);return;}
   if(typeof window.CartwiseRetailer?.saveJSON==='function'){const accepted=window.CartwiseRetailer.saveJSON(filename,raw);if(accepted===false)reportExportStatus('ذخیره گزارش انجام نشد؛ حجم فایل و پیام برنامه را بررسی کنید.',true);return;}
   if(androidOptimizer){reportExportStatus('ذخیره‌ساز اندروید در دسترس نیست؛ برنامه را به‌روزرسانی کنید.',true);return;}
   const url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');
@@ -561,9 +599,9 @@
   const storeFilterOpen=$('results').querySelector('.store-filter')?.open;
   const modes=`<section class="card basket-modes"><h3>حالت مقایسه</h3>${modeControls()}${baskets.proven_modes?.length===1?'<p class="hint">برای سرعت بیشتر، فقط حالت انتخاب‌شده به‌طور کامل بررسی شده است؛ با تغییر حالت، محاسبهٔ دقیق آن انجام می‌شود.</p>':''}<details class="store-filter" ${storeFilterOpen?'open':''}><summary>فروشگاه‌ها</summary><div class="store-checklist">${[...new Map(requested.flatMap(i=>rows(i,true,true)).filter(p=>p.store_name).map(p=>[CartwiseTypes.key(p),p])).entries()].map(([key,p])=>`<label><input type="checkbox" data-store-choice="${escapeHTML(key)}" ${!pendingExcluded.has(key)?'checked':''}><bdi data-no-translate>${escapeHTML(p.store_name)}</bdi><small>${CartwiseTypes.labels[CartwiseTypes.store(p)]}</small></label>`).join('')}</div><button type="button" class="secondary" data-update-optimization>به‌روزرسانی بهینه‌سازی</button></details>${!proposal?'<p class="hint">سبد کامل با این انتخاب‌ها پیدا نشد.</p>':''}</section>`;
   const paused=!!optimizationRun?.paused&&!provisional&&!!proposal;
-  const memoryPanel=baskets.memory_limited?'<section class="card" id="proof-memory-limit"><h3>بررسی کامل نشده</h3><p>برای جلوگیری از بسته شدن مرورگر، بررسی ترکیب‌ها در حد ظرفیت حافظه متوقف شد. نتیجهٔ موجود موقت است و کمترین مبلغ اثبات نشده است. می‌توانید گزینه‌ها را محدود کنید یا گزارش را برای بررسی ذخیره کنید.</p><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button></section>':'';
-  const restoredPanel=baskets.recovered?'<section class="card" id="renderer-recovery"><h3>نتیجهٔ موقت بازیابی شد</h3><p>مرورگر دوباره راه‌اندازی شد. این آخرین سبد ذخیره‌شده است؛ کمترین مبلغ تأیید نشده است. محاسبه را بدون جست‌وجوی مجدد ادامه دهید.</p><button class="secondary" type="button" data-retry-recovered>محاسبه با نتایج ذخیره‌شده</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button></section>':'';
-  const proofPanel=paused?'<section class="card" id="proof-paused"><h3>بهترین سبد یافت‌شده</h3><p>نتیجه قابل استفاده است، اما کمترین مبلغ هنوز اثبات نشده است. برای جلوگیری از پردازش طولانی، بررسی متوقف شده است.</p><button class="secondary" type="button" data-resume-proof>ادامه بررسی برای اثبات کامل</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش بهینه‌سازی برای بررسی خطا</button><small>شامل نام کالاها، فروشگاه‌ها، قیمت‌ها و هزینه‌ها؛ بدون نشانی تحویل یا اطلاعات ورود.</small></section>':'';
+  const memoryPanel=baskets.memory_limited?'<section class="card" id="proof-memory-limit"><h3>بررسی کامل نشده</h3><p>برای جلوگیری از بسته شدن مرورگر، بررسی ترکیب‌ها در حد ظرفیت حافظه متوقف شد. نتیجهٔ موجود موقت است و کمترین مبلغ اثبات نشده است. می‌توانید گزینه‌ها را محدود کنید یا گزارش را برای بررسی ذخیره کنید.</p><button class="primary" type="button" data-copy-proof>کپی گزارش بهینه‌سازی</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش در فایل</button></section>':'';
+  const restoredPanel=baskets.recovered?'<section class="card" id="renderer-recovery"><h3>نتیجهٔ موقت بازیابی شد</h3><p>مرورگر دوباره راه‌اندازی شد. این آخرین سبد ذخیره‌شده است؛ کمترین مبلغ تأیید نشده است. محاسبه را بدون جست‌وجوی مجدد ادامه دهید.</p><button class="secondary" type="button" data-retry-recovered>محاسبه با نتایج ذخیره‌شده</button><button class="primary" type="button" data-copy-proof>کپی گزارش بهینه‌سازی</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش در فایل</button></section>':'';
+  const proofPanel=paused?'<section class="card" id="proof-paused"><h3>بهترین سبد یافت‌شده</h3><p>نتیجه قابل استفاده است، اما کمترین مبلغ هنوز اثبات نشده است. برای جلوگیری از پردازش طولانی، بررسی متوقف شده است.</p><button class="secondary" type="button" data-resume-proof>ادامه بررسی برای اثبات کامل</button><button class="primary" type="button" data-copy-proof>کپی گزارش بهینه‌سازی</button><button class="secondary" type="button" data-export-proof>ذخیره گزارش در فایل</button><small>شامل نام کالاها، فروشگاه‌ها، قیمت‌ها و هزینه‌ها؛ بدون نشانی تحویل یا اطلاعات ورود.</small></section>':'';
   const tracking=purchaseTracking(proposal,partial);
   const openFees=new Set([...$('results').querySelectorAll('.cart-fee-details[open]')].map(e=>e.dataset.cart));
   const cartGroups=proposal?.carts.map((cart,index)=>`<article class="card store-basket"><h3>سبد ${fa(index+1)} · ${CartwiseTypes.labels[cart.department]||CartwiseTypes.labels[cart.store_type]} · <bdi data-no-translate>${escapeHTML(cart.name)}</bdi></h3>${cart.store_orders>1?'<p class="repeat-order-note">سفارش '+fa(cart.order_index)+' از '+fa(cart.store_orders)+' از همین فروشگاه · ارسال و هزینه‌ها جداگانه</p>':''}<ul class="compact-cart-lines">${cart.picks.map((p,pi)=>merchantLine(p,index,pi,tracking)).join('')}</ul><details class="cart-fee-details" data-cart="${escapeHTML(cart.id||String(index))}" ${openFees.has(cart.id||String(index))?'open':''}><summary>قیمت‌ها و هزینه‌ها</summary><dl class="checkout-fields"><dt>جمع کالاها</dt><dd>${money(cart.subtotal)} تومان</dd><dt>ارسال</dt><dd>${cart.delivery_fee===null?'نامعلوم':money(cart.delivery_fee)+' تومان'}</dd>${cart.extra_fees?.other_fee!=null?'<dt>سایر هزینه‌ها</dt><dd>'+money(cart.extra_fees.other_fee)+' تومان</dd>':cart.service_fee===null?'<dt>سایر هزینه‌ها</dt><dd>تأیید نشده</dd>':'<dt>خدمات</dt><dd>'+money(cart.service_fee)+' تومان</dd>'}${cart.minimum_order!==null?'<dt>حداقل سفارش</dt><dd>'+money(cart.minimum_order)+' تومان</dd>':''}${cart.free_delivery_over!==null?'<dt>حد ارسال رایگان</dt><dd>'+money(cart.free_delivery_over)+' تومان</dd>':''}</dl><div class="compact-cart-fee-extra">${Object.entries(cart.extra_fees||{}).filter(([key])=>key!=='other_fee').map(([key,value])=>`<p>${({packaging_fee:'بسته‌بندی',processing_fee:'پردازش',tax_fee:'مالیات',installment_fee:'کارمزد پرداخت چهارقسطی'})[key]}: ${value===null?'نامعلوم':money(value)+' تومان'}</p>`).join('')}</div></details><div class="compact-cart-total">${cart.picks.some(p=>p.product.amazing)?`<p>شگفت‌انگیز: ${fa(cart.amazing_used)} از ${fa(cart.amazing_limit)} بسته</p>`:''}${cart.price_unknown?'<p>قیمت پس از سهمیه برای بعضی اقلام برآوردی است</p>':''}<strong>${money(cart.known_total)} تومان</strong><small>${cart.verified&&!provisional?'مبلغ سبد مطابق فروشگاه':cart.unknown_fees?'مبلغ معلوم؛ هزینهٔ نامعلوم اضافه نشده':'برآورد با هزینه‌های خوانده‌شده'}</small></div></article>`).join('')||'';
