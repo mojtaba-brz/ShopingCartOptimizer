@@ -443,19 +443,41 @@
  }
  // A department search is independent; keep its complete store-count
  // frontier and larger-package evaluator for the global combination stage.
+ const sectionCache=new Map();
  async function solveSection(department,groupItems,results,quotes,selection,quantities,resources,cancelled,publish,status){
    const scoped=groupItems.map(i=>{const entry=results.find(r=>r.id===i.id);return {...entry,id:i.id,products:(entry?.products||[]).filter(p=>types.eligible(i,p)).map(p=>({...p,store_type:types.store(p,department)}))};});
    const qs=quotes.filter(q=>!q.store_type||types.department(types.store(q))===department).map(q=>({...q,store_type:types.store(q,department)}));
+   // In the reusable desktop coordinator only, retain a small number of
+   // exact unchanged department solutions and their original plan mappings.
+   // Include quote validity, complete offers, locks, quantities and settings.
+   // Timed promotions stay on the fresh-search path.
+   const cacheable=resources.optimizer_reuse_sections===true&&!resources.optimizer_shard&&
+    scoped.reduce((n,r)=>n+r.products.length,0)<=300&&
+    !scoped.some(r=>r.products.some(p=>p.amazing&&Number.isFinite(p.amazing_expires_at)));
+   const keyFor=()=>cacheable?JSON.stringify([department,groupItems,scoped,qs,checkout.clean([...qs,...checkout.fixedFeeQuotes(qs)]),
+    groupItems.map(i=>[selection[i.id],quantities[i.id]]),resources]):null;
+   const cacheKey=keyFor();
+   if(cacheKey&&sectionCache.has(cacheKey)){
+    if(cancelled())throw Error('cancelled');
+    const cached=sectionCache.get(cacheKey);
+    const run={...cached,nodes:0,elapsed_ms:0};
+    status({phase:'baskets',checked:0,pruned:0,completed:1,total:1,unit:'combinations',reused_sections:1});
+    return run;
+   }
    // Publish a valid starting basket before enumerating mixed-SKU allocations.
    // This is a provisional pass only: the complete search below still includes
    // every mixture and recomputes its own quantity floors and incumbents.
-   let seedChecked=0,seedPruned=0;
+   let seedChecked=0,seedPruned=0,seedHits=0,seedMisses=0;
    if(groupItems.some(i=>!selection[i.id]&&quantities[i.id]==null&&(i.quantity>1||cmp.requiredUnit(i))&&scoped.find(r=>r.id===i.id)?.products.length>1)){
-    await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;status(s);},true);
+    await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>{seedChecked=s.checked;seedPruned=s.pruned;seedHits=s.preparation_hits||0;seedMisses=s.preparation_misses||0;status(s);},true);
     if(cancelled())throw Error('cancelled');
    }
-   const run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>status({...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned}));
+   const run=await solveGroup(groupItems,scoped,qs,selection,quantities,resources,cancelled,publish,s=>status({...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned,preparation_hits:(s.preparation_hits||0)+seedHits,preparation_misses:(s.preparation_misses||0)+seedMisses}));
    if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}
+   if(cacheKey&&cacheKey.length<=250000&&run.nodes<=5000&&cacheKey===keyFor()&&!cancelled()){
+    if(sectionCache.size>=8)sectionCache.clear();
+    sectionCache.set(cacheKey,run);
+   }
    return run;
  }
  async function solve(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},sectionRunner=null){
@@ -520,7 +542,7 @@
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),completed:1,total:1});
+  onStatus({phase:'complete',checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),completed:1,total:1});
   return {...modes,larger};
  }
  // Desktop uses a dedicated worker to keep expensive search off the UI
