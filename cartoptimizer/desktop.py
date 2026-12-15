@@ -85,6 +85,7 @@ class DesktopService:
         self.jobs = {}
         self.closing = False
         self.lock = threading.RLock()
+        self.cleanup = threading.Condition(self.lock)
         self.runner = runner or browse
         try:
             self.location = point(json.loads(self.location_file.read_text(encoding='utf-8')))
@@ -140,6 +141,10 @@ class DesktopService:
         with self.lock:
             if not self.location:
                 raise ValidationError('ابتدا موقعیت تحویل را انتخاب کنید.')
+            # A cancelled browser may still be closing its pages. Allow a
+            # short bounded cleanup window, but never start two active jobs.
+            if self.closing:
+                self.cleanup.wait_for(lambda: not self.closing, timeout=3)
             self._ensure_idle()
             if self.runner is browse and importlib.util.find_spec('playwright') is None:
                 raise ValidationError('اتصال دسکتاپ نصب نیست. در پوشهٔ پروژه اجرا کنید: py -m pip install -e ".[live]"')
@@ -149,7 +154,11 @@ class DesktopService:
                    'detail': 'آماده‌سازی جست‌وجوی سوپرمارکت دیجی‌کالا…', 'products': 0, 'stores': 0}
             self.jobs[key] = job
             location = dict(self.location)
-            threading.Thread(target=self._run, args=(key, items, location, fee_cache), daemon=True).start()
+            try:
+                threading.Thread(target=self._run, args=(key, items, location, fee_cache), daemon=True).start()
+            except Exception:
+                self.jobs.pop(key, None)
+                raise
             return {'id': key}
 
     def _run(self, key, items, location, fee_cache=None):
@@ -178,7 +187,11 @@ class DesktopService:
                     self.jobs[key].pop('partial', None)
 
         finally:
-            with self.lock:self.closing=False
+            with self.cleanup:
+                # A completed older job must not clear a newer job's closing flag.
+                if key in self.jobs:
+                    self.closing = False
+                    self.cleanup.notify_all()
 
     def status(self, key, revision=None):
         with self.lock:
