@@ -60,7 +60,11 @@ public class LocationRecognitionTest {
                 JetAddressPicker visible=(JetAddressPicker)field.get(a);
                 assertTrue("The picker must already be visible when the activity resumes",visible!=null&&visible.isShowing());
             }catch(Exception e){throw new AssertionError(e);}});
-            assertFalse(choice.locationApproved());
+            String[] declared=context.getPackageManager().getPackageInfo(context.getPackageName(),android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+            assertNotNull(declared);
+            assertFalse("No physical GPS permission",java.util.Arrays.asList(declared).contains("android.permission.ACCESS_FINE_LOCATION"));
+            assertFalse("No approximate location permission",java.util.Arrays.asList(declared).contains("android.permission.ACCESS_COARSE_LOCATION"));
+            assertFalse("No legacy GPS approval stored",context.getSharedPreferences("digikala-delivery",android.content.Context.MODE_PRIVATE).contains("gps-approved"));
         }
         choice.rememberJet("ارسال به ونک","35.75|51.4");
         assertNull("A valid local address must skip the startup location activity",MainActivity.initialAddressIntent(context));
