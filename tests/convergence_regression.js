@@ -74,7 +74,9 @@
  }
  async function pause(solver){
   const fixture=thresholdFixture(10),args=fixture.args.slice();
-  args[5]={...args[5],optimizer_proof_pause_ms:1,optimizer_workers:1};
+  // The final retrieval deadline is authoritative, even if the first
+  // feasible basket is only published after it has elapsed.
+  args[5]={...args[5],optimizer_proof_pause_ms:30000,optimizer_proof_deadline:Date.now()-1,optimizer_workers:1};
   let paused,signal;const wait=new Promise(resolve=>signal=resolve);
   let progress,completed=false,updates=0;
   const task=solver.solveInWorker(...args,()=>false,p=>{progress=p;updates++;},s=>{updates++;if(s.phase==='paused'){paused=s;signal();}});
@@ -89,7 +91,10 @@
    task.resumeProof();
    const got=await completion;
    if(got.best?.total!==fixture.expected||got.searching)throw Error('Resumed proof mismatch');
-   return {paused:true,resumed:true,cost:got.best.total};
+   const previewArgs=fixture.args.slice();previewArgs[5]={...previewArgs[5],optimizer_proof_pause_ms:0,optimizer_proof_deadline:null};
+   const preview=await solver.solveInWorker(...previewArgs,()=>false,()=>{},s=>{if(s.phase==='paused')throw Error('Search preview must not pause');});
+   if(preview.best.total!==fixture.expected)throw Error('Preview calculation changed');
+   return {paused:true,resumed:true,preview_no_pause:true,cost:got.best.total};
   }finally{clearTimeout(timer);task.resumeProof();}
  }
  root.CartwiseConvergenceRegression={threshold,mixed,pause,thresholdFixture};
