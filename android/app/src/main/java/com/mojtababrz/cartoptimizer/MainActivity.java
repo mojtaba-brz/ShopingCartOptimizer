@@ -128,12 +128,18 @@ public final class MainActivity extends BackNavigationActivity {
             @Override public void onPageFinished(WebView view,String url){
                 if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
                 plannerReady=true;lastInlinePreview=null;
-                rendererLost=false;
+                boolean recovering=rendererLost;rendererLost=false;
                 pollPendingSearch();
+                // Do not automatically restart the calculation that may have
+                // killed the renderer. Restore a fresh incumbent, or offer
+                // incremental reuse, only when no live handoff takes precedence.
+                if(recovering&&!searchInProgress()&&!SearchResult.hasPending(MainActivity.this)&&!deliveringPendingSearchResult)
+                    view.evaluateJavascript("window.CartwiseRecoverPlanner?.()",null);
                 schedulePreflight();
             }
             @Override public boolean onRenderProcessGone(WebView view,android.webkit.RenderProcessGoneDetail detail) {
                 if(view!=webView)return true;
+                android.util.Log.w("PlannerRenderer","Renderer exited; didCrash="+detail.didCrash()+", priority="+detail.rendererPriorityAtExit());
                 webView=null;plannerReady=false;rendererLost=true;deliveringPendingSearchResult=false;
                 // A terminated renderer cannot be reused. Do not call methods on it other than destroy.
                 if(view.getParent() instanceof android.view.ViewGroup)
@@ -190,7 +196,7 @@ public final class MainActivity extends BackNavigationActivity {
     private void recoverPlanner() {
         if(!resumed||!rendererLost||webView!=null||isFinishing()||isDestroyed())return;
         createPlanner();
-        toast(AppLanguage.text(this,"مرورگر برنامه دوباره راه‌اندازی شد. لیست ذخیره‌شده را بررسی کنید و در صورت نیاز جست‌وجو را تکرار کنید."));
+        toast(AppLanguage.text(this,"مرورگر برنامه دوباره راه‌اندازی شد. نتایج معتبر ذخیره‌شده را می‌توانید بازیابی کنید."));
     }
     @Override protected void onResume() {
         super.onResume();resumed=true;
