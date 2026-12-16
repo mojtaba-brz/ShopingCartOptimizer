@@ -23,7 +23,7 @@ import org.json.JSONTokener;
 public final class SmartWatchJobService extends JobService {
     static final int JOB_ID = 7316;
     private static final long MIN_GAP = 60_000L, INTERACTIVE_GAP = 900_000L, DEADLINE = 420_000L;
-    private static final String EVALUATOR = "https://appassets.androidplatform.net/assets/smart-watch-background.html";
+    static final String EVALUATOR = "https://appassets.androidplatform.net/assets/smart-watch-background.html";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static int interactive;
     private static SmartWatchJobService active;
@@ -140,20 +140,34 @@ public final class SmartWatchJobService extends JobService {
             &&uri.getPort()==-1&&uri.getUserInfo()==null&&uri.getPath()!=null&&uri.getPath().startsWith("/assets/");
     }
     @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    static void configureEvaluator(WebView web){
+        android.webkit.WebSettings settings=web.getSettings();
+        settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(false);settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);settings.setGeolocationEnabled(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        web.setWebChromeClient(new android.webkit.WebChromeClient(){
+            @Override public void onPermissionRequest(android.webkit.PermissionRequest request){request.deny();}
+            @Override public void onGeolocationPermissionsShowPrompt(String origin,android.webkit.GeolocationPermissions.Callback callback){callback.invoke(origin,false,false);}
+        });
+    }
+    static WebViewAssetLoader evaluatorLoader(Context context){
+        return new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(context)).build();
+    }
+    static WebResourceResponse evaluatorResponse(WebViewAssetLoader loader,WebResourceRequest request){
+        WebResourceResponse response=packaged(request.getUrl())&&"GET".equals(request.getMethod())?loader.shouldInterceptRequest(request.getUrl()):null;
+        return response!=null?response:new WebResourceResponse("text/plain","UTF-8",403,"Blocked",null,new java.io.ByteArrayInputStream(new byte[0]));
+    }
     private void evaluate(String result,String failure){
         if(!validContext()){finishCheck(false,MIN_GAP);return;}
         if(evaluator!=null)return;
         try{
             WebView web=new WebView(new ContextThemeWrapper(this,R.style.AppTheme));evaluator=web;
-            android.webkit.WebSettings settings=web.getSettings();
-            settings.setJavaScriptEnabled(true);settings.setDomStorageEnabled(false);settings.setAllowFileAccess(false);
-            settings.setAllowContentAccess(false);settings.setGeolocationEnabled(false);settings.setJavaScriptCanOpenWindowsAutomatically(false);
-            settings.setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-            WebViewAssetLoader loader=new WebViewAssetLoader.Builder().addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
+            configureEvaluator(web);
+            WebViewAssetLoader loader=evaluatorLoader(this);
             web.setWebViewClient(new WebViewClient(){
                 @Override public WebResourceResponse shouldInterceptRequest(WebView view,WebResourceRequest request){
-                    WebResourceResponse response=packaged(request.getUrl())?loader.shouldInterceptRequest(request.getUrl()):null;
-                    return response!=null?response:new WebResourceResponse("text/plain","UTF-8",403,"Blocked",null,new java.io.ByteArrayInputStream(new byte[0]));
+                    return evaluatorResponse(loader,request);
                 }
                 @Override public boolean shouldOverrideUrlLoading(WebView view,WebResourceRequest request){return !EVALUATOR.equals(request.getUrl().toString());}
                 @Override public void onPageFinished(WebView view,String url){
