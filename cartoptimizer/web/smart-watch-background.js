@@ -26,7 +26,7 @@
      if(!current)store.attempt(x.id,'incomplete');
      else{
       const decision=store.record(x.id,current);
-      if(decision?.alert){store.delivered(x.id,current);alert=true;}
+      if(decision?.alert){store.delivered(x.id,current,Date.now(),decision);alert=true;}
      }
     }
    }
