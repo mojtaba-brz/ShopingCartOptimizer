@@ -27,6 +27,11 @@
     }
   },
   "phrases": {
+    "پایش هوشمند قیمت‌ها": {"en":"Smart price monitoring","ckb":"چاودێری زیرەکانەی نرخەکان","ku":"Şopandina jîr a bihayan","az-Arab":"قییمت‌لرین آغیللی ایزله‌مه‌سی"},
+    "افزودن کالا یا سبد خرید": {"en":"Add product or basket","ckb":"زیادکردنی کاڵا یان سەبەتەی کڕین","ku":"Berhem an selika kirînê zêde bike","az-Arab":"مال و یا آلیش‌وئریش سببتی آرتیر"},
+    "بررسی اکنون": {"en":"Check now","ckb":"ئێستا بپشکنە","ku":"Niha kontrol bike","az-Arab":"ایندی یوخلا"},
+    "توقف پایش": {"en":"Pause monitoring","ckb":"چاودێری ڕابگرە","ku":"Şopandinê rawestîne","az-Arab":"ایزله‌مه‌نی دایاندیر"},
+    "ادامه پایش": {"en":"Resume monitoring","ckb":"چاودێری بەردەوام بکە","ku":"Şopandinê bidomîne","az-Arab":"ایزله‌مه‌یه داوام ائت"},
     "ادامه جست‌وجو": {
       "en": "Resume search",
       "ckb": "بەردەوام بە لە گەڕان",
