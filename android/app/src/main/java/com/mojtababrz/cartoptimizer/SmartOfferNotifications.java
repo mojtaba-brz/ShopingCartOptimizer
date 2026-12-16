@@ -41,8 +41,8 @@ final class SmartOfferNotifications {
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             Notification notification = new Notification.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.ic_search_notification)
-                    .setContentTitle("سبدچین — پیشنهاد قیمت")
-                    .setContentText("یک پیشنهاد جدید در بخش پایش قیمت‌ها آماده است.")
+                    .setContentTitle(AppLanguage.text(context,"سبدچین — پیشنهاد قیمت"))
+                    .setContentText(AppLanguage.text(context,"یک پیشنهاد جدید در بخش پایش قیمت‌ها آماده است."))
                     .setContentIntent(content).setCategory(Notification.CATEGORY_STATUS)
                     .setVisibility(Notification.VISIBILITY_PRIVATE).setAutoCancel(true).build();
             manager.notify(ID, notification);
