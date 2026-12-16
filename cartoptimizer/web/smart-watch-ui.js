@@ -2,10 +2,31 @@
 (function(){
  'use strict';
  if(!window.CartwiseRetailer||!window.CartwiseSmartOffers||!window.CartwiseWatchStore||!window.CartwiseWatchObservation)return;
- const retailer=window.CartwiseRetailer,store=CartwiseWatchStore(CartwiseSmartOffers.evaluate,localStorage);
+ const retailer=window.CartwiseRetailer;
+ const nativeStorage=typeof retailer.readSmartWatches==='function'&&typeof retailer.saveSmartWatches==='function';
+ let expected='';
+ const storage=nativeStorage?{
+  getItem(key){
+   expected=retailer.readSmartWatches()||'';
+   // Migrate old draft-build watches only after a successful durable write.
+   const legacy=localStorage.getItem(key);
+   if(legacy){
+    if(!expected&&retailer.saveSmartWatches('',legacy))expected=legacy;
+    if(expected)localStorage.removeItem(key);
+   }
+   return expected||null;
+  },
+  setItem(key,value){if(!retailer.saveSmartWatches(expected,value))throw Error('ذخیره پایش کامل نشد؛ دوباره تلاش کنید.');expected=value;},
+  removeItem(key){this.getItem(key);this.setItem(key,'');localStorage.removeItem(key);}
+ }:localStorage;
+ const store=CartwiseWatchStore(CartwiseSmartOffers.evaluate,storage);
  const observation=CartwiseWatchObservation({comparison:CartwiseComparison,pricing:CartwisePricing,types:CartwiseTypes,basket:CartwiseBasket,checkout:CartwiseCheckout});
  const native=typeof retailer.watchSearch!=='function',notificationKey='cartwise.smart-watches.notifications.v1';
- const notificationsOptedIn=()=>localStorage.getItem(notificationKey)==='true';
+ const notificationsOptedIn=()=>nativeStorage?retailer.smartWatchNotificationsOptIn()===true:localStorage.getItem(notificationKey)==='true';
+ function setNotificationOptIn(value){
+  if(nativeStorage)retailer.setSmartWatchNotificationsOptIn(value);
+  else if(value)localStorage.setItem(notificationKey,'true');else localStorage.removeItem(notificationKey);
+ }
  const notificationsAvailable=()=>native?retailer.offerNotificationsEnabled?.()===true:'Notification'in window&&Notification.permission==='granted';
  const tr=s=>window.CartwiseI18n?.text(s)||s;
  const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=action;return b;};
@@ -15,7 +36,7 @@
  document.body.append(sheet);
  const form=sheet.querySelector('[data-form]'),list=sheet.querySelector('[data-watches]'),status=sheet.querySelector('[data-status]'),notify=sheet.querySelector('[data-notification]');
  sheet.querySelector('[data-close]').onclick=()=>sheet.close();
- sheet.querySelector('[data-limits]').textContent=native?'در این نسخه، پایش اندروید فقط از جست‌وجوهای تازه و منطبق شما به‌روزرسانی می‌شود. جست‌وجوی خودکار در زمان بسته بودن برنامه هنوز فعال نیست.':'تا زمانی که رابط برنامه باز است، جست‌وجوی خودکار انجام می‌شود؛ در زمان بسته بودن برنامه انجام نمی‌شود. قیمت‌ها برآورد فروشگاه‌اند.';
+ sheet.querySelector('[data-limits]').textContent=nativeStorage?'اندروید بررسی خودکار را در پس‌زمینه و با اجازهٔ سیستم انجام می‌دهد؛ زمان دقیق تضمین نمی‌شود. در برنامه باز، جست‌وجوهای منطبق شما نیز ثبت می‌شوند.':native?'در این نسخه، پایش اندروید فقط از جست‌وجوهای تازه و منطبق شما به‌روزرسانی می‌شود.':'تا زمانی که رابط برنامه باز است، جست‌وجوی خودکار انجام می‌شود؛ در زمان بسته بودن برنامه انجام نمی‌شود. قیمت‌ها برآورد فروشگاه‌اند.';
  let sources=[],running=null,pending=null;
  const unitLabels={g:'کیلوگرم',ml:'لیتر',count:'عدد',sheet:'برگ دولا'};
  const statuses={'target':'قیمت هدف پیدا شد','historical-discount':'پیشنهاد مناسب پیدا شد','learning':'در حال جمع‌آوری تاریخچه','not-low-enough':'هنوز پیشنهاد مناسبی نیست','cooldown':'پیشنهاد تکراری','checking':'در حال بررسی','incomplete':'نتیجه قابل مقایسه کامل نیست','error':'بررسی ناموفق بود','cancelled':'بررسی متوقف شد','challenge':'نیاز به تأیید انسانی؛ پایش متوقف شد'};
@@ -54,7 +75,7 @@
   if(!watches.length)line(list,'p','هنوز کالا یا سبدی برای پایش انتخاب نشده است.');
   for(const w of watches){
    const card=document.createElement('article');card.className='card';card.dataset.watchId=w.id;list.append(card);
-   line(card,'h4',w.label);
+   line(card,'h4',w.label).dataset.noTranslate='';
    const basis=w.kind==='product'?' / '+unitLabels[w.unit]:' · '+w.items.length+' قلم';
    line(card,'p',w.kind==='product'?'کالا'+basis:'سبد خرید'+basis);
    line(card,'p',w.target===null?'قیمت هدف: تعیین نشده':'قیمت هدف: '+money(w.target)+' تومان'+(w.kind==='product'?basis:''));
@@ -79,8 +100,8 @@
  function refreshNotifications(){try{status.textContent=notificationsAvailable()?'اعلان فعال شد.':'اجازه اعلان داده نشد؛ اعلان‌های داخل برنامه همچنان ثبت می‌شوند.';render();}catch{}}
  notify.onclick=async()=>{
   try{
-   if(notificationsOptedIn()){localStorage.removeItem(notificationKey);retailer.cancelSmartOfferNotification?.();status.textContent='اعلان سیستم غیرفعال شد.';render();return;}
-   localStorage.setItem(notificationKey,'true');
+   if(notificationsOptedIn()){setNotificationOptIn(false);retailer.cancelSmartOfferNotification?.();status.textContent='اعلان سیستم غیرفعال شد.';render();return;}
+   setNotificationOptIn(true);
    if(native){retailer.requestOfferNotifications();render();}
    else{await Notification.requestPermission();refreshNotifications();}
   }catch{status.textContent='اعلان سیستم در دسترس نیست.';}
@@ -132,7 +153,7 @@
   }catch{running=null;}
  }
  // Only accepted interactive final results are eligible. Never consume a preview.
- window.CartwiseSmartWatch={accept:result=>{try{if(store.load().some(w=>!w.paused&&w.context===delivery()))pending=result;}catch{}},refresh:()=>void tick(),open,refreshNotifications};
+ window.CartwiseSmartWatch={accept:result=>{try{if(store.load().some(w=>!w.paused&&w.context===delivery()))pending=result;}catch{}},refresh:()=>void tick(),open,refreshNotifications,refreshView:()=>{try{render();}catch{}}};
  window.addEventListener('cartwise:live',()=>{try{render();}catch{}});
  window.addEventListener('storage',e=>{if(e.key==='cartwise.smart-watches.v1'||e.key===null)try{render();}catch{}});
  setInterval(()=>void tick(),30000);
