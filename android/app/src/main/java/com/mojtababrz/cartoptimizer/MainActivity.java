@@ -209,11 +209,14 @@ public final class MainActivity extends BackNavigationActivity {
         createPlanner();
         toast(AppLanguage.text(this,"مرورگر برنامه دوباره راه‌اندازی شد. نتایج معتبر ذخیره‌شده را می‌توانید بازیابی کنید."));
     }
+    @Override protected void onStart(){super.onStart();SmartWatchJobService.interactiveStart(this);}
+    @Override protected void onStop(){SmartWatchJobService.interactiveStop(this);super.onStop();}
     @Override protected void onResume() {
         super.onResume();resumed=true;
         recoverPlanner();
         if(webView!=null)webView.onResume();
         pollPendingSearch();
+        if(webView!=null)webView.evaluateJavascript("window.CartwiseSmartWatch?.refreshView()",null);
         schedulePreflight();
     }
     @Override protected void onPause() {
@@ -311,6 +314,17 @@ public final class MainActivity extends BackNavigationActivity {
         @JavascriptInterface public void setAppearance(String theme) {
             if(AppAppearance.supported(theme))saveAppearanceString("theme",theme);
         }
+        @JavascriptInterface public String readSmartWatches(){return SmartWatchState.read(MainActivity.this);}
+        @JavascriptInterface public boolean saveSmartWatches(String expected,String next){
+            boolean saved=SmartWatchState.compareAndSet(MainActivity.this,expected,next);
+            if(saved)SmartWatchJobService.requestSchedule(MainActivity.this);
+            return saved;
+        }
+        @JavascriptInterface public boolean smartWatchNotificationsOptIn(){return SmartWatchState.notifications(MainActivity.this);}
+        @JavascriptInterface public void setSmartWatchNotificationsOptIn(boolean enabled){
+            SmartWatchState.notifications(MainActivity.this,enabled);
+            if(!enabled)SmartOfferNotifications.cancel(MainActivity.this);
+        }
         @JavascriptInterface public boolean offerNotificationsEnabled(){return SmartOfferNotifications.enabled(MainActivity.this);}
         @JavascriptInterface public void requestOfferNotifications(){runOnUiThread(()->{
             if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
@@ -338,7 +352,7 @@ public final class MainActivity extends BackNavigationActivity {
             runOnUiThread(()->{if(preventRetailerConflict())return;AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
                 .setMessage(AppLanguage.text(MainActivity.this,"لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست سوپرمارکت دیجی‌کالا از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"پاک شود"),(dialog,which)->{
-                    SmartOfferNotifications.cancel(MainActivity.this);android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
+                    SmartWatchJobService.clear(MainActivity.this);SmartOfferNotifications.cancel(MainActivity.this);android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
                     SearchResult.clear(MainActivity.this);new ShoppingHistory(MainActivity.this).clear();getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().clear().apply();
                     RetailerSession.discard();getSharedPreferences("jet-account",MODE_PRIVATE).edit().clear().apply();new DeliveryChoice(MainActivity.this).clear();
                     android.webkit.CookieManager.getInstance().removeAllCookies(ok->{android.webkit.WebStorage.getInstance().deleteAllData();if(webView!=null&&!isDestroyed())webView.evaluateJavascript("localStorage.clear();location.reload()",null);});
