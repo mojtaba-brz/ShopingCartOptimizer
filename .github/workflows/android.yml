@@ -49,6 +49,9 @@ jobs:
           node --check cartoptimizer/web/digikala-capture.js
           node android/tests/live-reader.cjs
           node android/tests/comparison.cjs
+          node android/tests/smart-offers.cjs
+          node android/tests/smart-watch-store.cjs
+          node android/tests/smart-watch-observation.cjs
           node android/tests/baskets.cjs
           node android/tests/global-minimum-speed.cjs
           node android/tests/optimizer-memory.cjs
