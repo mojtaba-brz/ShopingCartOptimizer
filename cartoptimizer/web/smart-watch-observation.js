@@ -18,6 +18,27 @@ function createWatchObservation(deps){
   }
   return {at,items,rows};
  }
+ const safeAmount=n=>Number.isSafeInteger(n)&&n>=0;
+ // Persist only the minimal public recommendation; never copy raw catalogue URLs,
+ // address labels, images, retailer session data, or full product payloads.
+ function line(p,amazingQuantity=p.amazing_quantity??0){
+  if(typeof p?.product?.title!=='string'||!p.product.title.trim()||p.product.title.length>300||
+    !Number.isInteger(p.quantity)||p.quantity<1||p.quantity>50||!safeAmount(p.cost)||
+    !Number.isInteger(amazingQuantity)||amazingQuantity<0||amazingQuantity>p.quantity)return null;
+  return {title:p.product.title,merchant:String(p.product.store_name||'').slice(0,160),quantity:p.quantity,subtotal:p.cost,amazingQuantity};
+ }
+ function basketDetails(plan){
+  if(!Array.isArray(plan.carts)||!plan.carts.length||plan.carts.length>30)return null;
+  const orders=[];
+  for(const cart of plan.carts){
+   if(!Array.isArray(cart.picks)||!cart.picks.length||!safeAmount(cart.subtotal)||!safeAmount(cart.known_total)||!safeAmount(cart.delivery_fee))return null;
+   const lines=cart.picks.map(p=>line(p));
+   const installment=cart.extra_fees?.installment_fee??0,other=cart.known_total-cart.subtotal-cart.delivery_fee-installment;
+   if(lines.some(x=>!x)||lines.reduce((n,x)=>n+x.subtotal,0)!==cart.subtotal||!safeAmount(installment)||!safeAmount(other))return null;
+   orders.push({merchant:String(cart.name||lines[0].merchant||'').slice(0,160),subtotal:cart.subtotal,delivery:cart.delivery_fee,installment,other,total:cart.known_total,lines});
+  }
+  return orders.reduce((n,o)=>n+o.total,0)===plan.total?{kind:'basket',orders}:null;
+ }
  function product(w,input,now){
   const item=input.items[0],choices=comparison.options(item,input.rows[0].products);
   let best=null;
@@ -29,7 +50,7 @@ function createWatchObservation(deps){
    if(pick.consumer_target!==null&&pick.consumer_target!==pick.consumer_total||pick.target!==null&&pick.total<pick.target)continue;
    const amount=Math.ceil(pick.effective_unit_price);
    if(!Number.isSafeInteger(amount)||amount<=0)continue;
-   if(!best||amount<best.amount)best={amount,expiresAt:special?p.amazing_expires_at:input.at+900000};
+   if(!best||amount<best.amount){const chosen=line(pick,special);best={amount,expiresAt:Math.min(input.at+900000,special?p.amazing_expires_at:Infinity),details:chosen?{kind:'product',line:chosen}:null};}
   }
   return best;
  }
@@ -46,10 +67,10 @@ function createWatchObservation(deps){
    const plan=resultPlans[w.mode];
    if(cancelled()||resultPlans.searching||resultPlans.bounded||resultPlans.memory_limited||resultPlans.repeat_unproven||resultPlans.unresolved?.length||!plan?.complete||plan.unknown_fees!==0||plan.price_unknown!==0||!Number.isSafeInteger(plan.total)||plan.total<=0||new Set(plan.picks?.map(p=>p.item_id)).size!==input.items.length)return null;
    const expiry=Math.min(input.at+900000,...plan.picks.filter(p=>p.amazing_quantity>0).map(p=>p.product.amazing_expires_at));
-   found={amount:plan.total,expiresAt:expiry};
+   found={amount:plan.total,expiresAt:expiry,details:basketDetails(plan)};
   }
   if(!found||cancelled()||!Number.isFinite(found.expiresAt)||found.expiresAt<=now)return null;
-  return {key:w.key,at:input.at,amount:found.amount,expiresAt:found.expiresAt,verified:true};
+  return {key:w.key,at:input.at,amount:found.amount,expiresAt:found.expiresAt,verified:true,details:found.details};
  }
  return {context,inputs,observe};
 }
