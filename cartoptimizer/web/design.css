@@ -821,3 +821,8 @@ html[data-theme][dir] #tab-results .summary-price .summary-regular-total span{di
 #smart-watch-dialog [data-form],#smart-watch-dialog [data-watches] form{display:grid;gap:8px}
 #smart-watch-dialog [data-form] label[hidden]{display:none}
 #smart-watch-dialog [data-watches] .card{margin-top:10px}
+
+#smart-watch-dialog details[data-watch-section]{margin-block:8px}
+#smart-watch-dialog .watch-offer-line,#smart-watch-dialog .watch-order{padding-block:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+#smart-watch-dialog .watch-order h5{margin:8px 0}
+#smart-watch-dialog .watch-offer-line p,#smart-watch-dialog .watch-order p{margin:3px 0;font-size:13px}
