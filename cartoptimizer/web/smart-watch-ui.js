@@ -129,10 +129,15 @@
    running=w;store.attempt(w.id,'checking');render();
    const items=w.items.map((i,n)=>({...i,id:'watch-'+n}));
    const result=await retailer.watchSearch(items);
-   if(alive(w))await process(w,result);
-   else store.attempt(w.id,'cancelled');
+   if(alive(w)){
+    await process(w,result);
+    for(const other of store.load().filter(x=>x.id!==w.id&&x.kind==='product'&&x.context===w.context&&store.due(x))){
+     if(!idle())break;
+     if(observation.inputs(other,result))await process(other,result);
+    }
+   }else store.attempt(w.id,'cancelled');
   }catch(e){
-   if(w){const challenge=CartwiseSearchSession.failureKind(e.message)==='challenge';store.attempt(w.id,challenge?'challenge':e.message==='cancelled'?'cancelled':'error');if(challenge)store.pause(w.id,true);}
+   if(w){const challenge=CartwiseSearchSession.failureKind(e.message)==='challenge';if(challenge){for(const x of store.load().filter(x=>!x.paused&&x.context===w.context)){store.attempt(x.id,'challenge');store.pause(x.id,true);}}else store.attempt(w.id,e.message==='cancelled'?'cancelled':'error');}
   }finally{running=null;try{render();}catch{}}
  }
  async function tick(){
