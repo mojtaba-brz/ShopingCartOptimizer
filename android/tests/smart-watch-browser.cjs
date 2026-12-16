@@ -19,21 +19,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
   });
   await page.goto('http://127.0.0.1:8765');await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true'&&JSON.parse(CartwiseRetailer.savedDelivery()).coordinates);
   await page.evaluate(()=>{state=initialState();state.items=[{id:'milk',name:'شیر کم چرب',department:'supermarket',quantity:1}];save();});
-  const initial=await page.evaluate(()=>JSON.stringify(state.items));
+  const initial=await page.evaluate(()=>state.items);
   const open=()=>page.locator('#smart-watch-open').click(),dialog=page.locator('#smart-watch-dialog'),form=dialog.locator('[data-form]');
   await open();await dialog.locator('[data-create] summary').click();await form.locator('[name=unit]').selectOption('ml');await form.locator('[name=target]').fill('45000');await form.locator('button[type=submit]').click();
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cartwise.smart-watches.v1')).watches[0]?.lastAlert?.amount===420000);
-  assert.equal(jobs.length,1);assert.equal(jobs[0].items[0].id,'watch-0');assert.equal(await page.evaluate(()=>JSON.stringify(state.items)),initial);assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.smart-watches.notifications.v1')),null);
+  assert.equal(jobs.length,1);assert.equal(jobs[0].items[0].id,'watch-0');assert.deepEqual(await page.evaluate(()=>state.items),initial);assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.smart-watches.notifications.v1')),null);
   await dialog.locator('[data-create] summary').click();await form.locator('[name=kind]').selectOption('basket');await form.locator('[name=target]').fill('80000');await form.locator('button[type=submit]').click();
   // Refresh if the preceding product check was still finishing when the basket was added.
   await page.evaluate(()=>CartwiseSmartWatch.refresh());
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cartwise.smart-watches.v1')).watches[1]?.lastAlert?.amount===750000,{},{timeout:45000});
-  assert.equal(jobs.length,2);assert.equal(await page.evaluate(()=>JSON.stringify(state.items)),initial);
+  assert.equal(jobs.length,2);assert.deepEqual(await page.evaluate(()=>state.items),initial);
   await dialog.locator('[data-close]').click();await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
   await open();assert.equal(await dialog.locator('[data-watch-id]').count(),2);assert.equal(await page.evaluate(data).then(w=>w[0].history.length),1);
   await dialog.locator('[data-watch-id]').first().getByRole('button',{name:'توقف پایش'}).click();assert.equal((await page.evaluate(data))[0].paused,true);
   page.once('dialog',d=>d.accept());await dialog.locator('[data-watch-id]').first().getByRole('button',{name:'حذف',exact:true}).click();
-  assert.equal((await page.evaluate(data)).length,1);assert.equal(await page.evaluate(()=>JSON.stringify(state.items)),initial);assert.deepEqual(errors,[]);
+  assert.equal((await page.evaluate(data)).length,1);assert.deepEqual(await page.evaluate(()=>state.items),initial);assert.deepEqual(errors,[]);
   console.log('Desktop product and basket watch retrieval, persistence, alert and shopping-list isolation passed');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});
