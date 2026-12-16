@@ -74,6 +74,10 @@ tasks.register('syncWebAssets', Copy) {
             .replace('src="/compact-shopping.js"', 'src="/assets/compact-shopping.js"')
             .replace('src="/pending-ux.js"', 'src="/assets/pending-ux.js"')
             .replace('src="/shopping-history.js"', 'src="/assets/shopping-history.js"')
+            .replace('src="/smart-offers.js"', 'src="/assets/smart-offers.js"')
+            .replace('src="/smart-watch-store.js"', 'src="/assets/smart-watch-store.js"')
+            .replace('src="/smart-watch-observation.js"', 'src="/assets/smart-watch-observation.js"')
+            .replace('src="/smart-watch-ui.js"', 'src="/assets/smart-watch-ui.js"')
             .replace('src="/sabadchin-logo.webp"', 'src="/assets/sabadchin-logo.webp"') }
     }
     from('../../cartoptimizer/web') { include '*.ttf', '*.woff2', '*-OFL.txt', 'languages.json', 'sabadchin-logo.webp' }
