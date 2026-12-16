@@ -785,6 +785,8 @@ public final class DigikalaActivity extends BackNavigationActivity {
             }
         }
     }
+    @Override protected void onStart(){super.onStart();SmartWatchJobService.interactiveStart(this);}
+    @Override protected void onStop(){SmartWatchJobService.interactiveStop(this);super.onStop();}
     @Override protected void onPause() {activityResumed=false;if(searchPool!=null)searchPool.setForeground(SearchForegroundService.isActive());super.onPause();CookieManager.getInstance().flush();}
     @Override protected void handleBack() { if(officialLocationEditor&&shop!=null){closeOfficialMap();return;}if(automated()){if(scanning&&SearchForegroundService.isActive()){moveTaskToBack(true);return;}cancelSearch();return;}if(shop!=null && shop.canGoBack()) shop.goBack();else finish(); }
     private void cancelSearch(){releaseInlineSearch();scanning=false;resultReturned=true;SearchForegroundService.stop(this);if(searchPool!=null)searchPool.stop();scanHandler.removeCallbacksAndMessages(null);if(isDestroyed()){if(shop!=null)RetailerSession.release(this,shop);shop=null;return;}setResult(RESULT_CANCELED);finish();}

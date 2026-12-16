@@ -1,6 +1,6 @@
 package com.mojtababrz.cartoptimizer;
 
-import android.app.Activity;
+import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,8 +25,8 @@ import java.io.ByteArrayInputStream;
 /** Read-only independent pages. No JS bridge, shared mutable navigation or cart actions. */
 final class JetSearchPool {
     interface Listener {void progress(int completed,int products,int stores,int active,String detail);void complete(JSONArray items,JSONArray quotes,JSONObject resources);void failed(String error);default void tasks(JSONArray tasks){}default void pages(int ready,int starting,int limit,int unavailable){}default void estimate(int percent){}default void preview(JSONArray items,JSONArray quotes,JSONObject resources){}}
-    interface Factory {WebView create(Activity activity);}
-    private final Activity activity;private final ViewGroup parent;private final Listener listener;private final Factory factory;
+    interface Factory {WebView create(Context activity);}
+    private final Context activity;private final ViewGroup parent;private final Listener listener;private final Factory factory;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final ArrayDeque<JSONObject> queue=new ArrayDeque<>();private final ArrayList<Worker> workers=new ArrayList<>();
     private final LinkedHashMap<String,JSONObject> entries=new LinkedHashMap<>();private final LinkedHashMap<String,Integer> pending=new LinkedHashMap<>(),totals=new LinkedHashMap<>();
@@ -40,14 +40,14 @@ final class JetSearchPool {
     private long loadSampleAt,loadCpuAt,lagExpected,worstDelay;
     private int lateSamples;
     private final Runnable lagProbe=this::sampleLag;
-    JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener) throws Exception {
+    JetSearchPool(Context activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener) throws Exception {
         this(activity,parent,items,coordinates,init,listener,a->new WebView(a));
     }
-    JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory) throws Exception {
+    JetSearchPool(Context activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory) throws Exception {
         this(activity,parent,items,coordinates,init,listener,factory,SearchBudget.read(activity),current->SearchBudget.adaptiveLimit(activity,current));
         monitorRuntime=true;
     }
-    JetSearchPool(Activity activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory,JSONObject budget,java.util.function.IntUnaryOperator availableWorkers) throws Exception {
+    JetSearchPool(Context activity,ViewGroup parent,JSONArray items,String coordinates,String init,Listener listener,Factory factory,JSONObject budget,java.util.function.IntUnaryOperator availableWorkers) throws Exception {
         this.requested=items;this.activity=activity;this.parent=parent;this.listener=listener;this.factory=factory;this.availableWorkers=availableWorkers;this.coordinates=coordinates;this.init=read("retail-types.js")+read("jet-catalog.js")+init;resources=new JSONObject(budget.toString());resources.put("workers",Math.max(1,Math.min(30,resources.optInt("workers",1))));
         StringBuilder b=new StringBuilder("window.CartwiseSearchAdapters={");String[] keys={"reader","preference","checkout","navigation","expand","fees"},files={"jet-dom.js","jet-location.js","digikala-checkout.js","jet-navigation.js","jet-expand.js","jet-fees.js"};
         for(int i=0;i<keys.length;i++){if(i>0)b.append(',');b.append(keys[i]).append(i==2?":()=> (":":(").append(read(files[i])).append(')');}adapters=b.append("};").toString();script=read("jet-search-task.js");
@@ -217,7 +217,15 @@ final class JetSearchPool {
             });
             web.getSettings().setLoadsImagesAutomatically(false);web.getSettings().setAllowFileAccess(false);web.getSettings().setAllowContentAccess(false);web.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);
             // Keep real layout/scroll dimensions underneath the existing opaque progress layer.
-            parent.addView(web,0,new android.widget.FrameLayout.LayoutParams(-1,-1));
+            if(parent!=null)parent.addView(web,0,new android.widget.FrameLayout.LayoutParams(-1,-1));
+            else {
+                // A scheduled job has no Activity or window. Supply real viewport
+                // dimensions for the same DOM/scroll reader without launching UI.
+                android.util.DisplayMetrics metrics=activity.getResources().getDisplayMetrics();
+                int width=Math.max(360,Math.min(1440,metrics.widthPixels)),height=Math.max(640,Math.min(1600,metrics.heightPixels));
+                web.measure(View.MeasureSpec.makeMeasureSpec(width,View.MeasureSpec.EXACTLY),View.MeasureSpec.makeMeasureSpec(height,View.MeasureSpec.EXACTLY));
+                web.layout(0,0,width,height);web.onResume();
+            }
             if(documentStart)initHandler=WebViewCompat.addDocumentStartJavaScript(web,init,new HashSet<>(Arrays.asList("https://www.digikalajet.com","https://digikalajet.com")));
             WebViewClient fixture=web.getWebViewClient();web.setWebViewClient(new WebViewClient(){
                 @Override public WebResourceResponse shouldInterceptRequest(WebView v,WebResourceRequest r){WebResourceResponse response=fixture==null?null:fixture.shouldInterceptRequest(v,r);if(response!=null)return response;return null;}

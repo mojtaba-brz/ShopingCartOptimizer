@@ -49,6 +49,13 @@ jobs:
           node --check cartoptimizer/web/digikala-capture.js
           node android/tests/live-reader.cjs
           node android/tests/comparison.cjs
+          node android/tests/smart-offers.cjs
+          node android/tests/smart-watch-store.cjs
+          node android/tests/smart-watch-observation.cjs
+          node android/tests/smart-watch-background.cjs
+          node --check cartoptimizer/web/smart-watch-background.js
+          node --check cartoptimizer/web/smart-watch-ui.js
+          node --check cartoptimizer/web/retailer.js
           node android/tests/baskets.cjs
           node android/tests/global-minimum-speed.cjs
           node android/tests/optimizer-memory.cjs
@@ -140,7 +147,7 @@ jobs:
           curl --fail --silent --retry 20 --retry-connrefused --retry-delay 1 --output /dev/null http://127.0.0.1:8765/
           export CHROMIUM_PATH="$(node -e 'process.stdout.write(require("playwright").chromium.executablePath())')"
           failed=0
-          for test in optimization-reuse.cjs unified-progress.cjs browser-ui.cjs theme-preference.cjs pending-ux.cjs pending-ux-browser.cjs shopping-history.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs mode-progress.cjs optimizer-progress.cjs failure-continuation.cjs; do
+          for test in smart-watch-browser.cjs optimization-reuse.cjs unified-progress.cjs browser-ui.cjs theme-preference.cjs pending-ux.cjs pending-ux-browser.cjs shopping-history.cjs search-session-duplicates.cjs jet-browser.cjs fees-browser.cjs store-mode.cjs backup.cjs desktop-ui.cjs workflow012.cjs workflow013.cjs workflow014.cjs workflow015.cjs ui016.cjs workflow017.cjs mixed-ui.cjs mode-progress.cjs optimizer-progress.cjs failure-continuation.cjs; do
             echo "::group::Browser test: $test"
             if node "android/tests/$test"; then
               echo "PASS: $test"
