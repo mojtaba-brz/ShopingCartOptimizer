@@ -11,6 +11,8 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 PACKAGE = "ir.sabadchin.app"
 ALLOWED = {
     "android.permission.INTERNET",
+    "android.permission.ACCESS_NETWORK_STATE",
+    "android.permission.RECEIVE_BOOT_COMPLETED",
     "android.permission.FOREGROUND_SERVICE",
     "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
     "android.permission.WAKE_LOCK",
