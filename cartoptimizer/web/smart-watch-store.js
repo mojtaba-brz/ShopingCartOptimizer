@@ -26,10 +26,10 @@ function createWatchStore(evaluate,storage){
   return data.watches.map(w=>{
    const d=definition(w),key=keyOf(d);
    if(w.key!==key||typeof w.id!=='string'||!w.id||typeof w.label!=='string'||!w.label.trim()||w.label.length>120||!Array.isArray(w.history))throw Error('Invalid saved watch');
-   return {...d,...rule(w),key,id:w.id,label:w.label,paused:w.paused===true,history:w.history.filter(o=>observation(o,key)).slice(-32),lastAlert:observation(w.lastAlert,key)?w.lastAlert:null,lastAttempt:Number.isSafeInteger(w.lastAttempt)?w.lastAttempt:null,lastStatus:typeof w.lastStatus==='string'?w.lastStatus.slice(0,100):null};
+   return {...d,...rule(w),key,id:w.id,label:w.label,paused:w.paused===true,history:w.history.map(o=>o&&({...o,key:o.key??key})).filter(o=>observation(o,key)).slice(-32),lastAlert:observation(w.lastAlert&&({...w.lastAlert,key:w.lastAlert.key??key}),key)?{...w.lastAlert,key}:null,lastAttempt:Number.isSafeInteger(w.lastAttempt)?w.lastAttempt:null,lastStatus:typeof w.lastStatus==='string'?w.lastStatus.slice(0,100):null};
   });
  }
- function save(watches){storage.setItem(KEY,JSON.stringify({schema:1,watches}));}
+ function save(watches){const compact=o=>o?{amount:o.amount,at:o.at,verified:true}:null;const raw=JSON.stringify({schema:1,watches:watches.map(w=>({...w,history:w.history.map(compact),lastAlert:compact(w.lastAlert)}))});if(raw.length>1500000)throw Error('Watch storage too large');storage.setItem(KEY,raw);}
  function change(id,fn){const rows=load(),index=rows.findIndex(w=>w.id===id);if(index<0)return null;const result=fn(rows[index]);if(result===null)rows.splice(index,1);else rows[index]=result;save(rows);return result;}
  function add(input,id){
   const rows=load(),d=definition(input),key=keyOf(d),label=String(input.label||'').trim();
