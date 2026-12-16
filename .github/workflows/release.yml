@@ -117,7 +117,7 @@ jobs:
         run: |
           set -euo pipefail
           apk=android/app/build/outputs/apk/release/app-release.apk
-          python release/security-gate.py "$apk"
+          python release/security-gate.py "$apk" --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           python release/verify-release.py "$apk"
           mkdir -p signed-direct
           cp "$apk" signed-direct/app-release.apk
