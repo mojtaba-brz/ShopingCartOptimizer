@@ -30,9 +30,9 @@ import java.util.concurrent.Executors;
 
 public final class MainActivity extends BackNavigationActivity {
     private static final int IMPORT_JSON = 10, EXPORT_JSON = 11, LIVE_DIGIKALA = 12, AUTO_DIGIKALA = 13, CHECKOUT_DIGIKALA = 14, PREPARE_DELIVERY = 15;
-    private static final int MAX_BYTES = 1_000_000, MAX_DIAGNOSTIC_BYTES = 10_000_000, REQUEST_NOTIFICATIONS = 18;
+    private static final int MAX_BYTES = 1_000_000, MAX_DIAGNOSTIC_BYTES = 10_000_000, REQUEST_NOTIFICATIONS = 18, REQUEST_OFFER_NOTIFICATIONS = 19;
     private static final String OPTIMIZATION_REPORT = "sabadchin-optimization-case.json";
-    private boolean pendingDiagnosticExport;
+    private boolean pendingDiagnosticExport, pendingSmartOffers;
     private static final String HOST = "appassets.androidplatform.net";
     private WebView webView;
     private FrameLayout plannerFrame;
@@ -67,7 +67,7 @@ public final class MainActivity extends BackNavigationActivity {
             }
         });
         // A recreated activity has no unreviewed payload to restore.
-        if(savedInstanceState==null)acceptSharedList(getIntent());
+        if(savedInstanceState==null){acceptSharedList(getIntent());acceptSmartOffers(getIntent());}
         createPlanner();
     }
 
@@ -77,7 +77,16 @@ public final class MainActivity extends BackNavigationActivity {
         setIntent(intent.cloneFilter().setDataAndType(null,intent.getType()).setFlags(0));
         preflightStarted=true;
     }
-    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);acceptSharedList(intent);}
+    @Override protected void onNewIntent(Intent intent){super.onNewIntent(intent);acceptSharedList(intent);acceptSmartOffers(intent);}
+    private void acceptSmartOffers(Intent intent){
+        if(intent==null||!SmartOfferNotifications.ACTION_OPEN.equals(intent.getAction()))return;
+        pendingSmartOffers=true;openSmartOffers();
+    }
+    private void openSmartOffers(){
+        if(!pendingSmartOffers||!plannerReady||webView==null||isDestroyed())return;
+        pendingSmartOffers=false;
+        webView.evaluateJavascript("window.CartwiseSmartWatch?.open()",null);
+    }
 
     // The packaged UI echoes its saved settings during every WebView startup.
     // Avoid reapplying the Activity theme and layout for unchanged settings.
@@ -129,7 +138,7 @@ public final class MainActivity extends BackNavigationActivity {
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view,String url){
                 if(view!=webView||!trusted(Uri.parse(url))||isFinishing()||isDestroyed())return;
-                plannerReady=true;lastInlinePreview=null;
+                plannerReady=true;lastInlinePreview=null;openSmartOffers();
                 boolean recovering=rendererLost;rendererLost=false;
                 pollPendingSearch();
                 // Do not automatically restart the calculation that may have
@@ -302,6 +311,14 @@ public final class MainActivity extends BackNavigationActivity {
         @JavascriptInterface public void setAppearance(String theme) {
             if(AppAppearance.supported(theme))saveAppearanceString("theme",theme);
         }
+        @JavascriptInterface public boolean offerNotificationsEnabled(){return SmartOfferNotifications.enabled(MainActivity.this);}
+        @JavascriptInterface public void requestOfferNotifications(){runOnUiThread(()->{
+            if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+                MainActivity.this.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},REQUEST_OFFER_NOTIFICATIONS);
+            else if(webView!=null)webView.evaluateJavascript("window.CartwiseSmartWatch?.refreshNotifications()",null);
+        });}
+        @JavascriptInterface public boolean postSmartOfferNotification(){return SmartOfferNotifications.post(MainActivity.this);}
+        @JavascriptInterface public void cancelSmartOfferNotification(){SmartOfferNotifications.cancel(MainActivity.this);}
         @JavascriptInterface public void cancelAutomaticSearch(){runOnUiThread(DigikalaActivity::cancelInlineSearch);}
         @JavascriptInterface public void editAutomaticSearchAddress(){runOnUiThread(()->DigikalaActivity.editInlineAddress(MainActivity.this));}
         @JavascriptInterface public String savedShoppingHistory(){return new ShoppingHistory(MainActivity.this).read();}
@@ -321,7 +338,7 @@ public final class MainActivity extends BackNavigationActivity {
             runOnUiThread(()->{if(preventRetailerConflict())return;AppAppearance.dialogButtons(new AlertDialog.Builder(MainActivity.this).setTitle(AppLanguage.text(MainActivity.this,"پاک‌کردن اطلاعات این گوشی"))
                 .setMessage(AppLanguage.text(MainActivity.this,"لیست خرید، آدرس ذخیره‌شده، تنظیمات و نشست سوپرمارکت دیجی‌کالا از این برنامه پاک شوند؟ فایل‌های پشتیبان شما حذف نمی‌شوند."))
                 .setPositiveButton(AppLanguage.text(MainActivity.this,"پاک شود"),(dialog,which)->{
-                    android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
+                    SmartOfferNotifications.cancel(MainActivity.this);android.webkit.GeolocationPermissions.getInstance().clearAll();ProductImages.clear();if(webView!=null)webView.clearCache(true);
                     SearchResult.clear(MainActivity.this);new ShoppingHistory(MainActivity.this).clear();getSharedPreferences("cartwise-preferences",MODE_PRIVATE).edit().clear().apply();
                     RetailerSession.discard();getSharedPreferences("jet-account",MODE_PRIVATE).edit().clear().apply();new DeliveryChoice(MainActivity.this).clear();
                     android.webkit.CookieManager.getInstance().removeAllCookies(ok->{android.webkit.WebStorage.getInstance().deleteAllData();if(webView!=null&&!isDestroyed())webView.evaluateJavascript("localStorage.clear();location.reload()",null);});
@@ -408,6 +425,7 @@ public final class MainActivity extends BackNavigationActivity {
     @SuppressWarnings("deprecation") // Keep the existing request-code permission flow.
     @Override public void onRequestPermissionsResult(int requestCode,@NonNull String[] permissions,@NonNull int[] grants) {
         super.onRequestPermissionsResult(requestCode,permissions,grants);
+        if(requestCode==REQUEST_OFFER_NOTIFICATIONS){if(webView!=null)webView.evaluateJavascript("window.CartwiseSmartWatch?.refreshNotifications()",null);return;}
         if(requestCode!=REQUEST_NOTIFICATIONS)return;
         String items=queuedAutoItems,cache=queuedFeeCache;queuedAutoItems=null;queuedFeeCache=null;
         if(items!=null) {
