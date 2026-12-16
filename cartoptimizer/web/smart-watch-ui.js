@@ -39,7 +39,7 @@
  sheet.querySelector('[data-limits]').textContent=nativeStorage?'اندروید بررسی خودکار را در پس‌زمینه و با اجازهٔ سیستم انجام می‌دهد؛ زمان دقیق تضمین نمی‌شود. در برنامه باز، جست‌وجوهای منطبق شما نیز ثبت می‌شوند.':native?'در این نسخه، پایش اندروید فقط از جست‌وجوهای تازه و منطبق شما به‌روزرسانی می‌شود.':'تا زمانی که رابط برنامه باز است، جست‌وجوی خودکار انجام می‌شود؛ در زمان بسته بودن برنامه انجام نمی‌شود. قیمت‌ها برآورد فروشگاه‌اند.';
  let sources=[],running=null,pending=null;
  const unitLabels={g:'کیلوگرم',ml:'لیتر',count:'عدد',sheet:'برگ دولا'};
- const statuses={'target':'قیمت هدف پیدا شد','historical-discount':'پیشنهاد مناسب پیدا شد','learning':'در حال جمع‌آوری تاریخچه','not-low-enough':'هنوز پیشنهاد مناسبی نیست','cooldown':'پیشنهاد تکراری','checking':'در حال بررسی','incomplete':'نتیجه قابل مقایسه کامل نیست','error':'بررسی ناموفق بود','cancelled':'بررسی متوقف شد','challenge':'نیاز به تأیید انسانی؛ پایش متوقف شد'};
+ const statuses={'target':'قیمت هدف پیدا شد','historical-discount':'پیشنهاد مناسب پیدا شد','learning':'در حال جمع‌آوری تاریخچه','not-low-enough':'هنوز پیشنهاد مناسبی نیست','cooldown':'پیشنهاد تکراری','queued':'در صف بررسی','checking':'در حال بررسی','incomplete':'نتیجه قابل مقایسه کامل نیست','error':'بررسی ناموفق بود','cancelled':'بررسی متوقف شد','challenge':'نیاز به تأیید انسانی؛ پایش متوقف شد'};
  function delivery(){try{return observation.context(JSON.parse(retailer.savedDelivery()||'{}'));}catch{return null;}}
  function idle(){return !busy&&!document.body.classList.contains('search-running')&&$('results')?.getAttribute('aria-busy')!=='true';}
  function fill(select,rows){select.replaceChildren();for(const [v,label] of rows){const o=document.createElement('option');o.value=v;o.textContent=label;select.append(o);}}
@@ -69,9 +69,46 @@
   }catch(error){status.textContent=error.message;}
  };
  function line(parent,tag,value){const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;}
+ function section(parent,key,title){
+  const d=document.createElement('details');d.dataset.watchSection=key;parent.append(d);line(d,'summary',title);return d;
+ }
+ function dated(at){return new Date(at).toLocaleString(document.documentElement.lang||'fa-IR');}
+ const price=n=>money(n)+' تومان';
+ function offerLine(parent,p){
+  const row=document.createElement('div');row.className='watch-offer-line';parent.append(row);
+  line(row,'strong',p.title).dataset.noTranslate='';
+  if(p.merchant)line(row,'p',p.merchant).dataset.noTranslate='';
+  line(row,'p','تعداد بسته: '+p.quantity+' · مبلغ کالا: '+price(p.subtotal));
+  if(p.amazingQuantity)line(row,'small','تعداد شگفت‌انگیز: '+p.amazingQuantity);
+ }
+ function offerDetails(card,w){
+  const a=w.lastAlert,d=section(card,'offer','جزئیات آخرین پیشنهاد');d.dataset.offerDetails='';
+  line(d,'p','زمان مشاهده: '+dated(a.observedAt));
+  line(d,'p','این پیشنهاد تاریخی است؛ قیمت و موجودی را پیش از خرید دوباره بررسی کنید.');
+  if(a.baseline!==null){
+   line(d,'p','میانه قیمت قبلی: '+price(a.baseline));
+   if(a.baseline>a.amount)line(d,'p','صرفه‌جویی نسبت به میانه: '+Math.round(1000*(a.baseline-a.amount)/a.baseline)/10+'٪');
+  }
+  if(a.reason==='target')line(d,'p','قیمت هدف پیدا شد');
+  if(a.details?.kind==='product'){
+   offerLine(d,a.details.line);line(d,'p','هزینه ارسال در قیمت واحد لحاظ نشده است.');
+  }else if(a.details?.kind==='basket'){
+   for(const [index,o] of a.details.orders.entries()){
+    const order=document.createElement('section');order.className='watch-order';d.append(order);
+    line(order,'h5','سفارش '+(index+1));if(o.merchant)line(order,'strong',o.merchant).dataset.noTranslate='';
+    for(const p of o.lines)offerLine(order,p);
+    line(order,'p','مبلغ کالاها: '+price(o.subtotal));
+    line(order,'p','هزینه ارسال: '+price(o.delivery));
+    line(order,'p','سایر هزینه‌ها: '+price(o.other));
+    if(o.installment)line(order,'p','کارمزد اقساط: '+price(o.installment));
+    line(order,'strong','مبلغ سفارش: '+price(o.total));
+   }
+  }else line(d,'p','جزئیات این مشاهده ذخیره نشده است.');
+ }
  function render(){
+  const expanded=new Set([...list.querySelectorAll('details[open][data-watch-section]')].map(e=>e.closest('[data-watch-id]').dataset.watchId+'|'+e.dataset.watchSection));
   const watches=store.load(),ctx=delivery();list.replaceChildren();
-  launcher.textContent=tr('پایش هوشمند قیمت‌ها')+(watches.length?' ('+watches.length+')':'');
+  launcher.textContent='پایش هوشمند قیمت‌ها'+(watches.length?' ('+watches.length+')':'');
   if(!watches.length)line(list,'p','هنوز کالا یا سبدی برای پایش انتخاب نشده است.');
   for(const w of watches){
    const card=document.createElement('article');card.className='card';card.dataset.watchId=w.id;list.append(card);
@@ -80,18 +117,25 @@
    line(card,'p',w.kind==='product'?'کالا'+basis:'سبد خرید'+basis);
    line(card,'p',w.target===null?'قیمت هدف: تعیین نشده':'قیمت هدف: '+money(w.target)+' تومان'+(w.kind==='product'?basis:''));
    const latest=w.history.at(-1);
-   if(latest)line(card,'p','آخرین مشاهده: '+money(latest.amount)+' تومان'+(w.kind==='product'?basis:'')+' · '+new Date(latest.at).toLocaleString('fa-IR'));
-   if(w.lastAlert)line(card,'p','آخرین پیشنهاد: '+money(w.lastAlert.amount)+' تومان · '+new Date(w.lastAlert.at).toLocaleString('fa-IR')+' · قیمت تاریخی؛ پیش از خرید بررسی کنید.');
+   if(latest)line(card,'p','آخرین مشاهده: '+money(latest.amount)+' تومان'+(w.kind==='product'?basis:'')+' · '+dated(latest.at));
+   if(w.lastAlert)line(card,'p','آخرین پیشنهاد: '+money(w.lastAlert.amount)+' تومان · '+dated(w.lastAlert.at)+' · قیمت تاریخی؛ پیش از خرید بررسی کنید.');
+   if(w.lastAlert)offerDetails(card,w);
+   if(w.history.length){
+    const history=section(card,'history','تاریخچه قیمت');history.dataset.priceHistory='';
+    for(const h of [...w.history].reverse())line(history,'p',dated(h.at)+' · '+price(h.amount)+(w.kind==='product'?basis:''));
+   }
    line(card,'p',w.paused?'متوقف':w.context!==ctx?'نشانی فعلی با نشانی پایش متفاوت است':tr(statuses[w.lastStatus]||'در انتظار بررسی'));
    const controls=document.createElement('div');controls.className='reset-actions';card.append(controls);
    const act=fn=>()=>{try{fn();render();}catch(e){status.textContent=e.message;}};
    controls.append(button(w.paused?'ادامه پایش':'توقف پایش',act(()=>{store.pause(w.id,!w.paused);if(!w.paused&&running?.id===w.id)void retailer.cancelWatchSearch?.();})));
    if(!native){const b=button('بررسی اکنون',()=>void check(w.id));b.disabled=!!running||w.paused||w.context!==ctx;controls.append(b);}
+   else if(nativeStorage){const b=button('درخواست بررسی پس‌زمینه',act(()=>{store.queue(w.id);status.textContent='بررسی در صف است؛ پس از خروج از برنامه، اندروید زمان اجرا را تعیین می‌کند.';}));b.disabled=w.paused||w.context!==ctx;controls.append(b);}
    controls.append(button('حذف',act(()=>{if(confirm('این پایش و تاریخچه قیمت آن حذف شود؟')){store.remove(w.id);if(running?.id===w.id)void retailer.cancelWatchSearch?.();}})));
-   const details=document.createElement('details');card.append(details);line(details,'summary','تنظیمات پایش');
+   const details=section(card,'settings','تنظیمات پایش');
    const edit=document.createElement('form');edit.innerHTML='<label>قیمت هدف (تومان)<input name="target" type="number" min="1" step="1"></label><label>حد کاهش قیمت (%)<input name="discount" type="number" min="1" max="100" step="1" required></label><label>فاصله بررسی (ساعت)<input name="interval" type="number" min="1" max="168" step="1" required></label><button class="secondary">ذخیره تنظیمات</button>';details.append(edit);
    edit.elements.target.value=w.target===null?'':w.target/10;edit.elements.discount.value=w.discountPercent;edit.elements.interval.value=w.intervalHours;
    edit.onsubmit=e=>{e.preventDefault();act(()=>store.edit(w.id,{target:targetValue(edit.elements.target.value),discountPercent:Number(edit.elements.discount.value),intervalHours:Number(edit.elements.interval.value)}))();};
+   for(const d of card.querySelectorAll('details[data-watch-section]'))d.open=expanded.has(w.id+'|'+d.dataset.watchSection);
   }
   notify.hidden=native?typeof retailer.requestOfferNotifications!=='function':!('Notification'in window);
   notify.textContent=notificationsOptedIn()?'غیرفعال کردن اعلان پیشنهادها':'فعال کردن اعلان پیشنهادها';
