@@ -22,7 +22,7 @@
  function delivery(){try{return observation.context(JSON.parse(retailer.savedDelivery()||'{}'));}catch{return null;}}
  function idle(){return !busy&&!document.body.classList.contains('search-running')&&$('results')?.getAttribute('aria-busy')!=='true';}
  function fill(select,rows){select.replaceChildren();for(const [v,label] of rows){const o=document.createElement('option');o.value=v;o.textContent=label;select.append(o);}}
- function updateItems(){const source=sources[Number(form.elements.source.value)];fill(form.elements.item,(source?.items||[]).map((i,n)=>[n,i.name]));}
+ function updateItems(){const source=sources[Number(form.elements.source.value)];fill(form.elements.namedItem('item'),(source?.items||[]).map((i,n)=>[n,i.name]));}
  function toggleKind(){const product=form.elements.kind.value==='product';for(const name of ['product','unit'])sheet.querySelector('[data-'+name+']').hidden=!product;for(const name of ['mode','payment'])sheet.querySelector('[data-'+name+']').hidden=product;}
  function open(){
   try{
@@ -39,7 +39,7 @@
   try{
    const source=sources[Number(form.elements.source.value)],kind=form.elements.kind.value,ctx=delivery();
    if(!ctx)throw Error('ابتدا نشانی تحویل را تأیید کنید.');
-   const raw=kind==='product'?[source?.items[Number(form.elements.item.value)]]:source?.items;
+   const raw=kind==='product'?[source?.items[Number(form.elements.namedItem('item').value)]]:source?.items;
    if(!raw?.length||raw.some(i=>!i))throw Error('ابتدا کالایی به لیست خرید اضافه کنید.');
    const items=raw.map(i=>({name:i.name,query:CartwiseComparison.query(i.name)||i.name,quantity:i.quantity,department:CartwiseTypes.item(i)}));
    store.add({kind,context:ctx,items,label:(kind==='product'?items[0].name:source.name).slice(0,120),unit:form.elements.unit.value,mode:form.elements.mode.value,payment:form.elements.payment.value,target:targetValue(form.elements.target.value),discountPercent:Number(form.elements.discount.value),intervalHours:Number(form.elements.interval.value)},id());
@@ -50,7 +50,7 @@
  function line(parent,tag,value){const e=document.createElement(tag);e.textContent=value;parent.append(e);return e;}
  function render(){
   const watches=store.load(),ctx=delivery();list.replaceChildren();
-  launcher.textContent='پایش هوشمند قیمت‌ها'+(watches.length?' ('+watches.length+')':'');
+  launcher.textContent=tr('پایش هوشمند قیمت‌ها')+(watches.length?' ('+watches.length+')':'');
   if(!watches.length)line(list,'p','هنوز کالا یا سبدی برای پایش انتخاب نشده است.');
   for(const w of watches){
    const card=document.createElement('article');card.className='card';card.dataset.watchId=w.id;list.append(card);
