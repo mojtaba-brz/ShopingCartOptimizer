@@ -52,6 +52,8 @@ jobs:
           node android/tests/smart-offers.cjs
           node android/tests/smart-watch-store.cjs
           node android/tests/smart-watch-observation.cjs
+          node android/tests/smart-watch-background.cjs
+          node --check cartoptimizer/web/smart-watch-background.js
           node --check cartoptimizer/web/smart-watch-ui.js
           node --check cartoptimizer/web/retailer.js
           node android/tests/baskets.cjs
