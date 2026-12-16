@@ -114,7 +114,7 @@
   const decision=store.record(w.id,current);
   if(!decision?.alert)return;
   // Persist the in-app alert first; system notifications are optional.
-  store.delivered(w.id,current);
+  store.delivered(w.id,current,Date.now(),decision);
   if(notificationsOptedIn()&&notificationsAvailable()){
    if(native){try{retailer.postSmartOfferNotification?.();}catch{}}
    else try{const notification=new Notification('سبدچین — پیشنهاد قیمت',{body:'یک پیشنهاد جدید در بخش پایش قیمت‌ها آماده است.',tag:'sabadchin-smart-offer-'+w.id});notification.onclick=()=>{window.focus();open();notification.close();};}catch{}
