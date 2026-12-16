@@ -73,7 +73,7 @@ final class SmartWatchState {
             JSONArray watches=new JSONObject(raw).getJSONArray("watches");JSONObject selected=null;long earliest=Long.MAX_VALUE;
             for(int i=0;i<watches.length();i++){
                 JSONObject w=watches.getJSONObject(i);if(w.optBoolean("paused")||!matches(w,choice))continue;
-                long due=dueAt(w,now);if(due<earliest){earliest=due;selected=w;}
+                long due=dueAt(w,now);if(due<earliest||due==earliest&&selected!=null&&w.getJSONArray("items").length()>selected.getJSONArray("items").length()){earliest=due;selected=w;}
             }
             return selected;
         }catch(Exception e){return null;}
