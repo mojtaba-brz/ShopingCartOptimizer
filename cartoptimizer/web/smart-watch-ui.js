@@ -4,7 +4,9 @@
  if(!window.CartwiseRetailer||!window.CartwiseSmartOffers||!window.CartwiseWatchStore||!window.CartwiseWatchObservation)return;
  const retailer=window.CartwiseRetailer,store=CartwiseWatchStore(CartwiseSmartOffers.evaluate,localStorage);
  const observation=CartwiseWatchObservation({comparison:CartwiseComparison,pricing:CartwisePricing,types:CartwiseTypes,basket:CartwiseBasket,checkout:CartwiseCheckout});
- const native=typeof retailer.watchSearch!=='function';
+ const native=typeof retailer.watchSearch!=='function',notificationKey='cartwise.smart-watches.notifications.v1';
+ const notificationsOptedIn=()=>localStorage.getItem(notificationKey)==='true';
+ const notificationsAvailable=()=>native?retailer.offerNotificationsEnabled?.()===true:'Notification'in window&&Notification.permission==='granted';
  const tr=s=>window.CartwiseI18n?.text(s)||s;
  const button=(label,action)=>{const b=document.createElement('button');b.type='button';b.className='secondary';b.textContent=label;b.onclick=action;return b;};
  const launcher=button('پایش هوشمند قیمت‌ها',open);launcher.id='smart-watch-open';$('tab-list').querySelector('.section-heading').append(launcher);
@@ -13,7 +15,7 @@
  document.body.append(sheet);
  const form=sheet.querySelector('[data-form]'),list=sheet.querySelector('[data-watches]'),status=sheet.querySelector('[data-status]'),notify=sheet.querySelector('[data-notification]');
  sheet.querySelector('[data-close]').onclick=()=>sheet.close();
- sheet.querySelector('[data-limits]').textContent=native?'در این نسخه، پایش اندروید فقط از جست‌وجوهای تازه و منطبق شما به‌روزرسانی می‌شود. جست‌وجوی خودکار و اعلان در زمان بسته بودن برنامه هنوز فعال نیست.':'تا زمانی که رابط برنامه باز است، جست‌وجوی خودکار انجام می‌شود؛ در زمان بسته بودن برنامه انجام نمی‌شود. قیمت‌ها برآورد فروشگاه‌اند.';
+ sheet.querySelector('[data-limits]').textContent=native?'در این نسخه، پایش اندروید فقط از جست‌وجوهای تازه و منطبق شما به‌روزرسانی می‌شود. جست‌وجوی خودکار در زمان بسته بودن برنامه هنوز فعال نیست.':'تا زمانی که رابط برنامه باز است، جست‌وجوی خودکار انجام می‌شود؛ در زمان بسته بودن برنامه انجام نمی‌شود. قیمت‌ها برآورد فروشگاه‌اند.';
  let sources=[],running=null,pending=null;
  const unitLabels={g:'کیلوگرم',ml:'لیتر',count:'عدد',sheet:'برگ دولا'};
  const statuses={'target':'قیمت هدف پیدا شد','historical-discount':'پیشنهاد مناسب پیدا شد','learning':'در حال جمع‌آوری تاریخچه','not-low-enough':'هنوز پیشنهاد مناسبی نیست','cooldown':'پیشنهاد تکراری','checking':'در حال بررسی','incomplete':'نتیجه قابل مقایسه کامل نیست','error':'بررسی ناموفق بود','cancelled':'بررسی متوقف شد','challenge':'نیاز به تأیید انسانی؛ پایش متوقف شد'};
@@ -70,9 +72,19 @@
    edit.elements.target.value=w.target===null?'':w.target/10;edit.elements.discount.value=w.discountPercent;edit.elements.interval.value=w.intervalHours;
    edit.onsubmit=e=>{e.preventDefault();act(()=>store.edit(w.id,{target:targetValue(edit.elements.target.value),discountPercent:Number(edit.elements.discount.value),intervalHours:Number(edit.elements.interval.value)}))();};
   }
-  notify.hidden=native||!('Notification'in window)||Notification.permission==='granted';
+  notify.hidden=native?typeof retailer.requestOfferNotifications!=='function':!('Notification'in window);
+  notify.textContent=notificationsOptedIn()?'غیرفعال کردن اعلان پیشنهادها':'فعال کردن اعلان پیشنهادها';
+  notify.setAttribute('aria-pressed',String(notificationsOptedIn()));
  }
- notify.onclick=async()=>{try{const permission=await Notification.requestPermission();status.textContent=permission==='granted'?'اعلان فعال شد.':'اجازه اعلان داده نشد.';render();}catch{status.textContent='اعلان سیستم در دسترس نیست.';}};
+ function refreshNotifications(){try{status.textContent=notificationsAvailable()?'اعلان فعال شد.':'اجازه اعلان داده نشد؛ اعلان‌های داخل برنامه همچنان ثبت می‌شوند.';render();}catch{}}
+ notify.onclick=async()=>{
+  try{
+   if(notificationsOptedIn()){localStorage.removeItem(notificationKey);retailer.cancelSmartOfferNotification?.();status.textContent='اعلان سیستم غیرفعال شد.';render();return;}
+   localStorage.setItem(notificationKey,'true');
+   if(native){retailer.requestOfferNotifications();render();}
+   else{await Notification.requestPermission();refreshNotifications();}
+  }catch{status.textContent='اعلان سیستم در دسترس نیست.';}
+ };
  function alive(w){return idle()&&delivery()===w.context&&store.load().some(x=>x.id===w.id&&!x.paused&&x.key===w.key);}
  async function process(w,result){
   const current=await observation.observe(w,result,{cancelled:()=>!alive(w)});
@@ -82,8 +94,9 @@
   if(!decision?.alert)return;
   // Persist the in-app alert first; system notifications are optional.
   store.delivered(w.id,current);
-  if(!native&&'Notification'in window&&Notification.permission==='granted'){
-   try{const notification=new Notification('سبدچین — پیشنهاد قیمت',{body:'یک پیشنهاد جدید در بخش پایش قیمت‌ها آماده است.',tag:'sabadchin-smart-offer-'+w.id});notification.onclick=()=>{window.focus();open();notification.close();};}catch{}
+  if(notificationsOptedIn()&&notificationsAvailable()){
+   if(native){try{retailer.postSmartOfferNotification?.();}catch{}}
+   else try{const notification=new Notification('سبدچین — پیشنهاد قیمت',{body:'یک پیشنهاد جدید در بخش پایش قیمت‌ها آماده است.',tag:'sabadchin-smart-offer-'+w.id});notification.onclick=()=>{window.focus();open();notification.close();};}catch{}
   }
   if(!sheet.open)message('پیشنهاد جدید در پایش هوشمند قیمت‌ها ثبت شد.');
  }
@@ -119,7 +132,7 @@
   }catch{running=null;}
  }
  // Only accepted interactive final results are eligible. Never consume a preview.
- window.CartwiseSmartWatch={accept:result=>{pending=result;},refresh:()=>void tick()};
+ window.CartwiseSmartWatch={accept:result=>{pending=result;},refresh:()=>void tick(),open,refreshNotifications};
  window.addEventListener('cartwise:live',()=>{try{render();}catch{}});
  window.addEventListener('storage',e=>{if(e.key==='cartwise.smart-watches.v1'||e.key===null)try{render();}catch{}});
  setInterval(()=>void tick(),30000);
