@@ -29,8 +29,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),rele
   await page.evaluate(()=>CartwiseSmartWatch.refresh());
   await page.waitForFunction(()=>JSON.parse(localStorage.getItem('cartwise.smart-watches.v1')).watches[1]?.lastAlert?.amount===750000,{},{timeout:45000});
   assert.equal(jobs.length,2);assert.deepEqual(await page.evaluate(()=>state.items),initial);
+  await dialog.locator('[data-watch-id]').nth(1).locator('[data-offer-details] summary').click();
+  assert.ok((await dialog.locator('[data-watch-id]').nth(1).locator('[data-offer-details]').innerText()).includes('شیر کم چرب ۱ لیتر'));
+  assert.equal(await dialog.locator('[data-watch-id]').nth(1).locator('.watch-order').count(),1);
   await dialog.locator('[data-close]').click();await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');
-  await open();assert.equal(await dialog.locator('[data-watch-id]').count(),2);assert.equal(await page.evaluate(data).then(w=>w[0].history.length),1);
+  await open();assert.equal(await dialog.locator('[data-watch-id]').count(),2);assert.equal(await page.evaluate(data).then(w=>w[0].history.length),1);assert.equal(await page.evaluate(data).then(w=>w[1].lastAlert.details.orders[0].installment),300000);
   await dialog.locator('[data-watch-id]').first().getByRole('button',{name:'توقف پایش'}).click();assert.equal((await page.evaluate(data))[0].paused,true);
   page.once('dialog',d=>d.accept());await dialog.locator('[data-watch-id]').first().getByRole('button',{name:'حذف',exact:true}).click();
   assert.equal((await page.evaluate(data)).length,1);assert.deepEqual(await page.evaluate(()=>state.items),initial);assert.deepEqual(errors,[]);
