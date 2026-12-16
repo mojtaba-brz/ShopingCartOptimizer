@@ -132,7 +132,7 @@
   }catch{running=null;}
  }
  // Only accepted interactive final results are eligible. Never consume a preview.
- window.CartwiseSmartWatch={accept:result=>{pending=result;},refresh:()=>void tick(),open,refreshNotifications};
+ window.CartwiseSmartWatch={accept:result=>{try{if(store.load().some(w=>!w.paused&&w.context===delivery()))pending=result;}catch{}},refresh:()=>void tick(),open,refreshNotifications};
  window.addEventListener('cartwise:live',()=>{try{render();}catch{}});
  window.addEventListener('storage',e=>{if(e.key==='cartwise.smart-watches.v1'||e.key===null)try{render();}catch{}});
  setInterval(()=>void tick(),30000);
