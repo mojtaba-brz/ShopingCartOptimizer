@@ -47,6 +47,16 @@ class SecurityGateTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 gate.certificate(value)
 
+    def test_signer_diagnostics_distinguish_mismatch_from_unreadable_output(self):
+        expected = "ab" * 32
+        actual = "cd" * 32
+        with self.assertRaisesRegex(ValueError, "expected SHA-256 " + expected + "; actual SHA-256 " + actual):
+            gate.verify_signer("Signer #1 certificate SHA-256 digest: " + actual, expected)
+        with self.assertRaisesRegex(ValueError, "found 0"):
+            gate.verify_signer("Source Stamp Signer #1 certificate SHA-256 digest: " + expected, expected)
+        with self.assertRaisesRegex(ValueError, "found 2"):
+            gate.verify_signer("\n".join("Signer #" + str(i) + " certificate SHA-256 digest: " + expected for i in (1, 2)), expected)
+
     def test_signer_output(self):
         expected = "ab" * 32
         line = "Signer #1 certificate SHA-256 digest: " + expected

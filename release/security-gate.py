@@ -69,20 +69,30 @@ def certificate(value):
 
 def verify_signer(output, expected):
     actual = re.findall(r"^Signer #\d+ certificate SHA-256 digest: (\S+)\s*$", output, re.M)
-    if len(actual) != 1 or certificate(actual[0]) != certificate(expected):
-        raise ValueError("APK signer does not match the pinned publisher certificate")
+    expected = certificate(expected)
+    if len(actual) != 1:
+        raise ValueError(f"Expected exactly one numbered APK signer certificate; found {len(actual)}. "
+                         "Check apksigner output format and signer count.")
+    actual = certificate(actual[0])
+    if actual != expected:
+        raise ValueError(f"APK signer does not match the pinned publisher certificate: "
+                         f"expected SHA-256 {expected}; actual SHA-256 {actual}")
+    print(f"Publisher certificate SHA-256 verified: {actual}")
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("apk")
     parser.add_argument("--unsigned", action="store_true", help="CI candidate only; never publish")
+    parser.add_argument("--apksigner", help="Explicit SDK apksigner executable; pin this in release CI")
     args = parser.parse_args()
     analyzer = tool("apkanalyzer", "cmdline-tools/*/bin/apkanalyzer")
     manifest = subprocess.check_output([analyzer, "manifest", "print", args.apk], text=True)
     check_manifest(ET.fromstring(manifest))
     if not args.unsigned:
         expected = certificate(os.environ.get("SABADCHIN_SIGNING_CERT_SHA256", ""))
-        signer = tool("apksigner", "build-tools/*/apksigner")
+        signer = args.apksigner or tool("apksigner", "build-tools/*/apksigner")
+        print(f"APK signature verifier: {signer}", flush=True)
+        subprocess.run([signer, "version"], check=True)
         result = subprocess.check_output([signer, "verify", "--verbose", "--print-certs", args.apk], text=True)
         verify_signer(result, expected)
     print("APK security gate passed" + (" (unsigned CI candidate only)" if args.unsigned else " (publisher signature verified)"))

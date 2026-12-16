@@ -77,7 +77,7 @@ jobs:
           set -euo pipefail
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk > signing-certificate.txt
           jarsigner -verify android/app/build/outputs/bundle/release/app-release.aab
-          python release/security-gate.py android/app/build/outputs/apk/release/app-release.apk
+          python release/security-gate.py android/app/build/outputs/apk/release/app-release.apk --apksigner "$ANDROID_HOME/build-tools/35.0.0/apksigner"
           python release/verify-release.py android/app/build/outputs/apk/release/app-release.apk
           sha256sum android/app/build/outputs/apk/release/*.apk android/app/build/outputs/bundle/release/*.aab > SHA256SUMS.txt
       - name: Remove signing material
