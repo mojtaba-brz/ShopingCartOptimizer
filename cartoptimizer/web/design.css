@@ -815,3 +815,9 @@ html[data-theme][dir] #tab-results .mode-comparison #reference-budget-comparison
 @media(max-width:300px){html[data-theme][dir] #tab-results .proposal-options{grid-template-columns:1fr}}
 html[data-theme][dir] #tab-results .summary-price .summary-regular-total{display:block;margin-top:6px;font-size:12px;font-weight:400;line-height:1.8}
 html[data-theme][dir] #tab-results .summary-price .summary-regular-total span{display:inline;font-size:inherit}
+
+/* Watch configuration and history scroll inside the existing bottom sheet. */
+#smart-watch-dialog .choice-search{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#smart-watch-dialog [data-form],#smart-watch-dialog [data-watches] form{display:grid;gap:8px}
+#smart-watch-dialog [data-form] label[hidden]{display:none}
+#smart-watch-dialog [data-watches] .card{margin-top:10px}
