@@ -451,24 +451,31 @@
   try{return document.execCommand('copy');}catch{return false;}finally{field.remove();}
  }
  function diagnosticParts(raw){
-  // Separate UTF-16 surrogate pairs safely and keep the JSON envelope
-  // below the native clipboard size limit even after escaping.
-  const chunks=[];for(let i=0;i<raw.length;){
-   let end=Math.min(i+80000,raw.length);
+  // Bound the *escaped envelope*, not the unescaped payload. Some
+  // destinations truncate pasted text at 4096 characters (or bytes).
+  const id=Date.now().toString(36),encode=new TextEncoder(),chunks=[];
+  const envelope=(payload,part,total)=>JSON.stringify({schema:'sabadchin-report-part-v1',id,part,total,payload});
+  const max=3800,upper=Math.max(1,raw.length);
+  for(let i=0;i<raw.length;){
+   let lo=i+1,hi=Math.min(raw.length,i+max),end=i;
+   while(lo<=hi){
+    const mid=Math.floor((lo+hi)/2);
+    if(encode.encode(envelope(raw.slice(i,mid),upper,upper)).length<=max){end=mid;lo=mid+1;}else hi=mid-1;
+   }
    if(end<raw.length&&/[\uD800-\uDBFF]/.test(raw[end-1]))end--;
+   if(end<=i)throw Error('Diagnostic part cannot fit');
    chunks.push(raw.slice(i,end));i=end;
   }
-  const id=Date.now().toString(36);
-  return chunks.map((payload,i)=>JSON.stringify({schema:'sabadchin-report-part-v1',id,part:i+1,total:chunks.length,payload}));
+  return chunks.map((payload,i)=>envelope(payload,i+1,chunks.length));
  }
  async function copyReport(raw){
   $('diagnostic-copy-parts')?.remove();
-  if(!androidOptimizer||raw.length<=160000){
+  if(!androidOptimizer||new TextEncoder().encode(raw).length<=3800){
    if(await copyDiagnosticText(raw)){reportExportStatus('گزارش بهینه‌سازی کپی شد؛ آن را در پیام خود جای‌گذاری کنید.');return;}
    if(!androidOptimizer){reportExportStatus('کپی گزارش انجام نشد؛ ذخیره فایل را امتحان کنید.',true);return;}
   }
   const parts=diagnosticParts(raw),panel=document.createElement('section');panel.id='diagnostic-copy-parts';panel.className='card';
-  const note=document.createElement('p');note.textContent='گزارش بزرگ است. هر بخش را جداگانه کپی و ارسال کنید؛ سپس بخش بعدی را انتخاب کنید. تعداد بخش‌ها: '+fa(parts.length);
+  const note=document.createElement('p');note.textContent='گزارش بزرگ است؛ برای ارسال کامل، ذخیره فایل JSON را انتخاب کنید. در صورت نیاز هر بخش را جداگانه کپی و ارسال کنید. تعداد بخش‌ها: '+fa(parts.length);
   const label=document.createElement('p');label.setAttribute('role','status');
   const controls=document.createElement('div'),previous=document.createElement('button'),copy=document.createElement('button'),next=document.createElement('button'),close=document.createElement('button');
   let index=0;

@@ -157,7 +157,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   if(a>b||a<rule.minimum)return false;
   return rule.free===null||a>=rule.free||b-a>=rule.delivery;
  }
- function covers(a,b){return a.v[0]>=b.v[0]&&a.v[1]>=b.v[1];}
+ function covers(a,b){return a.v.every((v,i)=>v>=b.v[i]);}
  const finalDominates=(a,b)=>covers(a,b)&&(a.c<b.c||a.c===b.c&&a.stores<=b.stores);
  try{
   const refs=[];
@@ -166,6 +166,11 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // Pad to two dimensions; the empty line contributes no goods.
   const ls=lines.length===1?[...lines,{target:0,skus:[]}]:lines;
   if(floors.length===1)floors.push(0);
+  const zeros=()=>ls.map(()=>0), multi=ls.length>2;
+  const strides=ls.map((_,i)=>ls.slice(i+1).reduce((n,l)=>n*(l.target+1),1));
+  const span=ls.reduce((n,l)=>n*(l.target+1),1),indexOf=n=>n.reduce((sum,v,i)=>sum+v*strides[i],0);
+  // Limit the dense relaxation independently of the sparse proof frontier.
+  if(multi&&(!Number.isSafeInteger(span)||span>4096))return null;
   const maxSize=ls.map(l=>l.skus.reduce((n,s)=>Math.max(n,Math.ceil(s.size/s.amount)),0));
   const keys=[...new Set(ls.flatMap(l=>l.skus.map(s=>s.store)))];
   // Process promising merchants first; ordering is not a restriction.
@@ -202,7 +207,14 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // A second relaxation preserves the actual per-store promotion quota,
   // order charge and exact piece counts, relaxing only physical size and
   // thresholds. It is an inexpensive count-grid convolution.
-  const width=ls[1].target+1,span=(ls[0].target+1)*width;
+  const width=ls[1].target+1;
+  if(multi&&span*(keys.length+1)>Math.max(1024,limit*16))return null;
+  const grid=multi?Array.from({length:span},(_,i)=>ls.map((l,j)=>Math.floor(i/strides[j])%(l.target+1))):null;
+  // Enumerate only componentwise sub-counts, preserving exact piece counts.
+  function subcounts(n,visit,j=0,at=0){
+   if(j===n.length){visit(at);return;}
+   for(let q=0;q<=n[j];q++)subcounts(n,visit,j+1,at+q*strides[j]);
+  }
   const countSuffix=Array(keys.length+1);countSuffix[keys.length]=new Float64Array(span).fill(Infinity);countSuffix[keys.length][0]=0;
   function relaxedLine(line,key){
    const w=settings.quota+1;let dp=new Float64Array((line.target+1)*w).fill(Infinity);dp[0]=0;
@@ -221,7 +233,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    }
    return dp;
   }
-  suffixSizes[keys.length]=[0,0];
+  suffixSizes[keys.length]=zeros();
   const lambdas=ls.map((l,i)=>{
    if(!l.target)return [0];
    const r=refs[i],base=Math.floor(r.c/r.v*denominator);
@@ -238,6 +250,27 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     for(let n=sku.amount;n<=l.target;n++){t[n]=Math.min(t[n],t[n-sku.amount]+adjusted);step();}
    }
    suffix[i]=tables.map(group=>group.map(t=>t.slice()));
+   if(multi){
+    const rows=ls.map(l=>relaxedLine(l,key)),w=settings.quota+1,local=new Float64Array(span).fill(Infinity);local[0]=0;
+    for(let at=1;at<span;at++){
+     let dp=new Float64Array(w).fill(Infinity);dp[0]=0;
+     for(let j=0;j<ls.length;j++){
+      const next=new Float64Array(w).fill(Infinity);
+      for(let p=0;p<w;p++)for(let q=0;p+q<w;q++){
+       step();next[p+q]=Math.min(next[p+q],dp[p]+rows[j][grid[at][j]*w+q]);
+      }
+      dp=next;
+     }
+     const goods=Math.min(...dp);if(Number.isFinite(goods))local[at]=settings.charge(goods+rule.other+(rule.free===null?rule.delivery:0));
+     if(work-lastTick>=2048)await checkpoint();
+    }
+    const prior=countSuffix[i+1],next=new Float64Array(span).fill(Infinity);
+    for(let at=0;at<span;at++){
+     subcounts(grid[at],x=>{step();next[at]=Math.min(next[at],local[x]+prior[at-x]);});
+     if(work-lastTick>=2048)await checkpoint();
+    }
+    countSuffix[i]=next;continue;
+   }
    const one=relaxedLine(ls[0],key),two=relaxedLine(ls[1],key),local=new Float64Array(span).fill(Infinity),w=settings.quota+1;
    local[0]=0;
    for(let a=0;a<=ls[0].target;a++)for(let b=0;b<=ls[1].target;b++){
@@ -303,7 +336,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    }
    return {lambda,ds,score:ds[0][span-1]+lambda.reduce((n,v,i)=>n+v*floors[i],0)};
   }
-  if(settings.bestOnly){
+  if(settings.bestOnly&&!multi){
    const bases=ls.map((l,i)=>l.target?Math.floor(refs[i].c/refs[i].v*dualScale):0);
    const grid=bases.map(x=>[...new Set([0,Math.floor(x/2),x,x*2,x*4])]);
    const seen=new Set(),maxSize=ls.map(l=>l.skus.reduce((n,p)=>Math.max(n,p.size),0)*l.target);
@@ -335,7 +368,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     total+=bound;
    }
    if(goodsOnly)return total;
-   const at=(ls[0].target-state.n[0])*width+ls[1].target-state.n[1];
+   const at=indexOf(ls.map((l,j)=>l.target-state.n[j]));
    let bound=Math.max(total+(needed?suffixFee[i]:0),countSuffix[i][at]);
    for(const d of duals){
     const value=d.ds[i][at]+d.lambda.reduce((sum,v,j)=>sum+v*Math.max(0,floors[j]-state.v[j]),0);
@@ -359,7 +392,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
        // discounted unit; the final real allocator must verify this relaxation.
        if(sku.verified===false&&(q!==1||special!==1))continue;
        const p=old.p+special,c=old.c+q*sku.base-special*(sku.base-(sku.special??sku.base));
-       const partial={n:index?[0,n]:[n,0],v:index?[0,v]:[v,0]};
+       const partial={n:zeros(),v:zeros()};partial.n[index]=n;partial.v[index]=v;
        if(settings.bestOnly&&c+remainingBound(partial,0,true)>cutoff){pruned++;continue;}
        insert(next,n+'|'+p,{n,p,v,c,picks:[...old.picks,{sku,q}]},dominates);
        if(work-lastTick>=2048)await checkpoint();
@@ -372,11 +405,34 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   }
   async function search(cutoff){
   let table=makeTable();
-  insert(table,'0|0|0',{n:[0,0],v:[0,0],c:0,stores:0,choices:[]},finalDominates);
+  insert(table,[...zeros(),0].join('|'),{n:zeros(),v:zeros(),c:0,stores:0,choices:[]},finalDominates);
   const slot=n=>settings.bestOnly?0:Math.min(n,4);
   for(const [index,key] of keys.entries()){
-   const rule=settings.rules[key],a=await localLine(ls[0],0,key,rule,cutoff),b=await localLine(ls[1],1,key,rule,cutoff);
-   const local=makeTable(),bGroups=new Map();
+   const rule=settings.rules[key],local=makeTable();
+   if(multi){
+    const options=[];
+    for(const [j,l] of ls.entries())options.push(await localLine(l,j,key,rule,cutoff));
+    const n=zeros(),v=zeros(),picks=[];
+    async function join(j,quota,subtotal){
+     if(j===ls.length){
+      if(!n.some(Boolean)||subtotal<rule.minimum||!possible(n,v))return;
+      const c=chargeCart(subtotal,rule);
+      if(!Number.isSafeInteger(c)||c<0)throw Error(STOP);
+      if(settings.bestOnly&&c+remainingBound({n,v},0)>Math.min(cutoff,incumbent)){pruned++;return;}
+      insert(local,n.join('|'),{n:n.slice(),v:v.slice(),c,stores:1,picks:picks.slice()},finalDominates);
+      if(settings.bestOnly&&n.every((q,i)=>q===ls[i].target)&&v.every((q,i)=>q>=floors[i]))incumbent=Math.min(incumbent,c);
+      return;
+     }
+     for(const opt of options[j]){
+      step();if(work-lastTick>=2048)await checkpoint();
+      if(quota+opt.p>settings.quota)continue;
+      n[j]=opt.n;v[j]=opt.v;picks[j]=opt.picks;
+      await join(j+1,quota+opt.p,subtotal+opt.c);
+     }
+    }
+    await join(0,0,0);
+   }else{
+   const a=await localLine(ls[0],0,key,rule,cutoff),b=await localLine(ls[1],1,key,rule,cutoff),bGroups=new Map();
    for(const y of b){const id=y.n+'|'+y.p;let g=bGroups.get(id);if(!g){g={n:y.n,p:y.p,maxV:0,rows:[]};bGroups.set(id,g);}g.maxV=Math.max(g.maxV,y.v);g.rows.push(y);}
    for(const g of bGroups.values())g.rows.sort((a,b)=>a.c-b.c);
    for(const x of a)for(const g of bGroups.values()){
@@ -396,8 +452,9 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(settings.bestOnly&&n.every((q,i)=>q===ls[i].target)&&v.every((q,i)=>q>=floors[i]))incumbent=Math.min(incumbent,c);
     if(work-lastTick>=2048)await checkpoint();
    }}
+   }
    const next=makeTable(),localValues=values(local),localGroups=new Map();
-   for(const opt of localValues){const id=opt.n.join('|');let g=localGroups.get(id);if(!g){g={n:opt.n,maxV:[0,0],rows:[]};localGroups.set(id,g);}g.maxV=g.maxV.map((v,i)=>Math.max(v,opt.v[i]));g.rows.push(opt);}
+   for(const opt of localValues){const id=opt.n.join('|');let g=localGroups.get(id);if(!g){g={n:opt.n,maxV:zeros(),rows:[]};localGroups.set(id,g);}g.maxV=g.maxV.map((v,i)=>Math.max(v,opt.v[i]));g.rows.push(opt);}
    for(const g of localGroups.values())g.rows.sort((a,b)=>a.c-b.c);
    // At the last merchant retain only complete states; before that,
    // every surviving state can still use any remaining merchant.
@@ -443,7 +500,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // a feasible basket; states outside the band cannot improve it.
   let winners=null;
   if(settings.bestOnly&&Number.isFinite(incumbent)){
-   const lower=remainingBound({n:[0,0],v:[0,0]},0),upper=incumbent;
+   const lower=remainingBound({n:zeros(),v:zeros()},0),upper=incumbent;
    if(!Number.isFinite(lower)||lower>upper)return null;
    let gap=Math.max(1,Math.ceil((upper-lower)/16));
    for(let round=0;round<6;round++){
@@ -718,7 +775,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // disallows repeated orders. Other cases keep the general engine.
   async function tryBulkDP(){
    if(seedOnly||resources.optimizer_bulk_dp===false||resources.optimizer_shard||hasQuotedCart||
-     !renewal||!globalLimit||items.length<1||items.length>2||
+     !renewal||!globalLimit||items.length<1||items.length>8||
      items.some(i=>selection[i.id]||quantities[i.id]!=null||cmp.requiredUnit(i)))return null;
    const lines=[],identities=new Map(),rules={};
    let aggregateCeiling=0,allOffers=0;
@@ -749,6 +806,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     aggregateCeiling+=maxCost;allOffers+=skus.length;lines.push({item,target,skus});
    }
    if(!items.some(i=>i.quantity>1)||allOffers<16&&resources.optimizer_bulk_dp!==true)return null;
+   if(lines.length>2&&lines.reduce((n,l)=>n*(l.target+1),1)>4096)return null;
    const feeCeiling=Object.values(rules).reduce((n,r)=>n+r.delivery+r.other+300000,0);
    if(!Number.isSafeInteger((aggregateCeiling+feeCeiling)*2))return null;
    const seedPlans=resources.optimizer_bulk_seed||[],seeds=[];

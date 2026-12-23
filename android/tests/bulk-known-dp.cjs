@@ -1,4 +1,4 @@
-const {bulkKnownDP}=require('../../cartoptimizer/web/basket-planner.js');
+const basket=require('../../cartoptimizer/web/basket-planner.js'),{bulkKnownDP}=basket;
 function oracle(lines,settings){
  const choices=lines.map(l=>{
   const out=[];function rec(i,left,picks,v,proj){if(i===l.skus.length){if(!left)out.push({picks,v,proj});return;}const s=l.skus[i];for(let q=0;q*s.amount<=left;q++)rec(i+1,left-q*s.amount,q?[...picks,{sku:s,q}]:picks,v+q*s.size,proj+q*s.base-(s.special===null?0:Math.min(q,s.stock??Infinity,settings.maxOrders)*(s.base-s.special)));}rec(0,l.target,[],0,0);
@@ -10,8 +10,9 @@ function oracle(lines,settings){
  });
  if(choices.some(x=>!x))return null;
  const winners=new Map();
- for(const a of choices[0].options)for(const b of choices[1]?.options||[{picks:[]}]){
-  const groups=new Map();for(const p of [...a.picks,...b.picks]){if(!groups.has(p.sku.store))groups.set(p.sku.store,[]);groups.get(p.sku.store).push(p);}
+ const combinations=choices.reduce((all,line)=>all.flatMap(a=>line.options.map(b=>[...a,...b.picks])),[[]]);
+ for(const picks of combinations){
+  const groups=new Map();for(const p of picks){if(!groups.has(p.sku.store))groups.set(p.sku.store,[]);groups.get(p.sku.store).push(p);}
   let total=0,valid=true;
   for(const [key,picks] of groups){
    const rule=settings.rules[key],base=picks.reduce((n,p)=>n+p.q*p.sku.base,0),savings=picks.filter(p=>p.sku.special!==null).map(p=>p.sku.base-p.sku.special);
@@ -32,9 +33,9 @@ function oracle(lines,settings){
 }
 async function verify(run){
  let rng=12345;const rnd=n=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng%n;};let passed=0,ambiguous=0;
- for(let t=0;t<100;t++){
+ for(let t=0;t<124;t++){
   const scale=t%3===0?100000:1,finance=t%3===0;
-  const lines=Array.from({length:2},()=>({target:2+rnd(3),skus:Array.from({length:5},(_,i)=>{const base=(10+rnd(30))*scale;return {store:'s'+(i%3),amount:1+rnd(2),size:1+rnd(9),base,special:rnd(2)?Math.max(scale,base-rnd(9)*scale):null,stock:rnd(2)?1:null};})}));
+  const lines=Array.from({length:t<100?2:4},(_,j)=>({target:t<100?2+rnd(3):j===0?2:1,skus:Array.from({length:t<100?5:3},(_,i)=>{const base=(10+rnd(30))*scale;return {store:'s'+(i%3),amount:1+rnd(2),size:1+rnd(9),base,special:rnd(2)?Math.max(scale,base-rnd(9)*scale):null,stock:rnd(2)?1:null};})}));
   lines.forEach(l=>l.skus[0].amount=1);
   const settings={maxOrders:3,quota:2,bestOnly:t%2===0,stateLimit:10000,workLimit:10000000,finance,rules:Object.fromEntries([0,1,2].map(i=>['s'+i,{minimum:rnd(10)*scale,free:rnd(2)?null:(20+rnd(30))*scale,delivery:rnd(10)*scale,other:rnd(5)*scale}])),charge:finance?n=>n+Math.max(300000,Math.round(n/40)):n=>n};
   const expected=oracle(lines,settings);if(!expected){ambiguous++;continue;}
@@ -44,7 +45,19 @@ async function verify(run){
   if(JSON.stringify(expected)!==JSON.stringify(projection))throw Error(JSON.stringify({t,expected,projection,lines,settings}));
   passed++;
  }
- if(passed<90)throw Error('Too few oracle comparisons');
+ if(passed<110)throw Error('Too few oracle comparisons');
  return {passed,ambiguous};
 }
-verify(bulkKnownDP).then(r=>console.log('PASS: bulk count/volume DP exhaustive oracle',r)).catch(e=>{console.error(e);process.exit(1);});
+async function fourLineRegression(basket){
+ const items=["milk","egg","cream","cheese"].map((name,i)=>({id:name,name,quantity:i===0?6:1,department:"supermarket"})),stores=Array.from({length:18},(_,i)=>"s"+i);
+ const rows=items.map((it,j)=>({id:it.id,products:stores.map((s,i)=>({title:it.name+" 500 g",store_id:s,store_name:s,store_type:"supermarket",product_id:it.id+s,regular_price:100+j*10+i,promo_price:null,regular_verified:true,has_stock:true,...(i===0&&j===0?{promo_price:90,amazing:true,amazing_remaining:1,post_amazing_price:100,post_amazing_verified:true}:{})}))}));
+ const quotes=stores.map(s=>({source:"digikala-visible-checkout",page_kind:"store",page_url:"https://www.digikalajet.com/search/shop",captured_at:new Date().toISOString(),store_id:s,store_name:s,store_type:"supermarket",fields:{delivery_fee:{value:20}},notices:[]}));
+ let status,methods=new Set();
+ const resources={global_store_limit:true,renew_amazing_per_order:true,preferred_store_mode:"best",optimizer_focus_mode:"best",optimizer_mixed_memory_budget:12*1024*1024,optimizer_workers:1,payment_mode:"cash"};
+ const got=await basket.solve(items,rows,quotes,{},{},resources,()=>false,()=>{},s=>{status=s;if(s.proof_method)methods.add(s.proof_method);});
+ const result={total:got.best?.total,bounded:got.bounded,memory_limited:got.memory_limited,methods:[...methods],status,unresolved:got.unresolved};
+ if(got.best?.total!==970||got.memory_limited||!methods.has("bulk-count-dp"))throw Error("Four-line integration mismatch: "+JSON.stringify(result));
+ for(const item of items)if(got.best.picks.filter(p=>p.item_id===item.id).reduce((n,p)=>n+p.quantity,0)!==item.quantity)throw Error("Wrong quantity "+item.id);
+ return result;
+}
+verify(bulkKnownDP).then(async r=>{console.log('PASS: bulk count/volume DP exhaustive oracle',r);console.log('PASS: four-line bulk catalogue',await fourLineRegression(basket));}).catch(e=>{console.error(e);process.exit(1);});

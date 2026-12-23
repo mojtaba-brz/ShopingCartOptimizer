@@ -53,6 +53,7 @@ jobs:
           node android/tests/global-minimum-speed.cjs
           node android/tests/optimizer-memory.cjs
           node android/tests/bulk-known-dp.cjs
+          node android/tests/diagnostic-parts.cjs
           node android/tests/repeat-order-matching.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs

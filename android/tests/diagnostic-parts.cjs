@@ -1,0 +1,12 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const src=fs.readFileSync(path.join(__dirname,'../../cartoptimizer/web/auto-ui.js'),'utf8');
+const start=src.indexOf(' function diagnosticParts(raw){'),end=src.indexOf(' async function copyReport(raw){');
+assert.ok(start>=0&&end>start);
+const split=new Function(src.slice(start,end)+'return diagnosticParts;')();
+const raw=JSON.stringify({title:'شیر🥛\\\"'.repeat(20000),items:[1,2,3]});
+const parts=split(raw),parsed=parts.map(JSON.parse);
+assert.ok(parts.length>1);
+assert.ok(parts.every(p=>Buffer.byteLength(p,'utf8')<=3800));
+assert.ok(parsed.every((p,i)=>p.part===i+1&&p.total===parts.length&&p.id===parsed[0].id));
+assert.equal(parsed.map(p=>p.payload).join(''),raw);
+console.log('PASS: diagnostic envelope size and exact Unicode round trip');
