@@ -3,10 +3,18 @@ const src=fs.readFileSync(path.join(__dirname,'../../cartoptimizer/web/auto-ui.j
 const start=src.indexOf(' function diagnosticParts(raw){'),end=src.indexOf(' async function copyReport(raw){');
 assert.ok(start>=0&&end>start);
 const split=new Function(src.slice(start,end)+'return diagnosticParts;')();
+const {decode}=require('../../scripts/replay-optimization.cjs');
 const raw=JSON.stringify({title:'شیر🥛\\\"'.repeat(20000),items:[1,2,3]});
 const parts=split(raw),parsed=parts.map(JSON.parse);
 assert.ok(parts.length>1);
 assert.ok(parts.every(p=>Buffer.byteLength(p,'utf8')<=3800));
 assert.ok(parsed.every((p,i)=>p.part===i+1&&p.total===parts.length&&p.id===parsed[0].id));
 assert.equal(parsed.map(p=>p.payload).join(''),raw);
+const report=JSON.stringify({schema:1,title:'شیر🥛\\"'.repeat(20000),args:[]});
+const pieces=split(report);assert.deepEqual(decode(pieces),JSON.parse(report));
+assert.throws(()=>decode(pieces.slice(1)));
+assert.throws(()=>decode([pieces[1],pieces[0],...pieces.slice(2)]));
+assert.throws(()=>decode([pieces[0],pieces[0],...pieces.slice(2)]));
+const corrupt=pieces.slice();const part=JSON.parse(corrupt[0]);part.payload+='x';corrupt[0]=JSON.stringify(part);assert.throws(()=>decode(corrupt));
+assert.throws(()=>decode([pieces[0].slice(0,-1),...pieces.slice(1)]));
 console.log('PASS: diagnostic envelope size and exact Unicode round trip');

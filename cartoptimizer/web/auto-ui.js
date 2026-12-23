@@ -454,7 +454,11 @@
   // Bound the *escaped envelope*, not the unescaped payload. Some
   // destinations truncate pasted text at 4096 characters (or bytes).
   const id=Date.now().toString(36),encode=new TextEncoder(),chunks=[];
-  const envelope=(payload,part,total)=>JSON.stringify({schema:'sabadchin-report-part-v1',id,part,total,payload});
+  // Detect accidental truncation or modification after transport. This is
+  // an integrity check, not an authenticity or privacy mechanism.
+  function checksum(text){let h=2166136261;for(let i=0;i<text.length;i++)h=Math.imul(h^text.charCodeAt(i),16777619);return (h>>>0).toString(16).padStart(8,'0');}
+  const length=raw.length,digest=checksum(raw);
+  const envelope=(payload,part,total)=>JSON.stringify({schema:'sabadchin-report-part-v2',id,part,total,length,digest,part_digest:checksum(payload),payload});
   const max=3800,upper=Math.max(1,raw.length);
   for(let i=0;i<raw.length;){
    let lo=i+1,hi=Math.min(raw.length,i+max),end=i;

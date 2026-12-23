@@ -107,7 +107,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
  function step(n=1){work+=n;if(work>workLimit)throw Error(STOP);}
  let lastTick=0;
  async function checkpoint(){if(work-lastTick>=2048){lastTick=work;await tick({work,pruned,peak});}}
- function reference(line){
+ async function reference(line){
   let num=0n,den=1n;
   // With <= maxOrders*quota pieces the optimistic projected quota
   // cannot bind, except for the per-SKU stock and renewal count.
@@ -118,7 +118,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     for(let n=0;n<=line.target;n++)if(dp[n]){
      const old=dp[n];
      for(let q=1;n+q*sku.amount<=line.target;q++){
-      step();
+      step();if(work-lastTick>=2048)await checkpoint();
       const c=q*sku.base-(sku.special===null?0:Math.min(q,sku.stock??Infinity,settings.maxOrders)*(sku.base-sku.special));
       const v=q*sku.size,k=n+q*sku.amount,score=old.score+BigInt(c)*den-BigInt(v)*num;
       const prev=next[k],cand={c:old.c+c,v:old.v+v,lo:old.lo+v,hi:old.hi+v,score,picks:[...old.picks,{sku,q}]};
@@ -161,7 +161,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
  const finalDominates=(a,b)=>covers(a,b)&&(a.c<b.c||a.c===b.c&&a.stores<=b.stores);
  try{
   const refs=[];
-  for(const line of lines){const ref=reference(line);if(!ref||ref.picks.some(p=>p.sku.verified===false))return null;refs.push(ref);if(work-lastTick>=2048)await checkpoint();}
+  for(const line of lines){const ref=await reference(line);if(!ref||ref.picks.some(p=>p.sku.verified===false))return null;refs.push(ref);if(work-lastTick>=2048)await checkpoint();}
   const floors=refs.map(r=>r.v);
   // Pad to two dimensions; the empty line contributes no goods.
   const ls=lines.length===1?[...lines,{target:0,skus:[]}]:lines;
@@ -189,7 +189,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    for(const p of refs.flatMap(r=>r.picks)){if(!stores.has(p.sku.store))stores.set(p.sku.store,[]);stores.get(p.sku.store).push(p);}
    let total=0;
    for(const [key,picks] of stores){
-    const base=picks.reduce((n,p)=>n+p.q*p.sku.base,0),savings=picks.filter(p=>p.sku.special!==null).map(p=>p.sku.base-p.sku.special),rule=settings.rules[key];
+    const base=picks.reduce((n,p)=>n+p.q*p.sku.base,0),savings=picks.filter(p=>p.sku.special!==null&&p.sku.stock!==0).map(p=>p.sku.base-p.sku.special),rule=settings.rules[key];
     let best=chargeCart(base,rule);
     for(let i=0;i<savings.length;i++){
      best=Math.min(best,chargeCart(base-savings[i],rule));
@@ -387,7 +387,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
      for(let q=1;old.n+q*sku.amount<=line.target;q++){
       const n=old.n+q*sku.amount,v=Math.min(floors[index],old.v+q*sku.size);
       if(v+(line.target-n)*maxSize[index]<floors[index])continue;
-      for(let special=0;special<=(sku.special!==null&&old.p<settings.quota?1:0);special++){
+      for(let special=0;special<=(sku.special!==null&&sku.stock!==0&&old.p<settings.quota?1:0);special++){
        // An unverified post-promotion tier can only be used as one
        // discounted unit; the final real allocator must verify this relaxation.
        if(sku.verified===false&&(q!==1||special!==1))continue;

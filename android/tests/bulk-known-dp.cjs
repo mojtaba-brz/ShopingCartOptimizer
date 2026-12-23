@@ -60,4 +60,14 @@ async function fourLineRegression(basket){
  for(const item of items)if(got.best.picks.filter(p=>p.item_id===item.id).reduce((n,p)=>n+p.quantity,0)!==item.quantity)throw Error("Wrong quantity "+item.id);
  return result;
 }
-verify(bulkKnownDP).then(async r=>{console.log('PASS: bulk count/volume DP exhaustive oracle',r);console.log('PASS: four-line bulk catalogue',await fourLineRegression(basket));}).catch(e=>{console.error(e);process.exit(1);});
+async function edgeCases(){
+ const settings={maxOrders:3,quota:2,bestOnly:true,stateLimit:10000,workLimit:10000000,rules:{s:{minimum:0,free:null,delivery:0,other:0}},charge:n=>n};
+ const exhausted=[{target:1,skus:[{store:'s',amount:1,size:1,base:100,special:1,stock:0}]}];
+ const result=await bulkKnownDP(exhausted,settings);
+ if(result?.winners[0]?.c!==100)throw Error('Exhausted promotional stock applied');
+ const many=[{target:50,skus:Array.from({length:100},()=>({store:'s',amount:1,size:1,base:100,special:null}))}];
+ let checkpoints=0;
+ await require('node:assert/strict').rejects(()=>bulkKnownDP(many,settings,async()=>{checkpoints++;throw Error('cancelled');}),/cancelled/);
+ if(checkpoints!==1)throw Error('Reference search did not yield for cancellation');
+}
+verify(bulkKnownDP).then(async r=>{await edgeCases();console.log('PASS: bulk count/volume DP exhaustive oracle and edge cases',r);console.log('PASS: four-line bulk catalogue',await fourLineRegression(basket));}).catch(e=>{console.error(e);process.exit(1);});
