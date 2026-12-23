@@ -518,7 +518,7 @@
    notices:q.notices.map(n=>'n'+opaque(evidence,n))}));
   const safeResources=Object.fromEntries(['auto_expand','global_store_limit','preferred_store_mode','optimizer_focus_mode',
    'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores','optimizer_mixed_memory_budget','optimizer_memory_profile','optimizer_workers'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
-  const data={schema:1,snapshot_time:Date.now(),reconstructed,args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
+  const data={schema:1,snapshot_time:Date.now(),proof_started_at:reconstructed?null:(run?.proofStartedAt??null),reconstructed,args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
    safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run?.status};
   const filename='sabadchin-optimization-case.json',raw=JSON.stringify(data);
   if(copy){await copyReport(raw);return;}
@@ -579,6 +579,7 @@
    window.CartwiseSearchProgress?.optimizationStatus({...s,revision:generation});
   }}
   run.proofInput=[requested.map(i=>({...i})),inputRows,quotes,{...selected},{...quantities},resources];
+  run.proofStartedAt=Date.now();
   await new Promise(resolve=>setTimeout(resolve,0));
   if(run.stopped||generation!==calculation)return;
   let baskets;try{const task=(CartwiseBasket.solveInWorker||CartwiseBasket.solve)(...run.proofInput,()=>run.stopped||generation!==calculation,progress,status);run.resumeProof=()=>task.resumeProof?.();baskets=await task;}catch(e){run.stopped=true;if(optimizationRun===run&&generation===calculation){if(run.latest)paintBaskets({...run.latest,searching:true},false,generation);$('results').setAttribute('aria-busy','false');window.CartwiseSearchProgress?.optimizing(false);if(e.message!=='cancelled')showCalculationFailure(e);}return;}finally{clearTimeout(run.timer);if(optimizationRun===run&&generation!==calculation)window.CartwiseSearchProgress?.optimizing(false);}

@@ -23,8 +23,16 @@ function decode(files){
 async function main(){
  const report=decode(process.argv.slice(2).map(p=>fs.readFileSync(p,'utf8')));
  if(!Array.isArray(report.args)||report.args.length!==6||!Array.isArray(report.args[0])||!Array.isArray(report.args[1])||!Array.isArray(report.args[2]))throw Error('Invalid optimization arguments');
- const start=Date.now(),result=await basket.solve(...report.args,()=>false,()=>{},()=>{});
- console.log(JSON.stringify({schema:1,reconstructed:report.reconstructed===true,elapsed_ms:Date.now()-start,result},null,2));
+ // The quote freshness and promotion eligibility checks use Date.now().
+ // Replaying months later against the current clock silently changes the
+ // problem. Advance a virtual wall clock from the captured start, while
+ // leaving the monotonic timer and normal asynchronous scheduling intact.
+ const captured=report.proof_started_at,clockReconstructed=Number.isSafeInteger(captured)&&captured>0;
+ const realNow=Date.now,monotonicStart=performance.now();
+ if(clockReconstructed)Date.now=()=>captured+Math.floor(performance.now()-monotonicStart);
+ let result;
+ try{result=await basket.solve(...report.args,()=>false,()=>{},()=>{});}finally{Date.now=realNow;}
+ console.log(JSON.stringify({schema:1,reconstructed:report.reconstructed===true,clock_reconstructed:clockReconstructed,elapsed_ms:Math.round(performance.now()-monotonicStart),result},null,2));
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={decode};

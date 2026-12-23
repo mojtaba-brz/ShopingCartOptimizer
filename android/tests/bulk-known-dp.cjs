@@ -32,10 +32,10 @@ function oracle(lines,settings){
  return {floors:choices.map(x=>x.floor),winners:[...winners].sort((a,b)=>a[0]-b[0]).map(x=>x[1])};
 }
 async function verify(run){
- let rng=12345;const rnd=n=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng%n;};let passed=0,ambiguous=0;
- for(let t=0;t<124;t++){
+ let rng=12345;const rnd=n=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return Math.floor(rng/4294967296*n);};let passed=0,ambiguous=0;
+ for(let t=0;t<1200;t++){
   const scale=t%3===0?100000:1,finance=t%3===0;
-  const lines=Array.from({length:t<100?2:4},(_,j)=>({target:t<100?2+rnd(3):j===0?2:1,skus:Array.from({length:t<100?5:3},(_,i)=>{const base=(10+rnd(30))*scale;return {store:'s'+(i%3),amount:1+rnd(2),size:1+rnd(9),base,special:rnd(2)?Math.max(scale,base-rnd(9)*scale):null,stock:rnd(2)?1:null};})}));
+  const lines=Array.from({length:t<400?2:4},(_,j)=>({target:t<400?2+rnd(3):j===0?2:1,skus:Array.from({length:t<400?5:3},(_,i)=>{const base=(10+rnd(30))*scale;return {store:'s'+(i%3),amount:1+rnd(2),size:1+rnd(9),base,special:rnd(2)?Math.max(scale,base-rnd(9)*scale):null,stock:rnd(2)?1:null};})}));
   lines.forEach(l=>l.skus[0].amount=1);
   const settings={maxOrders:3,quota:2,bestOnly:t%2===0,stateLimit:10000,workLimit:10000000,finance,rules:Object.fromEntries([0,1,2].map(i=>['s'+i,{minimum:rnd(10)*scale,free:rnd(2)?null:(20+rnd(30))*scale,delivery:rnd(10)*scale,other:rnd(5)*scale}])),charge:finance?n=>n+Math.max(300000,Math.round(n/40)):n=>n};
   const expected=oracle(lines,settings);if(!expected){ambiguous++;continue;}
@@ -45,7 +45,7 @@ async function verify(run){
   if(JSON.stringify(expected)!==JSON.stringify(projection))throw Error(JSON.stringify({t,expected,projection,lines,settings}));
   passed++;
  }
- if(passed<110)throw Error('Too few oracle comparisons');
+ if(passed<1100)throw Error('Too few oracle comparisons');
  return {passed,ambiguous};
 }
 async function fourLineRegression(basket){
