@@ -6,16 +6,22 @@
  // Observe completion only: never inspect request headers, credentials or bodies.
  // Router URL changes precede new catalogue data; an old card must not acquire
  // the next store's identity while that store's request is still in flight.
+ const types=root.CartwiseTypes;
+ function eligibleStore(meta,departments){const type=types?.type(meta?.store_type);return !departments?.length||!types||!["catalogue","page"].includes(meta?.type_source)||type==="unknown"||departments.some(d=>types.department(types.type(d))===types.department(type));}
  const network=root.CartwiseSearchNetwork||(root.CartwiseSearchNetwork={pending:0,completed:0});
  if(!network.installed){
   network.installed=true;const fetch=root.fetch.bind(root);root.fetch=function(...args){network.pending++;return fetch(...args).finally(()=>{network.pending--;network.completed++;});};
   const send=XMLHttpRequest.prototype.send;XMLHttpRequest.prototype.send=function(...args){network.pending++;let ended=false;const finish=()=>{if(!ended){ended=true;network.pending--;network.completed++;}};this.addEventListener('loadend',finish,{once:true});try{return send.apply(this,args);}catch(e){finish();throw e;}};
  }
- root.CartwiseSearchTask={start(options){
+ root.CartwiseSearchTask={eligibleStore,start(options){
   options={...options,department:options.department||'supermarket'};
   const state={done:false,products:0,stores:0,fraction:.05,preview_revision:0,activity_revision:0,detail:'آماده‌سازی صفحه…'};
   root.cartwiseTask=state;
   const a=root.CartwiseSearchAdapters,rows=new Map(),shops=new Map(),quotes=[],tasks=[],warnings=[],feeChecks=[];
+  const departments=options.departments||[],storeLimit=options.max_stores===0?Infinity:(options.max_stores||40);
+  let retryable=false,coverageLimited=false;
+  const relevant=meta=>eligibleStore(meta,departments)||[...rows.values()].some(p=>(meta.store_id?p.store_id===meta.store_id:p.store_name===meta.store_name)&&eligibleStore(p,departments));
+  const warn=(message,retry=false,limited=false)=>{warnings.push(message);retryable ||= retry;coverageLimited ||= limited;};
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
   const feesFresh=()=>cached&&cached.shipment_type==='on_demand'&&samePoint(cached.coordinates,options.coordinates)&&Array.isArray(cached.checks)&&cached.checks.slice(0,100).some(q=>{if(!q)return false;const age=Date.now()-Date.parse(q.captured_at);return q.store_id===options.shop_id&&q.store_type===(options.store_type||options.department)&&age>=-60000&&age<(q.observed===true?604800000:3600000);});
   const idleMs=Math.max(1000,Math.min(600000,options.seconds*1000||180000));
@@ -39,12 +45,12 @@
    // carousel later exhausts its deadline. DOM expansion remains the fallback.
    if(options.kind!=='store')for(const name of shops.keys()){
     const meta=root.CartwiseCatalog?.find('',name)||{};
-    if(!meta.store_id||tasks.some(t=>t.shop_id===meta.store_id))continue;
-    if(tasks.length>=(options.max_stores||40)){warnings.push('سقف بررسی فروشگاه‌ها رسید.');break;}
+    if(!meta.store_id||!relevant(meta)||tasks.some(t=>t.shop_id===meta.store_id))continue;
+    if(tasks.length>=storeLimit){warn('سقف بررسی فروشگاه‌ها رسید.',false,true);break;}
     const url=new URL('/search/shop',options.url);url.searchParams.set('q',options.query);url.searchParams.set('shopId',meta.store_id);
     tasks.push({kind:'store',url:url.href,shop_id:meta.store_id,store_name:name,store_type:meta.store_type&&meta.store_type!=='unknown'?meta.store_type:options.department});
    }
-   for(const q of d.checkout_quotes||[]){const key=JSON.stringify([q.store_name,q.store_id,q.store_type,q.fields,q.unknown_fields]);if(quotes.length<100&&!quotes.some(x=>x.key===key))quotes.push({key,quote:q});}
+   for(const q of d.checkout_quotes||[]){if(!relevant(root.CartwiseCatalog?.find(q.store_id,q.store_name)||{}))continue;const key=JSON.stringify([q.store_name,q.store_id,q.store_type,q.fields,q.unknown_fields]);if(quotes.length<100&&!quotes.some(x=>x.key===key))quotes.push({key,quote:q});}
    const q=a.checkout();if(q&&options.kind==='store'&&location.pathname==='/search/shop'&&new URLSearchParams(location.search).get('shopId')===options.shop_id&&q.page_kind!=='cart'){q.page_kind='store';q.store_name=options.store_name;q.store_id=options.shop_id;q.store_type=d.products?.find(p=>p.store_type&&p.store_type!=='unknown')?.store_type||options.store_type||options.department||'unknown';const meta=root.CartwiseCatalog?.find(options.shop_id,options.store_name)||{};Object.assign(q.fields,a.fees?.(document)||{},meta.fee_fields||{});q.unknown_fields=meta.unknown_fee_fields||[];for(const key of q.unknown_fields)delete q.fields[key];if(meta.fee_fields)q.source='digikala-public-store';}
    if(q&&(Object.values(q.fields||{}).some(f=>f&&Number.isSafeInteger(f.value))||q.unknown_fields?.length)&&quotes.length<100){const key=JSON.stringify([q.page_kind,q.fields,q.store_name,q.store_id,q.store_type,q.unknown_fields]);if(!quotes.some(x=>x.key===key))quotes.push({key,quote:q});}
 
@@ -67,15 +73,17 @@
    }
   };
   async function scan(){
-   let quiet=0,prior='',emptySince=Date.now();
+   let quiet=0,prior='',emptySince=Date.now(),lastGrowth=Date.now(),lastSize=rows.size;
    while(true){
     const d=collect(),fp=JSON.stringify((d.products||[]).map(p=>[p.title,p.regular_price,p.promo_price,p.store_name]));
     const changed=fp!==prior,more=scroll(false);quiet=!changed&&!more&&!network.pending?quiet+1:0;prior=fp;
     if(changed){state.activity_revision++;deadline=Date.now()+idleMs;}if(changed||network.pending)emptySince=Date.now();
-    if(d.products?.length&&quiet>=5)return;
+    if(rows.size!==lastSize||changed||network.pending){lastGrowth=Date.now();lastSize=rows.size;}
+    // Lazy pagination may append after the scroll reaches the bottom. Require a quiet grace period and no in-flight network.
+    if(d.products?.length&&quiet>=5&&Date.now()-lastGrowth>=4000)return;
     const confirmedEmpty=/(?:کالایی|محصولی|نتیجه[‌ ]ای)\s+(?:یافت نشد|پیدا نشد)|no (?:products|results) found/i.test(document.body.innerText);
-    if(!d.products?.length&&quiet>=3&&(confirmedEmpty||Date.now()-emptySince>=Math.min(30000,idleMs/2))){warnings.push('صفحه در زمان بررسی کالای قابل خواندن نشان نداد.');return;}
-    if(rows.size>=1000){warnings.push('سقف حافظهٔ این جست‌وجو رسید؛ نتایج ممکن است کامل نباشند.');return;}
+    if(!d.products?.length&&quiet>=3&&(confirmedEmpty||Date.now()-emptySince>=Math.min(30000,idleMs/2))){if(!confirmedEmpty)warn('صفحه در زمان بررسی کالای قابل خواندن نشان نداد.',true);return;}
+    if(rows.size>=1000){warn('سقف حافظهٔ این جست‌وجو رسید؛ نتایج ممکن است کامل نباشند.',false,true);return;}
     await sleep(400);
    }
   }
@@ -111,34 +119,34 @@
     // request must settle before declaring an empty catalogue or retrying.
     const firstWarnings=warnings.length;
     for(let attempt=0;attempt<3;attempt++){
-     const previousWarnings=warnings.length;
+     const previousWarnings=warnings.length,previousRetry=retryable;
      try{
       if(attempt){state.detail='تلاش خودکار دوباره برای دریافت کالاها';deadline=Date.now()+idleMs;await navigate(new URL('/user/add-address',options.url).href);}
       await navigate(options.url);state.fraction=Math.max(state.fraction,.35);await scan();
-      if(rows.size){warnings.splice(firstWarnings,previousWarnings-firstWarnings);break;}
-     }catch(e){if(!['budget','navigation'].includes(e.message)||rows.size||attempt===2)throw e;}
+      if(rows.size){if(!coverageLimited&&warnings.length===previousWarnings){warnings.splice(firstWarnings,previousWarnings-firstWarnings);retryable=false;}break;}
+     }catch(e){if(!['budget','navigation'].includes(e.message)||rows.size||attempt===2)throw e;retryable=previousRetry;}
     }
     state.fraction=Math.max(state.fraction,.88);
     if(options.kind!=='store')for(const [name,meta] of shops){
      state.fraction=Math.max(state.fraction,.88+.10*tasks.length/Math.max(1,shops.size));
-     if(tasks.some(t=>t.store_name===name||meta.store_id&&t.shop_id===meta.store_id))continue;
-     if(tasks.length>=(options.max_stores||40)){warnings.push('سقف بررسی فروشگاه‌ها رسید.');break;}
+     const verified=root.CartwiseCatalog?.find(meta.store_id||'',name)||meta;if(!relevant({...meta,...verified,store_name:name})||tasks.some(t=>t.store_name===name||meta.store_id&&t.shop_id===meta.store_id))continue;
+     if(tasks.length>=storeLimit){warn('سقف بررسی فروشگاه‌ها رسید.',false,true);break;}
      await navigate(options.url);scroll(true);await sleep(100);let opened=false;
      let settled=0;
      while(true){
       check();if(a.expand(name)){opened=true;break;}settled=!scroll(false)&&!network.pending?settled+1:0;if(settled>=8)break;await sleep(250);
      }
-     if(!opened){warnings.push('صفحهٔ کامل «'+name+'» باز نشد.');continue;}
+     if(!opened){warn('صفحهٔ کامل «'+name+'» باز نشد.',true);continue;}
      while(location.pathname!=='/search/shop'){check();await sleep(250);}
      const u=new URL(location.href),id=u.searchParams.get('shopId');
      if(u.protocol==='https:'&&['www.digikalajet.com','digikalajet.com'].includes(u.hostname)&&u.pathname==='/search/shop'&&id&&u.searchParams.get('q')===options.query)tasks.push({kind:'store',url:u.href,shop_id:id,store_name:name,store_type:meta.store_type&&meta.store_type!=='unknown'?meta.store_type:options.department||'unknown'});
-     else warnings.push('شناسهٔ فروشگاه «'+name+'» تأیید نشد.');
+     else warn('شناسهٔ فروشگاه «'+name+'» تأیید نشد.',true);
     }
    }catch(e){
     if(e.message==='location'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.':'سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
-    else if(e.message!=='cancelled')warnings.push(e.message==='budget'?'بودجهٔ زمانی جست‌وجو تمام شد؛ نتایج بررسی‌شده نمایش داده می‌شوند.':'خواندن بخشی از صفحه کامل نشد.');
+    else if(e.message!=='cancelled')warn(e.message==='budget'?'بودجهٔ زمانی جست‌وجو تمام شد؛ نتایج بررسی‌شده نمایش داده می‌شوند.':'خواندن بخشی از صفحه کامل نشد.',true);
    }finally{
-    state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,error:[...new Set(warnings)].join('؛ ')||null};state.fraction=1;state.done=true;
+    state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,retryable,coverage_limited:coverageLimited,error:[...new Set(warnings)].join('؛ ')||null};state.fraction=1;state.done=true;
    }
   })();
   return true;

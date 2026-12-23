@@ -442,8 +442,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // Simulate the new native job's running status before its final response.
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
  assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),2);
- const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
- await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
+ const checkoutMilk=offer('شیر کم چرب ۱ لیتر',1200000,'بهار',{promo_price:900000,amazing:true});
+ const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
+ await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products:[...products,checkoutMilk]},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
  await page.waitForFunction(()=>document.querySelector('.search-progress [data-search-progress]').value===100);
  await page.locator('#proposal-store-limit').selectOption('best');
@@ -471,8 +472,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.locator('.result-observation summary').click();assert.equal(await page.locator('.result-freshness').isVisible(),true);
  await page.locator('.result-observation summary').click();
  const result=await page.locator('#results').innerText();assert.match(result,/۱۷۵٬۰۰۰/);assert.match(result,/قیمت کالا تغییر/);assert.match(result,/بهار/);assert.match(result,/شگفت‌انگیز/);assert.match(result,/۱۲۰٬۰۰۰/);
- assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱٫۵ لیتر/);
- assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۶۰٬۰۰۰/);
+ assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱ لیتر/);
+ assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۹۰٬۰۰۰/);
  await page.waitForFunction(()=>[...document.querySelectorAll('.product-result img')].every(i=>i.complete&&i.naturalWidth>0));
  await page.screenshot({path:'/tmp/cartwise-ui/results.png',fullPage:true});
  await page.evaluate(()=>{const original=CartwiseComparison.options;window.optionCalls=0;CartwiseComparison.options=(...args)=>{optionCalls++;return original(...args);};});
@@ -487,7 +488,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.match(await page.locator('.offer-option .store-name').nth(1).innerText(),/باغ/);
  assert.match(await page.locator('.offer-option img').first().getAttribute('src'),/^\/assets\/product-image/);
  await page.screenshot({path:'/tmp/cartwise-ui/choices.png'});
- await page.click('#more-choices');assert.equal(await page.locator('.offer-option').count(),68);
+ await page.click('#more-choices');assert.equal(await page.locator('.offer-option').count(),69);
  await page.locator('.offer-option').nth(2).click();assert.equal(await page.locator('#choice-dialog').evaluate(e=>e.open),false);
  await page.waitForFunction(()=>document.querySelector('[data-selected-product]')?.textContent.includes('۱ لیتر'));
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱ لیتر/);
