@@ -72,15 +72,23 @@
     if(network.pending===0&&stable>=2&&changed)return;
    }
   };
+  function loadMore(){
+   const label=/^(?:نمایش (?:کالاهای )?بیشتر|مشاهده کالاهای بیشتر|بارگذاری بیشتر|load more|show more products)$/i;
+   const buttons=[...document.querySelectorAll('button,[role=button]')].filter(e=>!e.disabled&&e.getAttribute('aria-disabled')!=='true'&&e.getClientRects().length&&label.test((e.innerText||e.getAttribute('aria-label')||'').trim()));
+   if(buttons.length!==1)return false;buttons[0].click();return true;
+  }
   async function scan(){
-   let quiet=0,prior='',emptySince=Date.now(),lastGrowth=Date.now(),lastSize=rows.size;
+   let quiet=0,prior='',emptySince=Date.now(),lastGrowth=Date.now(),lastSize=rows.size,lastPageAttempt='';
    while(true){
     const d=collect(),fp=JSON.stringify((d.products||[]).map(p=>[p.title,p.regular_price,p.promo_price,p.store_name]));
     const changed=fp!==prior,more=scroll(false);quiet=!changed&&!more&&!network.pending?quiet+1:0;prior=fp;
     if(changed){state.activity_revision++;deadline=Date.now()+idleMs;}if(changed||network.pending)emptySince=Date.now();
     if(rows.size!==lastSize||changed||network.pending){lastGrowth=Date.now();lastSize=rows.size;}
     // Lazy pagination may append after the scroll reaches the bottom. Require a quiet grace period and no in-flight network.
-    if(d.products?.length&&quiet>=5&&Date.now()-lastGrowth>=4000)return;
+    if(d.products?.length&&quiet>=5&&Date.now()-lastGrowth>=4000){
+     const pageKey=rows.size+'|'+fp;if(lastPageAttempt!==pageKey&&loadMore()){lastPageAttempt=pageKey;lastGrowth=Date.now();quiet=0;state.activity_revision++;deadline=Date.now()+idleMs;continue;}
+     if(lastPageAttempt===pageKey)warn('صفحه بعدی کالاها دریافت نشد.',true);return;
+    }
     const confirmedEmpty=/(?:کالایی|محصولی|نتیجه[‌ ]ای)\s+(?:یافت نشد|پیدا نشد)|no (?:products|results) found/i.test(document.body.innerText);
     if(!d.products?.length&&quiet>=3&&(confirmedEmpty||Date.now()-emptySince>=Math.min(30000,idleMs/2))){if(!confirmedEmpty)warn('صفحه در زمان بررسی کالای قابل خواندن نشان نداد.',true);return;}
     if(rows.size>=1000){warn('سقف حافظهٔ این جست‌وجو رسید؛ نتایج ممکن است کامل نباشند.',false,true);return;}

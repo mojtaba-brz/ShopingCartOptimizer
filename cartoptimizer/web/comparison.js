@@ -126,6 +126,7 @@
   if(!p)return null;
   const explicit=requiredUnit(item),requested=requestedSize(item,physical(explicit)?p.comparison_unit:undefined);
   if(explicit&&requested.unit!==p.size.unit)return null;
+  if(explicit==='ml'&&!manual){const pieces=packages.units(p.title);if(p.size.value/(Number.isSafeInteger(pieces)&&pieces>0?pieces:1)>requested.value)return null;}
   let quantity=item.quantity,target=null,consumerTarget=null,consumerTotal=null;
   if(explicit&&['g','ml'].includes(requested.unit)){if(!p.size.value)return null;target=requested.value*item.quantity;quantity=Math.ceil(target/p.size.value-1e-10);}
   else {consumerTarget=packages.units(item.name)*item.quantity;const count=packages.units(p.title);if(!count||!consumerTarget)return null;quantity=Math.ceil(consumerTarget/count);consumerTotal=quantity*count;

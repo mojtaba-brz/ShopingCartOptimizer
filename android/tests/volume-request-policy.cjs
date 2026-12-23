@@ -22,6 +22,7 @@ const quote=(store,delivery=0,extra={})=>({source:'digikala-visible-checkout',pa
  assert.equal(override.best.picks[0].product.product_id,'one','Quantity override does not unlock oversized products');
  const twice=await basket.solve([{...items[0],quantity:2}],[{id:'m',products:[offer('milk 1 L',100,'one'),offer('milk 1.5 L',50,'large')]}],[quote('a')],{},{},resources);
  assert.equal(twice.best.picks[0].product.product_id,'one');assert.equal(twice.best.picks[0].quantity,2);
+ assert.equal(cmp.plan(items[0],rows[0].products.filter(p=>p.product_id==='two')),null,'Unit comparison also respects the automatic package ceiling');
  const key=cmp.options(items[0],rows[0].products).find(p=>p.product_id==='two').key;
  const manual=await basket.solve(items,rows,[quote('a')],{m:key},{},resources);
  assert.equal(manual.best.picks[0].product.product_id,'two','Manual selection remains available');

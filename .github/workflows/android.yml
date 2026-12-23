@@ -63,6 +63,7 @@ jobs:
           node android/tests/line-unit-policy.cjs
           node android/tests/volume-request-policy.cjs
           node android/tests/automatic-reference.cjs
+          node android/tests/exhaustive-catalogue.cjs
           node android/tests/amazing-cost.cjs
           node android/tests/mixed-products.cjs
           node android/tests/store-fees.cjs

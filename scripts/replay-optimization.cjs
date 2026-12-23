@@ -32,7 +32,7 @@ async function main(){
  if(clockReconstructed)Date.now=()=>captured+Math.floor(performance.now()-monotonicStart);
  let result;
  try{result=await basket.solve(...report.args,()=>false,()=>{},()=>{});}finally{Date.now=realNow;}
- console.log(JSON.stringify({schema:1,reconstructed:report.reconstructed===true,clock_reconstructed:clockReconstructed,elapsed_ms:Math.round(performance.now()-monotonicStart),result},null,2));
+ console.log(JSON.stringify({schema:1,reconstructed:report.reconstructed===true,clock_reconstructed:clockReconstructed,elapsed_ms:Math.round(performance.now()-monotonicStart),process_peak_rss_kib:process.resourceUsage().maxRSS,search:report.search??null,result},null,2));
 }
 if(require.main===module)main().catch(e=>{console.error(e.message);process.exitCode=1;});
 module.exports={decode};
