@@ -845,7 +845,19 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    const options=bulkProof.winners.map(w=>w.bundles[i]);required.push({item,options,unitOptions:options});
   }
   if(!bulkProof)for(const item of items){
-   const rows=results.find(x=>x.id===item.id)?.products||[],exact=cmp.preparedOptions(item,rows),review=selection[item.id]?cmp.preparedOptions(item,rows,true):[];
+   const rows=results.find(x=>x.id===item.id)?.products||[],prepared=cmp.preparedOptions(item,rows),review=selection[item.id]?cmp.preparedOptions(item,rows,true):[];
+   // Explicit volume is a per-package ceiling for automatic selection.
+   // Smaller packages may still be combined or rounded up to meet demand.
+   // A deliberate manual product selection remains untouched.
+   const exact=cmp.requiredUnit(item)==='ml'&&!selection[item.id]?prepared.filter(p=>{
+    const request=cmp.requestedSize(item,p.comparison_unit);
+    const pieces=packages.units(p.title);
+    // A verified multipack of smaller consumer pieces is permitted even if
+    // its total volume exceeds the request. Ambiguous counts do not enlarge
+    // the ceiling: treat the offer as one package in that case.
+    const perPackage=Number.isSafeInteger(pieces)&&pieces>0?p.size.value/pieces:p.size.value;
+    return request.unit!==p.size.unit||!Number.isFinite(perPackage)||!Number.isFinite(request.value)||perPackage<=request.value;
+   }):prepared;
    const base=cmp.planFromOptions(item,exact,review,selection[item.id]||'',quantities[item.id]??null);
    const dimension=base?.unit||cmp.group(item,exact);
    const matching=[...new Map([...exact,...review].map(p=>[p.key,p])).values()]

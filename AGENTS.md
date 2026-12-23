@@ -47,3 +47,5 @@
 - For fixed goods at a merchant, allocate amazing slots and order splits by the lowest payable cost after observed fees and thresholds. Do not weight promotion savings by normalized unit-price ratios; compare basket totals after observed fees.
 
 - A requested line may mix matching SKUs/brands. Keep the original line as one effective unit-price contribution; conserve requested consumer pieces across multipacks. Never overwrite parts sharing an item ID in display or checkout matching. Manual whole-line product/quantity selections remain locked until reset.
+
+- For automatic selection of an explicit volume request, exclude any individual package larger than the requested per-unit volume. Smaller packages, including multipacks, may round up to cover demand; deliberate manual product selections remain available. When equal-size products differ in product price and delivery charges, compare their final payable totals; a lower product unit price alone must not override a lower final payable total.
