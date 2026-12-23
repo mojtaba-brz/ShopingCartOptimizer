@@ -55,7 +55,7 @@
   pending(items,context,all=false,missing=[]){
    if(all){this.reset(context,false);clearResults(context);}else if(context!==this.context)this.reset(context);
    const now=Date.now(),retry=new Set(missing),pending=[];
-   for(const i of items){const e=this.entries.get(this.key(i));if(!e||now-e.time>resultsTTL||!e.row.products?.length||retry.has(i.id))pending.push(i);}
+   for(const i of items){const e=this.entries.get(this.key(i));if(!e||now-e.time>resultsTTL||!e.row.products?.length||e.row.error||e.row.warning||e.row.warnings?.length||retry.has(i.id))pending.push(i);}
    for(const [key,e] of this.entries)if(now-e.time>resultsTTL)this.entries.delete(key);
    return pending;
   }

@@ -92,3 +92,9 @@ console.log('Duplicate list rows retain independent IDs, quantities and cached r
 
  // Known diagnostic categories are exact and unknown retailer strings never misclassify.
  for(const [message,kind] of [['موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.','address'],['سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.','challenge'],['صفحهٔ فروشگاه در مهلت بررسی پاسخ نداد.','timeout'],['نتایج فروشگاه ناقص است. دوباره تلاش کنید.','incomplete'],['لیست خرید تغییر کرده است؛ دوباره جست‌وجو کنید.','list'],['صفحهٔ سوپرمارکت دیجی‌کالا پاسخ HTTP 503 داد؛ دسترسی به سرویس برقرار نشد.','connection'],['arbitrary captcha-looking text','unknown']])assert.equal(Session.failureKind(message),kind);
+
+// Partial catalogues with useful offers must still be searched on incremental retry.
+const timedSession=new Session();timedSession.merge([a,renamed],{items:[{id:a.id,products:[product],error:"store timeout"},{id:renamed.id,products:[product],error:null}]},context);
+assert.deepEqual(timedSession.pending([a,renamed],context).map(i=>i.id),[a.id]);
+const restoredTimedSession=new Session();restoredTimedSession.reset(context);assert.deepEqual(restoredTimedSession.pending([a,renamed],context).map(i=>i.id),[a.id]);
+console.log("Timed-out rows remain available but cannot suppress incremental search.");

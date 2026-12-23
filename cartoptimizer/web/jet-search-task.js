@@ -13,7 +13,7 @@
  }
  root.CartwiseSearchTask={start(options){
   options={...options,department:options.department||'supermarket'};
-  const state={done:false,products:0,stores:0,fraction:.05,preview_revision:0,detail:'آماده‌سازی صفحه…'};
+  const state={done:false,products:0,stores:0,fraction:.05,preview_revision:0,activity_revision:0,detail:'آماده‌سازی صفحه…'};
   root.cartwiseTask=state;
   const a=root.CartwiseSearchAdapters,rows=new Map(),shops=new Map(),quotes=[],tasks=[],warnings=[],feeChecks=[];
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
@@ -21,7 +21,7 @@
   const idleMs=Math.max(1000,Math.min(600000,options.seconds*1000||180000));
   let deadline=Date.now()+idleMs,lastCompleted=network.completed;
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-  const check=()=>{if(state.cancelled)throw Error('cancelled');if(network.completed!==lastCompleted){lastCompleted=network.completed;deadline=Date.now()+idleMs;}if(Date.now()>deadline)throw Error('budget');};
+  const check=()=>{if(state.cancelled)throw Error('cancelled');if(network.completed!==lastCompleted){lastCompleted=network.completed;state.activity_revision++;deadline=Date.now()+idleMs;}if(Date.now()>deadline)throw Error('budget');};
   const scroll=top=>{let more=false;for(const e of [document.scrollingElement,...document.querySelectorAll('*')])if(e&&e.clientHeight>200&&e.scrollHeight>e.clientHeight+200&&(e===document.scrollingElement||['auto','scroll'].includes(getComputedStyle(e).overflowY))){e.scrollTop=top?0:e.scrollTop+Math.max(400,e.clientHeight*.8);more=more||e.scrollTop+e.clientHeight<e.scrollHeight-20;}return more;};
   const verifyLocation=()=>{
    const pref=a.preference('read',{}),xy=String(pref.coordinates||'').split('|').map(Number),expected=String(options.coordinates||'').split('|').map(Number);
@@ -48,7 +48,7 @@
    const q=a.checkout();if(q&&options.kind==='store'&&location.pathname==='/search/shop'&&new URLSearchParams(location.search).get('shopId')===options.shop_id&&q.page_kind!=='cart'){q.page_kind='store';q.store_name=options.store_name;q.store_id=options.shop_id;q.store_type=d.products?.find(p=>p.store_type&&p.store_type!=='unknown')?.store_type||options.store_type||options.department||'unknown';const meta=root.CartwiseCatalog?.find(options.shop_id,options.store_name)||{};Object.assign(q.fields,a.fees?.(document)||{},meta.fee_fields||{});q.unknown_fields=meta.unknown_fee_fields||[];for(const key of q.unknown_fields)delete q.fields[key];if(meta.fee_fields)q.source='digikala-public-store';}
    if(q&&(Object.values(q.fields||{}).some(f=>f&&Number.isSafeInteger(f.value))||q.unknown_fields?.length)&&quotes.length<100){const key=JSON.stringify([q.page_kind,q.fields,q.store_name,q.store_id,q.store_type,q.unknown_fields]);if(!quotes.some(x=>x.key===key))quotes.push({key,quote:q});}
 
-   const preview={products:[...rows.values()],checkout_quotes:quotes.map(x=>x.quote)},signature=JSON.stringify(preview);
+   const preview={products:[...rows.values()],checkout_quotes:quotes.map(x=>x.quote),store_tasks:tasks.slice(),fee_checks:feeChecks.slice()},signature=JSON.stringify(preview);
    if(signature!==previewSignature){previewSignature=signature;state.preview=preview;state.preview_revision++;}
    state.fraction=Math.max(state.fraction,.35+.50*(1-1/(1+(++scanSteps)/4)));
    state.products=rows.size;state.stores=shops.size;state.detail=options.store_name||'شناسایی کالاها و فروشگاه‌ها';
@@ -71,7 +71,7 @@
    while(true){
     const d=collect(),fp=JSON.stringify((d.products||[]).map(p=>[p.title,p.regular_price,p.promo_price,p.store_name]));
     const changed=fp!==prior,more=scroll(false);quiet=!changed&&!more&&!network.pending?quiet+1:0;prior=fp;
-    if(changed){deadline=Date.now()+idleMs;}if(changed||network.pending)emptySince=Date.now();
+    if(changed){state.activity_revision++;deadline=Date.now()+idleMs;}if(changed||network.pending)emptySince=Date.now();
     if(d.products?.length&&quiet>=5)return;
     const confirmedEmpty=/(?:کالایی|محصولی|نتیجه[‌ ]ای)\s+(?:یافت نشد|پیدا نشد)|no (?:products|results) found/i.test(document.body.innerText);
     if(!d.products?.length&&quiet>=3&&(confirmedEmpty||Date.now()-emptySince>=Math.min(30000,idleMs/2))){warnings.push('صفحه در زمان بررسی کالای قابل خواندن نشان نداد.');return;}
