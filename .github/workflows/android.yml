@@ -3,7 +3,6 @@ on:
   push:
     branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   pull_request:
-    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   workflow_dispatch:
 permissions:
   contents: read
@@ -53,18 +52,26 @@ jobs:
           node android/tests/global-minimum-speed.cjs
           node android/tests/optimizer-memory.cjs
           node android/tests/bulk-known-dp.cjs
+          node android/tests/diagnostic-parts.cjs
+          node android/tests/diagnostic-replay.cjs
+          node android/tests/diagnostic-recovery.cjs
           node android/tests/repeat-order-matching.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs
           node android/tests/shopping015.cjs
           node android/tests/repeat-order-policy.cjs
           node android/tests/line-unit-policy.cjs
+          node android/tests/volume-request-policy.cjs
           node android/tests/automatic-reference.cjs
+          node android/tests/exhaustive-catalogue.cjs
           node android/tests/amazing-cost.cjs
           node android/tests/mixed-products.cjs
           node android/tests/store-fees.cjs
           node android/tests/release018.cjs
           node android/tests/search-recovery.cjs
+          node android/tests/adaptive-search.cjs
+          node android/tests/search-session-duplicates.cjs
+          node android/tests/search-scope.cjs
           node android/tests/location-state.cjs
           node android/tests/navigation.cjs
           node android/tests/delivery-point.cjs
@@ -79,7 +86,7 @@ jobs:
           printf '%s\n' "$GITHUB_SHA" > desktop-package/SOURCE_COMMIT.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: Sabadchin-Desktop-0.22.5
+          name: Sabadchin-Desktop-0.22.6
           path: desktop-package/**
           retention-days: 90
       - name: Install Android platform
@@ -93,7 +100,7 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose android/app/build/outputs/apk/debug/app-debug.apk
           mkdir -p apk-download
-          cp android/app/build/outputs/apk/debug/app-debug.apk apk-download/Cartwise-Android-0.22.5-debug.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk apk-download/Cartwise-Android-0.22.6-debug.apk
           printf '%s\n' "$GITHUB_SHA" > apk-download/SOURCE_COMMIT.txt
           (cd apk-download && sha256sum *.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
@@ -268,6 +275,6 @@ jobs:
         run: python3 release/prepare-publication-kit.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Sabadchin-0.22.5-Publication-Kit
+          name: Sabadchin-0.22.6-Publication-Kit
           path: publication-kit/**
           retention-days: 90

@@ -18,8 +18,11 @@
   base.forEach((t,i)=>{if(t.amazing!==null&&picks[i].quantity>0)units.push({i,n:0,key:identity(picks[i].product),saving:t.base-t.amazing});});
   units.sort((a,b)=>b.saving-a.saving||a.i-b.i);
   const unique=new Set(),greedy=units.filter(x=>{if(unique.has(x.key))return false;unique.add(x.key);return true;}).slice(0,cap);
-  const combos=thresholds?[[],...units.map(x=>[x])]:[greedy];
-  if(thresholds&&cap===2)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++)if(units[i].key!==units[j].key)combos.push([units[i],units[j]]);
+  // A greedy saving can leave an unknown base-price SKU unpaid at a verified price.
+  // Try every quota-feasible allocation in that case, keeping the estimate first.
+  const uncertain=base.some(t=>!t.base_verified),enumerate=thresholds||uncertain;
+  const combos=thresholds?[[],...units.map(x=>[x])]:uncertain?[greedy,[],...units.map(x=>[x])]:[greedy];
+  if(enumerate&&cap===2)for(let i=0;i<units.length;i++)for(let j=i+1;j<units.length;j++)if(units[i].key!==units[j].key)combos.push([units[i],units[j]]);
   const seen=new Set(),out=[];
   for(const combo of combos){const counts=picks.map(()=>0);combo.forEach(x=>counts[x.i]++);const k=counts.join(',');if(seen.has(k))continue;seen.add(k);let subtotal=0,unknown=0;
    const priced=picks.map((pick,i)=>{const t=base[i],special=counts[i],rest=pick.quantity-special,cost=special*(t.amazing??t.base)+rest*t.base;subtotal+=cost;if(rest&&!t.base_verified)unknown++;

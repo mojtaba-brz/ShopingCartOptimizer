@@ -3,7 +3,8 @@
  'use strict';
  const feeKey='cartwise.store-fees.v1',feeTTL=604800000,resultsKey='cartwise.search-results.v1',resultsTTL=900000,maxResults=15;
  const deliveryContext=d=>{const xy=String(d?.coordinates||'').split('|');return JSON.stringify([d?.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d?.location||'']);};
- const rowIdentity=i=>JSON.stringify([i.id,i.name,i.query,i.department]);
+ const mode=i=>i?.search_mode==='exhaustive'?'exhaustive':'adaptive';
+ const rowIdentity=i=>JSON.stringify([i.id,i.name,i.query,i.department,mode(i)]);
  function storedChecks(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.checks)?data.checks.filter(freshCheck):[];}catch{return [];}}
  function freshCheck(q){const age=Date.now()-Date.parse(q?.captured_at);return q&&typeof q.store_id==='string'&&typeof q.store_type==='string'&&age>=-60000&&age<(q.observed===true?feeTTL:3600000);}
  function storedFees(context){try{const data=JSON.parse(root.localStorage?.getItem(feeKey)||'null');return data?.context===context&&Array.isArray(data.quotes)?data.quotes.filter(q=>q.page_kind==='store'&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Date.parse(q.captured_at)<=Date.now()+60000):[];}catch{return [];}}
@@ -52,16 +53,18 @@
   rememberCheckout(quote){if(!this.context)return;const fresh=[...this.quotes,quote];this.quotes=[...saveFees(this.context,fresh),...fresh.filter(q=>q?.page_kind!=='store')].slice(-300);}
   feeCache(delivery){return {coordinates:delivery.coordinates||'',shipment_type:delivery.shipment_type||'',checks:storedChecks(this.context).filter(c=>!c.observed||this.quotes.some(q=>q.store_id===c.store_id&&q.store_type===c.store_type&&Date.now()-Date.parse(q.captured_at)<feeTTL&&Object.keys(q.fields||{}).length))};}
   key(item){const query=String(item.query||item.name||'');return root.CartwiseTypes?.norm?root.CartwiseTypes.norm(query):query.normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\s]+/g,' ').trim().toLowerCase();}
+  scopedKey(item){return this.key(item)+'\u0000'+(root.CartwiseTypes?.item(item)||item.department||'supermarket')+(mode(item)==='exhaustive'?'\u0000exhaustive':'');}
+  entry(item){return this.entries.get(this.scopedKey(item))||(mode(item)==='adaptive'?this.entries.get(this.key(item)):undefined);}
   pending(items,context,all=false,missing=[]){
    if(all){this.reset(context,false);clearResults(context);}else if(context!==this.context)this.reset(context);
    const now=Date.now(),retry=new Set(missing),pending=[];
-   for(const i of items){const e=this.entries.get(this.key(i));if(!e||now-e.time>resultsTTL||!e.row.products?.length||retry.has(i.id))pending.push(i);}
+   for(const i of items){const e=this.entry(i);if(!e||now-e.time>resultsTTL||!e.row.products?.length||e.row.retryable===true||retry.has(i.id))pending.push(i);}
    for(const [key,e] of this.entries)if(now-e.time>resultsTTL)this.entries.delete(key);
    return pending;
   }
   merge(items,result,context){
    if(this.context&&this.context!==context)this.reset(context);this.context=context;const now=Date.now();
-   for(const i of items){const e=result.items.find(x=>x.id===i.id);if(e)this.entries.set(this.key(i),{row:e,time:now});}
+   for(const i of items){const e=result.items.find(x=>x.id===i.id);if(!e)continue;if(Array.isArray(e.searched_departments)||mode(i)==='exhaustive'){if(mode(i)==='adaptive')this.entries.delete(this.key(i));this.entries.set(this.scopedKey(i),{row:e,time:now});}else this.entries.set(this.key(i),{row:e,time:now});}
    saveResults(context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
    const fresh=result.checkout_quotes||[];this.quotes=[...saveFees(context,[...this.quotes,...fresh],result.fee_checks||[]),...fresh.filter(q=>q.page_kind!=='store')].slice(-300);this.resources=result.resources;
   }
@@ -78,7 +81,7 @@
    const jobs=new Map(pending.map(i=>[i.id,identity(i)]));
    if(result.requested_items.some(i=>jobs.get(i.id)!==identity(i))||result.items.some(r=>!r||!jobs.has(r.id))||new Set(result.items.map(r=>r.id)).size!==pending.length)return [];
    const current=new Map(items.filter(valid).map(i=>[i.id,identity(i)]));
-   return result.items.filter(r=>current.get(r.id)===jobs.get(r.id)&&!invalidIds.has(r.id)&&r.checkpoint_complete===true&&!r.error&&!r.warning&&!(Array.isArray(r.warnings)&&r.warnings.length)&&Number.isSafeInteger(r.checkpoint_started_at_ms)&&now-r.checkpoint_started_at_ms>=0&&now-r.checkpoint_started_at_ms<resultsTTL&&Array.isArray(r.products)&&r.products.length>0&&r.products.length<=1000).map(r=>({id:r.id,row:r,time:r.checkpoint_started_at_ms}));
+   return result.items.filter(r=>current.get(r.id)===jobs.get(r.id)&&!invalidIds.has(r.id)&&r.checkpoint_complete===true&&!r.coverage_limited&&!r.error&&!r.warning&&!(Array.isArray(r.warnings)&&r.warnings.length)&&Number.isSafeInteger(r.checkpoint_started_at_ms)&&now-r.checkpoint_started_at_ms>=0&&now-r.checkpoint_started_at_ms<resultsTTL&&Array.isArray(r.products)&&r.products.length>0&&r.products.length<=1000).map(r=>({id:r.id,row:r,time:r.checkpoint_started_at_ms}));
   }
   clearInterrupted(){this.interrupted=null;}
   stageInterrupted(items,delivery,pending,result,jobId,invalidIds=new Set(),now=Date.now()){
@@ -133,15 +136,15 @@
    if(this.context!==context)this.reset(context);
    const running=new Map(pending.map(i=>[i.id,i])),fresh=new Map((result.items||[]).map(row=>[row.id,row]));
    return {...result,...delivery,items:items.map(i=>{
-    const job=running.get(i.id),cached=this.entries.get(this.key(i));
-    const row=job?(job.query===i.query&&job.name===i.name&&job.department===i.department?fresh.get(i.id):null):!invalidIds.has(i.id)&&cached&&Date.now()-cached.time<resultsTTL?cached.row:null;
+    const job=running.get(i.id),cached=this.entry(i);
+    const row=job?(job.query===i.query&&job.name===i.name&&job.department===i.department&&mode(job)===mode(i)?fresh.get(i.id):null):!invalidIds.has(i.id)&&cached&&Date.now()-cached.time<resultsTTL?cached.row:null;
     return {...row,id:i.id,products:row?.products||[]};
    }),checkout_quotes:[...this.quotes,...(result.checkout_quotes||[])]};
   }
   result(items,delivery,invalidIds=new Set()){
-   const keys=new Set(items.map(i=>this.key(i)));for(const k of this.entries.keys())if(!keys.has(k))this.entries.delete(k);
+   const keys=new Set(items.flatMap(i=>[this.key(i),this.scopedKey(i)]));for(const k of this.entries.keys())if(!keys.has(k))this.entries.delete(k);
    saveResults(this.context,[...this.entries].map(([key,e])=>({key,row:e.row,time:e.time})));
-   return {source:'digikala-automatic',...delivery,captured_at:new Date(Math.min(Date.now(),...items.map(i=>this.entries.get(this.key(i))?.time||Date.now()))).toISOString(),items:items.map(i=>invalidIds.has(i.id)?{id:i.id,products:[]}:{...this.entries.get(this.key(i))?.row,id:i.id,products:this.entries.get(this.key(i))?.row.products||[]}),checkout_quotes:this.quotes,resources:this.resources};
+   return {source:'digikala-automatic',...delivery,captured_at:new Date(Math.min(Date.now(),...items.map(i=>this.entry(i)?.time||Date.now()))).toISOString(),items:items.map(i=>invalidIds.has(i.id)?{id:i.id,products:[]}:{...this.entry(i)?.row,id:i.id,products:this.entry(i)?.row.products||[]}),checkout_quotes:this.quotes,resources:this.resources};
   }
  }
  root.CartwiseSearchSession=Session;if(typeof module!=='undefined')module.exports=Session;
