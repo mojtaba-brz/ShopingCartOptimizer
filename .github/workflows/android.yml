@@ -3,7 +3,6 @@ on:
   push:
     branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   pull_request:
-    branches: ['main', 'integration/combined-fixes', 'integration/optimizer-recovery']
   workflow_dispatch:
 permissions:
   contents: read
