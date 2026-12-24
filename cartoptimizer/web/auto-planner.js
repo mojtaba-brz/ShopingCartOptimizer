@@ -46,6 +46,15 @@
     if(eggProduct.test(q)&&!toiletries.test(q)&&toiletries.test(t))return true;
     if(paste.test(q)&&!pickle.test(q)&&pickle.test(t))return true;
     if(egg.test(q)&&!novelty.test(q)&&egg.test(t)&&novelty.test(t))return true;
+    // Whole shell eggs are not interchangeable with separated egg whites,
+    // yolks or processed egg preparations. A white shell ("سفید") is not
+    // an egg white ("سفیده"). Explicit requests for a derivative still work.
+    if(egg.test(q)&&egg.test(t)&&!novelty.test(q)&&!toiletries.test(q)){
+      const white=/(?:^| )سفیده(?: |$)/,yolk=/(?:^| )زرده(?: |$)/;
+      const processed=/(?:^| )(?:مایع|پودر|پودری|خشک|آب پز|آبپز)(?: |$)/;
+      if(white.test(t)&&!white.test(q)||yolk.test(t)&&!yolk.test(q))return true;
+      if(!white.test(q)&&!yolk.test(q)&&!processed.test(q)&&processed.test(t))return true;
+    }
     if(colaName(q).brand&&!/(?:اسباب بازی|ماگ|لیوان|پوستر|تی شرت|جاکلیدی|دکوری)/.test(q)&&/(?:اسباب بازی|ماگ|لیوان|پوستر|تی شرت|جاکلیدی|دکوری|toy|poster|mug)/.test(t))return true;
     return false;
   }
