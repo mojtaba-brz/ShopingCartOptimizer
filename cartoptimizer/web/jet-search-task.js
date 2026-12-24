@@ -21,7 +21,7 @@
   const departments=options.departments||[],storeLimit=options.max_stores===0?Infinity:(options.max_stores||40);
   let retryable=false,coverageLimited=false;
   const relevant=meta=>eligibleStore(meta,departments)||[...rows.values()].some(p=>(meta.store_id?p.store_id===meta.store_id:p.store_name===meta.store_name)&&eligibleStore(p,departments));
-  const warn=(message,retry=false,limited=false)=>{warnings.push(message);retryable ||= retry;coverageLimited ||= limited;};
+  const warn=(message,retry=false,limited=false)=>{warnings.push(message);retryable=retryable||retry;coverageLimited=coverageLimited||limited;};
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
   const feesFresh=()=>cached&&cached.shipment_type==='on_demand'&&samePoint(cached.coordinates,options.coordinates)&&Array.isArray(cached.checks)&&cached.checks.slice(0,100).some(q=>{if(!q)return false;const age=Date.now()-Date.parse(q.captured_at);return q.store_id===options.shop_id&&q.store_type===(options.store_type||options.department)&&age>=-60000&&age<(q.observed===true?604800000:3600000);});
   const idleMs=Math.max(1000,Math.min(600000,options.seconds*1000||180000));

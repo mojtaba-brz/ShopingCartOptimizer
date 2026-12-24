@@ -4865,6 +4865,78 @@
       "ckb": "بەشی داشکاندن و تێچووی جیا بۆ هەر داواکارییەک؛ بەردەستبوون و نرخی کۆتایی لە فرۆشگا بپشکنە.",
       "ku": "Parê daxistinê û mesrefên cuda ji bo her siparîşê; stok û bihayê dawî li firoşgehê kontrol bike.",
       "az-Arab": "هر سیفاریش اوچون آیری تخفیف پای و خَرج؛ موجودلوغو و سون قیمتی ماغازادا یوخلایین."
+    },
+    "پوشش جست‌وجو کامل نیست؛ مقایسه فقط برای کالاهای دریافت‌شده است.": {
+      "en": "Search coverage is incomplete; comparison includes retrieved products only.",
+      "ckb": "پوششی گەڕان تەواو نییە؛ بەراورد تەنها بۆ کاڵا وەرگیراوەکانە.",
+      "ku": "Lêgerîn temam nîne; berawird tenê ji bo berhemên hatine standin e.",
+      "az-Arab": "آختاریش تام دئییل؛ موقایسه یالنیز اَلده ائدیلن ماللار اوچوندور."
+    },
+    "گزارش بهینه‌سازی": {
+      "en": "Optimization report",
+      "ckb": "ڕاپۆرتی باشترکردن",
+      "ku": "Rapora optimîzasyonê",
+      "az-Arab": "بهینه‌سازی حساباتی"
+    },
+    "کپی گزارش بهینه‌سازی": {
+      "en": "Copy optimization report",
+      "ckb": "ڕاپۆرتی باشترکردن کۆپی بکە",
+      "ku": "Rapora optimîzasyonê kopî bike",
+      "az-Arab": "بهینه‌سازی حساباتینی کۆپی ائت"
+    },
+    "ذخیره گزارش در فایل": {
+      "en": "Save report to file",
+      "ckb": "ڕاپۆرت لە فایلدا پاشەکەوت بکە",
+      "ku": "Raporê di pelê de tomar bike",
+      "az-Arab": "حساباتی فایلدا ساخلا"
+    },
+    "جست‌وجوی کالاهای یافت‌نشده یا ناقص": {
+      "en": "Retry missing or incomplete product searches",
+      "ckb": "گەڕانەوە بۆ کاڵا نەدۆزراوەکان یان ناتەواوەکان",
+      "ku": "Dîsa li berhemên nedîtî an netemam bigere",
+      "az-Arab": "تاپیلمایان یا ناتام ماللاری یئنی‌دن آختار"
+    },
+    "کمترین مبلغ برای کالاهای دریافت‌شده اثبات شد": {
+      "en": "Minimum total proven for retrieved products",
+      "ckb": "کەمترین بڕ بۆ کاڵا وەرگیراوەکان سەلمێنرا",
+      "ku": "Kêmtirîn pere ji bo berhemên hatine standin hate îspatkirin",
+      "az-Arab": "اَلده ائدیلن ماللار اوچون ان آز مبلغ اثبات اولوندو"
+    },
+    "پوشش جست‌وجو کامل نیست": {
+      "en": "Search coverage is incomplete",
+      "ckb": "پوششی گەڕان تەواو نییە",
+      "ku": "Lêgerîn temam nîne",
+      "az-Arab": "آختاریش تام دئییل"
+    },
+    "گزارش برای کپی بخش‌بخش آماده است.": {
+      "en": "Report is ready to copy in parts.",
+      "ckb": "ڕاپۆرت بۆ کۆپیکردنی بەش بە بەش ئامادەیە.",
+      "ku": "Rapor ji bo kopîkirina beş bi beş amade ye.",
+      "az-Arab": "حسابات حیسه‌حیسه کۆپی ائتمگه حاضیردیر."
+    },
+    "بخش قبلی": {
+      "en": "Previous part",
+      "ckb": "بەشی پێشوو",
+      "ku": "Beşa berê",
+      "az-Arab": "اولکی حیسه"
+    },
+    "بخش بعدی": {
+      "en": "Next part",
+      "ckb": "بەشی دواتر",
+      "ku": "Beşa din",
+      "az-Arab": "سونراکی حیسه"
+    },
+    "کپی بخش": {
+      "en": "Copy part",
+      "ckb": "کۆپیکردنی بەش",
+      "ku": "Beşê kopî bike",
+      "az-Arab": "حیسه‌نی کۆپی ائت"
+    },
+    "صفحه بعدی کالاها دریافت نشد.": {
+      "en": "The next product page could not be retrieved.",
+      "ckb": "پەڕەی دواتری کاڵاکان وەرنەگیرا.",
+      "ku": "Rûpela din a berheman nehat standin.",
+      "az-Arab": "ماللارین سونراکی صفحه‌سی آلینمادی."
     }
   },
   "guide": {
