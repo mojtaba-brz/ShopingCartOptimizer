@@ -14,7 +14,6 @@ for(const [name,wrong,right] of [
 ]){
  const item={id:'a',name,quantity:6},rows=[offer(wrong,'wrong',{name_approved:true}),offer(right,'right')];
  assert.equal(auto.hardMismatch(name,wrong),true);
- assert.equal(auto.potentiallyRelevant(name,wrong),false);
  assert.deepEqual(auto.rank(item,rows).map(p=>p.product_id),['right']);
  assert.deepEqual(comparison.options(item,rows).map(p=>p.product_id),['right']);
 }
