@@ -48,4 +48,45 @@ function checkQuantity(result){
  const exact=await basket.solve(items,small,stores.slice(0,2).map(s=>quote(s,true)),{},{},{...resources,optimizer_mixed_memory_budget:1024*1024,payment_mode:'cash'});
  checkQuantity(exact);assert.equal(exact.best.total,1320);assert.equal(exact.bounded,false);
  console.log('PASS: 11 milk + 1 pasta exact uniform reduction, memory-limited provisional result, and small exact threshold case');
+ // The same exact search must continue with bounded storage, rather than
+ // increase its memory allowance or certify the provisional seed.
+ const continuationItems=[{id:'milk',name:'milk',quantity:2},{id:'pasta',name:'pasta',quantity:1}];
+ const special=(id,price)=>({...offer('milk 1 L',stores[0],100+price,id),amazing:true,promo_price:10+price,post_amazing_price:100+price,post_amazing_verified:true,amazing_remaining:1});
+ const continuationRows=[{id:'milk',products:[special('a',0),special('b',1),offer('milk 1 L',stores[1],90,'c')]},
+  {id:'pasta',products:[offer('pasta 500 g',stores[0],100,'d'),offer('pasta 1 kg',stores[0],150,'e'),offer('pasta 500 g',stores[1],110,'f')]}];
+ const continuationQuotes=stores.slice(0,2).map(s=>quote(s,true));
+ const continuationResources={...resources,optimizer_bulk_dp:false,payment_mode:'cash',repeat_orders:false,renew_amazing_per_order:true};
+ const full=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...continuationResources,optimizer_mixed_memory_budget:1024*1024});
+ assert.equal(full.best.total,191);assert.equal(full.bounded,false);
+ const legacy=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...continuationResources,optimizer_mixed_memory_budget:1024});
+ assert.equal(legacy.memory_limited,true);
+ const continuedPhases=[];
+ const continued=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...continuationResources,optimizer_mixed_memory_budget:1024,optimizer_memory_continuation:true},()=>false,()=>{},s=>continuedPhases.push(s));
+ assert.equal(continued.best.total,full.best.total);
+ assert.equal(continued.best.order_count,full.best.order_count);
+ assert.deepEqual(continued.best.picks.filter(p=>p.item_id==='milk').map(p=>p.product.product_id).sort(),['a','b']);
+ assert.equal(continued.memory_continuation,true);assert.equal(continued.memory_limited,false);assert.equal(continued.bounded,false);
+ assert.deepEqual(continued.proven_modes,['best']);
+ assert.equal(continuedPhases.at(-1).proof_method,'certified');
+ assert.equal(continuedPhases.at(-1).mixture_memory_estimate,0);
+ // Mobile production automatically chooses continuation, without an
+ // explicit test-only opt-in or an increased memory allowance.
+ const {optimizer_mixed_memory_budget:unusedBudget,...automaticResources}=continuationResources;
+ const automatic=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...automaticResources,optimizer_memory_profile:{mobile:true,deviceGiB:1,heapLimit:64*MiB,heapUsed:32*MiB-5120}});
+ assert.equal(automatic.memory_continuation,true);assert.equal(automatic.best.total,full.best.total);assert.equal(automatic.bounded,false);
+ const desktopAuto=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...automaticResources,optimizer_memory_profile:{mobile:false,deviceGiB:16,heapLimit:128*MiB,heapUsed:64*MiB-4096}});
+ assert.equal(desktopAuto.memory_continuation,true);assert.equal(desktopAuto.memory_limited,false);
+ assert.equal(desktopAuto.best.total,full.best.total);assert.equal(desktopAuto.bounded,false);
+ assert.deepEqual(desktopAuto.proven_modes,['best']);
+ assert.equal(basket.memoryContinuation({optimizer_memory_profile:{mobile:false}}),true);
+ assert.equal(basket.memoryContinuation({optimizer_mixed_memory_budget:1024}),false);
+ assert.equal(basket.memoryContinuation({optimizer_mixed_memory_budget:1024,optimizer_memory_continuation:true}),true);
+ // Unknown fees remain unknown: successful memory continuation must not
+ // change the existing repeated-order provisional certification policy.
+ const unknown=await basket.solve(continuationItems,continuationRows,[],{},{},{...continuationResources,repeat_orders:true,optimizer_mixed_memory_budget:1024,optimizer_memory_continuation:true});
+ assert.equal(unknown.memory_continuation,true);assert.equal(unknown.memory_limited,false);assert.equal(unknown.repeat_unproven,true);assert.equal(unknown.bounded,true);assert.equal(unknown.proven_modes,undefined);
+ let stop=false;
+ await assert.rejects(basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...continuationResources,optimizer_mixed_memory_budget:1024,optimizer_memory_continuation:true},()=>stop,()=>{},s=>{if(s.memory_continuation)stop=true;}),/cancelled/);
+ console.log('PASS: forced-budget continuation, exact mixed SKU winner, mobile default, unknown fee policy and cancellation');
+
 })().catch(error=>{console.error(error);process.exit(1)});

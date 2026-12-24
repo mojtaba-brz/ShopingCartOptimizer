@@ -49,6 +49,15 @@
   const capacity=caps.length?Math.min(...caps):(mobile?12:256)*MiB/partitions;
   return Math.max(0,Math.floor(Math.min(Number.MAX_SAFE_INTEGER,capacity)));
  }
+ // Explicit memory budgets are also a diagnostic/test contract. Production
+ // runs continue automatically on every device; explicit budgets opt in separately.
+ function memoryContinuation(resources={},env=root){
+  if(resources.optimizer_shard)return false;
+  if(typeof resources.optimizer_memory_continuation==='boolean')return resources.optimizer_memory_continuation;
+  const explicit=Number(resources.optimizer_mixed_memory_budget);
+  if(Number.isSafeInteger(explicit)&&explicit>=1024)return false;
+  return true;
+ }
  function better(plan,prior){
   if(!plan)return false;
   if(!prior)return true;
@@ -516,7 +525,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   return {floors:floors.slice(0,lines.length),winners,work,pruned,peak};
  }catch(e){if(e.message===STOP){await tick({work,pruned,peak,limited:true,reason:work>workLimit?'work-limit':'state-limit'});return null;}throw e;}
 }
- async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},seedOnly=false){
+ async function solveGroup(items,results,quotes=[],selection={},quantities={},resources={},cancelled=()=>false,onProgress=()=>{},onStatus=()=>{},seedOnly=false,streaming=false){
   const focus=['best','single','two','three'].includes(resources.optimizer_focus_mode)?resources.optimizer_focus_mode:null;
   const focusCap={single:1,two:2,three:3}[focus]??Infinity;
   let proofLower=null,proofOrders=null,proofUpper=null,proofStates=0,proofMethod=null,maskPruned=0,proofStateLimit=0,proofStatePeak=0,proofStopReason=null;
@@ -634,7 +643,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   }
   const prepBefore=cmp.preparationStats();
   const required=[],unresolved=[];let mixedNodes=0,nodes=0,allocationNodes=0,pruned=0,lastStatus=0,covered=0;
-  let retainedMixtureBytes=0,retainedMixtures=0,mixtureCapacity=mixedBudget(resources);
+  let retainedMixtureBytes=0,retainedMixtures=0,mixtureCapacity=mixedBudget(resources),streamPhase='options';
   let sliceStarted=performance.now(),pauseDeadline=!seedOnly&&resources.optimizer_bulk_seed?.some(p=>p?.complete)&&Number.isFinite(resources.optimizer_proof_pause_ms)&&resources.optimizer_proof_pause_ms>0&&typeof resources.optimizer_pause==='function'?(Number.isFinite(resources.optimizer_proof_deadline)?resources.optimizer_proof_deadline:Date.now()+resources.optimizer_proof_pause_ms):Infinity,pauseUsed=false;
   async function yieldToBrowser(phase){
    if(!seedOnly&&!pauseUsed&&Date.now()>=pauseDeadline&&typeof resources.optimizer_pause==='function'){
@@ -647,7 +656,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    await new Promise(resolve=>setTimeout(resolve,0));
    sliceStarted=performance.now();
   }
-  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,mixture_count:retainedMixtures,mixture_memory_estimate:retainedMixtureBytes,mixture_memory_limit:mixtureCapacity,proof_states:proofStates,proof_state_limit:proofStateLimit,proof_state_peak:proofStatePeak,...(proofStopReason?{proof_stop_reason:proofStopReason}:{}),merchant_mask_pruned:maskPruned,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
+  function report(phase,force=false){const now=Date.now();if(force||now-lastStatus>=200){lastStatus=now;onStatus({phase,checked:mixedNodes+nodes+allocationNodes,pruned,...(streaming?{memory_continuation:true}:{}),mixture_count:retainedMixtures,mixture_memory_estimate:retainedMixtureBytes,mixture_memory_limit:mixtureCapacity,proof_states:proofStates,proof_state_limit:proofStateLimit,proof_state_peak:proofStatePeak,...(proofStopReason?{proof_stop_reason:proofStopReason}:{}),merchant_mask_pruned:maskPruned,...(proofMethod?{proof_method:proofMethod}:{}),...(focus==='best'&&proofLower!==null?{lower_bound:proofLower,lower_bound_orders:proofOrders,best_total:proofUpper}:{}),preparation_hits:cmp.preparationStats().hits-prepBefore.hits,preparation_misses:cmp.preparationStats().misses-prepBefore.misses,...(phase==='options'?{completed:required.length+unresolved.length,total:items.length,unit:'items'}:phase==='baskets'?{completed:covered,total:1,unit:'combinations'}:{})});}}
   report('options',true);
   const renewal=resources.repeat_orders!==false&&resources.renew_amazing_per_order!==false&&hasAmazing;
   // Optimistic, renewal-aware ranking only; every chosen seed is repriced using
@@ -710,7 +719,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   }
   // A line is one demand/score, even when several SKUs supply it. Enumerate
   // whole-package allocations; count requests may never exceed their pieces.
-  async function mixtures(item,candidates,options){
+  async function mixtures(item,candidates,options,emit=null){
    const explicit=cmp.requiredUnit(item),weighted=['g','ml'].includes(explicit),target=weighted?cmp.requestedSize(item,candidates[0]?.comparison_unit).value*item.quantity:packages.units(item.name)*item.quantity;
    if(!target||!candidates.length)return;
    const seeds=candidates.map(p=>{const pick=cmp.purchase(item,p,1,true),amount=weighted?p.size.value:packages.units(p.title);return pick&&amount>0&&(!weighted?amount<=target:true)?{...pick,item_id:item.id,store_key:merchant(p),amount}:null;}).filter(p=>p&&p.store_key&&p.total!==null);
@@ -727,18 +736,23 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(seeded.has(signature))return;
     const estimate=768+chosen.length*640+signature.length*2;
     // Reassess as the heap changes, including before refusing an allocation.
-    if(retainedMixtures%128===0||retainedMixtureBytes+estimate>mixtureCapacity)mixtureCapacity=mixedBudget(resources,root,retainedMixtureBytes);
-    if(retainedMixtureBytes+estimate>mixtureCapacity){if(seedOnly)return;report('options',true);throw Error(memoryError);}
-    retainedMixtureBytes+=estimate;retainedMixtures++;
+    if(!emit){
+     if(retainedMixtures%128===0||retainedMixtureBytes+estimate>mixtureCapacity)mixtureCapacity=mixedBudget(resources,root,retainedMixtureBytes);
+     if(retainedMixtureBytes+estimate>mixtureCapacity){if(seedOnly)return;report('options',true);throw Error(memoryError);}
+     retainedMixtureBytes+=estimate;retainedMixtures++;
+    }
     if(seed)seeded.add(signature);
-    const merchants=new Map();for(const p of chosen){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}const cost=[...merchants.values()].reduce((n,ps)=>n+pricing.variants(ps,ps[0].product.store_type)[0].subtotal,0),first=chosen[0];options.push({...first,parts:chosen,total,cost,quantity:chosen.reduce((n,p)=>n+p.quantity,0),effective_unit_price:cost*(['g','ml'].includes(first.unit)?1000:1)/total,store_key:storeKeys({parts:chosen}).length===1?first.store_key:''});
+    const merchants=new Map();for(const p of chosen){if(!merchants.has(p.store_key))merchants.set(p.store_key,[]);merchants.get(p.store_key).push(p);}const cost=[...merchants.values()].reduce((n,ps)=>n+pricing.variants(ps,ps[0].product.store_type)[0].subtotal,0),first=chosen[0];
+    const option={...first,parts:chosen,total,cost,quantity:chosen.reduce((n,p)=>n+p.quantity,0),effective_unit_price:cost*(['g','ml'].includes(first.unit)?1000:1)/total,store_key:storeKeys({parts:chosen}).length===1?first.store_key:''};
+    if(emit)return emit(option);
+    options.push(option);
    }
    const atQuantity=(p,q)=>({...p,quantity:q,total:p.product.size.value*q,consumer_total:weighted?null:packages.units(p.product.title)*q,cost:pricing.estimated(p.product,q),line:{...p.line,quantity:q}});
    // Seed useful mixtures across every merchant before exhaustive enumeration.
    // Ordinary-price seeds remain useful when another line uses Amazing slots.
    const groups=[seeds,...[...new Set(seeds.map(p=>p.store_key))].map(k=>seeds.filter(p=>p.store_key===k))];
    for(const rows of groups)for(const ordinary of renewal?[false,true,'renew']: [false,true]){
-    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target)add([...counts].map(([p,q])=>atQuantity(p,q)),true);
+    const counts=new Map();let amount=0;for(let q=0;q<50&&amount<target;q++){let next=null,price=Infinity;for(const p of rows){const n=counts.get(p)||0;if(!weighted&&amount+p.amount>target)continue;const t=pricing.tiers(p.product),delta=ordinary==='renew'&&t.amazing!==null&&n<Math.min(limits.max,p.product.amazing_remaining??Infinity)?t.amazing:ordinary?t.base:pricing.estimated(p.product,n+1)-pricing.estimated(p.product,n),value=delta/p.product.size.value;if(value<price){next=p;price=value;}}if(!next)break;counts.set(next,(counts.get(next)||0)+1);amount+=next.amount;}if(amount>=target){const pending=add([...counts].map(([p,q])=>atQuantity(p,q)),true);if(pending)await pending;}
    }
    // The provisional pass keeps useful mixed bundles without exhaustive storage.
    if(seedOnly)return;
@@ -757,12 +771,12 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
      const row=reach[i+1].slice(),size=seeds[i].amount;
      for(let q=size;q<=target;q++)row[q]=Math.min(row[q],row[q-size]+1);
      reach[i]=row;
-     if(performance.now()-sliceStarted>=12)await yieldToBrowser('options');
+     if(performance.now()-sliceStarted>=12)await yieldToBrowser(emit?streamPhase:'options');
     }
    }
    async function visit(start,chosen,amount,count){
-    if(cancelled())throw Error('cancelled');if(++mixedNodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('options');
-    if(amount>=target){add(chosen);return;}if(count>=50)return;
+    if(cancelled())throw Error('cancelled');if(++mixedNodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser(emit?streamPhase:'options');
+    if(amount>=target){const pending=add(chosen);if(pending)await pending;return;}if(count>=50)return;
     if(reach&&reach[start][target-amount]>50-count){pruned++;return;}
     for(let i=start;i<seeds.length;i++){const p=seeds[i],max=Math.min(50-count,Math.ceil((target-amount)/p.amount));for(let q=1;q<=max;q++){
      const nextAmount=amount+q*p.amount,nextCount=count+q;
@@ -777,7 +791,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // every store lacks a verified fixed charge, so the existing allocator
   // disallows repeated orders. Other cases keep the general engine.
   async function tryBulkDP(){
-   if(seedOnly||resources.optimizer_bulk_dp===false||resources.optimizer_shard||hasQuotedCart||
+   if(streaming||seedOnly||resources.optimizer_bulk_dp===false||resources.optimizer_shard||hasQuotedCart||
      !renewal||!globalLimit||items.length<1||items.length>8||
      items.some(i=>selection[i.id]||quantities[i.id]!=null||cmp.requiredUnit(i)))return null;
    const lines=[],identities=new Map(),rules={};
@@ -820,7 +834,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    }
    let counted=0;
    proofMethod='bulk-count-dp';proofStateLimit=bulkStateLimit(mixtureCapacity);report('proof',true);
-   const dp=await bulkKnownDP(lines,{maxOrders:limits.max,quota:2,bestOnly:focus==='best',stateLimit:proofStateLimit,workLimit:50000000,rules,seeds,finance:installments,charge:n=>n+(installments?checkout.installmentFee(n):0)},async stats=>{
+   const dp=await bulkKnownDP(lines,{maxOrders:limits.max,quota:2,bestOnly:focus==='best',stateLimit:proofStateLimit,workLimit:memoryContinuation(resources)?Infinity:50000000,rules,seeds,finance:installments,charge:n=>n+(installments?checkout.installmentFee(n):0)},async stats=>{
     proofStates=stats.work;proofStatePeak=stats.peak;if(stats.limited)proofStopReason=stats.reason;pruned+=stats.pruned-counted;counted=stats.pruned;
     if(cancelled())throw Error('cancelled');if(performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
    });
@@ -871,6 +885,30 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     const picked=cmp.purchase(item,p,quantities[item.id]??null,!!selection[item.id]),key=merchant(p);
     if(!picked||!key)continue;
     picked.item_id=item.id;picked.store_key=key;options.push(picked);
+   }
+   if(streaming){
+    // Establish the original global quantity reference before searching any
+    // batch: picking a reference from a partial catalogue changes the feasible set.
+    const unitCompare=(x,y)=>x.effective_unit_price-y.effective_unit_price||x.cost-y.cost||x.product.key.localeCompare(y.product.key);
+    const compare=renewal?(x,y)=>projected(x)-projected(y)||x.effective_unit_price-y.effective_unit_price||unitCompare(x,y):unitCompare;
+    function known(p){const merchants=new Map();for(const x of parts(p)){if(!merchants.has(x.store_key))merchants.set(x.store_key,[]);merchants.get(x.store_key).push(x);}return [...merchants.values()].every(ps=>pricing.variants(ps,ps[0].product.store_type).some(v=>!v.price_unknown));}
+    let reference=null,count=0,minimum=Infinity,hasMixed=!selection[item.id]&&quantities[item.id]==null;
+    const streamKeys=new Set();
+    async function allOptions(consume){
+     for(const p of options){if(cancelled())throw Error('cancelled');await consume(p);}
+     if(hasMixed)await mixtures(item,candidates,options,consume);
+    }
+    await allOptions(async p=>{
+     count++;minimum=Math.min(minimum,bundleFloor(p));for(const key of storeKeys(p))streamKeys.add(key);
+     if((!reference||compare(p,reference)<0)&&known(p))reference=p;
+    });
+    if(count===options.length)hasMixed=false;
+    if(!reference){unresolved.push(item.id);continue;}
+    const floor=reference.target!==null&&reference.target!==undefined&&!selection[item.id]&&quantities[item.id]==null?reference.target:reference.total;
+    const meetsQuantity=p=>floor===null||p.total!==null&&p.total+1e-8>=floor;
+    required.push({item,options:options.filter(meetsQuantity),unitOptions:[reference],streamKeys,streamCount:count,streamMinimum:minimum,
+     streamOptions:consume=>allOptions(async p=>{if(meetsQuantity(p))await consume(p);})});
+    continue;
    }
    if(!selection[item.id]&&quantities[item.id]==null)await mixtures(item,candidates,options);
    options.sort((x,y)=>x.effective_unit_price-y.effective_unit_price||x.cost-y.cost||x.product.key.localeCompare(y.product.key));
@@ -963,7 +1001,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   // shared. The quantity floor has already been established. Keep the
   // original options in unitOptions for manual/larger-package comparison.
   let equivalentBundles=0;
-  if(!hasQuotedCart)for(const line of required){
+  if(!streaming&&!hasQuotedCart)for(const line of required){
    const seen=new Set(),distinct=[],ordinaryGroups=new Map();
    for(const option of line.options){
     const profile=new Map(),ordinaryCosts=new Map(),coupledPicks=[];let purelyOrdinary=true,verified=true;
@@ -1010,9 +1048,9 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    line.options=distinct.filter(p=>!dominated.has(p));
   }
   pruned+=equivalentBundles;
-  const originalKeys=new Set(required.flatMap(line=>line.options.flatMap(storeKeys)));
+  const originalKeys=new Set(required.flatMap(line=>streaming?[...line.streamKeys]:line.options.flatMap(storeKeys)));
   const activePromotionMerchants=new Set(required.flatMap(line=>line.options.flatMap(parts).filter(p=>p.product.amazing).map(p=>p.store_key)));
-  if(!hasQuotedCart&&required.every(line=>line.options.every(p=>!p.parts))){
+  if(!streaming&&!hasQuotedCart&&required.every(line=>line.options.every(p=>!p.parts))){
    const profiles=new Map();
    for(const key of originalKeys){
     const f=rule(key),other=checkout.otherFee({fields:f}),unknown=unknownByMerchant.get(key);
@@ -1250,6 +1288,67 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
    const repeatUnproven=await finishRepeats();
    proofMethod=repeatUnproven?'repeat-orders-provisional':'known-amount-dp';proofStates=bulkProof.work;covered=1;report('baskets',true);
    return {best,single,two,three,frontiers,largerThan:async()=>null,cannot_cover:!best,unresolved,nodes,bounded:repeatUnproven,repeat_unproven:repeatUnproven,known_amount_proven:!repeatUnproven,bulk_dp_peak:bulkProof.peak,mixture_memory_estimate:0,base_limit:3,hardware_limit:allowed,explored_limit:allowed,elapsed_ms:Date.now()-started,assumptions:['هزینهٔ نامعلوم صفر فرض نشده است؛ فقط مبلغ معلوم بهینه شده است.']};
+  }
+  if(streaming){
+   // Same package enumerator, global reference, admissible bundle bound
+   // and authoritative order allocator as the retained search. Generate
+   // one allocation at a time instead of materialising the mixture list.
+   // Safe dominance shortcuts are omitted here, never replaced by a
+   // candidate cap. Largest streams go first to minimise regeneration.
+   const lines=[...required].sort((a,b)=>b.streamCount-a.streamCount),limit=Math.min(allowed,focusCap);
+   const unavoidableUnknown=lines.some(line=>[...line.streamKeys].every(missingFixedFee));
+   const suffix=Array(lines.length+1).fill(0);
+   for(let i=lines.length-1;i>=0;i--)suffix[i]=suffix[i+1]+lines[i].streamMinimum;
+   exploredLimit=Math.min(limit,originalKeys.size||1);
+   streamPhase='proof';proofMethod='branch-and-bound';report('proof',true);
+   const unitSeed=required.map(x=>x.unitOptions[0]);
+   remember(await evaluate(unitSeed,limit,renewal));await considerRepeat(unitSeed,limit);
+   const picks=[],stores=new Set();
+   async function walk(i,goods){
+    if(cancelled())throw Error('cancelled');
+    if(++nodes%32===0&&performance.now()-sliceStarted>=12)await yieldToBrowser('proof');
+    const incumbent=focus?{best,single,two,three}[focus]:null;
+    // Use the ordinary proof's cost-comparability rule: a known-price
+    // basket takes precedence over an unknown bill. Unknown-fee bounds
+    // are safe only if an unknown charge is unavoidable. Keep equality.
+    if(incumbent&&(fullyPriced(incumbent)||focus==='best'&&(unavoidableUnknown||[...stores].some(missingFixedFee)))&&!(hasQuotedCart&&!installments)&&goods+suffix[i]>incumbent.total+1e-8){pruned++;return;}
+    if(i===lines.length){
+     proofStates++;remember(await evaluate(picks,limit));
+     if(proofStates%64===0){priceCache.clear();splitCache.clear();}
+     return;
+    }
+    await lines[i].streamOptions(async option=>{
+     const fresh=storeKeys(option).filter(k=>!stores.has(k));
+     if(stores.size+fresh.length>limit){pruned++;return;}
+     for(const k of fresh)stores.add(k);picks.push(option);
+     await walk(i+1,goods+bundleFloor(option));
+     picks.pop();for(const k of fresh)stores.delete(k);
+    });
+   }
+   if(lines.length)await walk(0,0);
+   async function largerThanStream(base,storeLimit){
+    if(!base?.complete||!fullyPriced(base))return null;
+    const bundles=planBundles.get(base);if(!bundles)return null;
+    const byItem=new Map(required.map(line=>[line.item.id,line]));let larger=null;
+    for(const [index,bundle] of bundles.entries()){
+     const current=cmp.combine(base.picks.filter(p=>p.item_id===bundle.item_id));
+     await byItem.get(bundle.item_id).streamOptions(async option=>{
+      if(option.unit!==current.unit||option.total<=current.total)return;
+      if(cancelled())throw Error('cancelled');
+      const next=bundles.slice();next[index]=option;
+      const candidate=await evaluate(next,storeLimit,true);
+      if(!candidate||!fullyPriced(candidate))return;
+      const upgraded=cmp.combine(candidate.picks.filter(p=>p.item_id===bundle.item_id));
+      if(upgraded.effective_unit_price<current.effective_unit_price&&better(candidate,larger))larger=candidate;
+     });
+    }
+    priceCache.clear();splitCache.clear();return larger;
+   }
+   const repeatUnproven=await finishRepeats();
+   if(repeatUnproven)proofMethod='repeat-orders-provisional';
+   else if(focus==='best'&&best&&fullyPriced(best)){proofLower=best.total;proofUpper=best.total;proofMethod='certified';}
+   priceCache.clear();splitCache.clear();covered=1;report('baskets',true);
+   return {best,single,two,three,frontiers,largerThan:largerThanStream,cannot_cover:required.length>0&&!best,unresolved,nodes,bounded:repeatUnproven,repeat_unproven:repeatUnproven,memory_continuation:true,mixture_memory_estimate:0,base_limit:3,hardware_limit:allowed,explored_limit:exploredLimit,elapsed_ms:Date.now()-started,assumptions:['موجودی و قیمت نهایی باید در فروشگاه تأیید شوند.','هزینهٔ نامعلوم صفر فرض نشده است؛ مبلغ معلوم جدا نمایش داده می‌شود.']};
   }
   // Seed across the full candidate list before exhaustive enumeration, including
   // combinations requiring >3 stores when the hardware budget permits them.
@@ -2186,11 +2285,16 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     seed=seedResult;
     if(cancelled())throw Error('cancelled');
    }
-   let run,lastStatus=null;
-   try{run=await solveGroup(groupItems,scoped,qs,selection,quantities,{...resources,optimizer_bulk_seed:seed?Object.values(seed.frontiers).flat():[],optimizer_repeat_seed:seed?.repeat_seeds||[]},cancelled,publish,s=>{
+   let run,lastStatus=null,capacityHit=false;
+   const exactResources={...resources,optimizer_bulk_seed:seed?Object.values(seed.frontiers).flat():[],optimizer_repeat_seed:seed?.repeat_seeds||[]};
+   const exactStatus=s=>{
     lastStatus={...s,checked:s.checked+seedChecked,pruned:s.pruned+seedPruned,preparation_hits:(s.preparation_hits||0)+seedHits,preparation_misses:(s.preparation_misses||0)+seedMisses};status(lastStatus);
-   });}catch(error){
-    if(error.message!==memoryError||!seed||cancelled())throw error;
+   };
+   try{run=await solveGroup(groupItems,scoped,qs,selection,quantities,exactResources,cancelled,publish,exactStatus);}catch(error){
+    if(error.message!==memoryError||cancelled())throw error;
+    if(memoryContinuation(resources))capacityHit=true;
+    else{
+    if(!seed)throw error;
     // Keep the valid provisional mixed seed, not the failed proof closure.
     // The full reference and the minimum have not been established.
     status({...lastStatus,phase:'memory-limited',checked:lastStatus?.checked??seedChecked,pruned:lastStatus?.pruned??seedPruned});
@@ -2202,8 +2306,32 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     }
     const {repeat_seeds,...rest}=seed;
     return {...rest,...Object.fromEntries(['best','single','two','three'].map(k=>[k,cheapest(seed.frontiers[k])])),bounded:true,memory_limited:true,largerThan:async()=>null};
+    }
    }
-   if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));try{const chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);run.selected=chosen.best;}catch(error){if(error.message!==memoryError||cancelled())throw error;run.bounded=true;run.memory_limited=true;run.selected=null;}}
+   // The failed solve's stack and mixture arrays are no longer reachable.
+   // Yield before restarting the exact traversal in bounded-memory mode.
+   if(capacityHit){
+    seedChecked=lastStatus?.checked??seedChecked;seedPruned=lastStatus?.pruned??seedPruned;seedHits=lastStatus?.preparation_hits??seedHits;seedMisses=lastStatus?.preparation_misses??seedMisses;
+    status({...lastStatus,phase:'proof',memory_continuation:true});
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(cancelled())throw Error('cancelled');
+    run=await solveGroup(groupItems,scoped,qs,selection,quantities,exactResources,cancelled,publish,exactStatus,false,true);
+   }
+   if(Array.isArray(resources.selected_stores)&&resources.selected_stores.length){
+    const allowed=new Set(resources.selected_stores),filtered=scoped.map(e=>({...e,products:e.products.filter(p=>allowed.has(types.key(p)))}));
+    let chosen,selectedCapacityHit=false;
+    try{chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled);}catch(error){
+     if(error.message!==memoryError||cancelled())throw error;
+     if(memoryContinuation(resources))selectedCapacityHit=true;else{run.bounded=true;run.memory_limited=true;run.selected=null;}
+    }
+    if(selectedCapacityHit){
+     await new Promise(resolve=>setTimeout(resolve,0));
+     if(cancelled())throw Error('cancelled');
+     chosen=await solveGroup(groupItems,filtered,qs,selection,quantities,resources,cancelled,()=>{},status,false,true);
+     run.memory_continuation=true;run.bounded=run.bounded||chosen.bounded;run.repeat_unproven=run.repeat_unproven||chosen.repeat_unproven;
+    }
+    if(chosen)run.selected=chosen.best;
+   }
    if(cacheKey&&!run.bounded&&(run.mixture_memory_estimate||0)<=2000000&&cacheKey.length<=250000&&run.nodes<=5000&&cacheKey===keyFor()&&!cancelled()){
     if(sectionCache.size>=8)sectionCache.clear();
     sectionCache.set(cacheKey,run);
@@ -2223,7 +2351,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   function annotate(section){const plans=new Set(['best','single','two','three','selected'].map(key=>section[key]));for(const rows of Object.values(section.frontiers))for(const p of rows)plans.add(p);for(const plan of plans)for(const c of plan?.carts||[]){c.department=section.department;c.store_type=c.picks[0]?.product.store_type||section.department;}return section;}
   function snapshot(searching=false,larger=null){
    const modes={best:aggregate('best'),single:global?capped(1):aggregate('single'),two:global?capped(2):aggregate('two'),three:global?capped(3):aggregate('three'),selected:aggregate('selected')};
-   return {groups:sections.map(({largerThan,frontiers,...section})=>section),...modes,larger,searching,unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:sections.some(s=>s.bounded),memory_limited:sections.some(s=>s.memory_limited),repeat_unproven:sections.some(s=>s.repeat_unproven),known_amount_proven:sections.length>0&&sections.every(s=>s.known_amount_proven),hardware_limit:global?null:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
+   return {groups:sections.map(({largerThan,frontiers,...section})=>section),...modes,larger,searching,unresolved:sections.flatMap(s=>s.unresolved),cannot_cover:sections.some(s=>s.cannot_cover),bounded:sections.some(s=>s.bounded),memory_limited:sections.some(s=>s.memory_limited),memory_continuation:sections.some(s=>s.memory_continuation),repeat_unproven:sections.some(s=>s.repeat_unproven),known_amount_proven:sections.length>0&&sections.every(s=>s.known_amount_proven),hardware_limit:global?null:budget(resources).max,nodes:sections.reduce((n,s)=>n+s.nodes,0)};
   }
   function createSection(department,groupItems){
    const section={department,label:types.labels[department],item_count:groupItems.length,frontiers:{},unresolved:groupItems.map(i=>i.id),nodes:0};
@@ -2280,7 +2408,7 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
     if(better(basket,larger))larger=basket;
    }
   }
-  onStatus({phase:modes.memory_limited?'memory-limited':modes.repeat_unproven?'repeat-orders-provisional':'complete',...(modes.repeat_unproven?{proof_method:'repeat-orders-provisional'}:{}),...(modes.known_amount_proven?{known_amount_proven:true,proof_method:'known-amount-dp'}:{}),mixture_count:[...statuses.values()].reduce((n,s)=>n+(s.mixture_count||0),0),mixture_memory_estimate:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_estimate||0),0),mixture_memory_limit:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_limit||0),0),checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),proof_state_limit:[...statuses.values()].reduce((n,s)=>n+(s.proof_state_limit||0),0),proof_state_peak:[...statuses.values()].reduce((n,s)=>n+(s.proof_state_peak||0),0),proof_stop_reason:[...statuses.values()].map(s=>s.proof_stop_reason).filter(Boolean).join(',')||null,merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
+  onStatus({phase:modes.memory_limited?'memory-limited':modes.repeat_unproven?'repeat-orders-provisional':'complete',...(modes.memory_continuation?{memory_continuation:true}:{}),...(modes.repeat_unproven?{proof_method:'repeat-orders-provisional'}:{}),...(modes.known_amount_proven?{known_amount_proven:true,proof_method:'known-amount-dp'}:{}),mixture_count:[...statuses.values()].reduce((n,s)=>n+(s.mixture_count||0),0),mixture_memory_estimate:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_estimate||0),0),mixture_memory_limit:[...statuses.values()].reduce((n,s)=>n+(s.mixture_memory_limit||0),0),checked:[...statuses.values()].reduce((n,s)=>n+s.checked,0),pruned:[...statuses.values()].reduce((n,s)=>n+s.pruned,0),preparation_hits:[...statuses.values()].reduce((n,s)=>n+(s.preparation_hits||0),0),preparation_misses:[...statuses.values()].reduce((n,s)=>n+(s.preparation_misses||0),0),reused_sections:[...statuses.values()].reduce((n,s)=>n+(s.reused_sections||0),0),proof_states:[...statuses.values()].reduce((n,s)=>n+(s.proof_states||0),0),proof_state_limit:[...statuses.values()].reduce((n,s)=>n+(s.proof_state_limit||0),0),proof_state_peak:[...statuses.values()].reduce((n,s)=>n+(s.proof_state_peak||0),0),proof_stop_reason:[...statuses.values()].map(s=>s.proof_stop_reason).filter(Boolean).join(',')||null,merchant_mask_pruned:[...statuses.values()].reduce((n,s)=>n+(s.merchant_mask_pruned||0),0),...(!modes.bounded&&focus==='best'&&modes.best&&fullyPriced(modes.best)?{lower_bound:modes.best.total,best_total:modes.best.total,proof_method:'certified'}:{}),completed:1,total:1});
   if(focus){
    // Never present a heuristic incumbent for another mode as a proven result.
    for(const mode of ['best','single','two','three'])if(mode!==focus)modes[mode]=null;
@@ -2333,5 +2461,5 @@ async function bulkKnownDP(lines, settings, tick=async()=>{}){
   promise.resumeProof=()=>{if(resume)resume();else try{worker.postMessage({kind:'resume-proof'});}catch{}};
   return promise;
  }
- const api={solve,solveSection,solveInWorker,budget,merchantMaskBound,bulkKnownDP,memoryProfile,mixedBudget,bulkStateLimit};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
+ const api={solve,solveSection,solveInWorker,budget,merchantMaskBound,bulkKnownDP,memoryProfile,mixedBudget,bulkStateLimit,memoryContinuation};root.CartwiseBasket=api;if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);
