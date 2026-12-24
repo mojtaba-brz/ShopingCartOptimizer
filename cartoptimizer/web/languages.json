@@ -27,6 +27,13 @@
     }
   },
   "phrases": {
+    "روش جستجوی کالا": {"en":"Product search method","ckb":"ڕێگای گەڕانی کاڵا","ku":"Rêbaza lêgerîna berheman","az-Arab":"مال آختارما اوْسولو"},
+    "حالت جستجو": {"en":"Search mode","ckb":"دۆخی گەڕان","ku":"Moda lêgerînê","az-Arab":"آختارما حالتی"},
+    "جستجوی تطبیقی (پیش‌فرض)": {"en":"Adaptive search (default)","ckb":"گەڕانی گونجاو (پێشگریمانە)","ku":"Lêgerîna adaptîf (standard)","az-Arab":"اویغونلاشما آختارماسی (اؤن‌قورولو)"},
+    "جستجوی جامع": {"en":"Exhaustive search","ckb":"گەڕانی گشتگیر","ku":"Lêgerîna berfireh","az-Arab":"تام آختارما"},
+    "تطبیقی: وقتی نتایج به‌طور پیوسته نامرتبط باشند، جستجوی فروشگاه متوقف می‌شود.": {"en":"Adaptive: stop the store search when results are consistently irrelevant.","ckb":"گونجاو: کاتێک ئەنجامەکان بەردەوام ناپەیوەندیدارن، گەڕانی فرۆشگا دەوەستێت.","ku":"Adaptîf: dema encam bi berdewamî ne têkildar bin, lêgerîna firoşgehê disekine.","az-Arab":"اویغونلاشما: نتیجه‌لر داواملی علاقه‌سیز اولدوقدا، ماغازا آختارماسی دایانیر."},
+    "جامع: همهٔ نتایج در دسترس بدون توقف بر اساس ارتباط بررسی می‌شوند.": {"en":"Exhaustive: retrieve all available results without relevance-based stopping.","ckb":"گشتگیر: هەموو ئەنجامە بەردەستەکان بەبێ وەستان لەسەر بنەمای پەیوەندی دەگەڕێنرێن.","ku":"Berfireh: hemû encamên berdest bê rawestandina li gorî têkildariyê tên girtin.","az-Arab":"تام: بوتون موجود نتیجه‌لر علاقه‌یه گؤره دایانمادان یوخلانیر."},
+    "جستجوی تطبیقی: ادامهٔ نتایج نامرتبط بررسی نشد؛ برای بررسی کامل حالت جامع را انتخاب کنید.": {"en":"Adaptive search: the irrelevant tail was not retrieved; select Exhaustive search for full coverage.","ckb":"گەڕانی گونجاو: ئەنجامە ناپەیوەندیدارەکانی کۆتایی نەگەڕان؛ بۆ گەڕانی تەواو دۆخی گشتگیر هەڵبژێرە.","ku":"Lêgerîna adaptîf: encamên ne têkildar ên dawî nehatin girtin; ji bo lêgerîna temam moda berfireh hilbijêre.","az-Arab":"اویغونلاشما آختارماسی: قالان علاقه‌سیز نتیجه‌لر یوخلانمادی؛ تام آختارما اوچون تام حالتی سئچین."},
     "ادامه جست‌وجو": {
       "en": "Resume search",
       "ckb": "بەردەوام بە لە گەڕان",

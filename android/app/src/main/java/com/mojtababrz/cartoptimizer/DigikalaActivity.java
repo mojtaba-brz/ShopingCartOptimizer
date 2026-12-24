@@ -171,6 +171,7 @@ public final class DigikalaActivity extends BackNavigationActivity {
                 for(int i=0;i<autoItems.length();i++) {
                     JSONObject item=autoItems.getJSONObject(i);String name=item.getString("name"), id=item.getString("id");
                     int qty=item.getInt("quantity");
+                    if(item.has("search_mode")&&!"adaptive".equals(item.optString("search_mode"))&&!"exhaustive".equals(item.optString("search_mode")))throw new IllegalArgumentException();
                     if(name.trim().isEmpty()||name.length()>300||id.trim().isEmpty()||id.length()>100||qty<1||qty>50) throw new IllegalArgumentException();
                 }
                 autoResults=new JSONArray();

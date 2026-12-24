@@ -106,6 +106,17 @@
     }
     return edits+(i<a.length||j<b.length?1:0)<=1;
   }
+  // Conservative relevance for retrieval only: protect exact matches, category
+  // aliases, shared words and near-spellings. Never use prices or sizes as a cutoff.
+  function potentiallyRelevant(query,title){
+    if(!normalize(query)||!normalize(title))return true;
+    if(hardMismatch(query,title))return false;
+    if(matches(query,title))return true;
+    const q=category(query),t=category(title);
+    if(q&&t&&q.id===t.id)return true;
+    const terms=tokenList(colaName(query).text).filter(w=>!/^[0-9]+$/.test(w)), words=tokenList(colaName(title).text);
+    return !terms.length||terms.some(w=>words.includes(w)||w.length>=5&&words.some(v=>v.length>=4&&oneEdit(w,v)));
+  }
   function suggestions(item,rows){
     const query=packages.amount(item.name,false)?searchTerm(item.name):item.name,q=category(query);if(!q)return [];
     const wanted=tokens(normalize(query).replace(q.alias,' ')),best=new Map();
@@ -130,6 +141,6 @@
   // Ordinary discounts repeat; standalone amazing estimates use the typed quota.
   // The basket planner reallocates that quota jointly across merchant lines.
   function estimated(p,quantity){return pricing.estimated(p,quantity);}
-  const api={normalize,matches,hardMismatch,rank,suggestions,estimated,amount,searchTerm,product};root.CartwiseAuto=api;
+  const api={normalize,matches,hardMismatch,potentiallyRelevant,rank,suggestions,estimated,amount,searchTerm,product};root.CartwiseAuto=api;
   if(typeof module!=='undefined')module.exports=api;
 })(typeof globalThis!=='undefined'?globalThis:window);

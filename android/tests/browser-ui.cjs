@@ -69,7 +69,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>window.__cancelledInline&&!busy),true);
  assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('.search-progress').isVisible(),false);
- await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('list');});
+ await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('settings');});
+ const searchMode=page.locator('#catalogue-search-mode');assert.equal(await searchMode.inputValue(),'adaptive');await searchMode.selectOption('exhaustive');assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.catalogue-search-mode.v1')),'exhaustive');
+ await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');await page.evaluate(()=>showTab('settings'));assert.equal(await searchMode.inputValue(),'exhaustive');
+ await page.evaluate(()=>showTab('list'));await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);assert.ok(await page.evaluate(()=>__autoSearchCalls[0].length>0&&__autoSearchCalls[0].every(i=>i.search_mode==='exhaustive')));assert.equal(await searchMode.isDisabled(),true);
+ await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));window.__autoSearchCalls=[];showTab('settings');});assert.equal(await searchMode.isDisabled(),false);await searchMode.selectOption('adaptive');await page.evaluate(()=>showTab('list'));
  // Adding an item requires only a name and a square plus button. Quantity lives in the list.
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
@@ -354,7 +358,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  });
  assert.equal(await page.locator('.item-row').count(),3,'Same-name rows must remain separate in the editable list');
  await page.evaluate(()=>localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two',payment:'cash'})));await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);
- let submitted=await page.evaluate(()=>window.__autoSearchCalls[0]);assert.equal(submitted.length,3,'Every duplicate row keeps its own ID and quantity');assert.deepEqual(submitted.map(i=>i.id).sort(),['dup-pastry','dup-produce','rename-target']);
+ let submitted=await page.evaluate(()=>window.__autoSearchCalls[0]);assert.ok(submitted.every(i=>i.search_mode==='adaptive'));assert.equal(submitted.length,3,'Every duplicate row keeps its own ID and quantity');assert.deepEqual(submitted.map(i=>i.id).sort(),['dup-pastry','dup-produce','rename-target']);
  const milkProducts=[
   {title:'شیر کم چرب ۱ لیتر',store_type:'produce',store_id:'produce-a',store_name:'میوه',regular_price:700000,promo_price:null},
   {title:'شیر کم چرب ۱ لیتر',store_type:'pastry',store_id:'pastry-a',store_name:'خشکبار',regular_price:710000,promo_price:null}
