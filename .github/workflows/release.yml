@@ -2,7 +2,7 @@ name: Downloadable release
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'codex/**']
+    branches: ['main', 'codex/**', 'fix/optimization-reliability']
     paths:
       - '.github/workflows/release.yml'
       - 'release/check-release-target.py'
@@ -65,7 +65,8 @@ jobs:
           path: dist/*.exe
           retention-days: 90
   android-release:
-    if: github.ref == 'refs/heads/main'
+    # Owner-requested update APK for the trusted optimization branch; publication remains main-only.
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/fix/optimization-reliability'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -121,6 +122,7 @@ jobs:
           python release/verify-release.py "$apk"
           mkdir -p signed-direct
           cp "$apk" signed-direct/app-release.apk
+          printf '%s\n' "$GITHUB_SHA" > signed-direct/SOURCE_COMMIT.txt
           (cd signed-direct && sha256sum app-release.apk > SHA256SUMS.txt)
       - name: Remove signing material
         if: always()
