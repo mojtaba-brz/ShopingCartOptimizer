@@ -55,6 +55,7 @@ jobs:
           node android/tests/bulk-known-dp.cjs
           node android/tests/diagnostic-parts.cjs
           node android/tests/diagnostic-replay.cjs
+          node android/tests/diagnostic-recovery.cjs
           node android/tests/repeat-order-matching.cjs
           node android/tests/shopping012.cjs
           node android/tests/shopping013.cjs

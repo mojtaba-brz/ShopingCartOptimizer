@@ -508,11 +508,11 @@
    reconstructed=true;
    source=[requested,requested.map(i=>({id:i.id,products:rows(i)})),CartwiseCheckout.clean(currentQuotes()),selected,quantities,{auto_expand:true,global_store_limit:true,preferred_store_mode:proposalMode,payment_mode:paymentMode,renew_amazing_per_order:true,max_carts:6}];
   }
-  const [items,rows,quotes,locks,overrides,resources]=source;
+  const [items,inputRows,quotes,locks,overrides,resources]=source;
   const urls=new Map(),evidence=new Map();
   function opaque(map,value){if(!map.has(value))map.set(value,map.size+1);return map.get(value);}
   const safeLocks={};
-  const safeRows=rows.map(row=>({id:row.id,products:row.products.flatMap(raw=>{
+  const safeRows=inputRows.map(row=>({id:row.id,products:row.products.flatMap(raw=>{
    const p=CartwiseAuto.product(raw);if(!p)return [];
    const before=cmp.key(p);
    const safe={...p,url:p.url?'https://www.digikalajet.com/product/diagnostic/'+opaque(urls,p.url):'',image_url:'',
