@@ -70,7 +70,9 @@ def validate_items(items):
                 or type(qty) is not int or not 1 <= qty <= 50):
             raise ValidationError('نام، تعداد یا شناسهٔ قلم خرید معتبر نیست.')
         seen.add(identity)
-        result.append({'id': identity, 'name': name, 'quantity': qty, 'query': query, 'department': item.get('department','supermarket')})
+        if 'search_mode' in item and item['search_mode'] not in ('adaptive','exhaustive'):
+            raise ValidationError('حالت جستجو معتبر نیست.')
+        result.append({'id': identity, 'name': name, 'quantity': qty, 'query': query, 'department': item.get('department','supermarket'), **({'search_mode': item['search_mode']} if 'search_mode' in item else {})})
     return result
 
 
@@ -322,7 +324,7 @@ async def _browse_channel(items, location, report, *, channel, page_setup, brows
         'navigation':'jet-navigation.js', 'expand':'jet-expand.js', 'fees':'jet-fees.js'}.items()}
     adapters = 'window.CartwiseSearchAdapters={' + ','.join(key+':'+(('()=>('+value+')') if key=='checkout' else '('+value+')') for key,value in sources.items()) + '};'
     metadata_script=(WEB/'retail-types.js').read_text(encoding='utf-8')+(WEB/'jet-catalog.js').read_text(encoding='utf-8')
-    worker_script = (WEB / 'jet-search-task.js').read_text(encoding='utf-8')
+    worker_script = (WEB / 'auto-planner.js').read_text(encoding='utf-8') + '\n' + (WEB / 'jet-search-task.js').read_text(encoding='utf-8')
     coordinates = f"{location['latitude']}|{location['longitude']}"
     saved = {'location':'ارسال به '+location['address'], 'coordinates':coordinates}
     result = {'source':'digikala-automatic', 'location':saved['location'], 'shipment_type':'on_demand','coordinates':coordinates,
@@ -338,7 +340,7 @@ async def _browse_channel(items, location, report, *, channel, page_setup, brows
     max_startup_attempts = 3
     ever_ready = False
     for item in items:
-        query_key=(item['query'],item.get('department','supermarket'))
+        query_key=(item['query'],item.get('department','supermarket'),item.get('search_mode','adaptive'))
         if query_key in queries:
             aliases[queries[query_key]].append(item['id']); continue
         queries[query_key] = item['id']; aliases[item['id']] = [item['id']]
@@ -368,13 +370,13 @@ async def _browse_channel(items, location, report, *, channel, page_setup, brows
                             if len(rows)<1000 or identity in rows: rows[identity]=p
                 # Evaluate only merged work, not products discovered by active workers.
                 partial_rows[key] = {**entry, 'products':list(rows.values()),
-                    'checkpoint_complete':pending[key] == 0 and entry['error'] is None and bool(entry['products']),
+                    'checkpoint_complete':pending[key] == 0 and entry['error'] is None and not entry.get('coverage_limited') and bool(entry['products']),
                     'checkpoint_started_at_ms':search_started_at_ms}
             partial_quotes = list(result['checkout_quotes'])
             for _, preview in active_previews.values():
                 for quote in preview.get('checkout_quotes', []):
                     if quote not in partial_quotes and len(partial_quotes)<100: partial_quotes.append(quote)
-            snapshot = {**result, 'items':[{**partial_rows[queries[(i['query'],i.get('department','supermarket'))]],'id':i['id']} for i in items],
+            snapshot = {**result, 'items':[{**partial_rows[queries[(i['query'],i.get('department','supermarket'),i.get('search_mode','adaptive'))]],'id':i['id']} for i in items],
                         'checkout_quotes':partial_quotes, 'requested_items':items}
             signature = json.dumps([snapshot['items'],partial_quotes], sort_keys=True, ensure_ascii=False)
             if signature != preview_signature:
@@ -522,6 +524,7 @@ async def _browse_channel(items, location, report, *, channel, page_setup, brows
                         elif data.get('retryable'):
                             entry['retryable']=True; budget['search_task_failures'] += 1
                         if data.get('coverage_limited'): entry['coverage_limited']=True
+                        if data.get('relevance_limited'): entry['relevance_limited']=True
                         products = data.get('products',[])
                         if task['kind']=='store' and products and not data.get('error') and not task.get('_host_attempt'):
                             entry['products'] = [p for p in entry['products'] if p.get('store_name')!=task['store_name']]
@@ -607,7 +610,7 @@ async def _browse_channel(items, location, report, *, channel, page_setup, brows
                 if watcher in done: await watcher
             await join
             if worker_failure.done(): raise worker_failure.result()
-            result['items']=[{**entries[queries[(i['query'],i.get('department','supermarket'))]],'id':i['id']} for i in items]
+            result['items']=[{**entries[queries[(i['query'],i.get('department','supermarket'),i.get('search_mode','adaptive'))]],'id':i['id']} for i in items]
             result['captured_at']=datetime.now(timezone.utc).isoformat()
             return result
         finally:

@@ -70,6 +70,7 @@ jobs:
           node android/tests/store-fees.cjs
           node android/tests/release018.cjs
           node android/tests/search-recovery.cjs
+          node android/tests/adaptive-search.cjs
           node android/tests/search-session-duplicates.cjs
           node android/tests/search-scope.cjs
           node android/tests/location-state.cjs

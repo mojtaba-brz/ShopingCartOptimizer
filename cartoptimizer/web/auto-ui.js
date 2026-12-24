@@ -71,7 +71,16 @@
   resetDialog.querySelector('form').onsubmit=e=>{e.preventDefault();complete(e.submitter?.value||'cancel');};
   resetDialog.oncancel=e=>{e.preventDefault();complete('cancel');};resetDialog.showModal();
  }
- function currentItems(){return state.items.map(i=>{const department=CartwiseTypes.item(i);if(!CartwiseAuto.normalize(i.name))throw Error('نام کالا را وارد کنید.');return {id:i.id,name:i.name,quantity:i.quantity,query:cmp.query(i.name)||i.name,department};});}
+ const searchModePicker=$('catalogue-search-mode'),searchModeKey='cartwise.catalogue-search-mode.v1';
+ let searchMode='adaptive';try{if(localStorage.getItem(searchModeKey)==='exhaustive')searchMode='exhaustive';}catch{}
+ searchModePicker.value=searchMode;
+ searchModePicker.addEventListener('change',()=>{
+  if(busy){searchModePicker.value=searchMode;return;}
+  searchMode=searchModePicker.value==='exhaustive'?'exhaustive':'adaptive';
+  searchModePicker.value=searchMode;try{localStorage.setItem(searchModeKey,searchMode);}catch{}
+  session.clearInterrupted();
+ });
+ function currentItems(){return state.items.map(i=>{const department=CartwiseTypes.item(i);if(!CartwiseAuto.normalize(i.name))throw Error('نام کالا را وارد کنید.');return {id:i.id,name:i.name,quantity:i.quantity,query:cmp.query(i.name)||i.name,department,search_mode:searchMode};});}
  function delivery(){try{return JSON.parse(window.CartwiseRetailer.savedDelivery()||'{}');}catch{return {};}}
  function context(d=delivery()){const xy=String(d.coordinates||'').split('|');return JSON.stringify([d.shipment_type||'',xy.length===2&&xy.every(x=>x.trim()&&Number.isFinite(Number(x)))?xy.map(Number):d.location||'']);}
  function invalidateContext(){syncProductExclusions();if(!lastResult||context(lastResult)===context())return false;calculation++;resumeView=null;if(interruptedUntil)resetPreview();lastResult=null;selected={};quantities={};alternateSelected={};alternateQuantities={};plans.clear();purchaseIdentity='';purchaseMarks.clear();if(sheet.open)sheet.close();$('results').innerHTML='<p class="card">موقعیت یا روش ارسال تغییر کرد؛ برای این آدرس دوباره جست‌وجو کنید.</p>';updateListStatus();return true;}
@@ -526,7 +535,7 @@
   const safeResources=Object.fromEntries(['auto_expand','global_store_limit','preferred_store_mode','optimizer_focus_mode',
    'optimizer_defer_larger','payment_mode','renew_amazing_per_order','repeat_orders','max_carts','selected_stores','optimizer_mixed_memory_budget','optimizer_memory_profile','optimizer_workers','optimizer_bulk_dp','optimizer_memory_partitions'].filter(k=>resources[k]!==undefined).map(k=>[k,resources[k]]));
   const data={schema:1,snapshot_time:Date.now(),proof_started_at:reconstructed?null:(run?.proofStartedAt??null),reconstructed,args:[items.map(({id,name,quantity,department,query})=>({id,name,quantity,department,query})),
-   safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run?.status?coverageStatus(run.status):null,search:{incomplete:catalogueIncomplete(),items:(lastResult?.items||[]).map(row=>({id:row.id,offers:row.products?.length||0,retryable:row.retryable===true,coverage_limited:row.coverage_limited===true,incomplete:incompleteRow(row)}))},incumbent:run?.latest?Object.fromEntries(['best','single','two','three'].flatMap(mode=>{const b=run.latest[mode];return b?[[mode,{total:b.total,store_count:b.store_count,order_count:b.order_count,complete:b.complete,unknown_fees:b.unknown_fees,price_unknown:b.price_unknown}]]:[]})):null};
+   safeRows,safeQuotes,safeLocks,{...overrides},safeResources],status:run?.status?coverageStatus(run.status):null,search:{mode:requested[0]?.search_mode||'adaptive',incomplete:catalogueIncomplete(),items:(lastResult?.items||[]).map(row=>({id:row.id,offers:row.products?.length||0,retryable:row.retryable===true,coverage_limited:row.coverage_limited===true,relevance_limited:row.relevance_limited===true,incomplete:incompleteRow(row)}))},incumbent:run?.latest?Object.fromEntries(['best','single','two','three'].flatMap(mode=>{const b=run.latest[mode];return b?[[mode,{total:b.total,store_count:b.store_count,order_count:b.order_count,complete:b.complete,unknown_fees:b.unknown_fees,price_unknown:b.price_unknown}]]:[]})):null};
   const filename='sabadchin-optimization-case.json',raw=JSON.stringify(data);
   if(copy){await copyReport(raw);return;}
   if(typeof window.CartwiseRetailer?.saveJSON==='function'){const accepted=window.CartwiseRetailer.saveJSON(filename,raw);if(accepted===false)reportExportStatus('ذخیره گزارش انجام نشد؛ حجم فایل و پیام برنامه را بررسی کنید.',true);return;}

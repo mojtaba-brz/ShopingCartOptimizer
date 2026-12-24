@@ -19,7 +19,23 @@
   root.cartwiseTask=state;
   const a=root.CartwiseSearchAdapters,rows=new Map(),shops=new Map(),quotes=[],tasks=[],warnings=[],feeChecks=[];
   const departments=options.departments||[],storeLimit=options.max_stores===0?Infinity:(options.max_stores||40);
-  let retryable=false,coverageLimited=false;
+  let retryable=false,coverageLimited=false,relevanceLimited=false;
+  // Only full-store results are treated as a ranked stream. Global carousels
+  // may switch stores, so never stop the global discovery on relevance.
+  const matcher=root.CartwiseAuto,adaptive=options.kind==='store'&&options.search_mode!=='exhaustive'&&typeof matcher?.potentiallyRelevant==='function';
+  const relevanceSeen=new Set();let matched=false,irrelevant=0,irrelevantBatches=0;
+  function observeRelevance(products){
+   if(!adaptive)return;
+   let fresh=0,hasMatch=false;
+   for(const p of products){
+    if(!p||typeof p.title!=='string'||!p.title.trim())continue;
+    const key=p.product_id?'id:'+p.product_id:'title:'+matcher.normalize(p.title);
+    if(relevanceSeen.has(key))continue;relevanceSeen.add(key);fresh++;
+    if(matcher.potentiallyRelevant(options.query,p.title)){matched=true;hasMatch=true;irrelevant=0;}
+    else if(matched)irrelevant++;
+   }
+   if(hasMatch)irrelevantBatches=0;else if(fresh&&matched)irrelevantBatches++;
+  }
   const relevant=meta=>eligibleStore(meta,departments)||[...rows.values()].some(p=>(meta.store_id?p.store_id===meta.store_id:p.store_name===meta.store_name)&&eligibleStore(p,departments));
   const warn=(message,retry=false,limited=false)=>{warnings.push(message);retryable=retryable||retry;coverageLimited=coverageLimited||limited;};
   const cached=options.fee_cache,point=s=>String(s||'').split('|').map(Number),samePoint=(a,b)=>point(a).length===2&&point(b).length===2&&point(a).every((n,i)=>Number.isFinite(n)&&n===point(b)[i]);
@@ -81,6 +97,13 @@
    let quiet=0,prior='',emptySince=Date.now(),lastGrowth=Date.now(),lastSize=rows.size,lastPageAttempt='';
    while(true){
     const d=collect(),fp=JSON.stringify((d.products||[]).map(p=>[p.title,p.regular_price,p.promo_price,p.store_name]));
+    observeRelevance(d.products||[]);
+    // Only stop after observing a plausible match, 20 distinct irrelevant
+    // products and two entirely irrelevant batches, with no pending request.
+    // The full observed batch is retained; later pages remain unverified.
+    if(adaptive&&matched&&irrelevant>=20&&irrelevantBatches>=2&&!network.pending){
+     relevanceLimited=true;warn('جستجوی تطبیقی: ادامهٔ نتایج نامرتبط بررسی نشد؛ برای بررسی کامل حالت جامع را انتخاب کنید.',false,true);return;
+    }
     const changed=fp!==prior,more=scroll(false);quiet=!changed&&!more&&!network.pending?quiet+1:0;prior=fp;
     if(changed){state.activity_revision++;deadline=Date.now()+idleMs;}if(changed||network.pending)emptySince=Date.now();
     if(rows.size!==lastSize||changed||network.pending){lastGrowth=Date.now();lastSize=rows.size;}
@@ -154,7 +177,7 @@
     if(e.message==='location'||e.message==='challenge')state.fatal=e.message==='location'?'موقعیت سوپرمارکت دیجی‌کالا تغییر کرد؛ جست‌وجو متوقف شد.':'سوپرمارکت دیجی‌کالا درخواست تأیید انسانی داد؛ جست‌وجو متوقف شد.';
     else if(e.message!=='cancelled')warn(e.message==='budget'?'بودجهٔ زمانی جست‌وجو تمام شد؛ نتایج بررسی‌شده نمایش داده می‌شوند.':'خواندن بخشی از صفحه کامل نشد.',true);
    }finally{
-    state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,retryable,coverage_limited:coverageLimited,error:[...new Set(warnings)].join('؛ ')||null};state.fraction=1;state.done=true;
+    state.result={products:[...rows.values()],store_tasks:tasks,checkout_quotes:quotes.map(x=>x.quote),fee_checks:feeChecks,retryable,coverage_limited:coverageLimited,relevance_limited:relevanceLimited,error:[...new Set(warnings)].join('؛ ')||null};state.fraction=1;state.done=true;
    }
   })();
   return true;
