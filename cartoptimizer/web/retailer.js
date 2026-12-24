@@ -90,7 +90,8 @@
   const number=n=>window.CartwiseI18n?.number(n)??String(n),phase=({options:'بررسی گزینه‌های کالا',orders:'چیدن سفارش‌ها',baskets:'اثبات بهترین ترکیب',proof:'بررسی دقیق بهترین سبد',paused:'بهترین سبد یافت شد؛ اثبات کامل نشده','memory-limited':'بررسی کامل نشده؛ محدودیت حافظه','repeat-orders-provisional':'مقایسهٔ سفارش‌های تکراری',larger:'بررسی پیشنهاد مقدار بیشتر',complete:'محاسبهٔ سبد کامل شد'})[s.phase]||'مقایسه قیمت‌ها',texts=[phase];
   if(s.department)texts.push(s.department);
   if(s.phase==='options'&&Number.isFinite(s.completed)&&s.total>0)texts.push(number(s.completed)+' از '+number(s.total)+' قلم بررسی‌شده');
-  if(s.proof_method==='certified')texts.push('کمترین مبلغ محاسبه‌شده اثبات شد');
+  if(s.proof_method==='certified')texts.push('کمترین مبلغ برای کالاهای دریافت‌شده اثبات شد');
+  if(s.catalogue_incomplete)texts.push('پوشش جست‌وجو کامل نیست');
   setStage(texts.join(' · '));
  }
  function showParallelOptimization(){

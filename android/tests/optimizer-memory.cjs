@@ -74,6 +74,13 @@ function checkQuantity(result){
  const {optimizer_mixed_memory_budget:unusedBudget,...automaticResources}=continuationResources;
  const automatic=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...automaticResources,optimizer_memory_profile:{mobile:true,deviceGiB:1,heapLimit:64*MiB,heapUsed:32*MiB-5120}});
  assert.equal(automatic.memory_continuation,true);assert.equal(automatic.best.total,full.best.total);assert.equal(automatic.bounded,false);
+ const desktopAuto=await basket.solve(continuationItems,continuationRows,continuationQuotes,{},{},{...automaticResources,optimizer_memory_profile:{mobile:false,deviceGiB:16,heapLimit:128*MiB,heapUsed:64*MiB-4096}});
+ assert.equal(desktopAuto.memory_continuation,true);assert.equal(desktopAuto.memory_limited,false);
+ assert.equal(desktopAuto.best.total,full.best.total);assert.equal(desktopAuto.bounded,false);
+ assert.deepEqual(desktopAuto.proven_modes,['best']);
+ assert.equal(basket.memoryContinuation({optimizer_memory_profile:{mobile:false}}),true);
+ assert.equal(basket.memoryContinuation({optimizer_mixed_memory_budget:1024}),false);
+ assert.equal(basket.memoryContinuation({optimizer_mixed_memory_budget:1024,optimizer_memory_continuation:true}),true);
  // Unknown fees remain unknown: successful memory continuation must not
  // change the existing repeated-order provisional certification policy.
  const unknown=await basket.solve(continuationItems,continuationRows,[],{},{},{...continuationResources,repeat_orders:true,optimizer_mixed_memory_budget:1024,optimizer_memory_continuation:true});

@@ -85,7 +85,7 @@
  const itemForm=document.getElementById('item-form');
  // Keep Settings controls in their existing DOM nodes and add visible section headings.
  function settingsGroup(title,nodes){const present=nodes.filter(Boolean);if(!present.length)return;const heading=document.createElement('h3');heading.className='settings-group-heading';heading.textContent=title;settings.append(heading,...present);}
- settingsGroup('تحویل و خرید',[$('live-card'),$('manual-selection-policy').closest('section')]);
+ settingsGroup('تحویل و خرید',[$('live-card'),$('catalogue-search-settings'),$('manual-selection-policy').closest('section')]);
  settingsGroup('ظاهر و زبان',[languageCard,$('follow-system-theme').closest('section'),settings.querySelector('.font-settings')]);
  settingsGroup('راهنما و پشتیبانی',[$('user-guide'),$('app-version').closest('section')]);
  settingsGroup('اطلاعات و حریم خصوصی',[$('terms-of-use'),settings.querySelector('.privacy'),utilities]);

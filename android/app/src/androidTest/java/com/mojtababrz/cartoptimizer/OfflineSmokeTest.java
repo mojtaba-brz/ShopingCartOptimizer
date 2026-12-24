@@ -9,6 +9,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertEquals;
 
 @RunWith(AndroidJUnit4.class)
 public class OfflineSmokeTest {
@@ -186,6 +187,8 @@ public class OfflineSmokeTest {
         }
     }
 
+    private static String diagnosticChecksum(String value){int hash=0x811c9dc5;for(int i=0;i<value.length();i++)hash=(hash^value.charAt(i))*16777619;return String.format(java.util.Locale.ROOT,"%08x",hash);}
+
     @Test public void rendererLossRestoresFreshIncumbentWithoutStartingSearch() throws Exception {
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(RetailerFixtures.plannerIntent())) {
             waitFor(scenario,"document.documentElement.dataset.uiReady==='true' && Boolean(window.CartwiseRecoverPlanner)");
@@ -208,19 +211,39 @@ public class OfflineSmokeTest {
             // The real native clipboard bridge must receive the reconstructed
             // report, without requiring the failed worker's in-memory input.
             eval(scenario,"document.querySelector('#renderer-recovery [data-copy-proof]').click();true");
-            waitFor(scenario,"Boolean(document.getElementById('diagnostic-export-status')?.textContent.includes('کپی شد'))");
-            scenario.onActivity(a->{
+            waitFor(scenario,"Boolean(document.getElementById('diagnostic-copy-parts') || document.getElementById('diagnostic-export-status')?.dataset.state==='copied')");
+            // Read native clipboard entries and reconstruct bounded multipart reports.
+            java.util.concurrent.atomic.AtomicReference<String> clipText=new java.util.concurrent.atomic.AtomicReference<>();
+            Runnable readClipboard=()->scenario.onActivity(a->{
                 android.content.ClipboardManager clipboard=a.getSystemService(android.content.ClipboardManager.class);
                 android.content.ClipData clip=clipboard.getPrimaryClip();
                 assertTrue("Report must exist in the actual Android clipboard",clip!=null&&clip.getItemCount()==1);
-                try{
-                    String raw=clip.getItemAt(0).getText().toString();
-                    org.json.JSONObject report=new org.json.JSONObject(raw);
-                    assertTrue(report.getInt("schema")==1&&report.getBoolean("reconstructed"));
-                    assertTrue(report.getJSONArray("args").getJSONArray(0).getJSONObject(0).getInt("quantity")==11);
-                    assertTrue("No delivery address in the diagnostic",!raw.contains("ارسال به ونک")&&!raw.contains("35.75|51.4"));
-                }catch(org.json.JSONException error){throw new AssertionError(error);}
+                clipText.set(clip.getItemAt(0).getText().toString());
             });
+            int parts=Integer.parseInt(eval(scenario,"Number(document.getElementById('diagnostic-copy-parts')?.dataset.total||0)"));
+            String raw;
+            if(parts==0){readClipboard.run();raw=clipText.get();}
+            else{
+                StringBuilder payload=new StringBuilder();String reportId=null,digest=null;int length=0;
+                for(int n=1;n<=parts;n++){
+                    if(n>1)eval(scenario,"document.querySelector('[data-diagnostic-next]').click();true");
+                    eval(scenario,"document.getElementById('diagnostic-export-status').dataset.state='info';document.querySelector('[data-diagnostic-copy]').click();true");
+                    waitFor(scenario,"document.getElementById('diagnostic-export-status').dataset.state==='copied'");
+                    readClipboard.run();String part=clipText.get();
+                    assertTrue("Clipboard envelope exceeds safe UTF-8 limit",part.getBytes(java.nio.charset.StandardCharsets.UTF_8).length<=3800);
+                    org.json.JSONObject envelope=new org.json.JSONObject(part);
+                    assertEquals("sabadchin-report-part-v2",envelope.getString("schema"));
+                    assertEquals(n,envelope.getInt("part"));assertEquals(parts,envelope.getInt("total"));
+                    if(n==1){reportId=envelope.getString("id");digest=envelope.getString("digest");length=envelope.getInt("length");}
+                    assertEquals(reportId,envelope.getString("id"));assertEquals(digest,envelope.getString("digest"));
+                    String piece=envelope.getString("payload");assertEquals(envelope.getString("part_digest"),diagnosticChecksum(piece));payload.append(piece);
+                }
+                raw=payload.toString();assertEquals(length,raw.length());assertEquals(digest,diagnosticChecksum(raw));
+            }
+            org.json.JSONObject report=new org.json.JSONObject(raw);
+            assertTrue(report.getInt("schema")==1&&report.getBoolean("reconstructed"));
+            assertEquals(11,report.getJSONArray("args").getJSONArray(0).getJSONObject(0).getInt("quantity"));
+            assertTrue("No delivery address in the diagnostic",!raw.contains("ارسال به ونک")&&!raw.contains("35.75|51.4"));
 
             eval(scenario,"document.querySelector('[data-retry-recovered]').click();true");
             waitFor(scenario,"Boolean(!document.getElementById('renderer-recovery') && document.querySelector('.store-basket') && document.getElementById('results').getAttribute('aria-busy')==='false')");
@@ -237,10 +260,12 @@ public class OfflineSmokeTest {
             waitFor(scenario,"window.unitResult!==null");
             assertTrue(eval(scenario,"['single','two','three'].every(k=>unitResult[k].picks[0].total===1000 && unitResult[k].total===100)").equals("true"));
             assertTrue(eval(scenario,"CartwiseAuto.estimated({regular_price:100,promo_price:80},3)===240").equals("true"));
-            // Verify a single order explicitly; the default policy may renew an Amazing offer across orders.
             eval(scenario,"window.quotaResult=null;CartwiseBasket.solve([{id:'x',name:'کالا',quantity:3}],[{id:'x',products:[{title:'کالا',store_name:'الف',store_id:'a',store_type:'supermarket',regular_price:150,promo_price:10,amazing:true,post_amazing_price:100,post_amazing_verified:true}]}],[],{},{},{repeat_orders:false}).then(r=>window.quotaResult=r.best);true");
             waitFor(scenario,"window.quotaResult!==null");
             assertTrue(eval(scenario,"quotaResult.total===210 && quotaResult.picks[0].amazing_quantity===1 && quotaResult.picks[0].base_quantity===2").equals("true"));
+            eval(scenario,"window.provisionalQuota=null;CartwiseBasket.solve([{id:'x',name:'کالا',quantity:3}],[{id:'x',products:[{title:'کالا',store_name:'الف',store_id:'a',store_type:'supermarket',regular_price:150,promo_price:10,amazing:true,post_amazing_price:100,post_amazing_verified:true}]}]).then(r=>window.provisionalQuota=r);true");
+            waitFor(scenario,"window.provisionalQuota!==null");
+            assertTrue(eval(scenario,"provisionalQuota.bounded && provisionalQuota.repeat_unproven && provisionalQuota.best.unknown_fees===3 && provisionalQuota.best.total===30 && provisionalQuota.best.carts.every(c=>c.amazing_used===1)").equals("true"));
             eval(scenario,"window.repeatedResult=null;CartwiseBasket.solve([0,1,2].map(n=>({id:'g'+n,name:'کالا'+n,quantity:1})),[0,1,2].map(n=>({id:'g'+n,products:[{title:'کالا'+n,product_id:'p'+n,store_id:'a',store_name:'الف',store_type:'supermarket',regular_price:100,promo_price:10,amazing:true,post_amazing_price:80,post_amazing_verified:true}]})),[{source:'digikala-visible-checkout',page_kind:'store',page_url:'https://www.digikalajet.com/search/shop',captured_at:new Date().toISOString(),store_id:'a',store_name:'الف',store_type:'supermarket',fields:{delivery_fee:{value:5},service_fee:{value:0},packaging_fee:{value:3}},notices:[]}]).then(r=>window.repeatedResult=r.single);true");
             waitFor(scenario,"window.repeatedResult!==null");
             assertTrue(eval(scenario,"repeatedResult.store_count===1 && repeatedResult.order_count===2 && repeatedResult.total===46 && repeatedResult.picks.every(p=>p.quantity===1 && p.amazing_quantity===1) && repeatedResult.carts.every(c=>c.delivery_fee===5 && c.extra_fees.packaging_fee===3)").equals("true"));

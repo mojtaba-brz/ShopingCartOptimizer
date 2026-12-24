@@ -21,7 +21,8 @@ function coordinator(resources={},items=[],results=[]){
  const automatic=!resources.optimizer_focus_mode&&!ordinaryLarge&&(offers>=800||items.length>=12&&bulk>=4)?Math.min(2,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1))):1;
  // Mobile continuation trades concurrency for heap headroom. Avoid duplicating
  // the catalogue and proof working sets in multiple Android workers.
- const cap=self.CartwiseBasket.memoryContinuation(resources)||resources.optimizer_proof_pause_ms>0&&resources.optimizer_focus_mode?1:Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):automatic);
+ const mobile=resources.optimizer_memory_profile?.mobile===true||self.CartwiseBasket.memoryProfile().mobile;
+ const cap=mobile&&self.CartwiseBasket.memoryContinuation(resources)||resources.optimizer_proof_pause_ms>0&&resources.optimizer_focus_mode?1:Math.min(4,Math.max(1,Math.floor(self.navigator?.hardwareConcurrency||1)),Number.isFinite(requested)&&requested>=1?Math.floor(requested):automatic);
  const workers=new Set();let localTail=Promise.resolve();
  function local(args){const task=localTail.then(()=>self.CartwiseBasket.solveSection(...args));localTail=task;return task;}
  function remoteSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount){
@@ -70,7 +71,11 @@ function coordinator(resources={},items=[],results=[]){
   // Time-dependent promotions could change the ordering between shard
   // preparations; use a single exact search for such catalogues.
   const timed=results.some(r=>(r.products||[]).some(p=>p.amazing&&Number.isFinite(p.amazing_expires_at)));
-  if(groupCount!==1||department!=='supermarket'||items.length<8||merchants.size<2||timed||cap<2||typeof self.Worker!=='function')
+  // A capacity fallback can regenerate the entire combination stream.
+  // Never mix retained-array shard indices with streamed traversal indices.
+  // Preserve ordinary desktop sharding and independent department workers.
+  const mixedRisk=self.CartwiseBasket.memoryContinuation(resources)&&items.some(i=>!selection[i.id]&&quantities[i.id]==null&&(i.quantity>1||self.CartwiseComparison.requiredUnit(i)));
+  if(groupCount!==1||department!=='supermarket'||items.length<8||merchants.size<2||timed||mixedRisk||cap<2||typeof self.Worker!=='function')
    return remoteSection(department,items,results,quotes,selection,quantities,resources,cancelled,publish,status,index,groupCount);
   const statuses=new Map(),progress=new Map(),owners=new WeakMap();
   function merge(runs,complete=false){

@@ -51,6 +51,12 @@ public class ParallelSearchTest {
         assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW));
         assertTrue(SearchBudget.trimRequiresReduction(android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL));
     }
+    @Test public void workerWatchdogAllowsProgressButBoundsStalledAttempts(){
+        assertFalse(JetSearchPool.taskExpired(0,70000,100000));
+        assertTrue(JetSearchPool.taskExpired(0,0,75000));
+        assertTrue(JetSearchPool.taskExpired(0,179999,180000));
+        assertFalse(JetSearchPool.taskExpired(100000,100000,100001));
+    }
     @Test public void checkpointsRequireFinishedNonemptyUnwarnedMergedRows()throws Exception{
         JSONObject row=new JSONObject().put("products",new JSONArray().put(new JSONObject())).put("error",JSONObject.NULL);
         assertFalse(JetSearchPool.checkpointComplete(1,row));

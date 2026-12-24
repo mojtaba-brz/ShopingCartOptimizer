@@ -1,0 +1,33 @@
+const assert=require('node:assert/strict'),basket=require('../../cartoptimizer/web/basket-planner.js'),cmp=require('../../cartoptimizer/web/comparison.js');
+const offer=(title,price,id,store='a')=>({title,regular_price:price,promo_price:null,product_id:id,store_name:store,store_id:store,store_type:'supermarket'});
+const quote=(store,delivery=0,extra={})=>({source:'digikala-visible-checkout',page_kind:'store',store_name:store,store_id:store,store_type:'supermarket',page_url:'https://www.digikalajet.com/search/shop',captured_at:new Date().toISOString(),fields:{delivery_fee:{value:delivery},service_fee:{value:0},...extra},notices:[]});
+(async()=>{
+ const items=[{id:'m',name:'milk 1 L',quantity:1,department:'supermarket'}],resources={global_store_limit:true,payment_mode:'cash'};
+ const rows=[{id:'m',products:[offer('milk 1 L',100,'one'),offer('milk 2 L',120,'two')]}];
+ const result=await basket.solve(items,rows,[quote('a',90,{free_delivery_over:{value:120}})],{},{},resources);
+ for(const mode of ['best','single','two','three']){assert.equal(result[mode].picks[0].product.product_id,'one',mode);assert.equal(result[mode].total,190,mode);}
+ assert.equal(result.larger,null,'Oversized offers are excluded from automatic suggestions');
+ const missing=await basket.solve(items,[{id:'m',products:[rows[0].products[1]]}],[quote('a')],{},{},resources);
+ assert.equal(missing.best,null);assert.ok(missing.unresolved.includes('m'));
+ const smaller=[{id:'m',products:[offer('milk 600 ml',60,'six'),offer('milk 2 L',40,'two')]}];
+ const rounded=await basket.solve(items,smaller,[quote('a')],{},{},resources);
+ assert.equal(rounded.best.picks[0].product.product_id,'six');assert.equal(rounded.best.picks[0].quantity,2);assert.equal(rounded.best.picks[0].total,1200);
+ const multipack=[{id:'m',products:[offer('milk 2x600 ml',80,'pack'),offer('milk 2 L',40,'two')]}];
+ const multipackResult=await basket.solve(items,multipack,[quote('a')],{},{},resources);
+ assert.equal(multipackResult.best.picks[0].product.product_id,'pack');assert.equal(multipackResult.best.picks[0].total,1200);
+ const mixed=[{id:'m',products:[offer('milk 400 ml',35,'four'),offer('milk 600 ml',60,'six'),offer('milk 2 L',40,'two')]}];
+ const mix=await basket.solve(items,mixed,[quote('a')],{},{},resources);
+ assert.equal(mix.best.total,95);assert.equal(mix.best.picks.reduce((n,p)=>n+p.total,0),1000);
+ const override=await basket.solve(items,rows,[quote('a')],{},{m:1},resources);
+ assert.equal(override.best.picks[0].product.product_id,'one','Quantity override does not unlock oversized products');
+ const twice=await basket.solve([{...items[0],quantity:2}],[{id:'m',products:[offer('milk 1 L',100,'one'),offer('milk 1.5 L',50,'large')]}],[quote('a')],{},{},resources);
+ assert.equal(twice.best.picks[0].product.product_id,'one');assert.equal(twice.best.picks[0].quantity,2);
+ assert.equal(cmp.plan(items[0],rows[0].products.filter(p=>p.product_id==='two')),null,'Unit comparison also respects the automatic package ceiling');
+ const key=cmp.options(items[0],rows[0].products).find(p=>p.product_id==='two').key;
+ const manual=await basket.solve(items,rows,[quote('a')],{m:key},{},resources);
+ assert.equal(manual.best.picks[0].product.product_id,'two','Manual selection remains available');
+ const equal=[{id:'m',products:[offer('milk 1 L',100,'a','a'),offer('milk 1 L',90,'b','b')]}];
+ const fees=await basket.solve(items,equal,[quote('a',0),quote('b',30)],{},{},resources);
+ assert.equal(fees.best.total,100);assert.equal(fees.best.picks[0].product.product_id,'a');
+ console.log('PASS: explicit-volume package ceiling, rounding, manual selection and payable fees');
+})().catch(error=>{console.error(error);process.exit(1)});

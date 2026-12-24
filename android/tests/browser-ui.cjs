@@ -69,7 +69,11 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.equal(await page.evaluate(()=>window.__cancelledInline&&!busy),true);
  assert.equal(await page.locator('#results').isVisible(),true);
  assert.equal(await page.locator('.search-progress').isVisible(),false);
- await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('list');});
+ await page.evaluate(()=>{delete window.CartwiseAndroid.cancelAutomaticSearch;showTab('settings');});
+ const searchMode=page.locator('#catalogue-search-mode');assert.equal(await searchMode.inputValue(),'adaptive');await searchMode.selectOption('exhaustive');assert.equal(await page.evaluate(()=>localStorage.getItem('cartwise.catalogue-search-mode.v1')),'exhaustive');
+ await page.reload();await page.waitForFunction(()=>document.documentElement.dataset.uiReady==='true');await page.evaluate(()=>showTab('settings'));assert.equal(await searchMode.inputValue(),'exhaustive');
+ await page.evaluate(()=>showTab('list'));await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);assert.ok(await page.evaluate(()=>__autoSearchCalls[0].length>0&&__autoSearchCalls[0].every(i=>i.search_mode==='exhaustive')));assert.equal(await searchMode.isDisabled(),true);
+ await page.evaluate(()=>{window.dispatchEvent(new Event('cartwise:auto-cancelled'));window.__autoSearchCalls=[];showTab('settings');});assert.equal(await searchMode.isDisabled(),false);await searchMode.selectOption('adaptive');await page.evaluate(()=>showTab('list'));
  // Adding an item requires only a name and a square plus button. Quantity lives in the list.
  await page.evaluate(()=>showTab('list'));
  assert.equal(await page.locator('#item-form [name=quantity]').count(),0);
@@ -354,7 +358,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  });
  assert.equal(await page.locator('.item-row').count(),3,'Same-name rows must remain separate in the editable list');
  await page.evaluate(()=>localStorage.setItem('cartwise.shopping-preferences.v1',JSON.stringify({mode:'two',payment:'cash'})));await page.click('#search-new');await page.waitForFunction(()=>window.__autoSearchCalls.length===1);
- let submitted=await page.evaluate(()=>window.__autoSearchCalls[0]);assert.equal(submitted.length,3,'Every duplicate row keeps its own ID and quantity');assert.deepEqual(submitted.map(i=>i.id).sort(),['dup-pastry','dup-produce','rename-target']);
+ let submitted=await page.evaluate(()=>window.__autoSearchCalls[0]);assert.ok(submitted.every(i=>i.search_mode==='adaptive'));assert.equal(submitted.length,3,'Every duplicate row keeps its own ID and quantity');assert.deepEqual(submitted.map(i=>i.id).sort(),['dup-pastry','dup-produce','rename-target']);
  const milkProducts=[
   {title:'شیر کم چرب ۱ لیتر',store_type:'produce',store_id:'produce-a',store_name:'میوه',regular_price:700000,promo_price:null},
   {title:'شیر کم چرب ۱ لیتر',store_type:'pastry',store_id:'pastry-a',store_name:'خشکبار',regular_price:710000,promo_price:null}
@@ -442,8 +446,9 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  // Simulate the new native job's running status before its final response.
  await page.evaluate(()=>CartwiseSearchProgress.nativeStatus({running:true,total:2,completed:0,percent:2,tasks:[]}));
  assert.equal(await page.locator('.search-progress [data-search-progress]').evaluate(e=>e.value),2);
- const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱٫۵ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
- await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
+ const checkoutMilk=offer('شیر کم چرب ۱ لیتر',1200000,'بهار',{promo_price:900000,amazing:true});
+ const quote={source:'digikala-visible-checkout',captured_at:new Date().toISOString(),page_kind:'cart',page_url:'https://www.digikala.com/supermarket/cart/',fields:{delivery_fee:{value:250000,evidence:'هزینه ارسال ۲۵۰۰۰ تومان'},total:{value:1750000,evidence:'مبلغ قابل پرداخت ۱۷۵۰۰۰ تومان'}},notices:['قیمت کالا تغییر کرده است'],cart_items:[{title:'شیر کم چرب ۱ لیتر',quantity:1,store_name:'بهار'},{title:'برنج ایرانی ۱ کیلوگرم',quantity:1,store_name:'بهار'}],reported_units:2,items_complete:true};
+ await page.evaluate(data=>window.dispatchEvent(new CustomEvent('cartwise:auto-results',{detail:data})),{source:'digikala-automatic',location:'ارسال به تهران، انقلاب',shipment_type:'scheduled',checkout_quotes:[quote],items:[{id:'milk',products:[...products,checkoutMilk]},{id:'rice',products:[offer('برنج ایرانی ۵۰۰ گرم',400000,'بهار'),offer('برنج ایرانی ۱ کیلوگرم',600000,'بهار')]}]});
  await page.waitForFunction(()=>document.querySelectorAll('.product-result').length===2&&!document.querySelector('#results').textContent.includes('نتیجه موقت'));
  await page.waitForFunction(()=>document.querySelector('.search-progress [data-search-progress]').value===100);
  await page.locator('#proposal-store-limit').selectOption('best');
@@ -471,8 +476,8 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  await page.locator('.result-observation summary').click();assert.equal(await page.locator('.result-freshness').isVisible(),true);
  await page.locator('.result-observation summary').click();
  const result=await page.locator('#results').innerText();assert.match(result,/۱۷۵٬۰۰۰/);assert.match(result,/قیمت کالا تغییر/);assert.match(result,/بهار/);assert.match(result,/شگفت‌انگیز/);assert.match(result,/۱۲۰٬۰۰۰/);
- assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱٫۵ لیتر/);
- assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۶۰٬۰۰۰/);
+ assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱ لیتر/);
+ assert.match(await page.locator('.product-result .unit-price').first().innerText(),/۹۰٬۰۰۰/);
  await page.waitForFunction(()=>[...document.querySelectorAll('.product-result img')].every(i=>i.complete&&i.naturalWidth>0));
  await page.screenshot({path:'/tmp/cartwise-ui/results.png',fullPage:true});
  await page.evaluate(()=>{const original=CartwiseComparison.options;window.optionCalls=0;CartwiseComparison.options=(...args)=>{optionCalls++;return original(...args);};});
@@ -487,7 +492,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
  assert.match(await page.locator('.offer-option .store-name').nth(1).innerText(),/باغ/);
  assert.match(await page.locator('.offer-option img').first().getAttribute('src'),/^\/assets\/product-image/);
  await page.screenshot({path:'/tmp/cartwise-ui/choices.png'});
- await page.click('#more-choices');assert.equal(await page.locator('.offer-option').count(),68);
+ await page.click('#more-choices');assert.equal(await page.locator('.offer-option').count(),69);
  await page.locator('.offer-option').nth(2).click();assert.equal(await page.locator('#choice-dialog').evaluate(e=>e.open),false);
  await page.waitForFunction(()=>document.querySelector('[data-selected-product]')?.textContent.includes('۱ لیتر'));
  assert.match(await page.locator('[data-selected-product]').first().innerText(),/۱ لیتر/);
